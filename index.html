@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121212">
+    <meta name="color-scheme" content="light dark">
+    <!-- Dark-mode first paint: apply the last-used theme before anything paints, so the splash and
+         skeleton are dark from the first frame instead of flashing white. -->
+        <script>
+    /* TEMP DIAGNOSTIC: logs whatever blocks the page for >150ms (which script + function). Remove once the freeze is found. */
+    (function(){try{
+      var seen=0;
+      function show(e){seen++;if(seen>40)return;
+        var sc=(e.scripts||[]).map(function(x){return (x.sourceURL||x.invoker||'?').split('/').pop()+':'+(x.sourceFunctionName||'(anon)')+':'+(x.sourceCharPosition||'')+' '+Math.round(x.duration)+'ms ['+(x.invokerType||'')+']';});
+        console.warn('[STITCH-LONG]',Math.round(e.duration)+'ms @'+Math.round(e.startTime)+'ms',sc.join(' | ')||'no script info');}
+      if(window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes&&PerformanceObserver.supportedEntryTypes.indexOf('long-animation-frame')>-1){
+        new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(e.duration>150)show(e);});}).observe({type:'long-animation-frame',buffered:true});
+      } else if(window.PerformanceObserver){
+        new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(e.duration>150)console.warn('[STITCH-LONG]',Math.round(e.duration)+'ms @'+Math.round(e.startTime));});}).observe({entryTypes:['longtask']});
+      }
+    }catch(e){}})();
+    </script>
+    <script>
+    /* Theme: follows the phone (dark / light) until the person picks one in Settings.
+       'stitchThemeUser' = '1' means they chose; then 'stitchTheme' is used instead of the phone. */
+    window.stitchResolveTheme = function(){
+      try {
+        var s = localStorage.getItem('stitchTheme');
+        if (localStorage.getItem('stitchThemeUser') === '1' && (s === 'dark' || s === 'light')) return s;
+      } catch (e) {}
+      try { return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch (e) {}
+      return 'light';
+    };
+    /* Sign-up / log-in screens and the launch splash are ALWAYS light: neither the saved dark theme nor the phone's dark
+       setting may touch them. True while the auth gate is up (or, before the page has parsed, while there is no saved
+       sign-in). Dark mode only applies once the person is inside the app. */
+    window.stitchAuthLightLock = function(){
+      try {
+        var h = document.documentElement.classList;
+        var g = document.getElementById('auth-gate');
+        if (g && g.classList.contains('auth-hidden')) return false;
+        if (window.__stitchInApp) return false;
+        // The Home skeleton that covers the screen on the way into the app is already the in-app theme
+        var tl = document.getElementById('auth-transition-loading');
+        if (tl && !tl.classList.contains('hidden') && tl.classList.contains('skeleton-mode') && !tl.classList.contains('plain-mode')) return false;
+        if (h.contains('installed-boot')) return false;
+        if (h.contains('oauth-returning') && !h.contains('oauth-onboarding')) return false;
+        var session = false;
+        try { session = !!localStorage.getItem('stitch-auth'); } catch (e) {}
+        if (!session) return true;
+        // Signed in but still finishing sign-up (verify email / set up profile)
+        try { if (localStorage.getItem('stitchOnboardingPending')) return true; } catch (e) {}
+        return false;
+      } catch (e) { return false; }
+    };
+    (function(){
+      try {
+        var lightLock = window.stitchAuthLightLock();
+        var isDarkTheme = !lightLock && window.stitchResolveTheme() === 'dark';
+        var c = document.querySelector('meta[name="color-scheme"]');
+        if (c) c.setAttribute('content', isDarkTheme ? 'dark' : 'light');
+        if (isDarkTheme) {
+          document.documentElement.classList.add('dark-mode');
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function(t){ t.setAttribute('content', '#121212'); t.removeAttribute('media'); });
+        } else if (lightLock) {
+          // Phone is in dark mode but this screen stays light: keep the status bar light too
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function(t){ t.setAttribute('content', '#ffffff'); t.removeAttribute('media'); });
+        }
+      } catch (e) {}
+    })();
+    /* Keeps the sign-up screens light after first paint: anything that switches dark-mode on while the auth gate is up
+       (saved settings loading, the phone changing theme) is undone straight away. When the person enters the app the
+       theme they chose is applied again. */
+    (function(){
+      var busy = false, wasLocked = null;
+      function setDark(on){
+        var de = document.documentElement, b = document.body;
+        de.classList.toggle('dark-mode', on);
+        if (b) b.classList.toggle('dark-mode', on);
+        try { if (typeof applyThemeColorMeta === 'function') applyThemeColorMeta(); } catch (e) {}
+      }
+      function enforce(){
+        if (busy) return;
+        busy = true;
+        try {
+          var de = document.documentElement, b = document.body;
+          var locked = window.stitchAuthLightLock();
+          if (locked) {
+            if (de.classList.contains('dark-mode') || (b && b.classList.contains('dark-mode'))) setDark(false);
+          } else if (wasLocked) {
+            var g = document.getElementById('auth-gate');
+            if ((window.__stitchInApp || (g && g.classList.contains('auth-hidden'))) && window.stitchResolveTheme() === 'dark') setDark(true);
+          }
+          wasLocked = locked;
+        } catch (e) {}
+        busy = false;
+      }
+      try { new MutationObserver(enforce).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+      document.addEventListener('DOMContentLoaded', function(){
+        try {
+          if (document.body) new MutationObserver(enforce).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+          var g = document.getElementById('auth-gate');
+          if (g) new MutationObserver(enforce).observe(g, { attributes: true, attributeFilter: ['class'] });
+        } catch (e) {}
+        enforce();
+      });
+    })();
+    </script>
+    <style>
+      html.dark-mode, html.dark-mode body { background:#121212 !important; color-scheme:dark; }
+      /* Oversized fixed dark layer: whatever the keyboard uncovers or the viewport resizes over is dark, never white */
+      html.dark-mode::before { content:''; position:fixed; left:0; right:0; top:-100vh; bottom:-100vh; background:#121212; z-index:-1; pointer-events:none; }
+      html.dark-mode #app-splash { background:#121212 !important; }
+      html.dark-mode #auth-transition-loading,
+      html.dark-mode #auth-transition-loading.skeleton-mode { background:#121212 !important; }
+      html.dark-mode .skel-desk { background:#121212 !important; }
+      html.dark-mode .skel-dnav, html.dark-mode .skel-dright, html.dark-mode .skel-dright-head { border-color:#2a2a2a !important; }
+      html.dark-mode .skel-post { background:#1e1e1e !important; box-shadow:0 1px 3px rgba(0,0,0,0.5) !important; }
+      html.dark-mode .skel-shimmer { background:#2b2b2b !important; }
+      html.dark-mode .skel-shimmer::after { background:linear-gradient(90deg, rgba(43,43,43,0) 0%, rgba(255,255,255,0.10) 50%, rgba(43,43,43,0) 100%) !important; }
+      html.dark-mode .skel-story-badge { border-color:#1e1e1e !important; }
+      html.dark-mode .skel-story-row { border-bottom-color:#181818 !important; }
+      html.dark-mode .feed-video-skeleton { background:#2b2b2b !important; }
+    </style>
+    <!-- No-internet guard -->
+    <script>
+    (function(){
+      var swapped = false;
+      function showOfflinePage(){
+        if (swapped) return;
+        swapped = true;
+        function go(){ try { location.replace('/offline.html'); } catch (e) {} }
+        function write(html){
+          try { document.open(); document.write(html); document.close(); } catch (e) { go(); }
+        }
+        if (window.caches && caches.match) {
+          caches.match('/offline.html')
+            .then(function(r){ return r ? r.text() : null; })
+            .then(function(t){ if (t) write(t); else go(); })
+            .catch(go);
+        } else { go(); }
+      }
+      // Only swap to the offline page after SEVERAL failed checks in a row, spread over a few
+      // seconds
+      var probing = false;
+      function ping(){
+        return new Promise(function(resolve){
+          var done = false;
+          function finish(ok){ if (!done) { done = true; resolve(ok); } }
+          try {
+            var ctl = window.AbortController ? new AbortController() : null;
+            setTimeout(function(){ if (ctl) ctl.abort(); finish(false); }, 5000);
+            fetch('/offline.html?ping=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+              .then(function(){ finish(true); }, function(){ finish(false); });
+          } catch (e) { finish(true); }
+        });
+      }
+      function probe(){
+        if (probing || swapped) return;
+        probing = true;
+        var tries = 0;
+        (function attempt(){
+          ping().then(function(ok){
+            if (ok) { probing = false; return; }
+            if (++tries >= 4) { probing = false; showOfflinePage(); return; }
+            setTimeout(attempt, 2000);
+          });
+        })();
+      }
+      probe();
+      // Page restored from the back/forward cache while offline -> same treatment.
+      window.addEventListener('pageshow', function(e){ if (e.persisted) probe(); });
+    })();
+    </script>
+    <!-- Google/Apple sign-in return: the provider sends the person back to this page with the
+       session tokens in the URL hash -->
+    <style>html.installed-boot #landing-page{display:none !important;} html.installed-boot #auth-gate{visibility:hidden;} html.oauth-returning #landing-page{display:none !important;} html.oauth-returning #auth-gate{visibility:hidden;} html.oauth-returning.oauth-onboarding #auth-gate{visibility:visible;}</style>
+    <!-- LANDING PAGE TEMPORARILY HIDDEN. The markup, styles and scripts are all still in place:
+         to bring it back, delete this <style> block (or set the rule below to display:block). -->
+    <style id="landing-temporarily-hidden">
+      #landing-page{display:none !important;}
+      #authBackToLandingBtn{display:none !important;}
+    </style>
+    <script>
+      (function(){
+        try {
+          var h = window.location.hash || '';
+          window.__stitchFreshOAuthReturn = /access_token|provider_token/.test(h);
+          // Installed app that already has a saved sign-in: skip the landing page and go straight to the skeleton
+          try {
+            var __st = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+            window.__stitchInstalledBoot = !!(__st && !window.__stitchFreshOAuthReturn && localStorage.getItem('stitch-auth'));
+            if (window.__stitchInstalledBoot) document.documentElement.classList.add('installed-boot');
+          } catch (e) {}
+          if (window.__stitchFreshOAuthReturn) document.documentElement.classList.add('oauth-returning');
+          // Remember who is returning (read from the access token in the URL hash) so games.js can tell
+          // a returning account from a brand-new sign-up on the very first frame
+          try {
+            var tm = /access_token=([^&]+)/.exec(h);
+            if (tm) {
+              var seg = tm[1].split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+              window.__stitchOAuthUid = (JSON.parse(atob(seg)) || {}).sub || null;
+            }
+          } catch (e) { window.__stitchOAuthUid = null; }
+        } catch (e) { window.__stitchFreshOAuthReturn = false; }
+        // Splash animation plays only the first time the app opens on this device. Skipped after a
+        // Google/Apple sign-in or email link (they reload the page). Decided before first paint.
+        try {
+          var seen = false;
+          try { seen = localStorage.getItem('stitchSplashSeen') === '1'; } catch (e) {}
+          var qs = (window.location.hash || '') + (window.location.search || '');
+          var authReturn = window.__stitchFreshOAuthReturn ||
+            /access_token|provider_token|token_hash|[?&#]code=|type=(signup|magiclink|recovery|email|invite)/.test(qs);
+          // One splash everywhere (installed app, browser tab, light or dark): it shows on every fresh open and is
+          // skipped on a page reload, a browser Back/Forward (e.g. coming back from the Google account chooser) or a sign-in return, where the screen has to come back instantly.
+          var reloaded = false;
+          try { var nav = performance.getEntriesByType('navigation')[0]; reloaded = !!nav && (nav.type === 'reload' || nav.type === 'back_forward'); } catch (e) {}
+          seen = reloaded;
+          try {
+            var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+            window.__stitchStandalone = !!isStandalone;
+            if (isStandalone) document.documentElement.classList.add('standalone-splash');
+          } catch (e) {}
+          // Installed app and dark mode get a short static splash (logo only, in the phone's theme) instead of
+          // none, so the first thing on screen is Stitch's own, not Android's generic icon tile.
+          var darkTheme = document.documentElement.classList.contains('dark-mode');
+          document.documentElement.classList.add('static-splash');
+          window.__stitchSkipSplash = seen || authReturn;
+          if (window.__stitchSkipSplash) document.documentElement.classList.add('no-splash');
+          try { localStorage.setItem('stitchSplashSeen', '1'); } catch (e) {}
+        } catch (e) { window.__stitchSkipSplash = false; }
+      })();
+    </script>
+    <style>html.no-splash #app-splash{display:none !important;}</style>
+    <!-- Welcome backdrop: start fetching it now so it is already painted when the splash fades out. -->
+    <link rel="preload" as="image" href="assets/auth-bg-dark-tall.webp" media="(prefers-color-scheme: dark) and (max-width:699px)">
+    <!-- Critical CSS: inlined so it applies immediately, before the external styles.css request
+       even resolves -->
+    <style>
+      html, body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background-color: #ffffff; }
+      .hidden { display: none !important; }
+      #auth-gate .auth-panel { display: none; }
+      #auth-gate .auth-panel.active { display: block; }
+      /* Mirrors the splash logo rules so the very first paint is already correct. */
+      #app-splash { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: #ffffff; }
+      /* Launch: the screen is plain (just the theme background) first, then the logo animates in. */
+      #app-splash .app-splash-logo { width: 125px; height: auto; opacity: 0; animation: splashLogoIn .6s cubic-bezier(.22,.9,.3,1) .45s forwards; }
+      @keyframes splashLogoIn { 0% { opacity: 0; transform: scale(.72) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+      @media (prefers-reduced-motion: reduce) { #app-splash .app-splash-logo { animation-duration: .01s; } }
+      html:not(.dark-mode) #app-splash { background: #ffffff; }
+      html.dark-mode #app-splash { background: #121212; }
+      html.dark-mode #app-splash .app-splash-logo { filter: brightness(0) invert(1); }
+    </style>
+    <!-- Content-Security-Policy: only lets scripts, styles, connections and media load from the origins
+         this app uses (CDNs, Google Fonts, Supabase, Sentry, Formspree, Paystack, Pixabay). -->
+    <meta http-equiv="Content-Security-Policy" content="
+      default-src 'self';
+      script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://browser.sentry-cdn.com https://js.paystack.co;
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com;
+      font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com;
+      img-src 'self' data: blob: https:;
+      media-src 'self' data: blob: https: https://cdn.pixabay.com;
+      connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.ingest.de.sentry.io https://*.sentry.io https://browser.sentry-cdn.com https://formspree.io https://api.paystack.co https://*.i.posthog.com;
+      frame-src https://js.paystack.co https://checkout.paystack.com;
+      object-src 'none';
+      base-uri 'self';
+      form-action 'self' https://formspree.io;
+    ">
+    <title>Stitch | Thread and Grow</title>
+    <meta name="description" content="Join Stitch. Share, connect, study together and discover opportunities, all in one free app.">
+    <!-- IMPORTANT: replace this with your real production domain (or *.vercel.app) before launch,
+         and keep it in sync with sitemap.xml and robots.txt. -->
+    <link rel="canonical" href="https://mystitch.vercel.app/">
+
+    <!-- Open Graph: the title, description and image shown when the link is pasted into
+         WhatsApp, X, Slack, Facebook, iMessage. Without it there's no preview. -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://mystitch.vercel.app/">
+    <meta property="og:title" content="Stitch | Thread and Grow">
+    <meta property="og:description" content="Join Stitch. Share, connect, study together and discover opportunities, all in one free app.">
+    <meta property="og:image" content="https://mystitch.vercel.app/assets/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="Stitch">
+
+    <!-- Twitter/X card: separate from Open Graph -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Stitch | Thread and Grow">
+    <meta name="twitter:description" content="Join Stitch. Share, connect, study together and discover opportunities, all in one free app.">
+    <meta name="twitter:image" content="https://mystitch.vercel.app/assets/og-image.jpg">
+
+    <!-- favicon.ico first, since desktop browsers request it by default. -->
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/favicon-180.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Stitch">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <!-- Shared-link params survive a sign-in step: stash them before any script clears the address bar -->
+    <script>
+      (function(){
+        try {
+          var q = new URLSearchParams(window.location.search || '');
+          var keep = {}, any = false;
+          ['joinCollab','joinLecture','post','glimpse','u','joinClass','course','joinChallenge'].forEach(function(k){ if (q.get(k)) { keep[k] = q.get(k); any = true; } });
+          if (any) localStorage.setItem('stitch-pending-link', JSON.stringify({ p: keep, t: Date.now() }));
+        } catch (e) { /* storage unavailable: the address-bar param alone still works */ }
+      })();
+    </script>
+    <!-- Capacitor (native iOS/Android app wrapper) detection: runs synchronously, before
+       styles.css is even requested, so there's no flash of the wrong top spacing -->
+    <script>
+      (function(){
+        try {
+          if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+            document.documentElement.style.setProperty('--top-safe-pad', '40px');
+          }
+        } catch (e) { /* not running under Capacitor / detection failed -- keep the 20px web default */ }
+      })();
+    </script>
+    <!-- Apple sign-in order: on Apple devices "Continue with Apple" goes first, which is the
+         platform convention and often an App Store review requirement. -->
+    <script>
+      (function(){
+        try {
+          const nativeIOS = window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
+          const ua = navigator.userAgent || '';
+          const platform = navigator.platform || '';
+          const webIOS = /iPad|iPhone|iPod/.test(ua) || (platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          const mac = /Macintosh|Mac OS X/.test(ua) && !webIOS;
+          if (nativeIOS || webIOS || mac) {
+            document.documentElement.classList.add('is-apple-platform');
+          }
+        } catch (e) { /* detection failed -- keep the default Google-first order */ }
+      })();
+    </script>
+    <!-- While the splash is showing, load the big stylesheet without blocking the first paint, so the
+         splash appears at once. Without a splash it stays blocking, so nothing unstyled ever shows. -->
+    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261205f"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261205f"></noscript>
+</head>
+<body class="bg-gray-50">
+<script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
+    <!-- Splash animation: covers the screen on first load, removed once it finishes. -->
+    <div id="app-splash" aria-hidden="true">
+      <div class="app-splash-inner">
+        <!-- Plain screen first (no logo), then the logo animates in. -->
+        <img src="assets/landing-1.png" id="app-splash-logo" alt="" class="app-splash-logo" style="width:125px;height:auto;">
+      </div>
+    </div>
+    <!-- Shared gradient definition (Dodger Blue -> Royal Blue) referenced by any icon that
+       should render with the brand gradient instead of a flat color -->
+    <svg width="0" height="0" style="position:absolute;overflow:hidden;" aria-hidden="true">
+      <defs>
+        <!-- userSpaceOnUse so gradients still paint on straight lines with zero-width boxes. -->
+        <linearGradient id="navyRoyalGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="24">
+          <stop offset="0%" stop-color="#1e90ff"/>
+          <stop offset="100%" stop-color="#1e90ff"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <!-- ================================================================ Auth gate -->
+    <div id="auth-gate">
+      <!-- 360° sky behind the sign-up screens (see sky-dome.js) -->
+      <div id="auth-sky" aria-hidden="true"></div>
+      <div class="auth-brand-mark" role="img" aria-label="Stitch"></div>
+      <div class="auth-scroll-inner">
+      <div class="auth-stage">
+
+        
+
+        <div class="auth-topbar" aria-hidden="true"></div>
+
+        <button type="button" class="auth-back" id="authBackBtn" onclick="authGoBack()" aria-label="Back" style="display:none;">
+          <svg class="auth-back-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <svg class="auth-back-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          <span class="auth-back-label">Back</span>
+        </button>
+
+        <!-- Shown only on the login/Get Started panel -->
+        <button type="button" class="auth-back" id="authBackToLandingBtn" onclick="authBackToLanding()" aria-label="Back to home">
+          <svg class="auth-back-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <svg class="auth-back-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          <span class="auth-back-label">Back</span>
+        </button>
+
+        <!-- Onboarding progress bar: sits on the same row as the back arrow (phones) -->
+        <div class="auth-stepbar" id="authStepBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="auth-stepbar-track"><div class="auth-stepbar-fill" id="authStepBarFill"></div></div>
+        </div>
+
+        <div class="auth-card">
+        <div class="auth-form-side">
+          <div class="auth-head">
+            <div class="auth-head-row">
+              <div>
+                <span class="auth-eyebrow" id="authEyebrow">YOUR WORKSPACE AWAITS</span>
+                <h1 id="authHeadTitle">Get Started</h1>
+                <p id="authHeadSub">Welcome to the Stitch community</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="auth-body">
+            <div class="auth-panels">
+
+              <!-- LOGIN PANEL -->
+              <div class="auth-panel active" id="auth-panel-login"><div>
+                <div class="auth-login-brand" role="img" aria-label="Stitch"></div>
+                <h2 class="auth-login-title">Get Started</h2>
+                <p class="auth-login-sub"><span class="auth-wel">Welcome</span><span class="auth-wel-sub">Sign in or register here</span></p>
+
+                <div class="auth-social-ctas">
+                <button class="auth-google-cta" type="button" onclick="authContinueWithGoogle()">
+                  <svg viewBox="0 0 48 48" width="18" height="18"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6.5 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 16 19 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6.5 29.6 4 24 4c-7.7 0-14.3 4.4-17.7 10.7z"/><path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.9 14.2-5.1l-6.6-5.4C29.6 35.4 27 36 24 36c-5.3 0-9.6-3.1-11.3-7.6l-6.5 5C9.6 39.4 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.3 5.5l6.6 5.4C40.9 36.6 44 31 44 24c0-1.3-.1-2.7-.4-3.5z"/></svg>
+                  <span class="auth-google-label"><span class="auth-lbl-m">Continue with </span>Google</span>
+                </button>
+                <button class="auth-m-email-cta" type="button" onclick="authOpenEmailInline()">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>
+                  Continue with email
+                </button>
+                <!-- Phone: replaces the Continue with email button after the keyboard was put away, so the email can still be typed here -->
+                <div class="auth-m-email-pill" id="auth-m-email-pill">
+                  <input id="auth-m-pill-email" type="email" placeholder="Email" aria-label="Email" readonly inputmode="none" autocomplete="off" onpointerdown="authPillOpen(event)" onclick="authPillOpen(event)">
+                  <button type="button" class="auth-ve-send auth-m-pill-send" onclick="authPillSend()">Send code</button>
+                </div>
+                <div class="auth-error" id="auth-m-pill-error">Enter a valid email address.</div>
+                <!-- Phone: "Continue with email" turns this same page into an email box + Continue pill (no extra page) -->
+                <div class="auth-m-entry" id="auth-m-entry">
+                  <div class="auth-m-entry-hint"><b>Enter your email</b><span>We'll send you a 6-digit code to sign in or create your account.</span></div>
+                  <div class="auth-m-entry-field">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>
+                    <input id="auth-m-entry-email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" inputmode="email" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();authEntryContinue();}">
+                  </div>
+                  <div class="auth-error" id="auth-m-entry-error">Enter a valid email address.</div>
+                  <button type="button" class="auth-m-entry-go" onclick="authEntryContinue()">Continue</button>
+                </div>
+                </div>
+
+                <div class="auth-divider auth-divider-mid">Or continue with</div>
+
+                <form onsubmit="authSubmitLogin(event); return false;" novalidate>
+                  <div class="auth-field auth-field-icon">
+                    <svg class="auth-field-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>
+                    <input id="auth-li-email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" name="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false">
+                  </div>
+                  <div class="auth-error" id="auth-login-error">Enter your email to continue.</div>
+                  <button class="auth-cta" type="submit" id="auth-li-submit-btn">Continue</button>
+                </form>
+
+                <div class="auth-terms">By continuing you agree to our <a href="#" onclick="authShowTerms(); return false;">terms of service</a> and <a href="#" onclick="openFooterInfo('privacy'); return false;">privacy policy</a>.</div>
+                <!-- Phone only: small links under the buttons -->
+                <div class="auth-m-legal"><a href="#" onclick="openFooterInfo('privacy'); return false;">Privacy policy</a><a href="#" onclick="authShowTerms(); return false;">Terms of service</a></div>
+              </div></div>
+
+              <!-- VERIFY EMAIL CODE PANEL -->
+              <!-- Shown after every Get Started / Log In -->
+              <div class="auth-panel" id="auth-panel-verify"><div>
+                <!-- Phone: same "Welcome" heading as the first page, so the page just transforms in place -->
+                <p class="auth-ve-welcome"><span class="auth-wel">Welcome</span><span class="auth-wel-sub">Sign in or register here</span></p>
+                <form onsubmit="authSubmitVerify(event); return false;">
+                  <!-- Shown only when the page was opened with "Continue with email": email + code on one page -->
+                  <div class="auth-ve-row">
+                    <div class="auth-field auth-field-icon">
+                      <svg class="auth-field-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>
+                      <input id="auth-ve-email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();authVerifySendCode();}">
+                      <button type="button" class="auth-ve-send" id="auth-ve-send" onclick="authVerifySendCode()">Send code</button>
+                    </div>
+                    <div class="auth-error" id="auth-ve-error">Enter a valid email address.</div>
+                  </div>
+                  <div class="auth-info-banner">Enter the 6-digit code we sent to <span id="auth-verify-email-label">you</span>.</div>
+
+                  <div class="auth-otp-row">
+                    <input id="auth-otp-0" type="text" inputmode="none" enterkeyhint="go" autocomplete="one-time-code" name="one-time-code" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="authOtpInput(event,0)" onkeydown="authOtpKeydown(event,0)" onpaste="authOtpPaste(event)">
+                    <input id="auth-otp-1" type="text" inputmode="none" readonly enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,1)" onkeydown="authOtpKeydown(event,1)">
+                    <input id="auth-otp-2" type="text" inputmode="none" readonly enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,2)" onkeydown="authOtpKeydown(event,2)">
+                    <input id="auth-otp-3" type="text" inputmode="none" readonly enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,3)" onkeydown="authOtpKeydown(event,3)">
+                    <input id="auth-otp-4" type="text" inputmode="none" readonly enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,4)" onkeydown="authOtpKeydown(event,4)">
+                    <input id="auth-otp-5" type="text" inputmode="none" readonly enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,5)" onkeydown="authOtpKeydown(event,5)">
+                  </div>
+                  <div class="auth-error" id="auth-verify-error">That code doesn't match. Check it and try again.</div>
+                  <div class="auth-resend">Didn't get a code? Check your spam/junk folder, or <button type="button" id="auth-resend-btn" onclick="authResendCode()">Resend code</button><span id="auth-resend-countdown" class="hidden"></span></div>
+                  <button class="auth-cta" type="submit">Verify &amp; Continue</button>
+                </form>
+              </div></div>
+
+              <!-- COMPLETE PROFILE PANEL -->
+              <!-- Shown once, right after the email code is verified, only when this email has no existing
+                 Stitch account yet (see authCheckNeedsProfileSetup in games.js) -->
+              <div class="auth-panel" id="auth-panel-complete-profile"><div class="auth-onboarding-layout">
+                <!-- Desktop only: the card has no header banner, so the title sits inside it -->
+                <div class="auth-cp-desk-head"><h2>Almost there</h2><p>Let's set up your profile</p></div>
+                <form onsubmit="authSubmitCompleteProfile(event); return false;">
+                  <div class="auth-row2">
+                    <div class="auth-field">
+                      <label for="auth-cp-fname">First name</label>
+                      <input id="auth-cp-fname" type="text" placeholder="Kwaku" autocomplete="given-name">
+                    </div>
+                    <div class="auth-field">
+                      <label for="auth-cp-lname">Last name</label>
+                      <input id="auth-cp-lname" type="text" placeholder="Ananse" autocomplete="family-name">
+                    </div>
+                  </div>
+                  <div class="auth-field">
+                    <label for="auth-cp-username">Username</label>
+                    <input id="auth-cp-username" type="text" placeholder="kwaku_ananse" autocomplete="username">
+                  </div>
+                  <!-- Pushed to the bottom to match where the poster-app panel's Continue/Next button sits
+                       (see .auth-onboarding-layout and .auth-onboarding-footer in styles.css). -->
+                  <div class="auth-onboarding-footer">
+                    <div class="auth-error" id="auth-complete-profile-error">Please fill in all fields.</div>
+                    <div class="flow-pill-bar">
+                      <button type="button" class="flow-pill flow-pill-back" id="auth-cp-back" onclick="authFlowBack()">Back</button>
+                      <button class="auth-cta flow-pill flow-pill-go" id="auth-cp-submit" type="submit">Finish</button>
+                    </div>
+                  </div>
+                </form>
+              </div></div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop-only promo panel, hidden on phone and tablet widths. -->
+        <div class="auth-promo-side">
+          <div class="auth-promo-inner active" id="auth-promo-login">
+            <div class="auth-promo-art">
+              <div class="ap-card">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6.2 7-6.2s7 2.6 7 6.2"/></svg>
+              </div>
+              <div class="ap-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <div class="ap-chip"><span></span><span></span><span></span></div>
+            </div>
+            <span class="auth-promo-eyebrow">Make it yours</span>
+            <h2>Welcome to Stitch</h2>
+            <p>Create a workspace, save your projects, and keep every bright idea within reach.</p>
+            <button type="button" class="auth-promo-cta" onclick="authFocusEmailField()">
+              Get started
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </button>
+            <div class="auth-promo-foot">Free to start · No card needed</div>
+          </div>
+        </div>
+        </div>
+      </div>
+      </div>
+
+      <!-- In-app number pad for the email code (the phone keyboard stays closed on the verify page) -->
+      <div class="auth-keypad" id="auth-keypad" aria-label="Number pad">
+        <button type="button" onclick="authKeypadPress('1')">1</button>
+        <button type="button" onclick="authKeypadPress('2')">2</button>
+        <button type="button" onclick="authKeypadPress('3')">3</button>
+        <button type="button" onclick="authKeypadPress('4')">4</button>
+        <button type="button" onclick="authKeypadPress('5')">5</button>
+        <button type="button" onclick="authKeypadPress('6')">6</button>
+        <button type="button" onclick="authKeypadPress('7')">7</button>
+        <button type="button" onclick="authKeypadPress('8')">8</button>
+        <button type="button" onclick="authKeypadPress('9')">9</button>
+        <button type="button" class="auth-keypad-del" onclick="authKeypadPress('del')" aria-label="Delete"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg></button>
+        <button type="button" onclick="authKeypadPress('0')">0</button>
+        <button type="button" class="auth-keypad-done" onclick="authKeypadDone()">Done</button>
+      </div>
+
+    </div>
+
+    <!-- ================ Auth transition loading cover: shown the moment Sign Out / Delete Account
+         is confirmed (see authSignOut / authDeleteAccount in games.js) -->
+    <div id="auth-transition-loading" class="hidden"></div>
+    <script>
+      // OAuth (Google/Apple) return: paint the right screen on the first frame, no blank page.
+      // Returning account gets the Home skeleton, a new one goes to "Almost there".
+      (function(){
+        try {
+          // Ordinary sign-in (email code) skips the OAuth paint below, but the skeleton builders must still exist:
+          // core.js and feed.js call window.stitchSkel / stitchDeskSkel when the feed loads after sign-in.
+          var skelOnly = (window.__stitchFreshOAuthReturn !== true && window.__stitchInstalledBoot !== true);
+          var uid = window.__stitchOAuthUid, known = false, i;
+          if (window.__stitchInstalledBoot) known = true;
+          try { known = !!(uid && localStorage.getItem('stitchOnboarded:' + uid) === '1'); } catch (e) {}
+          // Older accounts with no "onboarded" flag on this device used to flash the "Almost there" screen.
+          // Their sign-in token carries the same flag, so check that too.
+          if (!known) {
+            try {
+              var tk = /access_token=([^&]+)/.exec(window.location.hash || '');
+              if (tk) {
+                var pl = JSON.parse(atob(tk[1].split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+                if (pl && pl.user_metadata && pl.user_metadata.stitch_onboarded) known = true;
+              }
+            } catch (e) {}
+          }
+          // ---- Desktop loading skeletons (Home and Workspace) ----
+          // One builder for the shell pieces (top strip, left menu, right panel) so the Home skeleton here, in feed.js,
+          // and the Workspace skeleton in core.js all draw the same screen the real shell draws.
+          window.stitchDeskSkel = (function () {
+            function sh(w, h, extra) { return '<div class="skel-line skel-shimmer" style="width:' + w + ';height:' + (h || 12) + 'px;' + (extra || '') + '"></div>'; }
+            function blk(w, h, r, extra) { return '<div class="skel-shimmer" style="width:' + w + ';height:' + h + 'px;border-radius:' + r + ';' + (extra || '') + '"></div>'; }
+            function av(s, extra) { return '<div class="skel-avatar skel-shimmer" style="width:' + s + 'px;height:' + s + 'px;' + (extra || '') + '"></div>'; }
+            function row(w, on) { return '<div class="skd-nav-row' + (on ? ' skd-nav-on' : '') + '">' + blk('22px', 22, '7px', 'flex-shrink:0;') + sh(w, 12) + '</div>'; }
+            var theme = '<div class="skd-theme">' + blk('auto', 38, '12px', 'flex:1;') + blk('auto', 38, '12px', 'flex:1;') + '</div>';
+            // Home: bell, New and the person. Workspace hides the bell and New, so only the person shows there.
+            function top(kind) {
+              return '<div class="skd-top">' + blk('110px', 30, '10px') +
+                '<div class="skd-top-right">' + (kind === 'ws' ? '' : av(42) + blk('88px', 42, '9999px')) + av(42) +
+                '<div>' + sh('70px', 9, 'margin-bottom:7px;') + sh('96px', 12) + '</div></div></div>';
+            }
+            function rail(kind) {
+              if (kind === 'ws') {
+                return '<div class="skd-rail skd-rail-ws"><div class="skd-back">' + blk('18px', 18, '6px', 'flex-shrink:0;') + sh('38px', 12) + '</div>' +
+                  // Home, My Stitch Tutor, Courses, Notice Board: Home is the selected one, as on the real Workspace home
+                  '<div class="skd-rail-grp skd-rail-main">' + row('34px', true) + row('104px') + row('54px') + row('86px') + '</div>' +
+                  // the real sub menu is a short scrolling picker (Workspace, Summaries, ... Courses, Notice Board): the open page is centred and sharp,
+                  // the rows around it fade. On Workspace home that is the first item, so nothing sits above it.
+                  '<div class="skd-sub">' + '<div class="skd-sub-r"></div><div class="skd-sub-r">' + sh('78px', 13) + '</div><div class="skd-sub-r" style="opacity:.45;">' + sh('70px', 12) + '</div></div>' +
+                  '<div class="skd-rail-grp skd-rail-bot"><div class="skd-credits">' + sh('96px', 11) + sh('44px', 24, 'margin-top:6px;border-radius:8px;') + sh('100%', 5, 'margin-top:8px;') + sh('84px', 10, 'margin-top:6px;') + '</div>' + theme + '</div></div>';
+              }
+              return '<div class="skd-rail"><div class="skd-rail-grp skd-rail-main">' + row('34px') + row('94px') + row('74px') + row('78px') + row('88px') + '</div>' +
+                '<div class="skd-rail-grp skd-rail-bot">' + theme + row('54px') + '<div class="skd-nav-row skd-prof">' + av(38, 'margin-left:-6px;') + sh('78px', 12) + '</div></div></div>';
+            }
+            function right() {
+              var rows = '', i;
+              for (i = 0; i < 8; i++) rows += '<div class="skd-person">' + av(44) + '<div style="flex:1;min-width:0;">' + sh('46%', 13, 'margin-bottom:8px;') + sh('70%', 10) + '</div>' + blk('82px', 34, '16px', 'corner-shape:squircle;flex-shrink:0;') + '</div>';
+              return '<div class="skd-right"><div class="skd-rp-head">' + sh('84px', 16) + '</div><div class="skd-rp-body"><div class="skd-rp-search">' + sh('52%', 11) + '</div>' + rows + '</div></div>';
+            }
+            function home(story, posts) {
+              return '<div class="skd-wrap">' + top() + rail('home') +
+                '<div class="skd-main"><div class="skd-main-in">' + story + '<div>' + posts + '</div></div></div>' + right() + '</div>';
+            }
+            return { sh: sh, blk: blk, av: av, row: row, top: top, rail: rail, right: right, home: home };
+          })();
+          // One builder for the Home feed placeholders (story row and posts). core.js and feed.js call these too,
+          // so the first-paint skeleton here and the one drawn later while the feed loads are always the same screen.
+          // Post layout mirrors feedPost() in feed.js: small avatar + name/time + menu, full-width 4:5 media,
+          // five actions, likes, caption and "view comments". On desktop the media sits inset with straight corners.
+          window.stitchSkel = (function () {
+            function ln(w, h, extra) { return '<div class="skel-line skel-shimmer" style="width:' + w + ';height:' + h + 'px;' + (extra || '') + '"></div>'; }
+            function story(n) {
+              var s = '', i;
+              for (i = 0; i < (n || 5); i++) s += '<div class="skel-story-wrap"><div class="skel-story-circle"><div class="skel-story skel-avatar skel-shimmer"></div>' + (i === 0 ? '<div class="skel-story-badge skel-avatar skel-shimmer"></div>' : '') + '</div><div class="skel-line skel-shimmer skel-story-label"></div></div>';
+              return '<div class="skel-story-row">' + s + '</div>';
+            }
+            function post(cls) {
+              return '<div class="skm-post' + (cls ? ' ' + cls : '') + '">' +
+                '<div class="skm-head"><div class="skel-avatar skel-shimmer" style="width:28px;height:28px;"></div>' +
+                '<div style="flex:1;min-width:0;">' + ln('34%', 12, 'margin-bottom:6px;') + ln('18%', 9) + '</div>' +
+                '<div class="skel-shimmer" style="width:22px;height:14px;border-radius:5px;flex-shrink:0;"></div></div>' +
+                '<div class="skm-media skel-shimmer"></div>' +
+                '<div class="skm-acts">' + ln('34px', 14) + ln('34px', 14) + ln('34px', 14) + ln('18px', 14) + ln('18px', 14) + '</div>' +
+                '<div class="skm-txt">' + ln('26%', 12, 'margin-bottom:9px;') + ln('84%', 11, 'margin-bottom:7px;') + ln('58%', 11, 'margin-bottom:10px;') + ln('36%', 10) + '</div></div>';
+            }
+            return { story: story, post: post, postDesk: function () { return post('skd-post'); } };
+          })();
+          function showReturningSkeleton() {
+            var el = document.getElementById('auth-transition-loading');
+            if (!el) return;
+            var S = window.stitchSkel;
+            var story = S.story(5);
+            var post = S.post();
+            if (window.matchMedia && window.matchMedia('(min-width:1100px)').matches) {
+              // Desktop: skeleton of the whole shell (left menu, feed, right panel) so nothing jumps.
+              // Built by stitchDeskSkel above; feed.js desktopShellSkeletonHTML() uses the same builder.
+              var D = window.stitchDeskSkel;
+              var dpost = S.postDesk();
+              el.innerHTML = D.home(story, dpost + dpost);
+              el.classList.add('skeleton-mode', 'skel-desktop-mode');
+              el.classList.remove('hidden');
+              return;
+            }
+            el.innerHTML = '<div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);"><div class="-mx-5 mb-6 border-b border-gray-100"><div class="px-5">' + story + '</div></div><div>' + post + post + '</div></div>';
+            el.classList.add('skeleton-mode');
+            el.classList.remove('hidden');
+          }
+          function showNewAccountOnboarding() {
+            var panel = document.getElementById('auth-panel-complete-profile');
+            var gate = document.getElementById('auth-gate');
+            if (!panel || !gate) return;
+            var all = gate.querySelectorAll('.auth-panel');
+            for (i = 0; i < all.length; i++) all[i].classList.remove('active');
+            panel.classList.add('active');
+            gate.classList.add('auth-compact-mode');
+            var t = document.getElementById('authHeadTitle'), sub = document.getElementById('authHeadSub'), eb = document.getElementById('authEyebrow');
+            if (t) t.textContent = 'Almost there';
+            if (sub) sub.textContent = "Let's set up your profile";
+            if (eb) eb.textContent = '';
+            var back = document.getElementById('authBackToLandingBtn');
+            if (back) back.style.display = 'none';
+            document.documentElement.classList.add('oauth-onboarding');
+          }
+          if (skelOnly) return;
+          if (known) { showReturningSkeleton(); return; }
+          // Not sure yet: don't guess "new account". Keep the white page, ask the database for a profile.
+          // Existing: Home skeleton. New: onboarding. Slow or failed: games.js decides.
+          var tokM = /access_token=([^&]+)/.exec(window.location.hash || '');
+          if (!uid || !tokM) return;
+          var settled = false;
+          function settle(fn) {
+            if (settled || window.__stitchAuthRouted) { settled = true; return; }
+            settled = true;
+            try { fn(); } catch (e) {}
+          }
+          var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+          var timer = setTimeout(function () { settled = true; if (ctl) { try { ctl.abort(); } catch (e) {} } }, 4000);
+          fetch('https://ljhitfxfnbvxovdkboyw.supabase.co/rest/v1/public_profiles?select=user_id,username,deleted&user_id=eq.' + encodeURIComponent(uid) + '&limit=1', {
+            headers: { 'apikey': 'sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7', 'Authorization': 'Bearer ' + tokM[1] },
+            signal: ctl ? ctl.signal : undefined
+          }).then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('profile check failed')); })
+            .then(function (rows) {
+              clearTimeout(timer);
+              var row = (rows && rows.length) ? rows[0] : null;
+              var done = !!(row && row.deleted !== true && typeof row.username === 'string' && row.username.trim() !== '');
+              settle(done ? showReturningSkeleton : showNewAccountOnboarding);
+            })
+            .catch(function () { clearTimeout(timer); });
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- ================ Landing page: the marketing screen shown after the opening splash,
+         before the auth gate -->
+    <script>
+      // Stub for landingGoToAuth. The real one is in games.js (the last script), which may still be
+      // downloading when the landing page is already tappable.
+      window.landingGoToAuth = window.landingGoToAuth || function(mode){
+        window.__pendingLandingAuthMode = mode;
+      };
+    </script>
+    <div id="landing-page">
+
+  <div class="tint-band">
+
+  <div class="nav-shell">
+    <div class="nav-pill">
+      <div class="brand-mark" role="img" aria-label="Stitch"></div>
+      <nav class="nav-links">
+        <a href="#community">Community</a>
+        <a href="#opportunities">Opportunities</a>
+        <a href="#practice">Practice</a>
+        <a href="#classroom">Workspace</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="javascript:void(0)" class="nav-cta" onclick="landingGoToAuth('signup')">Start a stitch</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <h1 class="headline">Every thread of life <span class="accent">woven together.</span></h1>
+        <p class="lede lede-full">Stitch is a student network built to close the gap between classmates who never get to meet. It exists to make peer learning the norm, not the exception, so no one has to figure things out alone. It does this by connecting you with students beyond your own classroom, letting you form study groups where anyone can lead, and giving you a place to share notes, past questions, and practice materials, plus surface internships and scholarships along the way. Stitch isn't tied to one school; it's built for students everywhere to find each other.</p>
+        <p class="lede lede-short">Stitch is a student network that closes the gap between classmates -- study groups, shared notes, and opportunities, all in one place.</p>
+        <div class="hero-ctas">
+          <a href="javascript:void(0)" class="btn-primary" onclick="landingGoToAuth('signup')">Start a stitch</a>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="orb-back"></div>
+        <div class="float-chip chip-a"><span class="dot"></span>Challenge Arena &middot; live now</div>
+        <div class="float-chip chip-b"><span class="dot"></span>+12 flashcards mastered today</div>
+      </div>
+    </div>
+
+    </div>
+  </header>
+
+  </div>
+
+  <section class="pad" id="community">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="eyebrow" style="background:none;padding:0;">Community</span>
+        <h2 class="section-title">Students are already here</h2>
+        <p class="section-sub">A social layer built for students: outfits, dorm room glow-ups, campus events, late-night study snacks, the wins worth bragging about. It's separate from your study groups and open to everyone, not just your school, so it's less about asking questions and more about showing the world what student life actually looks like. And when a post turns into a conversation, Stitch's built-in messaging keeps it going without ever leaving the app.</p>
+      </div>
+      <div class="comm-grid">
+      <div class="comm-card">
+        <h3>Feed</h3>
+        <p class="desc">Post the moments, not the homework. A shared space for students everywhere to show off what's happening in their day.</p>
+        <div class="post-mock feed-pic" style="padding:0;overflow:hidden;">
+          <img src="assets/landing-3.jpg" alt="Aerial view of KNUST campus" style="width:100%;display:block;" loading="lazy" width="700" height="1030" />
+        </div>
+        <a href="javascript:void(0)" class="btn-primary comm-feed-cta" style="display:inline-block;margin-top:14px;" onclick="landingGoToAuth('signup')">To the feed</a>
+      </div>
+      <div class="comm-card comm-card-second">
+        <h3>Messaging</h3>
+        <p class="desc">Direct messages, voice notes, and photos, kept in one thread so a conversation with a study partner never gets lost between apps.</p>
+        <div class="post-mock msg-pic" style="padding:0;overflow:hidden;">
+          <img src="assets/landing-4-v2.jpg" alt="Stitch direct messaging conversation with voice note and photo" style="width:100%;display:block;" loading="lazy" width="500" height="1068">
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad" id="opportunities">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="eyebrow" style="background:none;padding:0;">Opportunities</span>
+        <h2 class="section-title">A career space next to your classes, not buried in another app</h2>
+        <p class="section-sub">Internships, jobs, scholarships, and courses posted by the student community, searchable and filterable in the same place you're already studying.</p>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></div>
+          <span class="feature-tag">Internships & Jobs</span>
+          <h3>Part-time roles built for students</h3>
+          <p>Every listing shows mode (remote, hybrid, on-site), duration, and how to apply, so you're not clicking through five pages to find out it wants five years of experience.</p>
+          <span class="feature-meta">Posted by the community</span>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c0 2 3 3 6 3s6-1 6-3v-5"/></svg></div>
+          <span class="feature-tag">Scholarships</span>
+          <h3>Funding, without the scavenger hunt</h3>
+          <p>Deadlines and eligibility sit right on the card, so you can tell in five seconds whether it's worth your time before you start the application.</p>
+          <span class="feature-meta">Deadline reminders built in</span>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></div>
+          <span class="feature-tag">Courses</span>
+          <h3>Live or self-paced, your call</h3>
+          <p>Community-run courses show up alongside jobs and scholarships, so leveling up a skill is just as easy to find as your next application.</p>
+          <span class="feature-meta">Live &amp; self-paced</span>
+        </div>
+      </div>
+      <div class="comm-card comm-card-wide">
+        <h3>Career Space</h3>
+        <p class="desc">Filter by Opportunities, Internships, Courses, Scholarships, or Others, or just search.</p>
+        <div class="jobcard-grid">
+          <div class="jobcard teal">
+            <svg class="jobcard-wave" viewBox="0 0 400 140" preserveAspectRatio="none">
+              <path d="M0,90 C100,140 180,40 280,80 C330,100 370,70 400,90 L400,140 L0,140 Z" fill="rgba(255,255,255,0.08)"/>
+              <path d="M0,110 C120,150 200,70 300,100 C350,115 380,95 400,105 L400,140 L0,140 Z" fill="rgba(255,255,255,0.06)"/>
+            </svg>
+            <div class="jobcard-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>
+            <div class="jobcard-text">
+              <div class="jobcard-title">Software Developer</div>
+              <div class="jobcard-sub">Stitch &middot; Kumasi &middot; Full time &middot; Deadl&hellip;</div>
+            </div>
+            <svg class="jobcard-bookmark" width="18" height="20" viewBox="0 0 24 26" fill="rgba(255,255,255,0.55)"><path d="M4 2h16a1 1 0 011 1v20l-9-6-9 6V3a1 1 0 011-1z"/></svg>
+          </div>
+          <div class="jobcard blue">
+            <svg class="jobcard-wave" viewBox="0 0 400 140" preserveAspectRatio="none">
+              <path d="M0,90 C100,140 180,40 280,80 C330,100 370,70 400,90 L400,140 L0,140 Z" fill="rgba(255,255,255,0.10)"/>
+              <path d="M0,110 C120,150 200,70 300,100 C350,115 380,95 400,105 L400,140 L0,140 Z" fill="rgba(255,255,255,0.08)"/>
+            </svg>
+            <div class="jobcard-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M12 20V4M20 20v-7"/></svg></div>
+            <div class="jobcard-text">
+              <div class="jobcard-title">Data analysis with with R</div>
+              <div class="jobcard-sub">Stitch &middot; 8 weeks &middot; Self-paced</div>
+            </div>
+            <svg class="jobcard-bookmark" width="18" height="20" viewBox="0 0 24 26" fill="rgba(255,255,255,0.55)"><path d="M4 2h16a1 1 0 011 1v20l-9-6-9 6V3a1 1 0 011-1z"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad" id="practice">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="section-label">Practice</span>
+        <h2 class="section-title">Three ways to actually remember it</h2>
+        <p class="section-sub">Upload a lecture slide, a past paper, or your own notes: Stitch turns it into practice, instantly.</p>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <img src="assets/landing-5.webp" alt="Practice Tests illustration" loading="lazy" width="500" height="417">
+          <span class="feature-tag">Practice Tests</span>
+          <h3>Turn any upload into a test</h3>
+          <p>Auto-generated multiple choice questions pulled straight from your own material, so you're practicing the exact thing your professor taught, auto-graded the moment you submit.</p>
+          <span class="feature-meta">Auto-graded &middot; unlimited on trial</span>
+        </div>
+        <div class="feature-card">
+          <img src="assets/landing-6.webp" alt="Challenge Arena illustration" loading="lazy" width="500" height="417">
+          <span class="feature-tag">Challenge Arena</span>
+          <h3>Compete with fellow students live</h3>
+          <p>Head-to-head quiz rounds on the same material make revision more engaging and far easier to stay consistent with.</p>
+          <span class="feature-meta">Live 1v1 rounds</span>
+        </div>
+        <div class="feature-card">
+          <img src="assets/landing-7.webp" alt="Flashcards illustration" loading="lazy" width="500" height="416">
+          <span class="feature-tag">Flashcards</span>
+          <h3>Cards that adapt to you</h3>
+          <p>Flip, rate, repeat. Stitch resurfaces the cards you're weakest on more frequently, so your revision time goes where it's needed most.</p>
+          <span class="feature-meta">Spaced repetition</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="pad" id="classroom">
+      <div class="classroom-shell">
+        <div class="wrap">
+          <div class="classroom-head-row">
+          <div class="section-head center">
+            <span class="section-label">Workspace</span>
+            <h2 class="section-title">Run your own study group without the group-chat chaos.</h2>
+            <p class="section-sub">Start a study group in seconds, share the code, and everything (updates, tasks, and live sessions) lives in one place, led by students, not tied to any school.</p>
+          </div>
+          <img class="classroom-video-art" src="assets/landing-8.webp" alt="Live study group session on Stitch" loading="lazy" width="1536" height="1024">
+          </div>
+
+          <div class="classroom-art">
+            <img src="assets/landing-9.webp" alt="Workspace study group view in Stitch" loading="lazy" width="900" height="900">
+          </div>
+
+          <div class="join-create-grid">
+            <div class="jc-card simple">
+              <div class="jc-icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="stwL1" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path d="M3.7 15.6H6.4C9.8 15.6 12 13.2 12 8.9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></mask></defs><circle cx="3.6" cy="8.2" r="3.5" fill="currentColor" fill-opacity=".4"/><circle cx="20.4" cy="8.2" r="3.5" fill="currentColor" fill-opacity=".7"/><path d="M3.7 15.6H6.4C9.8 15.6 12 13.2 12 8.9" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="6" stroke-linecap="round"/><path d="M20.3 15.6H17.6C14.2 15.6 12 13.2 12 8.9" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/><path d="M20.3 15.6H17.6C14.2 15.6 12 13.2 12 8.9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" mask="url(#stwL1)"/></svg></div>
+              <h3>Join a group</h3>
+              <p>Received a code from a fellow student? Enter it and you're immediately connected to the stream.</p>
+              <a href="javascript:void(0)" class="jc-btn" onclick="landingGoToAuth('signup')">Join with a code</a>
+            </div>
+            <div class="jc-card simple">
+              <div class="jc-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></div>
+              <h3>Start a group</h3>
+              <p>Name your study group and Stitch generates a shareable code instantly, no lengthy setup required.</p>
+              <a href="javascript:void(0)" class="jc-btn ghost" onclick="landingGoToAuth('signup')">Start a group</a>
+            </div>
+          </div>
+
+          <div class="cd-grid">
+            <div class="jc-card simple">
+              <div class="jc-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
+              <h3>Stream</h3>
+              <p>Whoever's leading the session posts updates here, and the moment a live session starts, a banner appears at the top, so nothing gets missed.</p>
+            </div>
+            <div class="jc-card simple">
+              <div class="jc-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+              <h3>Tasks</h3>
+              <p>Quizzes, practice sets, and shared projects sit in one list with their due dates, so it's always clear what's next and what's already done.</p>
+            </div>
+            <div class="jc-card simple">
+              <div class="jc-icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="stwL2" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><path d="M3.7 15.6H6.4C9.8 15.6 12 13.2 12 8.9" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></mask></defs><circle cx="3.6" cy="8.2" r="3.5" fill="currentColor" fill-opacity=".4"/><circle cx="20.4" cy="8.2" r="3.5" fill="currentColor" fill-opacity=".7"/><path d="M3.7 15.6H6.4C9.8 15.6 12 13.2 12 8.9" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="6" stroke-linecap="round"/><path d="M20.3 15.6H17.6C14.2 15.6 12 13.2 12 8.9" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/><path d="M20.3 15.6H17.6C14.2 15.6 12 13.2 12 8.9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" mask="url(#stwL2)"/></svg></div>
+              <h3>People</h3>
+              <p>Everyone who has joined with the group code appears here, all students, with a simple way to invite more.</p>
+            </div>
+          </div>
+
+          <div class="jc-card simple">
+            <div class="jc-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+            <h3>Live sessions, built in</h3>
+            <p>Group admins can start a session instantly or schedule one in advance, and everyone is added automatically, no separate meeting link required. Mic, camera, and leave controls are available the moment you join.</p>
+          </div>
+
+        </div>
+      </div>
+  </section>
+
+  <section class="pad" id="stitchbot">
+    <div class="bot-wrap">
+      <div class="bot-section">
+      <div class="bot-inner">
+        <div class="bot-art">
+          <div class="bot-orb"></div>
+          <img class="bot-phone" src="assets/landing-10.webp" alt="Stitch Bot chat on phone" loading="lazy" width="900" height="1350">
+        </div>
+        <div class="bot-copy">
+          <h2>Stuck on a problem at 1am? Stitch Bot's got you.</h2>
+          <p>Stitch Bot is your personal study assistant, built to work directly from your class materials so nothing it tells you is generic. It re-explains concepts that didn't click the first time, walks through past questions step by step, quizzes you on the fly from your own notes and slides, turns your materials into practice tests and flashcards automatically, and remembers your course context so you're not re-explaining your syllabus every time.</p>
+          <div class="bot-chat">
+            <div class="bot-msg user"><div class="bot-bubble me">Can you break down question 4 from the past paper?</div></div>
+            <div class="bot-msg"><div class="bot-bubble">Sure, let's start with what the question is actually asking, then work through it step by step.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section class="pad">
+    <div class="why-section dodger">
+      <div class="wrap">
+      <div class="why-inner">
+        <h2>The best time to organize your semester was week one. <span class="accent">The next best time is now.</span></h2>
+        <p>Whether week one came and went and you're still relying on a fragmented system, or this is the semester you're ready for something better, there's no catching up required. You simply start from where you are.</p>
+        <p>Every missed announcement, every skipped practice test, every night spent studying alone because coordinating a group felt like too much effort: none of it has to continue. All Stitch needs is your class code to get you set up alongside everyone else.</p>
+        <p>Join fellow students on Stitch and start the semester the way it should: together.</p>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad">
+    <div class="wrap">
+    <div class="cta-banner">
+      <span class="bot-label">Stitch Bot</span>
+      <img src="assets/landing-11.webp" alt="Stitch robot celebrating" loading="lazy" width="700" height="617">
+      <h2>Every thread of life stitched together.</h2>
+      <p>Connect on the Stitch community. No classroom, no school gate, just students finding students, networking, and helping one another.</p>
+      <div class="cta-actions">
+        <a href="javascript:void(0)" class="btn-primary" onclick="landingGoToAuth('signup')">Start a stitch</a>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap footer-stack">
+      <div class="footer-brand-block">
+        <div class="brand-mark footer-logo" role="img" aria-label="Stitch"></div>
+        <p>The student network for finding study partners, sharing resources, and learning together.</p>
+      </div>
+
+      <div class="footer-divider footer-divider-mid"></div>
+
+      <div class="footer-cols-row">
+        <div class="footer-col">
+          <h4>Platform</h4>
+          <a href="#community">Community</a>
+          <a href="#opportunities">Opportunities</a>
+          <a href="#practice">Practice</a>
+          <a href="#classroom">Workspace</a>
+          <a href="#stitchbot">Stitch Bot</a>
+        </div>
+
+        <div class="footer-divider footer-divider-mid"></div>
+
+        <div class="footer-col">
+          <h4>Legal</h4>
+          <a href="javascript:void(0)" onclick="authShowTerms(); return false;">Terms</a>
+          <a href="javascript:void(0)" onclick="openFooterInfo('privacy'); return false;">Privacy Policy</a>
+        </div>
+
+        <div class="footer-divider footer-divider-mid"></div>
+
+        <div class="footer-col">
+          <h4>Support</h4>
+          <a href="javascript:void(0)" onclick="openFooterInfo('help'); return false;">Help Center</a>
+          <a href="javascript:void(0)" onclick="openFooterInfo('report'); return false;">Report an Issue</a>
+          <a href="javascript:void(0)" onclick="openFooterInfo('contact'); return false;">Contact Us</a>
+        </div>
+      </div>
+
+      <div class="footer-divider footer-divider-bottom"></div>
+
+      <p class="footer-copy">&copy; 2026 Stitch. All rights reserved.</p>
+    </div>
+  </footer>
+
+  </div>
+
+    </div>
+
+    <!-- Terms of Service and footer info modals are top-level siblings of #auth-gate/#landing-page
+         so they get their own stacking context and open right away on tap. -->
+    <div id="auth-terms-modal" class="hidden" style="position:fixed;inset:0;z-index:10000;background:#fff;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;">
+        <div style="max-width:640px;width:100%;margin:0 auto;min-height:100%;padding:20px 24px 60px;">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px;padding-top:6px;padding-bottom:10px;">
+            <button type="button" onclick="authHideTerms()" aria-label="Back" style="background:none;border:none;cursor:pointer;color:#1e90ff;padding:4px;margin-left:-4px;display:flex;align-items:center;">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            </button>
+            <h2 style="font-family:'Gendy','Montserrat',sans-serif;font-weight:600;font-size:18px;margin:0;color:#1e90ff;">Terms of Service</h2>
+          </div>
+          <div id="auth-terms-body" style="font-size:13.5px;line-height:1.7;color:#4b5563;"><p>Loading...</p></div>
+        </div>
+      </div>
+
+      <!-- Footer info modal: a single lightweight pre-login panel (same pattern as auth-terms-
+         modal above) reused for every footer link that isn't already a landing-page anchor -->
+      <div id="footer-info-modal" class="hidden" style="position:fixed;inset:0;z-index:10000;background:#fff;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;">
+        <div style="max-width:640px;width:100%;margin:0 auto;min-height:100%;padding:20px 24px 60px;">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px;padding-top:6px;padding-bottom:10px;">
+            <button type="button" onclick="closeFooterInfo()" aria-label="Back" style="background:none;border:none;cursor:pointer;color:#1e90ff;padding:4px;margin-left:-4px;display:flex;align-items:center;">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            </button>
+            <h2 id="footer-info-title" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:600;font-size:18px;margin:0;color:#1e90ff;"></h2>
+          </div>
+          <div id="footer-info-body" style="font-size:13.5px;line-height:1.7;color:#4b5563;"></div>
+        </div>
+      </div>
+
+    <div id="app" class="flex flex-col w-full" style="height:100vh;height:100dvh;overflow:hidden;"></div>
+    <!-- The ?v=... on each script below is a cache-buster, nothing more -->
+    <!-- Analytics (PostHog): vendored + pinned (posthog-js 1.435.8). Must load BEFORE core.js so the
+         network hook is installed before the Supabase client is created. Fill in the key in analytics.js -->
+    <!-- Third-party libraries load here, after the markup, instead of in <head>, so they don't block
+         first paint (it was a blank screen after a Google/Apple redirect). Order is unchanged. -->
+    <!-- Resource-scanning libraries: extract text from uploaded PDF / DOCX / PPTX files client-
+       side -->
+    <!-- Cropper.js: drag-to-reposition / pinch-or-slider-to-zoom cropping UI for the profile
+       photo crop step (see photoCropModal / cropper.js usage in profile.js) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+    <!-- KaTeX: renders the math in Stitch Bot replies. -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+    <!-- Mermaid: renders the simple diagrams (flowcharts, timelines, etc.) Stitch Bot can now
+       draw -->
+    <!-- Supabase client: reaches the ai-proxy Edge Function and, through Realtime broadcast,
+         is the signaling layer for the WebRTC voice/video calls (see startCall/RTC_* below). -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <!-- Sentry: error/performance monitoring -->
+    <script src="https://browser.sentry-cdn.com/8.9.2/bundle.tracing.min.js" crossorigin="anonymous"></script>
+    <script>
+      const SENTRY_DSN = 'https://6863efe52fe1583922385c2041626990@o4511841032470528.ingest.de.sentry.io/4511841079525456';
+      if (window.Sentry && SENTRY_DSN && SENTRY_DSN !== 'YOUR_SENTRY_DSN') {
+        Sentry.init({
+          dsn: SENTRY_DSN,
+          integrations: [Sentry.browserTracingIntegration()],
+          tracesSampleRate: 0.2,
+          environment: (location.protocol === 'file:' || location.hostname === 'localhost') ? 'development' : 'production',
+        });
+      }
+      // Safe no-op wrapper so the app can call Sentry.captureException/captureMessage even when
+      // Sentry hasn't loaded (offline, ad-blocker, no DSN), without an `if (window.Sentry)` check.
+      window.reportError = function(err, context){
+        try {
+          console.error('[reportError]', err, context || '');
+          if (window.Sentry && SENTRY_DSN !== 'YOUR_SENTRY_DSN') {
+            Sentry.captureException(err instanceof Error ? err : new Error(String(err)), context ? { extra: context } : undefined);
+          }
+        } catch (e) { /* never let error reporting itself throw */ }
+      };
+    </script>
+    <script>
+      /* Document / QR / photo-crop / maths / diagram libraries are only needed once someone uploads a
+         file, opens a QR code, crops a photo or reads a Stitch Bot answer. They load in the
+         background right after the app has opened (in order) instead of blocking start-up. */
+      (function(){
+        var LIBS = [
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+          'https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js',
+          'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js'
+        ];
+        function after(src){
+          try {
+            if (/pdf\.min\.js/.test(src) && window.pdfjsLib) {
+              pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            }
+            if (/mermaid/.test(src) && window.mermaid) {
+              mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default', fontFamily: 'inherit' });
+            }
+          } catch (e) {}
+        }
+        function loadAll(){
+          if (window.__stitchLibsStarted) return;
+          window.__stitchLibsStarted = true;
+          LIBS.forEach(function(src){
+            var s = document.createElement('script');
+            s.src = src; s.async = false;
+            s.onload = function(){ after(src); };
+            document.head.appendChild(s);
+          });
+        }
+        window.__stitchLoadLibs = loadAll;
+        function kick(){ (window.requestIdleCallback || function(f){ setTimeout(f, 800); })(loadAll, { timeout: 4000 }); }
+        if (document.readyState === 'complete') kick(); else window.addEventListener('load', kick);
+      })();
+    </script>
+    <script src="vendor-posthog.js?v=1435_8"></script>
+    <script src="analytics.js?v=20261113g"></script>
+    <script src="core.js?v=20261205e"></script>
+    <script src="feed.js?v=20261203a"></script>
+    <script src="chat.js?v=20261205c"></script>
+    <script src="study.js?v=20261203a"></script>
+    <script src="courses.js?v=20261204a"></script>
+    <script src="quizzesAndGames.js?v=20261203a"></script>
+    <script src="jobs.js?v=20261201a"></script>
+    <script src="creator.js?v=20261113g"></script>
+    <script src="settings.js?v=20261201a"></script>
+    <script src="profile.js?v=20261203a"></script>
+    <script src="overlays.js?v=20261203a"></script>
+    <script src="games.js?v=20261205a"></script>
+    <script src="workspace.js?v=20261205e"></script>
+    <script src="payments.js?v=20261205c"></script>
+    <script src="sky-dome.js?v=20261205d" defer></script>
+</body>
+</html>
