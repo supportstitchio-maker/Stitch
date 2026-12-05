@@ -1460,7 +1460,7 @@
      Greeting + create button, stat cards, a continue card beside your spaces, a grid of things to do,
      then recent sources and tutor sessions. Phones keep the original home (ws-mob-only); this block is ws-dsk-only. */
   function homeDesk(cs, last, nm){
-    var hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+    var hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 16 ? 'Good afternoon' : 'Good evening';
     var nCrs = 0, nSrc = 0, nSaved = 0, list = [], sess = [];
     try { nCrs = allCrs().filter(crsEnrolled).length; } catch(e){}
     try { list = srcs(); nSrc = list.length; } catch(e){}

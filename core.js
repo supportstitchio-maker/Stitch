@@ -1962,7 +1962,7 @@
         }
         function dtopGreeting(){
           const h = new Date().getHours();
-          return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+          return h < 12 ? 'Good morning' : (h < 16 ? 'Good afternoon' : 'Good evening');
         }
         function updateNavProfileIcon(){
           const navBtn = document.getElementById('nav-4-icon');
