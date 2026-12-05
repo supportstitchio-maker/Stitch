@@ -285,11 +285,13 @@
           inset:0;
           z-index:50;
           background:#f9fafb;
-          transform:translateX(0);
+          transform:translate3d(0,0,0);
           transition:transform .55s cubic-bezier(.65,0,.35,1);
           will-change:transform;
+          backface-visibility:hidden;
+          contain:layout paint;
         }
-        .classroom-slide-cover.slide-out{transform:translateX(-100%);}
+        .classroom-slide-cover.slide-out{transform:translate3d(-100%,0,0);pointer-events:none;}
         .convo-composer-anim{ transition: padding-bottom .3s cubic-bezier(.22,.68,0,1); }
         .convo-composer-pill{
           background:#ffffff;
@@ -11426,3 +11428,35 @@ body.dark-mode #auth-gate.has-sky.auth-verify-mode{background:#bfe3f8 !important
   .lec-act-cards.wd-acts{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; max-width:720px; margin:6px auto 18px; }
   .lec-act-cards .wd-act{ cursor:pointer; width:100%; }
 }
+
+
+/* Terms of Service / Privacy Policy opened from the sign-up page (phone and desktop): the header (back arrow + title) stays fixed at the top while the text scrolls */
+#auth-terms-modal.legal-fixed .legal-hdr,
+#footer-info-modal.legal-fixed .legal-hdr{
+  position:sticky; top:0; z-index:5; background:#fff;
+  margin-top:-20px; padding-top:calc(26px + env(safe-area-inset-top,0px)); margin-bottom:10px;
+  box-shadow:0 1px 0 rgba(15,23,42,.08);
+}
+
+/* Mock test review: the score card is a plain floating card instead of the blue gradient */
+@media (min-width:1100px){
+  .ar-rv-score{
+    background:#fff !important; color:var(--tx,#0a2540) !important; border:0 !important;
+    box-shadow:0 10px 28px rgba(30,60,140,.12),0 2px 6px rgba(30,60,140,.06) !important;
+  }
+  body.dark-mode .ar-rv-score{ background:#1d1e22 !important; color:#f2f2f2 !important; box-shadow:0 14px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06) !important; }
+  .ar-rv-score .ar-rv-v, .ar-rv-score .ar-rv-p{ color:var(--sub,#64748b); opacity:1; }
+  .ar-rv-score .ar-rv-n{ color:#1e90ff; }
+  body.dark-mode .ar-rv-score .ar-rv-n{ color:#4da3ff; }
+}
+
+
+/* Phones: the page you tap to (Workspace, Feed...) slides in from the side it sits on in the bottom nav.
+   Runs on the GPU (translate3d) and only for the length of the slide, so it never holds a transform on the page afterwards. */
+@keyframes tabSlideFromRight{ from{ opacity:.0; transform:translate3d(36px,0,0); } to{ opacity:1; transform:translate3d(0,0,0); } }
+@keyframes tabSlideFromLeft{ from{ opacity:.0; transform:translate3d(-36px,0,0); } to{ opacity:1; transform:translate3d(0,0,0); } }
+@media (max-width:1099px){
+  #screen.tab-slide-from-right{ animation:tabSlideFromRight .3s cubic-bezier(.22,.68,0,1); }
+  #screen.tab-slide-from-left{ animation:tabSlideFromLeft .3s cubic-bezier(.22,.68,0,1); }
+}
+@media (prefers-reduced-motion:reduce){ #screen.tab-slide-from-right, #screen.tab-slide-from-left{ animation:none; } }

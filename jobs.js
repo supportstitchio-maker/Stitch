@@ -1343,7 +1343,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
               <div style="background:#fff1f2;border:1px solid #fecdd3;color:#be123c;border-radius:16px;padding:12px 14px;font-size:12.5px;line-height:1.55;margin-bottom:12px;">
                 Any action that goes against the Stitch Terms or acceptable use can lead to a <b>permanent ban</b> on your account, along with some security restrictions.
               </div>
-              ${box('poster-app-paidack-checkbox', d.paidTermsAck, 'setPosterAppPaidAck', `I understand this, and I agree to the <a href="#" onclick="${posterAppIsAuthFlow() ? 'authShowTerms()' : `openOverlay('termsOfService')`}; return false;" style="color:${ROYAL};font-weight:600;">Terms of Service</a> for selling paid courses and meetings.`)}`;
+              ${box('poster-app-paidack-checkbox', d.paidTermsAck, 'setPosterAppPaidAck', `I understand this, and I agree to the <a href="#" onclick="${posterAppIsAuthFlow() ? 'authShowTerms(true)' : `openOverlay('termsOfService')`}; return false;" style="color:${ROYAL};font-weight:600;">Terms of Service</a> for selling paid courses and meetings.`)}`;
           }
           // stage === 'consent'
           return posterAppConsentHTML('poster-app-consent-checkbox', 'setPosterAppConsent(this.checked)', "openOverlay('termsOfService')", "openOverlay('privacyPolicy')");

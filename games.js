@@ -1411,7 +1411,7 @@ let userPoints = 0;
             // Same markup as the in-app "Apply to post" consent, but links to the pre-login
             // Terms/Privacy modals since the overlay system isn't there yet.
             return typeof posterAppConsentHTML === 'function'
-              ? posterAppConsentHTML('auth-poster-app-consent-checkbox', 'setPosterAppConsent(this.checked)', "authShowTerms()", "openFooterInfo('privacy')")
+              ? posterAppConsentHTML('auth-poster-app-consent-checkbox', 'setPosterAppConsent(this.checked)', "authShowTerms(true)", "openFooterInfo('privacy', true)")
               : '';
           }
           // stage === 'intent': multi-select chips by section. Picking "Post" or "Paid" switches
@@ -2984,8 +2984,10 @@ let userPoints = 0;
           hideAuthTransitionLoading(true);
         }
         // ---- Terms screen (shown from the Get Started panel) ----
-        function authShowTerms(){
+        function authShowTerms(fromSignup){
           const m = document.getElementById('auth-terms-modal');
+          // opened from the sign-up page: the header stays fixed at the top while the text scrolls
+          if (m) { m.classList.toggle('legal-fixed', fromSignup === true); m.scrollTop = 0; }
           // Same text as the in-app Terms of Service (settings.js)
           const body = document.getElementById('auth-terms-body');
           if (body && typeof legalTermsSections === 'function') body.innerHTML = legalDateLineHTML('plain') + legalRenderHTML(legalTermsSections(), 'plain');
@@ -3039,9 +3041,11 @@ let userPoints = 0;
           }
         };
         // ---- Landing page footer info + splash screen ----
-        function openFooterInfo(kind){
+        function openFooterInfo(kind, fromSignup){
           const entry = FOOTER_INFO_CONTENT[kind];
           if (!entry) return;
+          const fm = document.getElementById('footer-info-modal');
+          if (fm) fm.classList.toggle('legal-fixed', fromSignup === true);
           const titleEl = document.getElementById('footer-info-title');
           const bodyEl = document.getElementById('footer-info-body');
           if (titleEl) titleEl.textContent = entry.title;

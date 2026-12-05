@@ -457,9 +457,9 @@
                   <button class="auth-cta" type="submit" id="auth-li-submit-btn">Continue</button>
                 </form>
 
-                <div class="auth-terms">By continuing you agree to our <a href="#" onclick="authShowTerms(); return false;">terms of service</a> and <a href="#" onclick="openFooterInfo('privacy'); return false;">privacy policy</a>.</div>
+                <div class="auth-terms">By continuing you agree to our <a href="#" onclick="authShowTerms(true); return false;">terms of service</a> and <a href="#" onclick="openFooterInfo('privacy', true); return false;">privacy policy</a>.</div>
                 <!-- Phone only: small links under the buttons -->
-                <div class="auth-m-legal"><a href="#" onclick="openFooterInfo('privacy'); return false;">Privacy policy</a><a href="#" onclick="authShowTerms(); return false;">Terms of service</a></div>
+                <div class="auth-m-legal"><a href="#" onclick="openFooterInfo('privacy', true); return false;">Privacy policy</a><a href="#" onclick="authShowTerms(true); return false;">Terms of service</a></div>
               </div></div>
 
               <!-- VERIFY EMAIL CODE PANEL -->
@@ -1058,7 +1058,7 @@
          so they get their own stacking context and open right away on tap. -->
     <div id="auth-terms-modal" class="hidden" style="position:fixed;inset:0;z-index:10000;background:#fff;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;">
         <div style="max-width:640px;width:100%;margin:0 auto;min-height:100%;padding:20px 24px 60px;">
-          <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px;padding-top:6px;padding-bottom:10px;">
+          <div class="legal-hdr" style="display:flex;align-items:center;gap:16px;margin-bottom:14px;padding-top:6px;padding-bottom:10px;">
             <button type="button" onclick="authHideTerms()" aria-label="Back" style="background:none;border:none;cursor:pointer;color:#1e90ff;padding:4px;margin-left:-4px;display:flex;align-items:center;">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
             </button>
@@ -1072,7 +1072,7 @@
          modal above) reused for every footer link that isn't already a landing-page anchor -->
       <div id="footer-info-modal" class="hidden" style="position:fixed;inset:0;z-index:10000;background:#fff;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;">
         <div style="max-width:640px;width:100%;margin:0 auto;min-height:100%;padding:20px 24px 60px;">
-          <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px;padding-top:6px;padding-bottom:10px;">
+          <div class="legal-hdr" style="display:flex;align-items:center;gap:16px;margin-bottom:14px;padding-top:6px;padding-bottom:10px;">
             <button type="button" onclick="closeFooterInfo()" aria-label="Back" style="background:none;border:none;cursor:pointer;color:#1e90ff;padding:4px;margin-left:-4px;display:flex;align-items:center;">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
             </button>

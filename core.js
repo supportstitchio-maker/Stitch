@@ -3415,22 +3415,30 @@
           if (window.matchMedia && window.matchMedia('(min-width:1100px)').matches) { screenEl.style.position = ''; hideClassroomDeskCover(); return; }
 
           screenEl.style.position = 'relative';
+          screenEl.style.overflowX = 'hidden';   // the cover slides out sideways: no sideways scrollbar flicker
           screenEl.insertAdjacentHTML('afterbegin', classroomLoadingMarkup());
           const overlay = document.getElementById('classroom-loading-overlay');
           if (!overlay) return;
 
           void overlay.offsetWidth;
-          requestAnimationFrame(() => {
-            overlay.classList.add('slide-out');
-          });
-
+          let done = false;
           const finishReveal = () => {
+            if (done) return; done = true;
             overlay.remove();
             screenEl.style.position = '';
+            screenEl.style.overflowX = '';
             if (classroomNav && currentTab === 2) classroomNav.style.display = '';
           };
-          overlay.addEventListener('transitionend', finishReveal, { once: true });
-          setTimeout(finishReveal, 700);
+          // Only the cover's own slide ends the reveal. Anything inside the skeleton that finishes a
+          // transition bubbles up here too, and it used to remove the cover half way through the slide.
+          overlay.addEventListener('transitionend', (e) => { if (e.target === overlay && e.propertyName === 'transform') finishReveal(); });
+          // The page behind was just built in this same frame. Wait until the cover has been painted once
+          // (two frames) so the slide starts on a free frame and runs smoothly from its first pixel.
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (!overlay.isConnected) return;
+            overlay.classList.add('slide-out');
+          }));
+          setTimeout(finishReveal, 1100);
         }
 
         let leaveClassModalAction = null; 
