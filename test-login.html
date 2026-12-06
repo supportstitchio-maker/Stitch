@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Stitch test login</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:380px;margin:12vh auto;padding:0 20px;color:#0a2540}
+  h1{font-size:20px} p{font-size:13px;color:#555}
+  button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;background:#2563eb;color:#fff;font-size:15px;font-weight:600}
+  button.alt{background:#0a2540}
+  #msg{font-size:13px;min-height:20px;margin-top:10px}
+</style></head><body>
+<h1>Stitch test login</h1>
+<p>QA only. Signs in to the fake test accounts, then opens the app. Delete this file before a public release.</p>
+<button onclick="go('tester@stitch.test')">Sign in as Test Student (Ama)</button>
+<button class="alt" onclick="go('creator@stitch.test')">Sign in as Test Creator (Kofi)</button>
+<div id="msg"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+  var PASSWORD = 'StitchTest-2026-Kq7';
+  async function go(email){
+    var msg = document.getElementById('msg'); msg.textContent = 'Signing in...';
+    try {
+      var sb = window.supabase.createClient('https://ljhitfxfnbvxovdkboyw.supabase.co', 'sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7',
+        { auth: { persistSession: true, autoRefreshToken: false, storage: window.sessionStorage, storageKey: 'stitch-auth' } });
+      var r = await sb.auth.signInWithPassword({ email: email, password: PASSWORD });
+      if (r.error) { msg.textContent = r.error.message; return; }
+      // The installed app keeps its session in localStorage, the browser in sessionStorage: write both
+      try { localStorage.setItem('stitch-auth', sessionStorage.getItem('stitch-auth')); } catch (e) {}
+      location.href = 'index.html';
+    } catch (e) { msg.textContent = 'Failed: ' + (e && e.message || e); }
+  }
+</script></body></html>
