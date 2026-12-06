@@ -11189,8 +11189,8 @@ html body .pay-wrap .pay-pack-n, html body .pay-wrap .pay-pack-p, html body .pay
 /* Quiz page pills in dark mode: the selected pill uses the same blue as the active pill in the side nav bar (#2f5db3) */
 html body.dark-mode .qz-pill.on{ background:#2f5db3 !important; border-color:#2f5db3 !important; color:#ffffff !important; box-shadow:none !important; }
 
-/* ===== Dark mode only: the floating-card colour effect (soft tinted corner, light edge, floating shadow) on the Analytics tiles/panels and the space header strip ===== */
-html body.dark-mode .act-fx.act-fx,
+/* ===== Dark mode only: the space header strip keeps its floating-card look. The Analytics tiles and panels
+   (Payments & receipts, Screen time, Profile & Glimpse views, ...) are plain dark cards with no shine. ===== */
 html body.dark-mode .ws-hero.ws-hero{
   background:linear-gradient(155deg,transparent 40%,rgba(255,255,255,.11) 100%),#1d1e22 !important;
   background-image:linear-gradient(155deg,transparent 40%,rgba(255,255,255,.11) 100%) !important;
@@ -11198,12 +11198,18 @@ html body.dark-mode .ws-hero.ws-hero{
   border:1px solid rgba(255,255,255,.07) !important;
   box-shadow:0 14px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06) !important;
 }
-html body.dark-mode .act-fx:nth-child(4n+2),html body.dark-mode .act-fx:nth-child(4n+3){
-  background-image:linear-gradient(155deg,transparent 40%,rgba(190,196,208,.09) 100%) !important;
+html body.dark-mode .act-fx.act-fx{
+  background:#1e1e1e !important; background-image:none !important;
+  border:0 !important; box-shadow:none !important;
 }
-html body.dark-mode .act-fx:nth-child(4n+4){
-  background-image:linear-gradient(155deg,transparent 40%,rgba(255,255,255,.06) 100%) !important;
-}
+
+/* ===== Dashboard page, dark mode: one flat colour, the same as the header (#121212);
+   the white tiles and range pills become dark ===== */
+html body.dark-mode #overlay .dash-page{ background:#121212 !important; background-color:#121212 !important; }
+html body.dark-mode #overlay .dash-page .dash-pill{ background:#1e1e1e !important; border-color:rgba(255,255,255,.08) !important; box-shadow:none !important; }
+html body.dark-mode #overlay .dash-page .dash-pill .text-gray-900{ color:#f2f2f2 !important; }
+html body.dark-mode #overlay .dash-page .dash-range{ background:#2b2b2b !important; background-image:none !important; color:#d4d4d4 !important; }
+html body.dark-mode #overlay .dash-page .dash-range.on{ background:#2f5db3 !important; color:#ffffff !important; }
 
 /* ===== Dark mode only, desktop: the same floating-card colour effect on the left nav panels (Home and Workspace).
    The Workspace sub-menu (#dnav-sub) stays transparent as before. ===== */
@@ -11595,3 +11601,7 @@ body.dark-mode .notif-selbar{ background:#1d1e22; color:#cbd2dc; box-shadow:0 4p
 body.dark-mode .notif-selbar-count{ color:#f4f5f7; }
 body.dark-mode .notif-selbar-btn:hover{ background:rgba(255,255,255,.08); }
 body.dark-mode .notif-selbar-btn.danger{ color:#fb7185; }
+
+/* ===== Dark mode: the filled part of the step progress bar is white (Post an opportunity, Create a course,
+   Apply to post, Match with CV); the unfilled part stays a soft grey ===== */
+html body.dark-mode i[style*="linear-gradient(90deg"][style*="height:2px"]{ background:#ffffff !important; background-image:none !important; }

@@ -3106,7 +3106,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         function dashboardOverviewBodyHTML(){
           const isCreator = typeof currentUserCreatorStatus !== 'undefined' && (currentUserCreatorStatus === 'approved' || currentUserCreatorStatus === 'suspended');
           const card = 'background:#fff;border-radius:24px;box-shadow:0 4px 16px rgba(15,23,42,.06);border:1px solid rgba(0,0,0,.04);';
-          const tile = (k, v, sub) => `<div style="${card}flex:1;padding:14px;min-width:0;"><div class="text-[10px] font-bold uppercase tracking-wide text-gray-400">${k}</div><div style="font-size:20px;font-weight:800;line-height:1.2;margin-top:2px;" class="text-gray-900">${v}</div>${sub ? `<div class="text-[11px] text-gray-400" style="margin-top:2px;">${sub}</div>` : ''}</div>`;
+          const tile = (k, v, sub) => `<div class="dash-pill" style="${card}flex:1;padding:14px;min-width:0;"><div class="text-[10px] font-bold uppercase tracking-wide text-gray-400">${k}</div><div style="font-size:20px;font-weight:800;line-height:1.2;margin-top:2px;" class="text-gray-900">${v}</div>${sub ? `<div class="text-[11px] text-gray-400" style="margin-top:2px;">${sub}</div>` : ''}</div>`;
           let html = '';
           if (isCreator && typeof walletState !== 'undefined') {
             const loading = walletState.loading && !walletState.loaded;
@@ -3207,7 +3207,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         function posterListingsBodyHTML(){
           const jobs = myPostedJobs();
           const isCourseJob = j => j.type === 'Course';
-          const rangeBtn = n => `<button onclick="setPosterDashboardRange(${n})" class="px-3 py-1.5 rounded-full text-xs font-semibold" style="${posterDashboardRange === n ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);color:#fff;` : 'background:#f3f4f6;color:#6b7280;'}">${n}d</button>`;
+          const rangeBtn = n => `<button onclick="setPosterDashboardRange(${n})" class="dash-range${posterDashboardRange === n ? ' on' : ''} px-3 py-1.5 rounded-full text-xs font-semibold" style="${posterDashboardRange === n ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);color:#fff;` : 'background:#f3f4f6;color:#6b7280;'}">${n}d</button>`;
           if (!jobs.length) {
             return `
                 ${ghostEmptyHTML("You haven't posted anything yet. Your listings and how they're doing will show up here.", ghostSample(() => [0, 1].map(i => jobCard({ id: 'ghost' + i, title: 'Sample listing title', company: 'Company name', type: 'Internship', location: 'Accra, Ghana', posted: 'Today', createdAt: Date.now(), applicants: [], mine: true })).join('')))}
@@ -3335,7 +3335,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
               ${tabs.map(([k, label]) => `<button onclick="setDashboardTab('${k}')" class="seg-btn ${dashboardTab === k ? 'on' : ''}">${label}</button>`).join('')}
             </div>` : '';
           return `
-            <div class="flex-1 overflow-y-auto px-5 flex flex-col bg-white" style="padding-bottom:60px;">
+            <div class="flex-1 overflow-y-auto px-5 flex flex-col bg-white dash-page" style="padding-bottom:60px;">
               <div class="flex-shrink-0" style="margin:0 -1.25rem 10px;">${overlayHeader('Dashboard', '20px', null, null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Dashboard']] })}</div>
               <div class="max-w-2xl mx-auto w-full flex flex-col flex-1">
                 ${pills}
@@ -8401,7 +8401,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (!job) return `${overlayHeader('Apply', '20px', null, null, { deskCrumb: [['Opportunities', "closeOverlay()"], ['Apply']] })}<div class="p-5 text-center text-gray-400 text-sm">This listing is no longer available.</div>`;
           const isCourse = job.type === 'Course';
           return `
-            ${overlayHeader(isCourse ? 'Enroll' : 'Apply', '20px', undefined, undefined, { center: true, pb: '10px', deskCrumb: [[isCourse ? 'Courses' : 'Opportunities', "closeOverlay()"], [isCourse ? 'Enroll' : 'Apply']] })}
+            ${overlayHeader(isCourse ? 'Enroll' : 'Apply', '20px', undefined, undefined, { center: true, pb: '10px', hideOnScroll: true, deskCrumb: [[isCourse ? 'Courses' : 'Opportunities', "closeOverlay()"], [isCourse ? 'Enroll' : 'Apply']] })}
             <div class="flex-1 overflow-y-auto px-5" style="padding-bottom:50px;">
               <div class="rounded-3xl p-4 mb-5 flex items-center gap-3" style="background:rgba(10,37,64,0.05);">
                 <div class="min-w-0">
@@ -9908,7 +9908,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         function adminOverviewHTML(){
           const d = (typeof adminCreatorData !== 'undefined') ? adminCreatorData : null;
           const card = 'background:#fff;border-radius:24px;box-shadow:0 4px 16px rgba(15,23,42,.06);border:1px solid rgba(0,0,0,.04);';
-          const tile = (k, v, sub) => `<div style="${card}flex:1;padding:14px;min-width:0;"><div class="text-[10px] font-bold uppercase tracking-wide text-gray-400">${k}</div><div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:2px;" class="text-gray-900">${v}</div>${sub ? `<div class="text-[11px] text-gray-400" style="margin-top:2px;">${sub}</div>` : ''}</div>`;
+          const tile = (k, v, sub) => `<div class="dash-pill" style="${card}flex:1;padding:14px;min-width:0;"><div class="text-[10px] font-bold uppercase tracking-wide text-gray-400">${k}</div><div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:2px;" class="text-gray-900">${v}</div>${sub ? `<div class="text-[11px] text-gray-400" style="margin-top:2px;">${sub}</div>` : ''}</div>`;
           const pendingPosters = adminPosterApplications.length;
           const openReports = adminOpenReports.length;
           const pendingPayouts = d && d.loaded ? d.payouts.filter(p => p.status === 'pending_approval') : [];

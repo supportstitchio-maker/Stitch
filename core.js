@@ -2596,9 +2596,12 @@
             const sc = e.target;
             if (!sc || sc.nodeType !== 1 || !sc.closest || !sc.closest('#overlay')) return;
             if (window.innerWidth >= 1100) return;                     // desktop: headers stay put, the page scrolls beneath them
-            if (sc.scrollHeight < sc.clientHeight * 1.35) return;      // short pages: nothing to hide
             let head = sc.querySelector('[data-hos]'), tgt = null, outside = false;
-            if (!head) {
+            // A header that asked to hide on scroll (data-hos) may sit above the scroller (Apply / Enroll)
+            if (!head) { const oh = outsideHead(sc); if (oh && oh.hasAttribute('data-hos')) { tgt = oh; outside = true; } }
+            // Pages that asked for it hide their header even when they are only a little taller than the screen
+            if (sc.scrollHeight < sc.clientHeight * ((head || tgt) ? 1.08 : 1.35)) return;      // short pages: nothing to hide
+            if (!head && !tgt) {
               if (!autoOk(sc) || sc.querySelector('.ov-sticky-head[data-hos-off]')) return;
               head = sc.querySelector('.ov-sticky-head:not([data-hos-off])');
               if (!head) { tgt = outsideHead(sc); outside = !!tgt; }
