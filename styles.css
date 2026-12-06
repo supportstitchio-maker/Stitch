@@ -11658,3 +11658,10 @@ html body.dark-mode .pay-tix-n{ color:#f2f2f2; }
 html body.dark-mode .pay-tix-note, html body.dark-mode .pay-tix-code{ color:#9aa3b2; }
 html body.dark-mode .pay-tix-bar svg{ fill:#e5e7eb !important; }
 html body.dark-mode .pay-tix-w{ filter:drop-shadow(0 12px 22px rgba(0,0,0,.55)) drop-shadow(0 2px 5px rgba(0,0,0,.35)); }
+
+
+/* Post viewer (phone): the floating back arrow is dark on the white circle in light mode and white on the dark circle in dark mode */
+.feed-viewer-back{ color:#111; }
+body.dark-mode .feed-viewer-back, html.dark-mode .feed-viewer-back{ color:#ffffff !important; }
+body.dark-mode .feed-viewer-back svg, html.dark-mode .feed-viewer-back svg{ color:#ffffff !important; stroke:#ffffff !important; }
+body.dark-mode .feed-viewer-back svg *, html.dark-mode .feed-viewer-back svg *{ stroke:#ffffff !important; }

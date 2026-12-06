@@ -6918,7 +6918,7 @@
         function feedViewerBackBtn(){
           // Desktop: no back arrow at all (click outside the media or press Esc to close)
           if (isDesktopLayout()) return '';
-          return `<button type="button" onclick="event.stopPropagation(); overlayGoBack()" aria-label="Back" class="cp-float-back feed-viewer-back" style="z-index:20;color:#111;">${IconBold('back','w-5 h-5')}</button>`;
+          return `<button type="button" onclick="event.stopPropagation(); overlayGoBack()" aria-label="Back" class="cp-float-back feed-viewer-back" style="z-index:20;">${IconBold('back','w-5 h-5')}</button>`;
         }
 
 
