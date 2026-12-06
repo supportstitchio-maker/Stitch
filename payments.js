@@ -208,8 +208,7 @@
     var btn = claimed ? '<span class="pay-task-done">Claimed</span>'
       : (ready ? '<button class="pay-task-go" onclick="payClaimTask(\'' + esc(t.id) + '\')">Claim</button>' : '<span class="pay-task-lock">' + Math.min(t.progress, t.goal) + '/' + t.goal + '</span>');
     return '<div class="pay-task' + (claimed ? ' done' : '') + (t.special ? ' special' : '') + '">' +
-      (t.special ? '<span class="pay-ri">' + ico('bolt', 20, 1.7) + '</span>' : (ready ? '<span class="pay-ri">' + ico('gift', 20, 1.7) + '</span>' : '')) +
-      '<div class="pay-task-m"><div class="pay-task-t">' + esc(t.title) + (t.special ? '<em>Special</em>' : '') + '</div>' +
+      '<div class="pay-task-m"><div class="pay-task-t">' + esc(t.title) + '</div>' +
       (t.detail ? '<div class="pay-task-d">' + esc(t.detail) + '</div>' : '') +
       (t.goal > 1 && !claimed ? '<div class="pay-task-bar"><i style="width:' + pct + '%"></i></div>' : '') +
       '<div class="pay-task-r">Reward \u00b7 ' + num(t.tokens) + ' token coupon' + (t.endsAt && !claimed ? ' \u00b7 Ends ' + esc(expiryLabel(t.endsAt)) : '') + '</div></div>' +
@@ -238,17 +237,13 @@
   setInterval(payBgCheck, 60000);
 
   function rewardsHTML(){
-    var giftBtn = '<button class="pay-go" onclick="payOpenGift()"' + (S.giftReady && !S.missing ? '' : ' disabled') + '>' + (S.giftReady ? 'Open your gift' : 'No gift right now') + '</button>';
     return '<div class="pay-ref">' +
       '<div class="pay-ref-l">' +
-        '<div class="pay-card pay-gift"><div class="pay-k">SURPRISE GIFT</div>' +
-        '<div class="pay-gift-t">' + (S.giftReady ? 'A gift is waiting for you' : 'Gifts drop at random') + '</div>' +
-        '<div class="pay-sub">' + (S.giftReady ? 'Open it to win a token coupon.' : esc(giftWhen())) + '</div>' + giftBtn + '</div>' +
-        '<div class="pay-card pay-codebox" style="margin-top:12px"><div class="pay-k">HAVE A TOKEN CODE?</div>' +
+        '<div class="pay-card pay-codebox"><div class="pay-k">HAVE A TOKEN CODE?</div>' +
         '<div class="pay-codein"><input id="pay-code-in" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="32" placeholder="Enter code" value="' + esc(S.codeInput) + '" oninput="payCodeInput(this.value)" onkeydown="if(event.key===\'Enter\')payRedeemCode()">' +
         '<button onclick="payRedeemCode()"' + (S.missing ? ' disabled' : '') + '>Redeem</button></div>' +
         '<p class="pay-fine" style="margin-top:10px">Codes come from giveaways and events. One use each.</p></div>' +
-        '<div class="pay-stats"><div class="pay-card"><b>' + num(S.giftsOpened) + '</b><span>Gifts opened</span></div><div class="pay-card"><b>' + num(S.earned) + '</b><span>Tokens earned</span></div></div>' +
+        '<div class="pay-stats" style="grid-template-columns:1fr"><div class="pay-card"><b>' + num(S.earned) + '</b><span>Tokens earned</span></div></div>' +
       '</div>' +
       '<div class="pay-ref-r">' +
         '<div class="pay-h">Tasks and special gifts</div>' +
@@ -310,7 +305,7 @@
     var loading = (!S.loaded) ? '<div class="pay-note">Loading\u2026</div>' : '';
     var head = (typeof overlayHeader === 'function') ? overlayHeader('Subscriptions &amp; Payments', '20px', null, null, { hideOnScroll: true, right: true, deskCrumb: payCrumb() }) : '';
     return '<div class="flex-1 overflow-y-auto pay-page">' + head +
-      '<div class="pay-wrap px-5"><div class="pay-subtitle">' + (S.tab === 'rewards' ? 'Complete tasks and open gifts to win coupons.' : 'Pay once. Spend tokens anywhere.') + '</div>' +
+      '<div class="pay-wrap px-5"><div class="pay-subtitle">' + (S.tab === 'rewards' ? 'Complete tasks to win coupons.' : 'Pay once. Spend tokens anywhere.') + '</div>' +
       tabsHTML() + (S.missing && S.loaded ? notSetUpHTML() : '') + loading + (S.loaded || S.tab ? body : '') + '</div></div>';
   };
 

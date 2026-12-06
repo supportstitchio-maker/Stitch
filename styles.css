@@ -6434,6 +6434,14 @@ body.dark-mode .fc-face-back .fc-chip{ background:rgba(65,105,225,.26) !importan
 .notif-selbar-btn{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font-family:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;cursor:pointer;}
 .notif-selbar-btn:hover{background:#f1f5f9;}
 .notif-selbar-btn.danger{color:#e11d48;}
+.notif-selbar-top{display:flex;align-items:center;gap:6px;flex:1;min-width:0;}
+.notif-selbar-actions{display:flex;align-items:center;gap:6px;}
+.notif-selbar-count,.notif-selbar-btn{white-space:nowrap;}
+@media (max-width:560px){
+  .notif-selbar{flex-direction:column;align-items:stretch;gap:2px;padding:8px 10px 6px;}
+  .notif-selbar-actions{justify-content:space-between;gap:4px;}
+  .notif-selbar-actions .notif-selbar-btn{flex:1;justify-content:center;padding:9px 6px;}
+}
 
 /* ---- Stitch Pro plans page (daily / monthly / yearly) ---- */
 #careerSubscribeModal.pro-page .pro-page-body.pro2{padding-top:0;}
@@ -11570,3 +11578,9 @@ body.dark-mode #overlay:has(.cx-detail-root, .cx-hdr-w, [class*="cx-"], .pa-flow
 }
 #overlay:has(.cx-detail-root, .cx-hdr-w, [class*="cx-"], .pa-flow) .cx-hdr-w,
 #overlay:has(.cx-detail-root, .cx-hdr-w, [class*="cx-"], .pa-flow) .pa-sticky{ background:transparent !important; box-shadow:none !important; }
+
+/* Course hero card: the wave layer fills the whole card edge to edge. The card's own rounded (squircle) clip shapes it,
+   so the wave no longer leaves a white rim or square-ish corners at the bottom. */
+html body .cx-hero:not(:has(> img.photo))::before{
+  inset:-1px; border-radius:0; background-size:100% 100%; background-position:center bottom;
+}

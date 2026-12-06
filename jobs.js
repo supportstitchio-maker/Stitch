@@ -2859,18 +2859,18 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         }
 
         function jobCard(job){
-          // Compact floating card (same card feel as the Courses / Spaces cards)
+          // Flat row separated by a faint line (no card/cover)
           return `
-            <div onclick="${job.isCatalogCourse ? `openCourseDetail('${job.id}')` : `openJobOrClassroom('${job.id}')`}" class="career-job-row opp-fcard relative cursor-pointer">
-              <div class="flex items-center gap-3 relative">
+            <div onclick="${job.isCatalogCourse ? `openCourseDetail('${job.id}')` : `openJobOrClassroom('${job.id}')`}" class="career-job-row relative cursor-pointer" style="padding:16px 4px;border-bottom:1px solid rgba(0,0,0,0.07);">
+              <div class="flex items-center gap-4 relative">
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <div class="opp-row-title truncate">${escapeHtml(job.title)}</div>
+                    <div class="font-semibold text-sm truncate text-gray-800">${escapeHtml(job.title)}</div>
                     ${jobStatusBadge(job)}
                   </div>
-                  <div class="opp-row-sub truncate">${job.type === 'Course' ? escapeHtml(stitchOrgName(job.sub)) : job.sub} · ${job.deadline}</div>
+                  <div class="text-xs text-gray-400 truncate" style="margin-top:2px;font-family:'Gendy','Montserrat',sans-serif;">${job.type === 'Course' ? escapeHtml(stitchOrgName(job.sub)) : job.sub} · ${job.deadline}</div>
                 </div>
-                ${job.isCatalogCourse ? '' : `<button onclick="event.stopPropagation(); toggleSaveJob('${job.id}')" class="flex-shrink-0 p-1" style="color:${job.saved ? ROYAL : '#9ca3af'};">${Icon('bookmark','w-4 h-4')}</button>`}
+                ${job.isCatalogCourse ? '' : `<button onclick="event.stopPropagation(); toggleSaveJob('${job.id}')" class="flex-shrink-0 p-1" style="color:${job.saved ? ROYAL : '#9ca3af'};">${Icon('bookmark','w-5 h-5')}</button>`}
               </div>
             </div>`;
         }
