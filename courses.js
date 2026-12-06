@@ -2215,12 +2215,8 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden relative">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5" style="padding-bottom:110px;">
-                <div class="-mx-5 cx-hdr-w">${overlayHeader('Enroll', '20px', `openOverlay('courseDetail')`, null, { titleClass: 'truncate min-w-0 flex-1' })}</div>
-                <div class="cx-card cx-t-${cxTint(c)}" style="min-height:0;flex-direction:row;align-items:center;gap:14px;margin-top:6px;cursor:default;">
-                  <i class="c1"></i><i class="c2"></i>
-                  <div class="cx-chip" style="width:52px;height:52px;border-radius:18px;">${courseCoverOf(c) ? `<img src="${escapeHtml(courseCoverOf(c))}" alt="">` : cxIcon(CX_COURSE_ICONS[(cxHash(c) >> 2) % 4], 24)}</div>
-                  <div style="min-width:0;flex:1;"><div class="ttl" style="margin-top:0;font-size:17px;-webkit-line-clamp:2;">${escapeHtml(c.title)}</div><div class="meta">${escapeHtml(stitchOrgName(c.org))} · ${total} lesson${total === 1 ? '' : 's'}</div></div>
-                </div>
+                <div class="-mx-5 cx-hdr-w">${overlayHeader('Enroll', '20px', `openOverlay('courseDetail')`, null, { titleClass: 'truncate min-w-0 flex-1', deskCrumb: courseDeskCrumb(c.id, 'Enroll') })}</div>
+                <div class="opp-fcard" style="padding:16px 18px;margin:6px 4px 14px;cursor:default;"><div class="ttl" style="font-size:16px;font-weight:700;line-height:1.3;color:var(--cx-ink,inherit);">${escapeHtml(c.title)}</div><div class="meta" style="margin-top:3px;font-size:13px;color:var(--cx-sub);">${escapeHtml(stitchOrgName(c.org))} · ${total} lesson${total === 1 ? '' : 's'}</div></div>
                 <div class="cx-stats"><div class="cx-stat cx-t-green"><small>Price</small><b>${escapeHtml(coursePriceLabel(c))}</b></div><div class="cx-stat cx-t-purple"><small>Modules</small><b>${(c.modules || []).length}</b></div></div>
                 <div style="font-size:14px;color:var(--cx-sub);line-height:1.5;">Add your details and accept the course terms to unlock all modules.</div>
 
@@ -2236,7 +2232,7 @@ try {
               </div>
               <div class="cx-fl">
                 <button onclick="openOverlay('courseDetail')" class="cx-btn w" style="width:110px;">Back</button>
-                <button onclick="submitCourseEnroll()" ${canSubmit ? '' : 'disabled'} class="cx-btn p" style="${canSubmit ? '' : 'opacity:.4;'}">${cxIcon('check', 16, 2.8)} Confirm enrollment</button>
+                <button onclick="submitCourseEnroll()" ${canSubmit ? '' : 'disabled'} class="cx-btn p" style="${canSubmit ? '' : 'opacity:.4;'}">Confirm</button>
               </div>
             </div>`;
         }
@@ -2328,6 +2324,15 @@ try {
           } catch (e) { return ''; }
         }
 
+        // Desktop breadcrumb header shared by every course page: Courses | Course name | this page
+        function courseDeskCrumb(courseId, last){
+          const c = allCourses.find(x => x.id === courseId);
+          const out = [['Courses', 'closeOverlay()']];
+          if (c && last) out.push([escapeHtml(c.title), `openCourseDetail('${courseId}')`]);
+          out.push([escapeHtml(last || (c && c.title) || 'Course')]);
+          return out;
+        }
+
         function courseDetailHTML(){
           const c = allCourses.find(x => x.id === currentCourseId);
           if (!c) { setTimeout(closeOverlay, 0); return '<div class="flex-1"></div>'; }
@@ -2348,8 +2353,8 @@ try {
               <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-8">
                 <div class="-mx-5 ov-sticky-wrap">
                   ${canManageCourse(c)
-                    ? menuOverlayHeader('Dashboard', courseDetailMenuOpen, 'toggleCourseDetailMenu', courseDetailMenuDropdownHTML(c.id), {backFn: 'overlayGoBack', shortDashes: true})
-                    : overlayHeader(escapeHtml(c.title), '20px')}
+                    ? menuOverlayHeader('Dashboard', courseDetailMenuOpen, 'toggleCourseDetailMenu', courseDetailMenuDropdownHTML(c.id), {backFn: 'overlayGoBack', shortDashes: true, deskCrumb: courseDeskCrumb(c.id, 'Dashboard')})
+                    : overlayHeader(escapeHtml(c.title), '20px', null, null, { deskCrumb: courseDeskCrumb(c.id) })}
                 </div>
                 <div class="relative overflow-hidden rounded-3xl mb-4" style="height:190px;margin-top:10px;background:${courseFallbackGrad(c)};">
                   ${courseCoverFill(c)}
@@ -2546,7 +2551,7 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden relative">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5" style="padding-bottom:110px;">
-                <div class="-mx-5 ov-sticky-wrap cx-hdr-w">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', courseDetailMenuDropdownHTML(c.id), {backFn: 'overlayGoBack', shortDashes: true, titleLeft: true})}</div>
+                <div class="-mx-5 ov-sticky-wrap cx-hdr-w">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', courseDetailMenuDropdownHTML(c.id), {backFn: 'overlayGoBack', shortDashes: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
                 <div class="cx-stats" style="margin-top:6px;">
                   ${courseTileHTML('Earned', `<span class="js-course-earned" data-course="${c.id}">${earned === null ? '—' : courseMoneyShort(earned)}</span>`)}
                   ${courseTileHTML('Students', String(users.length || c.enrolledCount || 0))}
@@ -2608,7 +2613,7 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-8">
-                <div class="-mx-5 ov-sticky-wrap cx-hdr-w">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', menu, {backFn: 'overlayGoBack', shortDashes: true, titleLeft: true})}</div>
+                <div class="-mx-5 ov-sticky-wrap cx-hdr-w">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', menu, {backFn: 'overlayGoBack', shortDashes: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
                 <div class="cx-hero cx-t-${cxCoverTint(c)}" style="margin-top:6px;min-height:200px;">
                   ${courseCoverOf(c) ? `<img class="photo" src="${escapeHtml(courseCoverOf(c))}" alt=""><div class="shade"></div>` : CX_WAVE}
                   <span class="cx-badge">${pct === 100 ? 'Completed' : 'Enrolled'}</span>
@@ -2676,14 +2681,15 @@ try {
               <button onclick="openReportClass('course','${escapeForJsAttr(c.id)}','${escapeForJsAttr(c.title)}')" style="font-size:12px;font-weight:600;color:var(--cx-mut);display:inline-flex;align-items:center;gap:6px;margin-top:10px;">${Icon('flag', 'w-3 h-3')} Report this course</button>`;
           }
           return `
-            <div class="flex-1 flex flex-col overflow-hidden relative">
-              <button onclick="${coursePreviewAsStudent ? 'exitCoursePreview()' : 'overlayGoBack()'}" aria-label="Back" class="absolute flex items-center justify-center rounded-full" style="top:14px;left:16px;width:40px;height:40px;z-index:30;background:#ffffff;box-shadow:0 2px 10px rgba(11,31,63,.18);color:#1e90ff;">${Icon('arrowLeft', 'w-5 h-5')}</button>
+            <div class="flex-1 flex flex-col overflow-hidden relative cx-detail-root">
+              <button onclick="${coursePreviewAsStudent ? 'exitCoursePreview()' : 'overlayGoBack()'}" aria-label="Back" class="cx-detail-back absolute flex items-center justify-center rounded-full" style="top:14px;left:16px;width:40px;height:40px;z-index:30;background:#ffffff;box-shadow:0 2px 10px rgba(11,31,63,.18);color:#1e90ff;">${Icon('arrowLeft', 'w-5 h-5')}</button>
               <div class="flex-1 overflow-y-auto no-scrollbar" style="padding:0 20px 120px;">
-                <div style="height:64px;"></div>
-                <div class="cx-hero cx-t-${tint}" style="min-height:220px;display:flex;flex-direction:column;">
-                  ${photo ? `<img class="photo" src="${escapeHtml(photo)}" alt=""><div class="shade"></div>` : CX_WAVE}
+                <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr" style="margin-left:-20px;margin-right:-20px;"><div class="ws-crumb">${courseDeskCrumb(c.id).map((x, i, a) => (i === a.length - 1 || !x[1]) ? `<b>${x[0]}</b>` : `<button type="button" onclick="${x[1]}">${x[0]}</button>`).join('<i>|</i>')}</div></div>
+                <div class="cx-detail-gap" style="height:64px;"></div>
+                <div class="cx-hero cx-t-${tint}${photo ? '' : ' cx-hero-plain'}" style="min-height:${photo ? '220px' : '0'};display:flex;flex-direction:column;">
+                  ${photo ? `<img class="photo" src="${escapeHtml(photo)}" alt=""><div class="shade"></div>` : ''}
                   <div style="display:flex;gap:8px;align-items:center;">${isLive ? `<span class="cx-badge">Live sessions</span>` : ''}<span class="cx-badge" style="margin-left:auto;">${escapeHtml(coursePriceLabel(c))}</span></div>
-                  <div style="margin-top:auto;padding-top:46px;">
+                  <div style="margin-top:auto;padding-top:${photo ? '46px' : '10px'};">
                     <div class="ttl">${escapeHtml(c.title)}</div>
                     <button onclick="openCourseEnrolledPeople('${c.id}')" class="sub" style="display:block;text-align:left;">by ${escapeHtml(stitchOrgName(c.org))}</button>
                   </div>
@@ -2864,7 +2870,7 @@ try {
           const typeBtn = (key, label, icon) => `<button data-res-type="${key}" onclick="setCourseResourcePageType('${key}')" class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-full text-xs font-bold ${d.type === key ? 'text-white' : 'bg-gray-100 text-gray-500'}" style="${d.type === key ? `background:${NAVY};` : ''}">${Icon(icon,'w-3.5 h-3.5')} ${label}</button>`;
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader(isEditing ? 'Edit Resource' : 'Add Resource', '20px', 'cancelCourseResourcePage()', null, { center: true, pb: '20px' })}
+            ${overlayHeader(isEditing ? 'Edit Resource' : 'Add Resource', '20px', 'cancelCourseResourcePage()', null, { center: true, pb: '20px', deskCrumb: courseDeskCrumb(courseResourcePageCourseId, isEditing ? 'Edit resource' : 'Add resource') })}
             <div class="px-5 pb-8">
               <div class="mb-4">
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Title</label>
@@ -3038,7 +3044,7 @@ try {
           const d = courseAddModuleDraft;
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader('Add Module', '20px', 'cancelCourseAddModule()', null, { center: true, pb: '20px' })}
+            ${overlayHeader('Add Module', '20px', 'cancelCourseAddModule()', null, { center: true, pb: '20px', deskCrumb: courseDeskCrumb(courseAddModuleCourseId, 'Add module') })}
             <div class="px-5 pb-8">
               <div class="mb-4">
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Module Title</label>
@@ -3262,7 +3268,7 @@ try {
           const isMedia = d.type === 'video' || d.type === 'image';
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader((isEditing ? 'Edit ' : 'Add ') + courseItemTypeLabel(d.type), '20px', 'cancelCourseItemPage()', null, { center: true, pb: '20px' })}
+            ${overlayHeader((isEditing ? 'Edit ' : 'Add ') + courseItemTypeLabel(d.type), '20px', 'cancelCourseItemPage()', null, { center: true, pb: '20px', deskCrumb: courseDeskCrumb(courseItemPageCourseId, (isEditing ? 'Edit ' : 'Add ') + courseItemTypeLabel(d.type)) })}
             <div class="px-5 pb-8">
               <div class="mb-4">
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Title</label>
@@ -3422,7 +3428,7 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden relative">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5" style="padding-bottom:${isQuiz ? '40' : '110'}px;">
-<div class="-mx-5 cx-hdr-w">${overlayHeader(escapeHtml(item.title), '20px', `openCourseDetail('${course.id}')`, null, { titleClass: 'truncate min-w-0 flex-1' })}</div>
+<div class="-mx-5 cx-hdr-w">${overlayHeader(escapeHtml(item.title), '20px', `openCourseDetail('${course.id}')`, null, { titleClass: 'truncate min-w-0 flex-1', deskCrumb: courseDeskCrumb(course.id, item.title) })}</div>
                 <div style="display:flex;gap:8px;margin:2px 0 14px;"><span class="cx-tag cx-t-${cxItemTint(item.type)}">${escapeHtml(courseItemTypeLabel(item.type))}</span>${item.duration ? `<span class="cx-tag cx-t-blue">${cxIcon('clock', 12, 2.4)} ${escapeHtml(item.duration)}</span>` : ''}${done ? `<span class="cx-tag cx-t-green">${cxIcon('check', 12, 2.8)} Completed</span>` : ''}</div>
                 ${item.type === 'video' ? `
                   ${media('aspect-ratio:16/9;')}
@@ -3953,7 +3959,7 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
               <div class="flex-1 overflow-y-auto px-5 pb-8">
-<div class="-mx-5 cx-hdr-w">${overlayHeader(manager ? 'Students' : 'People', '20px', null, null, { right: true, pb: '20px' })}</div>
+<div class="-mx-5 cx-hdr-w">${overlayHeader(manager ? 'Students' : 'People', '20px', null, null, { right: true, pb: '20px', deskCrumb: courseDeskCrumb(c.id, manager ? 'Students' : 'People') })}</div>
                 ${body}
               </div>
             </div>`;
@@ -4142,7 +4148,7 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
             <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
-            ${overlayHeader('Analytics', '20px', null, null, { right: true, pb: '20px' })}
+            ${overlayHeader('Analytics', '20px', null, null, { right: true, pb: '20px', deskCrumb: courseDeskCrumb(c.id, 'Analytics') })}
             <div class="p-5 space-y-4">
               <div class="cx-hdr" style="padding-bottom:0;"><h2>${escapeHtml(c.title || 'Course')}</h2></div>
 

@@ -179,7 +179,8 @@ self.addEventListener('push', (event) => {
     silent: false,
     image: (payload.image || (payload.data && payload.data.thumb)) || undefined,
     // The sender's profile picture when there is one (data.avatar), then a post thumbnail, then the logo
-    icon: (payload.data && (payload.data.avatar || payload.data.thumb)) || '/assets/icon-192.png',
+    // No large icon when there is no sender picture: the app logo already shows as the notification's app icon, so repeating it on the right looked doubled
+    icon: (payload.data && (payload.data.avatar || payload.data.thumb)) || undefined,
     badge: '/assets/badge-96.png',
     vibrate: isCall ? [400, 200, 400, 200, 400, 200, 400] : [150],
   };

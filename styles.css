@@ -11470,3 +11470,56 @@ body.dark-mode #auth-gate.has-sky.auth-verify-mode{background:#bfe3f8 !important
 /* Token packs: "Save N%" under the per-token price */
 .pay-pack-s{font-size:11.5px;font-weight:700;color:#16a34a;margin-top:2px;white-space:nowrap}
 body.dark-mode .pay-pack-s{color:#4ade80}
+
+
+/* ===== Opportunities: floating cards (same card feel as Courses / Workspace / Spaces) =====
+   Listing rows, the key-fact cards and the How to apply card float on the shared floating-card variables. */
+html body .opp-fcard.opp-fcard{
+  --fc-tint:var(--fc-tp,transparent);
+  position:relative; box-sizing:border-box;
+  border:1px solid var(--fc-bd,rgba(255,255,255,.9)) !important;
+  border-radius:22px !important;
+  background:linear-gradient(155deg,transparent 40%,var(--fc-tint) 100%),var(--fc-card,#fff) !important;
+  box-shadow:var(--fc-sh,0 12px 28px rgba(60,80,140,.13),0 2px 6px rgba(60,80,140,.06)) !important;
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+html body .opp-fcard.opp-fcard:nth-child(4n+2), html body .opp-fcard.opp-fcard:nth-child(4n+3){ --fc-tint:var(--fc-tb,transparent); }
+html body .opp-fcard.opp-fcard:nth-child(4n+4){ --fc-tint:var(--fc-to,transparent); }
+
+/* Listing rows: compact cards with a small gap so the shadow is never clipped */
+html body .career-job-row.opp-fcard{ padding:11px 14px !important; margin:0 4px 10px; border-bottom:1px solid var(--fc-bd,rgba(255,255,255,.9)) !important; }
+html body .career-job-row.opp-fcard:active{ transform:scale(.985); }
+@media (hover:hover){ html body .career-job-row.opp-fcard:hover{ transform:translateY(-2px); } }
+.opp-row-title{ font-size:13.5px; font-weight:600; line-height:1.25; color:#1f2937; }
+.opp-row-sub{ margin-top:1px; font-size:11.5px; color:#9ca3af; font-family:'Gendy','Montserrat',sans-serif; }
+body.dark-mode .opp-row-title{ color:#f2f2f2; }
+body.dark-mode .opp-row-sub{ color:#9aa3b2; }
+
+/* Key-fact cards and How to apply keep their own padding; the title/value text colours stay readable on the card */
+html body .opp-howto.opp-fcard{ border-radius:22px !important; }
+
+/* Course page: with no cover photo the hero is a plain floating card in the course's own tint (no gradient, no wave) */
+html body .cx-hero.cx-hero-plain{
+  background:var(--tb) !important; color:var(--tf);
+  border:1px solid var(--fc-bd,rgba(255,255,255,.9));
+  box-shadow:var(--fc-sh,0 12px 28px rgba(60,80,140,.13),0 2px 6px rgba(60,80,140,.06));
+  padding:16px 18px;
+}
+.cx-hero.cx-hero-plain .ttl{ font-size:19px; line-height:1.2; letter-spacing:0; color:var(--tf); }
+.cx-hero.cx-hero-plain .sub{ font-size:13px; opacity:1; margin-top:5px; color:var(--tm); }
+.cx-hero.cx-hero-plain .cx-badge{ background:var(--tc); color:var(--tf); }
+
+/* Course page: has its own solid background, so the Workspace page, its title, back arrow and bell never show through */
+.cx-detail-root{ background:var(--ws-bg,#ffffff); }
+body.dark-mode .cx-detail-root{ background:#121212; }
+#overlay:has(.cx-detail-root){ background:var(--ws-bg,#ffffff) !important; }
+body.dark-mode #overlay:has(.cx-detail-root){ background:#121212 !important; }
+body:has(#overlay .cx-detail-root) #screen .ws-hdr,
+body:has(#overlay .cx-detail-root) #screen .ws-fl,
+body:has(#overlay .cx-detail-root) #screen .ws-hdr-home{ display:none !important; }
+
+/* Desktop: the course page uses the same breadcrumb header as every other page; the phone back circle and its spacer go */
+@media (min-width:1100px){
+  .cx-detail-root .cx-detail-back{ display:none !important; }
+  .cx-detail-root .cx-detail-gap{ height:0 !important; }
+}
