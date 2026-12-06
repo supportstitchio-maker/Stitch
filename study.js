@@ -526,16 +526,31 @@ let studyFabMenuOpen = false;
           aiCallTimestamps = aiCallTimestamps.filter(t => now - t < AI_RATE_WINDOW_MS);
           if (aiCallTimestamps.length >= MAX_AI_CALLS_PER_WINDOW) {
             const waitSec = Math.ceil((AI_RATE_WINDOW_MS - (now - aiCallTimestamps[0])) / 1000);
-            throw new Error('Too many attempts');
+            throw new Error("You're going a little fast. Wait a moment and try again.");
           }
           aiCallTimestamps.push(now);
+        }
+
+        // Whatever goes wrong behind the scenes, the person only ever sees a short, friendly line.
+        // (The real reason is still sent to reportError for us.)
+        const AI_BUSY_TEXT = "Stitch AI isn't available right now. Please try again in a moment.";
+        const AI_OFFLINE_TEXT = "Can't connect right now. Check your internet and try again.";
+        function aiFriendlyErr(err){
+          if (!err) return new Error(AI_BUSY_TEXT);
+          const m = String(err.message || '');
+          let out = null;
+          if (/too many attempts/i.test(m)) out = "You're going a little fast. Wait a moment and try again.";
+          else if (/could not reach|failed to fetch|network|load failed|check your connection/i.test(m)) out = AI_OFFLINE_TEXT;
+          else if (/not configured|api[_ ]?key|secret|edge function|cors|ai-proxy|anthropic|openai|supabase|\bjwt\b|ai request failed|image generation failed|ai service|status \d|\(\d{3}\)|unexpected token|is not valid json/i.test(m)) out = AI_BUSY_TEXT;
+          if (out) err.message = out;
+          return err;
         }
 
         async function callClaude(systemPrompt, userPrompt, task, images, purpose){
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('You need to be signed in to use AI features: please log in again.');
+            if (!accessToken) throw new Error('Please log in again to use Stitch AI.');
             const body = { systemPrompt, userPrompt, task: task || 'chat' };
             if (Array.isArray(images) && images.length) body.images = images;
             if (purpose) body.purpose = purpose;
@@ -548,7 +563,7 @@ let studyFabMenuOpen = false;
               },
               body: JSON.stringify(body)
             });
-            if (res.status === 401) throw new Error('Your session expired, please log in again.');
+            if (res.status === 401) throw new Error('Your session expired. Please log in again.');
             let data;
             try { data = await res.json(); } catch { data = null; }
             if (res.status === 429 && data && data.code === 'feature_limit') {
@@ -557,15 +572,15 @@ let studyFabMenuOpen = false;
               if (!data.pro && typeof openProSheet === 'function') openProSheet(data.feature || 'ai_generate');
               throw limErr;
             }
-            if (!res.ok) throw new Error((data && data.error) || ('AI request failed (' + res.status + ')'));
+            if (!res.ok) throw new Error((data && data.error) || AI_BUSY_TEXT);
             if (data && data.error) throw new Error(data.error);
             return (data && data.text) || '';
           } catch (err) {
             if (err instanceof TypeError && /fetch/i.test(err.message)) {
-              err = new Error('Could not reach the AI service: check your connection, or the ai-proxy Edge Function/CORS setup, and try again.');
+              err = new Error(AI_OFFLINE_TEXT);
             }
             window.reportError(err, { call: 'callClaude', promptLength: (userPrompt || '').length });
-            throw err;
+            throw aiFriendlyErr(err);
           }
         }
 
@@ -577,7 +592,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('You need to be signed in to use AI features: please log in again.');
+            if (!accessToken) throw new Error('Please log in again to use Stitch AI.');
             const body = { systemPrompt, userPrompt, task: 'chat', stream: true };
             if (Array.isArray(opts.messages) && opts.messages.length) body.messages = opts.messages;
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
@@ -590,7 +605,7 @@ let studyFabMenuOpen = false;
               body: JSON.stringify(body),
               signal: opts.signal
             });
-            if (res.status === 401) throw new Error('Your session expired, please log in again.');
+            if (res.status === 401) throw new Error('Your session expired. Please log in again.');
             const ctype = res.headers.get('content-type') || '';
             if (!res.ok || ctype.indexOf('text/event-stream') < 0) {
               // Not a stream: either an error from ai-proxy, or (rarely) a plain { text } answer.
@@ -606,7 +621,7 @@ let studyFabMenuOpen = false;
                 throw e;
               }
               if (res.ok && data && typeof data.text === 'string' && data.text) { if (opts.onDelta) opts.onDelta(data.text); return data.text; }
-              throw new Error((data && data.error) || ('AI request failed (' + res.status + ')'));
+              throw new Error((data && data.error) || AI_BUSY_TEXT);
             }
             const reader = res.body.getReader();
             const dec = new TextDecoder();
@@ -632,10 +647,10 @@ let studyFabMenuOpen = false;
           } catch (err) {
             if (err && err.name === 'AbortError') throw err;
             if (err instanceof TypeError && /fetch|network|load failed/i.test(err.message)) {
-              err = new Error('Could not reach the AI service: check your connection and try again.');
+              err = new Error(AI_OFFLINE_TEXT);
             }
             window.reportError(err, { call: 'callClaudeChat', promptLength: (userPrompt || '').length });
-            throw err;
+            throw aiFriendlyErr(err);
           }
         }
 
@@ -645,7 +660,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('You need to be signed in to use AI features: please log in again.');
+            if (!accessToken) throw new Error('Please log in again to use Stitch AI.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
@@ -655,7 +670,7 @@ let studyFabMenuOpen = false;
               },
               body: JSON.stringify({ task: 'career', action, data })
             });
-            if (res.status === 401) throw new Error('Your session expired, please log in again.');
+            if (res.status === 401) throw new Error('Your session expired. Please log in again.');
             let body;
             try { body = await res.json(); } catch { body = null; }
             if (res.status === 402 || (body && body.code === 'subscription_required')) {
@@ -663,15 +678,15 @@ let studyFabMenuOpen = false;
               e.code = 'subscription_required';
               throw e;
             }
-            if (!res.ok) throw new Error((body && body.error) || ('AI request failed (' + res.status + ')'));
+            if (!res.ok) throw new Error((body && body.error) || AI_BUSY_TEXT);
             if (body && body.error) throw new Error(body.error);
             return (body && body.text) || '';
           } catch (err) {
             if (err instanceof TypeError && /fetch/i.test(err.message)) {
-              err = new Error('Could not reach the AI service: check your connection and try again.');
+              err = new Error(AI_OFFLINE_TEXT);
             }
             if (err.code !== 'subscription_required') window.reportError(err, { call: 'callCareerAI', action });
-            throw err;
+            throw aiFriendlyErr(err);
           }
         }
 
@@ -679,7 +694,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('You need to be signed in to use AI features: please log in again.');
+            if (!accessToken) throw new Error('Please log in again to use Stitch AI.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
@@ -689,19 +704,19 @@ let studyFabMenuOpen = false;
               },
               body: JSON.stringify({ userPrompt: prompt, task: 'image' })
             });
-            if (res.status === 401) throw new Error('Your session expired, please log in again.');
+            if (res.status === 401) throw new Error('Your session expired. Please log in again.');
             let data;
             try { data = await res.json(); } catch { data = null; }
-            if (!res.ok) throw new Error((data && data.error) || ('Image generation failed (' + res.status + ')'));
+            if (!res.ok) throw new Error((data && data.error) || "Stitch can't create pictures. It can draw graphs, charts and diagrams instead.");
             if (data && data.error) throw new Error(data.error);
-            if (!data || !data.image) throw new Error('Image generation returned nothing.');
+            if (!data || !data.image) throw new Error("Stitch can't create pictures. It can draw graphs, charts and diagrams instead.");
             return { image: data.image, mediaType: data.mediaType || 'image/png' };
           } catch (err) {
             if (err instanceof TypeError && /fetch/i.test(err.message)) {
-              err = new Error('Could not reach the AI service: check your connection, or the ai-proxy Edge Function/CORS setup, and try again.');
+              err = new Error(AI_OFFLINE_TEXT);
             }
             window.reportError(err, { call: 'requestAIImage', promptLength: (prompt || '').length });
-            throw err;
+            throw aiFriendlyErr(err);
           }
         }
 
