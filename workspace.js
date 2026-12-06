@@ -1645,11 +1645,16 @@
   }
 
   /* ---------- Create / Join sheet ---------- */
+  /* Create | Join switch at the top of the sheet (restored from the earlier version) */
+  function wsCJSeg(tab){
+    return '<div class="ws-seg"><button class="filter-pill flex-shrink-0 ' + (tab === 'create' ? 'on' : '') + '" onclick="wsCreateJoin(\'create\')">Create space</button>' +
+      '<button class="filter-pill flex-shrink-0 ' + (tab === 'join' ? 'on' : '') + '" onclick="wsCreateJoin(\'join\')">Join space</button></div>';
+  }
   window.wsCreateJoin = function(tab){
     tab = tab || 'create';
     if (tab === 'join') { wsJoinPanel(); return; }
     try { resetNewClassDraft(); } catch(e){}
-    var create = '<div class="ws-pn-title">Create a space</div><div class="ws-pn-sub">Set up a space for your class or group, then invite people with its code.</div>' +
+    var create = wsCJSeg('create') + '<div class="ws-pn-title">Create a space</div><div class="ws-pn-sub">Set up a space for your class or group, then invite people with its code.</div>' +
       '<label class="ws-lab">Space name</label><input id="create-name-input" class="ws-in" placeholder="e.g. Biology 101 \u00b7 Animal Kingdom">' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><label class="ws-lab">Subject</label><input id="create-subject-input" class="ws-in" placeholder="Biology"></div>' +
       '<div><label class="ws-lab">Year</label><input id="create-section-input" class="ws-in" placeholder="2026 \u2013 2027"></div></div>' +
@@ -1661,12 +1666,11 @@
   };
   /* Join has its own panel: a code-first screen with no tabs, so it no longer looks like Create */
   function wsJoinPanel(){
-    var join = '<div class="ws-pn-title">Join a space</div>' +
+    var join = wsCJSeg('join') + '<div class="ws-pn-title">Join a space</div>' +
       '<div class="ws-pn-sub">Ask the moderator or a member for the space code, or paste the invite link.</div>' +
       '<label class="ws-lab">Space code</label><input id="join-code-input" class="ws-in ws-join-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. ECN4821" onkeydown="if(event.key===\'Enter\'){wsSubmitJoin()}">' +
       '<div class="ws-join-hint">6 to 8 letters or numbers, no spaces or symbols.</div>' +
-      '<button id="join-class-btn" class="ws-cta" onclick="wsSubmitJoin()">Join space</button>' +
-      '<button type="button" class="ws-join-alt" onclick="wsCreateJoin(\'create\')">Want to start your own? Create a space</button>';
+      '<button id="join-class-btn" class="ws-cta" onclick="wsSubmitJoin()">Join space</button>';
     sheet(join);
     var sh = $('ws-sheet'); if (sh) sh.classList.add('ws-pn-join');
     setTimeout(function(){ var i = $('join-code-input'); if (i && window.innerWidth >= 1100) i.focus(); }, 320);
