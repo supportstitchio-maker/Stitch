@@ -48,6 +48,7 @@
     bolt: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
     copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'
   };
   if (typeof STG_PATHS !== 'undefined') { STG_PATHS.gift = IC.gift; }
@@ -96,6 +97,7 @@
       }
       S.loading = false; S.inflight = null; S.at = Date.now();
       try { if (typeof wsCredits === 'function') wsCredits(); } catch (e) {}
+      payNotifyRewards();
       return S;
     })();
     return S.inflight;
@@ -186,11 +188,11 @@
   var TIX = [['#c77dff','#7aa7ff'], ['#ffb347','#ff7a9c'], ['#34e0b8','#3fa9f5'], ['#ff9f6b','#ff7a8a'], ['#2fd4c0','#5aa8ff'], ['#b57cf0','#7fb2ff']];
   function ticketHTML(c, i){
     var g = TIX[i % TIX.length];
-    return '<div class="pay-tix" style="--ta:' + g[0] + ';--tb:' + g[1] + ';">' +
+    return '<div class="pay-tix-w"><div class="pay-tix" role="button" tabindex="0" onclick="payRedeem(\'' + esc(c.id) + '\')" style="--ta:' + g[0] + ';--tb:' + g[1] + ';">' +
       '<div class="pay-tix-s"><span>TOKENS</span></div>' +
       '<div class="pay-tix-m"><div class="pay-tix-top"><div class="pay-tix-n">' + num(c.tokens) + '</div><div class="pay-tix-note">' + esc(c.note) + (c.expiresAt ? '<br>Expires ' + esc(expiryLabel(c.expiresAt)) : '') + '</div></div>' +
       '<div class="pay-tix-bar">' + barcodeSVG(c.code, 46, 36, '#1b1b1f') + '</div><div class="pay-tix-code">' + esc(c.code) + '</div></div>' +
-      '<button class="pay-tix-go" onclick="payRedeem(\'' + esc(c.id) + '\')">REDEEM</button></div>';
+      '<span class="pay-tix-go">REDEEM</span></div></div>';
   }
 
   function giftWhen(){
@@ -206,13 +208,34 @@
     var btn = claimed ? '<span class="pay-task-done">Claimed</span>'
       : (ready ? '<button class="pay-task-go" onclick="payClaimTask(\'' + esc(t.id) + '\')">Claim</button>' : '<span class="pay-task-lock">' + Math.min(t.progress, t.goal) + '/' + t.goal + '</span>');
     return '<div class="pay-task' + (claimed ? ' done' : '') + (t.special ? ' special' : '') + '">' +
-      '<span class="pay-ri">' + ico(t.special ? 'bolt' : 'gift', 20, 1.7) + '</span>' +
+      (t.special ? '<span class="pay-ri">' + ico('bolt', 20, 1.7) + '</span>' : (ready ? '<span class="pay-ri">' + ico('gift', 20, 1.7) + '</span>' : '')) +
       '<div class="pay-task-m"><div class="pay-task-t">' + esc(t.title) + (t.special ? '<em>Special</em>' : '') + '</div>' +
       (t.detail ? '<div class="pay-task-d">' + esc(t.detail) + '</div>' : '') +
       (t.goal > 1 && !claimed ? '<div class="pay-task-bar"><i style="width:' + pct + '%"></i></div>' : '') +
       '<div class="pay-task-r">Reward \u00b7 ' + num(t.tokens) + ' token coupon' + (t.endsAt && !claimed ? ' \u00b7 Ends ' + esc(expiryLabel(t.endsAt)) : '') + '</div></div>' +
       '<div class="pay-task-a">' + btn + '</div></div>';
   }
+
+  // Only rewards that are ready show up; progress stays hidden until then
+  function readyTasks(){ return S.tasks.filter(function(t){ return t.status === 'ready'; }); }
+  // Each ready reward lands in the notification panel once (same id = never repeated or re-announced)
+  function payNotifyRewards(){
+    try {
+      if (typeof addNotif !== 'function' || S.missing) return;
+      readyTasks().forEach(function(t){
+        addNotif({ id: 'reward-ready-' + t.id, type: 'reward', icon: 'gift', name: 'Reward ready',
+          message: t.title + ': your ' + num(t.tokens) + ' token coupon is ready to claim.', route: 'payments', tab: 'rewards' });
+      });
+    } catch (e) {}
+  }
+  window.payNotifyRewards = payNotifyRewards;
+  // Check in the background so the bell lights up without opening Subscriptions first
+  function payBgCheck(){
+    if (document.hidden || S.loading) return;
+    payLoad(S.loaded && !S.missing && Date.now() - (S.at || 0) > 300000).then(payNotifyRewards).catch(function(){});
+  }
+  setTimeout(payBgCheck, 8000);
+  setInterval(payBgCheck, 60000);
 
   function rewardsHTML(){
     var giftBtn = '<button class="pay-go" onclick="payOpenGift()"' + (S.giftReady && !S.missing ? '' : ' disabled') + '>' + (S.giftReady ? 'Open your gift' : 'No gift right now') + '</button>';
@@ -229,7 +252,7 @@
       '</div>' +
       '<div class="pay-ref-r">' +
         '<div class="pay-h">Tasks and special gifts</div>' +
-        (S.tasks.length ? '<div class="pay-tasks">' + S.tasks.map(taskHTML).join('') + '</div>' : '<div class="pay-empty">No tasks right now. Check back soon.</div>') +
+        (readyTasks().length ? '<div class="pay-tasks">' + readyTasks().map(taskHTML).join('') + '</div>' : '<div class="pay-empty">No rewards to claim right now. They show up here when they are ready.</div>') +
         '<div class="pay-h">Your token coupons</div>' +
         (S.coupons.length ? '<div class="pay-tixgrid">' + S.coupons.map(ticketHTML).join('') + '</div>' : '<div class="pay-empty">No coupons yet. Finish a task or open a gift.</div>') +
       '</div></div>';
@@ -460,7 +483,7 @@
       m.lines.map(function(l, li){ return '<div class="pay-rc-line">' + tw(l, m.no + 'l' + li) + '</div>'; }).join('') + '<hr>' +
       m.rows.map(function(r, ri){ return '<div class="pay-rc-row"><span>' + tw(r[0], m.no + 'a' + ri) + '</span><span>' + tw(r[1], m.no + 'b' + ri) + '</span></div>'; }).join('') + '<hr>' +
       '<div class="pay-rc-total"><span>' + tw(m.total[0], m.no + 't') + '</span><span>' + tw(m.total[1], m.no + 'u') + '</span></div><hr>' +
-      '<div class="pay-rc-actions" data-nocapture="1"><button class="pay-rc-dl" onclick="payPrintReceipt()">' + ico('print', 14, 2) + ' Print receipt</button><button class="pay-rc-sh" onclick="payShareReceipt()">Share receipt</button></div>' +
+      '<div class="pay-rc-actions" data-nocapture="1"><button class="pay-rc-dl" onclick="payCloseReceipt()">' + ico('close', 14, 2) + ' Close receipt</button><button class="pay-rc-sh" onclick="payShareReceipt()">Share receipt</button></div>' +
       '<div class="pay-rc-bar">' + barcodeSVG(m.seed, 56, 44, '#2a2a2e') + '</div><div class="pay-rc-foot">' + tw('NO. ' + m.no + ' \u00b7 THANK YOU', m.no + 'f') + '</div></div>';
   }
   var currentModel = null;

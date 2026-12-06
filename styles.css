@@ -10549,7 +10549,7 @@ body.dark-mode .pay-task-go{background:#3a3a3e}
 .pay-task-done,.pay-task-lock{font-size:12.5px;font-weight:600;color:var(--pay-mute)}
 .pay-tixgrid{display:flex;flex-direction:column;gap:14px}
 .pay-tix{display:flex;position:relative;height:150px;border-radius:18px;overflow:hidden;color:#fff;background:linear-gradient(120deg,var(--ta),var(--tb));
-  -webkit-mask:radial-gradient(circle 11px at 100% 50%,transparent 98%,#000);mask:radial-gradient(circle 11px at 100% 50%,transparent 98%,#000);box-shadow:0 8px 20px rgba(60,80,140,.18)}
+  -webkit-mask:radial-gradient(circle 11px at 100% 50%,transparent 98%,#000);mask:radial-gradient(circle 11px at 100% 50%,transparent 98%,#000);cursor:pointer;transition:transform .15s ease}
 .pay-tix-s{width:46px;flex-shrink:0;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
 .pay-tix-s span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:19px;font-weight:800;letter-spacing:.22em}
 .pay-tix-m{flex:1;min-width:0;padding:12px 14px 10px}
@@ -10558,7 +10558,9 @@ body.dark-mode .pay-task-go{background:#3a3a3e}
 .pay-tix-note{font-size:11.5px;line-height:1.4;text-align:right;opacity:.92}
 .pay-tix-bar{margin-top:8px;opacity:.9}
 .pay-tix-code{font-family:'Courier New',ui-monospace,monospace;font-size:10.5px;margin-top:2px;opacity:.9}
-.pay-tix-go{position:absolute;right:20px;bottom:10px;font-size:12px;font-weight:800;letter-spacing:.04em;color:#10131a}
+.pay-tix-w{filter:drop-shadow(0 8px 14px rgba(60,80,140,.22)) drop-shadow(0 2px 4px rgba(60,80,140,.12))}
+.pay-tix:active{transform:scale(.98)}
+.pay-tix-go{position:absolute;right:16px;bottom:10px;padding:7px 16px;border-radius:12px;background:#e4e6eb;font-size:12px;font-weight:800;letter-spacing:.04em;color:#3a3f4a;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .pay-chips-row{display:flex;gap:8px;overflow-x:auto;margin:2px 0 12px;padding-bottom:2px}
 .pay-chip{padding:8px 16px;border-radius:999px;font-size:13.5px;background:var(--pay-fill);color:var(--pay-mute);white-space:nowrap}
 .pay-chip.on{background:#10163a;color:#fff}

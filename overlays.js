@@ -3259,6 +3259,13 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             openJobDetail(n.jobId);
             return;
           }
+          if (n.route === 'payments' && typeof openPayments === 'function') {
+            n.read = true;
+            queueSaveUserState();
+            closeOverlay();
+            openPayments(n.tab || 'rewards');
+            return;
+          }
           if (n.route === 'careerMatches' && typeof openCareerMatchesPage === 'function') {
             n.read = true;
             queueSaveUserState();
