@@ -165,7 +165,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         function careerMenuPaidItemHTML(){
           if (isCurrentUserAdmin()) return '';
           // Creator permission is separate from poster approval (plan section 2).
-          if (currentUserCreatorStatus === 'approved') return careerMenuRowHTML("closeCareerMenuThen(() => openCreatorWallet())", 'coin', 'Creator wallet');
+          if (currentUserCreatorStatus === 'approved') return careerMenuRowHTML("closeCareerMenuThen(() => openCreatorWallet())", 'cedi', 'Creator wallet');
           if (currentUserCreatorStatus === 'suspended') return careerMenuRowHTML("closeCareerMenuThen(() => openCreatorWallet())", 'lock', 'Creator access paused', 'text-gray-400');
           // First-time applicants (haven't applied to post yet) don't see this at all
           if (currentUserPosterStatus !== 'pending' && currentUserPosterStatus !== 'approved') return '';
@@ -249,7 +249,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
 
         function careerMenuPaidTileHTML(){
           if (isCurrentUserAdmin()) return '';
-          if (currentUserCreatorStatus === 'approved') return careerMenuTileHTML("openCreatorWallet()", 'coin', 'Creator wallet', 'Earnings and withdrawals');
+          if (currentUserCreatorStatus === 'approved') return careerMenuTileHTML("openCreatorWallet()", 'cedi', 'Creator wallet', 'Earnings and withdrawals');
           if (currentUserCreatorStatus === 'suspended') return careerMenuTileHTML("openCreatorWallet()", 'lock', 'Creator access paused', 'Open your wallet', true);
           if (currentUserPosterStatus !== 'pending' && currentUserPosterStatus !== 'approved') return '';
           if (currentUserPaidSellerRequested) {

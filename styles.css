@@ -11635,3 +11635,26 @@ html body .ws-fl-page .ws-cc.ws-fc-card{ width:auto; max-width:none; min-height:
 html body .ws-fl-page .ws-fl-actions-wrap{ display:flex; flex-wrap:wrap; justify-content:center; align-items:stretch; gap:12px; margin-top:14px; }
 html body .ws-fl-page .ws-fl-actions-wrap .ws-cta{ flex:0 0 100%; margin:0 !important; }
 html body .ws-fl-page .ws-fl-actions-wrap .filter-pill{ flex:1 1 0; min-width:0; margin:0 !important; display:flex; align-items:center; justify-content:center; gap:8px; white-space:nowrap; padding:14px 12px; }
+
+/* ===== Flashcard session summary (all screens): Review missed cards / Restart deck are squircles, not full pills ===== */
+html body #flashModal .fc-cta, html body #flashModal .fc-ghost-cta{ border-radius:30px !important; }
+@supports (corner-shape:squircle){
+  html body #flashModal .fc-cta, html body #flashModal .fc-ghost-cta{ corner-shape:squircle; border-radius:52px !important; }
+}
+
+/* ===== Token coupons: plain floating tickets (no colour gradients), text matches the plain style ===== */
+html body .pay-tix{ background:#ffffff !important; background-image:none !important; color:#111827 !important; }
+html body .pay-tix-s{ background:rgba(15,31,51,.05) !important; }
+html body .pay-tix-s span{ color:#6b7a90; }
+html body .pay-tix-n{ color:#111827; }
+html body .pay-tix-note{ color:#6b7a90; opacity:1; }
+html body .pay-tix-bar svg{ fill:#111827 !important; opacity:.9; }
+html body .pay-tix-code{ color:#6b7a90; opacity:1; }
+html body .pay-tix-w{ filter:drop-shadow(0 12px 22px rgba(15,31,51,.16)) drop-shadow(0 2px 5px rgba(15,31,51,.10)); }
+html body.dark-mode .pay-tix{ background:#1e1e1e !important; color:#f2f2f2 !important; }
+html body.dark-mode .pay-tix-s{ background:rgba(255,255,255,.06) !important; }
+html body.dark-mode .pay-tix-s span{ color:#9aa3b2; }
+html body.dark-mode .pay-tix-n{ color:#f2f2f2; }
+html body.dark-mode .pay-tix-note, html body.dark-mode .pay-tix-code{ color:#9aa3b2; }
+html body.dark-mode .pay-tix-bar svg{ fill:#e5e7eb !important; }
+html body.dark-mode .pay-tix-w{ filter:drop-shadow(0 12px 22px rgba(0,0,0,.55)) drop-shadow(0 2px 5px rgba(0,0,0,.35)); }
