@@ -11466,3 +11466,7 @@ body.dark-mode #auth-gate.has-sky.auth-verify-mode{background:#bfe3f8 !important
   html body #auth-gate.auth-verify-mode > .auth-brand-mark{ display:none !important; }
   html body #auth-gate .auth-m-entry-hint b{ font-size:21px !important; }
 }
+
+/* Token packs: "Save N%" under the per-token price */
+.pay-pack-s{font-size:11.5px;font-weight:700;color:#16a34a;margin-top:2px;white-space:nowrap}
+body.dark-mode .pay-pack-s{color:#4ade80}

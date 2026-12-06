@@ -6,13 +6,16 @@
 // Tokens are added by the paystack-verify function after a successful token_pack payment.
 // =====================================================================
 (function(){
+  // Starts at GH₵20 for 100 tokens (GH₵0.20 per token, Spark). Bigger packs cost less per token.
+  // Keep in sync with the token pack list in the paystack-verify function.
+  var BASE_RATE = 0.20;
   var PACKS = [
-    { id: 'mini',    name: 'Spark',    tokens: 150,  price: 30 },
-    { id: 'starter', name: 'Focus', tokens: 250,  price: 50 },
-    { id: 'popular', name: 'Boost', tokens: 500,  price: 100 },
-    { id: 'value',   name: 'Term',   tokens: 1000, price: 200 },
-    { id: 'pro',     name: 'Honours',     tokens: 2000, price: 400 },
-    { id: 'mega',    name: 'Distinction',    tokens: 3500, price: 700 }
+    { id: 'mini',    name: 'Spark',       tokens: 100,  price: 20  },   // 0.20 / token
+    { id: 'starter', name: 'Focus',       tokens: 200,  price: 38  },   // 0.19  (save 5%)
+    { id: 'popular', name: 'Boost',       tokens: 500,  price: 90  },   // 0.18  (save 10%)
+    { id: 'value',   name: 'Term',        tokens: 1000, price: 170 },   // 0.17  (save 15%)
+    { id: 'pro',     name: 'Honours',     tokens: 2000, price: 320 },   // 0.16  (save 20%)
+    { id: 'mega',    name: 'Distinction', tokens: 4000, price: 600 }    // 0.15  (save 25%)
   ];
   var CEDI = '\u20b5';
   var S = {
@@ -157,6 +160,11 @@
     return '<div class="pay-note">Tokens aren\'t on for your account yet.</div>';
   }
 
+  function packSave(p){
+    var pct = Math.round((1 - (p.price / p.tokens) / BASE_RATE) * 100);
+    return pct > 0 ? '<div class="pay-pack-s">Save ' + pct + '%</div>' : '';
+  }
+
   function buyHTML(){
     var cur = packById(S.pack);
     var cards = PACKS.map(function(p){
@@ -164,7 +172,7 @@
       return '<div class="pay-pack' + (on ? ' on' : '') + '" onclick="paySetPack(\'' + p.id + '\')" role="radio" aria-checked="' + on + '" tabindex="0">' +
         '<span class="pay-radio"><i></i></span>' +
         '<div class="pay-pack-l"><div class="pay-pack-n">' + p.name + '</div><div class="pay-pack-t">' + num(p.tokens) + ' tokens</div></div>' +
-        '<div class="pay-pack-r"><div class="pay-pack-p">GH' + CEDI + p.price + '</div><div class="pay-pack-u">' + CEDI + (p.price / p.tokens).toFixed(2) + ' / token</div></div>' +
+        '<div class="pay-pack-r"><div class="pay-pack-p">GH' + CEDI + p.price + '</div><div class="pay-pack-u">' + CEDI + (p.price / p.tokens).toFixed(2) + ' / token</div>' + packSave(p) + '</div>' +
         '<button class="pay-pack-buy" onclick="event.stopPropagation();paySetPack(\'' + p.id + '\');payStart()">Buy tokens</button>' +
       '</div>';
     }).join('');
