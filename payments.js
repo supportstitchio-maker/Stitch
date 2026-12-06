@@ -1,8 +1,8 @@
 // =====================================================================
 // Subscriptions & Payments: pay once, spend tokens.
-// Tabs: Buy tokens, Rewards (surprise gifts, tasks, token codes and coupons), History. Receipts open from History and after every payment.
+// Tabs: Buy tokens, Rewards (tasks, token codes and coupons), History. Receipts open from History and after every payment.
 // The balance, coupons and history live on the server (see supabase-tokens.sql):
-//   token_overview(), redeem_coupon(p_coupon_id), open_gift(), claim_task(p_task_id), redeem_code(p_code)
+//   token_overview(), redeem_coupon(p_coupon_id), claim_task(p_task_id), redeem_code(p_code)
 // Tokens are added by the paystack-verify function after a successful token_pack payment.
 // =====================================================================
 (function(){
@@ -22,7 +22,7 @@
     tab: 'buy', pack: 'starter', busy: false,
     loaded: false, loading: false, missing: false,
     balance: 0, usedWeek: 0, redeemed: 0,
-    earned: 0, giftsOpened: 0, giftReady: false, giftNextAt: null, tasks: [], codeInput: '', coupons: [], history: []
+    earned: 0, rw: null, tasks: [], codeInput: '', coupons: [], history: []
   };
   window.payState = S;
   window.PAY_PACKS = PACKS;
@@ -51,7 +51,7 @@
     close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'
   };
-  if (typeof STG_PATHS !== 'undefined') { STG_PATHS.gift = IC.gift; }
+  if (typeof STG_PATHS !== 'undefined') { STG_PATHS.bolt = IC.bolt; }
   function ico(name, size, sw){ return '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) + '" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[name] + '</svg>'; }
 
   // ---- Barcode (decorative, drawn from a code so each ticket and receipt looks its own) ----
@@ -85,9 +85,7 @@
         S.usedWeek = Number(d.usedWeek || 0);
         S.redeemed = Number(d.redeemed || 0);
         S.earned = Number(d.tokensEarned || 0);
-        S.giftsOpened = Number(d.giftsOpened || 0);
-        S.giftReady = !!(d.gift && d.gift.available);
-        S.giftNextAt = (d.gift && d.gift.nextAt) ? new Date(d.gift.nextAt).getTime() : null;
+        S.rw = d.rewards ? { unlocked: !!d.rewards.unlocked, rate: Number(d.rewards.ratePct || 20), allowance: Number(d.rewards.allowance || 0), earned: Number(d.rewards.earned || 0), remaining: Number(d.rewards.remaining || 0) } : null;
         S.tasks = (d.tasks || []).map(function(t){ return { id: t.id, title: t.title || '', detail: t.detail || '', tokens: Number(t.tokens || 0), progress: Number(t.progress || 0), goal: Math.max(1, Number(t.goal || 1)), status: t.status === 'claimed' ? 'claimed' : (t.status === 'ready' ? 'ready' : 'open'), special: !!t.special, endsAt: t.endsAt ? new Date(t.endsAt).getTime() : null }; });
         S.coupons = (d.coupons || []).map(function(c){ return { id: c.id, code: c.code, tokens: Number(c.tokens || 0), note: c.note || '', expiresAt: c.expiresAt ? new Date(c.expiresAt).getTime() : null }; });
         S.history = (d.history || []).map(function(h){ return { id: h.id, kind: h.kind, title: h.title || '', detail: h.detail || '', tokens: Number(h.tokens || 0), amount: h.amount == null ? null : Number(h.amount), method: h.method || '', reference: h.reference || '', couponCode: h.couponCode || '', at: h.at ? new Date(h.at).getTime() : Date.now(), balanceAfter: h.balanceAfter == null ? null : Number(h.balanceAfter) }; });
@@ -194,18 +192,31 @@
       '<div class="pay-tix-bar">' + barcodeSVG(c.code, 46, 36, '#1b1b1f') + '</div><div class="pay-tix-code">' + esc(c.code) + '</div></div></div></div>';
   }
 
-  function giftWhen(){
-    if (!S.giftNextAt) return 'Come back soon for your next gift.';
-    var ms = S.giftNextAt - Date.now();
-    if (ms <= 0) return 'Your next gift is ready.';
-    var h = Math.ceil(ms / 3600000);
-    return h <= 1 ? 'Next gift in under an hour.' : (h < 48 ? 'Next gift in about ' + h + ' hours.' : 'Next gift on ' + expiryLabel(S.giftNextAt) + '.');
+  // Rewards are a thank-you on top of purchases: locked until the first purchase, then capped at a share of what was bought
+  function rwLocked(){ return !!(S.rw && !S.rw.unlocked); }
+  function rwShort(t){ return !!(S.rw && S.rw.unlocked && S.rw.remaining < t.tokens); }
+  function rewardStatusHTML(){
+    if (!S.rw) return '';
+    if (!S.rw.unlocked) {
+      return '<div class="pay-card"><div class="pay-k">REWARDS LOCKED</div>' +
+        '<p class="pay-fine" style="margin-top:6px">Rewards are a thank-you for buying tokens. Buy your first pack to unlock them.</p>' +
+        '<button class="pay-task-go" style="margin-top:10px" onclick="paySetTab(\'buy\')">Buy tokens</button></div>';
+    }
+    return '<div class="pay-card"><div class="pay-k">REWARD ALLOWANCE</div><div class="pay-big sm">' + num(S.rw.remaining) + '</div>' +
+      '<div class="pay-sub">tokens left to earn \u00b7 ' + num(S.rw.earned) + ' of ' + num(S.rw.allowance) + ' used</div>' +
+      '<p class="pay-fine" style="margin-top:8px">You can earn back up to ' + S.rw.rate + '% of the tokens you buy. Buy more to raise it.</p></div>';
+  }
+  function rwErrorMsg(r, what){
+    var e = rpcMsg(r), d = (r && r.data) || {};
+    if (e === 'buy_first') return ['Rewards unlock after you buy tokens. Buy your first pack, then come back to ' + what + '.', 'Buy tokens first'];
+    if (e === 'cap') return [d.needTokens ? 'This reward is above your allowance. Buy about ' + num(d.needTokens) + ' more tokens to unlock it.' : 'You have used your reward allowance. Buy more tokens to earn more.', 'Allowance reached'];
+    return null;
   }
   function taskHTML(t){
     var pct = Math.max(0, Math.min(100, Math.round(t.progress / t.goal * 100)));
     var claimed = t.status === 'claimed', ready = t.status === 'ready';
     var btn = claimed ? '<span class="pay-task-done">Claimed</span>'
-      : (ready ? '<button class="pay-task-go" onclick="payClaimTask(\'' + esc(t.id) + '\')">Claim</button>' : '<span class="pay-task-lock">' + Math.min(t.progress, t.goal) + '/' + t.goal + '</span>');
+      : (ready ? ((rwLocked() || rwShort(t)) ? '<button class="pay-task-go" onclick="payClaimTask(\'' + esc(t.id) + '\')">' + (rwLocked() ? 'Locked' : 'Needs more tokens') + '</button>' : '<button class="pay-task-go" onclick="payClaimTask(\'' + esc(t.id) + '\')">Claim</button>') : '<span class="pay-task-lock">' + Math.min(t.progress, t.goal) + '/' + t.goal + '</span>');
     return '<div class="pay-task' + (claimed ? ' done' : '') + (t.special ? ' special' : '') + '">' +
       '<div class="pay-task-m"><div class="pay-task-t">' + esc(t.title) + '</div>' +
       (t.detail ? '<div class="pay-task-d">' + esc(t.detail) + '</div>' : '') +
@@ -221,7 +232,7 @@
     try {
       if (typeof addNotif !== 'function' || S.missing) return;
       readyTasks().forEach(function(t){
-        addNotif({ id: 'reward-ready-' + t.id, type: 'reward', icon: 'gift', name: 'Reward ready',
+        addNotif({ id: 'reward-ready-' + t.id, type: 'reward', icon: 'bolt', name: 'Reward ready',
           message: t.title + ': your ' + num(t.tokens) + ' token coupon is ready to claim.', route: 'payments', tab: 'rewards' });
       });
     } catch (e) {}
@@ -243,12 +254,13 @@
         '<button onclick="payRedeemCode()"' + (S.missing ? ' disabled' : '') + '>Redeem</button></div>' +
         '<p class="pay-fine" style="margin-top:10px">Codes come from giveaways and events. One use each.</p></div>' +
         '<div class="pay-stats" style="grid-template-columns:1fr"><div class="pay-card"><b>' + num(S.earned) + '</b><span>Tokens earned</span></div></div>' +
+        rewardStatusHTML() +
       '</div>' +
       '<div class="pay-ref-r">' +
-        '<div class="pay-h">Tasks and special gifts</div>' +
-        (readyTasks().length ? '<div class="pay-tasks">' + readyTasks().map(taskHTML).join('') + '</div>' : '<div class="pay-empty">No rewards to claim right now. They show up here when they are ready.</div>') +
+        '<div class="pay-h">Tasks</div>' +
+        (readyTasks().length ? '<div class="pay-tasks">' + readyTasks().map(taskHTML).join('') + '</div>' : '<div class="pay-empty">No rewards to claim right now. Tasks here take real effort and show up when they are done.</div>') +
         '<div class="pay-h">Your token coupons</div>' +
-        (S.coupons.length ? '<div class="pay-tixgrid">' + S.coupons.map(ticketHTML).join('') + '</div>' : '<div class="pay-empty">No coupons yet. Finish a task or open a gift.</div>') +
+        (S.coupons.length ? '<div class="pay-tixgrid">' + S.coupons.map(ticketHTML).join('') + '</div>' : '<div class="pay-empty">No coupons yet. Rewards come from finishing tasks, and only after you buy tokens.</div>') +
       '</div></div>';
   }
 
@@ -256,7 +268,7 @@
     var rows = S.history.slice().sort(function(a, b){ return b.at - a.at; });
     return rows;
   }
-  function histIcon(k){ return k === 'coupon' ? 'gift' : (k === 'purchase' ? 'bag' : 'bolt'); }
+  function histIcon(k){ return k === 'purchase' ? 'bag' : 'bolt'; }
   function historyHTML(){
     var all = S.history;
     var bought = all.filter(function(r){ return r.kind === 'purchase'; });
@@ -269,18 +281,18 @@
       var d = new Date(r.at), mk = MONTHS_LONG[d.getMonth()] + ' ' + d.getFullYear();
       if (mk !== lastMonth) { out += '<div class="pay-month">' + mk + '</div>'; lastMonth = mk; }
       var plus = r.tokens > 0;
-      var paid = r.kind === 'purchase' ? money(r.amount) : (r.kind === 'coupon' ? 'Free' : '');
+      var paid = r.kind === 'purchase' ? money(r.amount) : '';
       var methodLabel = r.kind === 'coupon' ? 'Coupon' : (r.kind === 'use' ? 'Tokens' : r.method);
       var hasReceipt = r.kind !== 'use';
       var subDesk = r.kind === 'purchase' ? (r.reference ? 'Ref ' + esc(r.reference) : '') : (r.kind === 'coupon' ? esc([r.couponCode, r.detail].filter(Boolean).join(' \u00b7 ')) : esc(r.detail));
       var subMob = esc([dateLabel(r.at), r.kind === 'use' ? r.detail : (r.kind === 'coupon' ? r.couponCode : r.method)].filter(Boolean).join(' \u00b7 '));
       out += '<div class="pay-row ' + r.kind + '">' +
-        '<span class="pay-ri">' + ico(histIcon(r.kind), 22, 1.6) + '</span>' +
+        (r.kind === 'coupon' ? '' : '<span class="pay-ri">' + ico(histIcon(r.kind), 22, 1.6) + '</span>') +
         '<div class="pay-rd pay-date">' + esc(dateLabel(r.at).replace(' \u00b7 ', ' \u00b7 ')) + '</div>' +
         '<div class="pay-rm"><div class="pay-rt">' + esc(r.title) + '</div><div class="pay-rs pay-mob">' + subMob + '</div><div class="pay-rs pay-desk">' + subDesk + '</div></div>' +
         '<div class="pay-rmeth pay-desk">' + esc(methodLabel) + '</div>' +
         '<div class="pay-rtok ' + (plus ? 'up' : 'dn') + '">' + (plus ? '+' : '\u2212') + num(Math.abs(r.tokens)) + '</div>' +
-        '<div class="pay-rpaid">' + (paid ? '<div>' + paid + '</div>' : '') + (hasReceipt ? '<button class="pay-rlink" onclick="payOpenReceipt(\'' + esc(r.id) + '\')">Receipt \u203a</button>' : '') + '</div>' +
+        '<div class="pay-rpaid">' + (r.kind === 'coupon' ? '<div class="pay-rplus">+' + num(Math.abs(r.tokens)) + '</div>' : '') + (paid ? '<div>' + paid + '</div>' : '') + (hasReceipt ? '<button class="pay-rlink" onclick="payOpenReceipt(\'' + esc(r.id) + '\')">Receipt \u203a</button>' : '') + '</div>' +
       '</div>';
     });
     return '<div class="pay-hist">' +
@@ -304,38 +316,26 @@
     var loading = (!S.loaded) ? '<div class="pay-note">Loading\u2026</div>' : '';
     var head = (typeof overlayHeader === 'function') ? overlayHeader('Subscriptions &amp; Payments', '20px', null, null, { hideOnScroll: true, right: true, deskCrumb: payCrumb() }) : '';
     return '<div class="flex-1 overflow-y-auto pay-page">' + head +
-      '<div class="pay-wrap px-5"><div class="pay-subtitle">' + (S.tab === 'rewards' ? 'Complete tasks to win coupons.' : 'Pay once. Spend tokens anywhere.') + '</div>' +
+      '<div class="pay-wrap px-5"><div class="pay-subtitle">' + (S.tab === 'rewards' ? 'Rewards are a thank-you for buying tokens.' : 'Pay once. Spend tokens anywhere.') + '</div>' +
       tabsHTML() + (S.missing && S.loaded ? notSetUpHTML() : '') + loading + (S.loaded || S.tab ? body : '') + '</div></div>';
   };
 
   // ---- Actions ----
   window.payCodeInput = function(v){ S.codeInput = String(v || '').toUpperCase().replace(/[^A-Z0-9_-]/g, ''); };
   function rpcMsg(r){ return (r && r.data && r.data.error) || (r && r.error && r.error.message) || ''; }
-  window.payOpenGift = async function(){
-    if (S.busy || !S.giftReady) return;
-    S.busy = true;
-    try {
-      var r = await getSupabaseClient().rpc('open_gift');
-      if (r.error || !r.data || !r.data.ok) throw new Error(rpcMsg(r) || 'failed');
-      await payLoad(true);
-      S.busy = false; payRerender();
-      if (typeof openAppAlertModal === 'function') openAppAlertModal('You won a ' + num(r.data.tokens) + ' token coupon' + (r.data.special ? ' from a special gift' : '') + '. It is in Your token coupons, ready to redeem.', 'Gift opened');
-    } catch (e) {
-      S.busy = false;
-      if (typeof openAppAlertModal === 'function') openAppAlertModal('Couldn\'t open this gift. Try again later.', 'Not opened');
-    }
-  };
   window.payClaimTask = async function(id){
     if (S.busy) return;
     S.busy = true;
     try {
       var r = await getSupabaseClient().rpc('claim_task', { p_task_id: id });
-      if (r.error || !r.data || !r.data.ok) throw new Error(rpcMsg(r) || 'failed');
+      if (r.error || !r.data || !r.data.ok) { var er = new Error(rpcMsg(r) || 'failed'); er.__r = r; throw er; }
       await payLoad(true);
       S.busy = false; payRerender();
       if (typeof openAppAlertModal === 'function') openAppAlertModal('Task complete. A ' + num(r.data.tokens) + ' token coupon was added to Your token coupons.', 'Reward earned');
     } catch (e) {
       S.busy = false;
+      var tm = rwErrorMsg(e && e.__r, 'claim it');
+      if (tm && typeof openAppAlertModal === 'function') { openAppAlertModal(tm[0], tm[1]); return; }
       if (typeof openAppAlertModal === 'function') openAppAlertModal('Couldn\'t claim this. Finish the task first.', 'Not claimed');
     }
   };

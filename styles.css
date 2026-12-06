@@ -11675,3 +11675,11 @@ html body #flashModal .fc-sum-left{ color:#3b57b8; }
 html body.dark-mode #flashModal .fc-sum-yes{ color:#5fd07a; }
 html body.dark-mode #flashModal .fc-sum-no{ color:#ff7b7b; }
 html body.dark-mode #flashModal .fc-sum-left{ color:#9db4ff; }
+
+/* History: coupon rows show no icon and no "Free"; the +tokens sits above Receipt on phones (the Tokens column does that on desktop) */
+.pay-row.coupon .pay-rtok{display:none}
+.pay-rplus{font-family:'Gendy','Montserrat',sans-serif;font-size:21px;font-weight:700;color:#15803d;line-height:1.2}
+@media (min-width:1100px){
+  .pay-row.coupon .pay-rtok{display:block}
+  .pay-rplus{display:none}
+}
