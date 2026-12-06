@@ -11605,3 +11605,14 @@ body.dark-mode .notif-selbar-btn.danger{ color:#fb7185; }
 /* ===== Dark mode: the filled part of the step progress bar is white (Post an opportunity, Create a course,
    Apply to post, Match with CV); the unfilled part stays a soft grey ===== */
 html body.dark-mode i[style*="linear-gradient(90deg"][style*="height:2px"]{ background:#ffffff !important; background-image:none !important; }
+
+/* ===== Notification list/banner: reward (gift) entries have no grey circle, just the outline icon ===== */
+html body .nav-av-c.nav-av-icon, html body.dark-mode .nav-av-c.nav-av-icon, html.dark-mode body .nav-av-c.nav-av-icon{ background:transparent !important; box-shadow:none !important; }
+html body .nav-av-c.nav-av-icon svg{ width:26px; height:26px; color:#9ca3af !important; stroke:currentColor; fill:none; }
+
+/* ===== Analytics tiles/panels and the creator Dashboard / Wallet cards: rounded (squircle) corners, never straight edges ===== */
+html body.dark-mode .act-fx.rounded-3xl{ border-radius:24px !important; }
+html body.dark-mode .act-fx.rounded-2xl{ border-radius:20px !important; }
+html body.dark-mode .act-fx.act-fx{ border-radius:24px !important; }
+html body.dark-mode .act-fx.rounded-2xl.act-fx{ border-radius:20px !important; }
+html body .dash-pill, html body .call-min-card, html body .dash-page .rounded-2xl.bg-white, html body .dash-page .rounded-3xl.bg-white{ border-radius:24px !important; }

@@ -690,6 +690,7 @@
         // Outline (stroke-only) versions of the icons used by notifications, so notification
         // badges read as line icons everywhere (Notifications, Notice Board, class notifications)
         const NOTIF_OUTLINE_ICONS = {
+          gift: '<rect x="3" y="8" width="18" height="4" rx="1.2"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/><path d="M12 8v13"/><path d="M12 8C10.6 4 6.4 4.2 7 6.6c.4 1.5 3 1.4 5 1.4zM12 8c1.4-4 5.6-3.8 5-1.4-.4 1.5-3 1.4-5 1.4z"/>',
           video: '<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/>',
           doc: '<path d="M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M14 3v5h5M8.5 13h7M8.5 17h5"/>',
           bell: '<path d="M6 9a6 6 0 1112 0c0 4.5 1.5 6 2 7H4c.5-1 2-2.5 2-7z"/><path d="M10 19.5a2 2 0 004 0"/>',
