@@ -11665,3 +11665,13 @@ html body.dark-mode .pay-tix-w{ filter:drop-shadow(0 12px 22px rgba(0,0,0,.55)) 
 body.dark-mode .feed-viewer-back, html.dark-mode .feed-viewer-back{ color:#ffffff !important; }
 body.dark-mode .feed-viewer-back svg, html.dark-mode .feed-viewer-back svg{ color:#ffffff !important; stroke:#ffffff !important; }
 body.dark-mode .feed-viewer-back svg *, html.dark-mode .feed-viewer-back svg *{ stroke:#ffffff !important; }
+
+/* Flashcards summary: Got it / Again / Left are floating cards (white card with a soft shadow, dark card in dark mode) */
+html body #flashModal .fc-sum-chip{ background:#ffffff !important; border:0 !important; padding:16px 6px 14px; box-shadow:0 8px 22px rgba(20,40,90,.13), 0 1px 3px rgba(20,40,90,.08); }
+html body.dark-mode #flashModal .fc-sum-chip{ background:#1f1f22 !important; box-shadow:0 10px 24px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.4); }
+html body #flashModal .fc-sum-yes{ color:#2f8f46; }
+html body #flashModal .fc-sum-no{ color:#d64545; }
+html body #flashModal .fc-sum-left{ color:#3b57b8; }
+html body.dark-mode #flashModal .fc-sum-yes{ color:#5fd07a; }
+html body.dark-mode #flashModal .fc-sum-no{ color:#ff7b7b; }
+html body.dark-mode #flashModal .fc-sum-left{ color:#9db4ff; }
