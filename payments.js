@@ -191,8 +191,7 @@
     return '<div class="pay-tix-w"><div class="pay-tix" role="button" tabindex="0" onclick="payRedeem(\'' + esc(c.id) + '\')" style="--ta:' + g[0] + ';--tb:' + g[1] + ';">' +
       '<div class="pay-tix-s"><span>TOKENS</span></div>' +
       '<div class="pay-tix-m"><div class="pay-tix-top"><div class="pay-tix-n">' + num(c.tokens) + '</div><div class="pay-tix-note">' + esc(c.note) + (c.expiresAt ? '<br>Expires ' + esc(expiryLabel(c.expiresAt)) : '') + '</div></div>' +
-      '<div class="pay-tix-bar">' + barcodeSVG(c.code, 46, 36, '#1b1b1f') + '</div><div class="pay-tix-code">' + esc(c.code) + '</div></div>' +
-      '<span class="pay-tix-go">REDEEM</span></div></div>';
+      '<div class="pay-tix-bar">' + barcodeSVG(c.code, 46, 36, '#1b1b1f') + '</div><div class="pay-tix-code">' + esc(c.code) + '</div></div></div></div>';
   }
 
   function giftWhen(){
