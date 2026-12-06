@@ -3926,7 +3926,7 @@ try {
         }
         function courseEnrolledPeopleHTML(){
           const c = allCourses.find(x => x.id === coursePeopleViewingId);
-          if (!c) return `${overlayHeader('People', '20px', null, null, { right: true, pb: '20px' })}<div class="p-5 text-center text-gray-400 text-sm">This course is no longer available.</div>`;
+          if (!c) return `${overlayHeader('People', '20px', null, null, { right: true, pb: '20px', deskCrumb: courseDeskCrumb(coursePeopleViewingId, 'People') })}<div class="p-5 text-center text-gray-400 text-sm">This course is no longer available.</div>`;
           const people = c.enrolledUsers || [];
           const manager = canManageCourse(c);
           const empty = `<div class="cx-empty"><div style="display:flex;justify-content:center;margin-bottom:8px;">${cxIcon('users', 24)}</div>No one has enrolled yet.</div>`;
@@ -4114,7 +4114,7 @@ try {
 
         function courseAnalyticsHTML(){
           const c = allCourses.find(x => x.id === courseAnalyticsViewingId);
-          if (!c) return `${overlayHeader('Analytics', '20px', null, null, { right: true, pb: '20px' })}<div class="p-5 text-center text-gray-400 text-sm">This course is no longer available.</div>`;
+          if (!c) return `${overlayHeader('Analytics', '20px', null, null, { right: true, pb: '20px', deskCrumb: courseDeskCrumb(courseAnalyticsViewingId, 'Analytics') })}<div class="p-5 text-center text-gray-400 text-sm">This course is no longer available.</div>`;
           const A = courseAnalyticsCollect(c);
           const C = ACT_COLORS;
           const empty = A.everEnrolled === 0;

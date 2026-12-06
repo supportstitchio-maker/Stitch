@@ -11523,3 +11523,48 @@ body:has(#overlay .cx-detail-root) #screen .ws-hdr-home{ display:none !important
   .cx-detail-root .cx-detail-back{ display:none !important; }
   .cx-detail-root .cx-detail-gap{ height:0 !important; }
 }
+
+/* ===== Course hero card: plain, like the Space card =====
+   Light mode: white card. Dark mode: dark card. Text switches with it, and a faded wave pattern sits in the
+   card in both modes. Courses with their own cover photo keep the photo. */
+html body .cx-hero:not(:has(> img.photo)),
+html body .cx-hero.cx-hero-plain{
+  background:#ffffff !important; background-image:none !important; color:#111827 !important;
+  border:1px solid #eef0f3;
+}
+html body.dark-mode .cx-hero:not(:has(> img.photo)),
+html body.dark-mode .cx-hero.cx-hero-plain{
+  background:#1e1e1e !important; background-image:none !important; color:#f2f2f2 !important; border-color:#2b2b2b;
+}
+/* the old white wave inside the card is replaced by the faded pattern below */
+html body .cx-hero:not(:has(> img.photo)) .wave{ display:none !important; }
+html body .cx-hero:not(:has(> img.photo))::before{
+  content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 220' preserveAspectRatio='none'%3E%3Cpath d='M0 130C60 80 130 70 210 105S320 100 350 70V220H0Z' fill='%231e90ff' fill-opacity='.08'/%3E%3Cpath d='M0 165C80 125 150 135 230 155S330 145 350 125V220H0Z' fill='%231e90ff' fill-opacity='.07'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+}
+html body.dark-mode .cx-hero:not(:has(> img.photo))::before{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 220' preserveAspectRatio='none'%3E%3Cpath d='M0 130C60 80 130 70 210 105S320 100 350 70V220H0Z' fill='%23ffffff' fill-opacity='.05'/%3E%3Cpath d='M0 165C80 125 150 135 230 155S330 145 350 125V220H0Z' fill='%23ffffff' fill-opacity='.045'/%3E%3C/svg%3E");
+}
+html body .cx-hero:not(:has(> img.photo)) .ttl,
+html body .cx-hero.cx-hero-plain .ttl{ color:#111827 !important; }
+html body.dark-mode .cx-hero:not(:has(> img.photo)) .ttl,
+html body.dark-mode .cx-hero.cx-hero-plain .ttl{ color:#f2f2f2 !important; }
+html body .cx-hero:not(:has(> img.photo)) .sub,
+html body .cx-hero.cx-hero-plain .sub{ color:#6b7a90 !important; opacity:1; }
+html body.dark-mode .cx-hero:not(:has(> img.photo)) .sub,
+html body.dark-mode .cx-hero.cx-hero-plain .sub{ color:#9aa3b2 !important; }
+html body .cx-hero:not(:has(> img.photo)) .cx-badge,
+html body .cx-hero.cx-hero-plain .cx-badge{ background:rgba(30,144,255,.12); color:#1e90ff; }
+html body .cx-hero:not(:has(> img.photo)) .prog{ background:#e6ebf3; }
+html body.dark-mode .cx-hero:not(:has(> img.photo)) .prog{ background:#333; }
+html body .cx-hero:not(:has(> img.photo)) .prog i{ background:#1e90ff; }
+html body .cx-hero:not(:has(> img.photo)) .cx-resume{ background:#1e90ff; color:#fff; }
+
+/* ===== No extra background behind the cards on Course pages and the Post-an-opportunity pages =====
+   The fade strip under the sticky header was a different shade from the page, so it showed as a band behind the first card. */
+#overlay:has(.cx-detail-root, .cx-hdr-w, [class*="cx-"], .pa-flow) :is(.ov-sticky-head, .ov-sticky-wrap, .pa-sticky, div:has(> .ov-sticky-head:only-child))::before,
+body.dark-mode #overlay:has(.cx-detail-root, .cx-hdr-w, [class*="cx-"], .pa-flow) :is(.ov-sticky-head, .ov-sticky-wrap, .pa-sticky, div:has(> .ov-sticky-head:only-child))::before{
+  background:none !important; display:none !important;
+}
+#overlay:has(.cx-detail-root, .cx-hdr-w, [class*="cx-"], .pa-flow) .cx-hdr-w,
+#overlay:has(.cx-detail-root, .cx-hdr-w, [class*="cx-"], .pa-flow) .pa-sticky{ background:transparent !important; box-shadow:none !important; }

@@ -4264,7 +4264,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
 
         function jobDashboardHTML(){
           const job = findJob(jobDashboardViewingId);
-          if (!job) return `${overlayHeader('Overview', '20px')}<div class="p-5 text-center text-gray-400 text-sm">This listing is no longer available.</div>`;
+          if (!job) return `${overlayHeader('Overview', '20px', null, null, { deskCrumb: [['Opportunities', "jobDashboardBack()"], ['Overview']] })}<div class="p-5 text-center text-gray-400 text-sm">This listing is no longer available.</div>`;
           const isCourse = job.type === 'Course';
           const people = (job.applicants || []).slice().sort((a, b) => (b.appliedAt || 0) - (a.appliedAt || 0));
           if (jobDashboardApplicantViewId) {
@@ -4508,7 +4508,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
 
         function jobDetailHTML(){
           const job = findJob(activeJobId);
-          if (!job) return `${overlayHeader('Opportunity', '20px')}<div class="p-5 text-center text-gray-400 text-sm">${oppLoadingIds[activeJobId] ? 'Loading this listing...' : 'This listing is no longer available.'}</div>`;
+          if (!job) return `${overlayHeader('Opportunity', '20px', null, null, { deskCrumb: [['Opportunities', "closeOverlay()"], ['Opportunity']] })}<div class="p-5 text-center text-gray-400 text-sm">${oppLoadingIds[activeJobId] ? 'Loading this listing...' : 'This listing is no longer available.'}</div>`;
           const isCourse = job.type === 'Course';
           const isWebsiteJob = !isCourse && job.applyMethod === 'website' && !!job.website;
           const applyLabel = isCourse ? 'Enroll' : (isWebsiteJob ? 'Go to website' : 'Apply');
@@ -8398,10 +8398,10 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
 
         function jobApplyHTML(){
           const job = findJob(activeApplyJobId);
-          if (!job) return `${overlayHeader('Apply', '20px')}<div class="p-5 text-center text-gray-400 text-sm">This listing is no longer available.</div>`;
+          if (!job) return `${overlayHeader('Apply', '20px', null, null, { deskCrumb: [['Opportunities', "closeOverlay()"], ['Apply']] })}<div class="p-5 text-center text-gray-400 text-sm">This listing is no longer available.</div>`;
           const isCourse = job.type === 'Course';
           return `
-            ${overlayHeader(isCourse ? 'Enroll' : 'Apply', '20px', undefined, undefined, { center: true, pb: '10px', deskCrumb: [['Opportunity', "closeOverlay()"], ['Apply']] })}
+            ${overlayHeader(isCourse ? 'Enroll' : 'Apply', '20px', undefined, undefined, { center: true, pb: '10px', deskCrumb: [[isCourse ? 'Courses' : 'Opportunities', "closeOverlay()"], [isCourse ? 'Enroll' : 'Apply']] })}
             <div class="flex-1 overflow-y-auto px-5" style="padding-bottom:50px;">
               <div class="rounded-3xl p-4 mb-5 flex items-center gap-3" style="background:rgba(10,37,64,0.05);">
                 <div class="min-w-0">
