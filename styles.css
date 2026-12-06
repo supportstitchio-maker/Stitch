@@ -11584,3 +11584,14 @@ body.dark-mode #overlay:has(.cx-detail-root, .cx-hdr-w, [class*="cx-"], .pa-flow
 html body .cx-hero:not(:has(> img.photo))::before{
   inset:-1px; border-radius:0; background-size:100% 100%; background-position:center bottom;
 }
+
+/* ===== Notifications (dark mode, all screen sizes): white back arrow, title and menu circle; dark selection bar ===== */
+html body.dark-mode #overlay .ov-notif-head h1,
+html body.dark-mode #overlay .ov-notif-head h1.grad-text{ color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; background:none !important; }
+html body.dark-mode #overlay .ov-notif-head .hdr-circ{ color:#ffffff !important; }
+html body.dark-mode #overlay .ov-notif-head .hdr-circ svg [stroke]:not([stroke="none"]){ stroke:#ffffff !important; }
+html body.dark-mode #overlay .ov-notif-head .hdr-circ svg [fill]:not([fill="none"]){ fill:#ffffff !important; }
+body.dark-mode .notif-selbar{ background:#1d1e22; color:#cbd2dc; box-shadow:0 4px 18px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); }
+body.dark-mode .notif-selbar-count{ color:#f4f5f7; }
+body.dark-mode .notif-selbar-btn:hover{ background:rgba(255,255,255,.08); }
+body.dark-mode .notif-selbar-btn.danger{ color:#fb7185; }
