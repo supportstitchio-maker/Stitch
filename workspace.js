@@ -159,8 +159,8 @@
   @supports (corner-shape:squircle){.ws-row .ws-btn{corner-shape:squircle;border-radius:999px}}
   .ws-cc h3,.ws-cc p{max-width:64%}
   .ws-cc h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:22px;font-weight:800;letter-spacing:.01em;line-height:1.05;position:relative}
-  .ws-cc h3{display:block;-webkit-line-clamp:unset;white-space:nowrap;text-overflow:ellipsis;max-width:100%;font-size:17px;line-height:1.2}
-  .ws-cc p{font-size:13px;opacity:.9;margin:4px 0 12px;position:relative}
+  .ws-cc h3{display:block;-webkit-line-clamp:unset;white-space:nowrap;text-overflow:ellipsis;max-width:100%;font-size:14px;line-height:1.2}
+  .ws-cc p{font-size:11.5px;opacity:.9;margin:4px 0 12px;position:relative}
   .ws-bar{height:5px;border-radius:9px;background:rgba(255,255,255,.3);width:62%;position:relative}.ws-bar i{display:block;height:100%;border-radius:9px;background:#fff}
   .ws-motif{position:absolute;inset:0;width:100%;height:100%;opacity:.16;pointer-events:none}
   .ws-dock .ws-fab{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);width:44px;height:44px;border-radius:16px;background:#1e90ff;color:#fff;border:1px solid transparent;box-shadow:0 8px 24px rgba(30,144,255,.35)}
@@ -256,7 +256,7 @@
     /* one fixed header height on every Workspace page */
     :is(#screen,#overlay) .ws-hdr.ws-hdr-s{box-sizing:content-box !important;min-height:42px !important;height:42px !important}
     /* desktop: no "N cards ready" card on the Flashcards page */
-    .ws-fl-page .ws-cc.ws-fc-hero{display:none !important}
+    .ws-fl-page .ws-cc.ws-fc-hero,.ws-fl-page .ws-cc.ws-fc-card{display:none !important}
     /* Flashcard study + session score: fill the whole area beside the left menu, and sit the card and its side panel together in the middle of it */
     html body #app-shell.classroom-active #flashModal{position:fixed !important;top:0 !important;bottom:0 !important;left:var(--nav-width,246px) !important;right:0 !important;width:auto !important;transition:left .25s cubic-bezier(.22,.68,0,1)}
     html body #app-shell.classroom-active #flashModal .fc-body{grid-template-columns:minmax(0,34rem) 260px !important;justify-content:center !important;column-gap:32px !important}
@@ -2601,7 +2601,7 @@
     var hd = subHeader('Flashcards'), h = '', l = matList(), c = counts();
     if (!l.length) return hd + '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">Add a source to make flashcards.</div><button class="ws-cta" onclick="wsSources()">Add sources</button>';
     /* sources bar removed: every upload is used */
-    h += '<div class="ws-cc ws-fc-hero" style="background:linear-gradient(160deg,#f7774a,#ee5f36);min-height:150px;margin-bottom:6px" onclick="' + (c.cards ? 'wsStudyDeck(\'*\')' : '') + '">' + motif({ name: 'cards' }, 3, 'md') + '<span class="bd">Flashcards</span><h3>' + (c.cards ? c.cards + ' cards ready' : 'Making your cards') + '</h3><p>' + (c.cards ? 'Swipe to sort what you know. Tap to start.' : 'Terms and definitions from your sources') + '</p>' + (busyAny() ? '<div class="ws-dots"><span style="background:#fff"></span><span style="background:#fff"></span><span style="background:#fff"></span></div>' : '') + '</div>';
+    h += '<div class="ws-cc ws-fc-card" style="background:linear-gradient(160deg,#f7774a,#ee5f36);min-height:150px;margin-bottom:6px" onclick="' + (c.cards ? 'wsStudyDeck(\'*\')' : '') + '">' + motif({ name: 'cards' }, 3, 'md') + '<h3>' + (c.cards ? c.cards + ' cards ready' : 'Making your cards') + '</h3><p>' + (c.cards ? 'Swipe to sort what you know. Tap to start.' : 'Terms and definitions from your sources') + '</p>' + (busyAny() ? '<div class="ws-dots"><span style="background:#fff"></span><span style="background:#fff"></span><span style="background:#fff"></span></div>' : '') + '</div>';
     h += '<div class="ws-h2" style="margin-top:16px">Decks</div>' + srcRows('cards');
     if (c.cards) h += '<div class="ws-fl-actions-wrap" style="margin-top:14px"><button class="ws-cta" style="margin:6px 0" onclick="wsStudyDeck(\'*\')">Study all ' + c.cards + ' cards</button><button class="filter-pill" onclick="wsRemake()">' + I('refresh', 14) + ' Write new cards</button><button class="filter-pill" onclick="wsOpenSub(\'practice\')">Practice quiz</button></div>';
     return hd + '<div class="ws-fl-page">' + h + '</div>';

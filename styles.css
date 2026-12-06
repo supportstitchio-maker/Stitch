@@ -11625,3 +11625,13 @@ html body.dark-mode #overlay .ov-notif-head .hdr-circ svg [fill]:not([fill="none
 /* ===== Reward (gift) notification: no circle behind it, outline icon only (all themes, wins over older rules) ===== */
 html body .nrow-in .nav-av-c.nav-av-icon, html body.dark-mode .nrow-in .nav-av-c.nav-av-icon, html.dark-mode body .nrow-in .nav-av-c.nav-av-icon{ background:none !important; background-color:transparent !important; box-shadow:none !important; border:0 !important; }
 html body .nrow-in .nav-av-c.nav-av-icon svg, html body .nrow-in .nav-av-c.nav-av-icon svg *{ fill:none !important; stroke:#9ca3af !important; stroke-width:1.6 !important; }
+
+/* ===== Dark mode: the Opportunities list rows are separated by faint grey lines, like light mode ===== */
+html body.dark-mode .career-job-row:not(.opp-fcard){ border-bottom:1px solid rgba(255,255,255,0.10) !important; }
+
+/* ===== Flashcards page: the "cards ready" card is a floating card like the Courses cards (no label pill, no min-height clamp);
+   the two small action pills sit side by side with a gap ===== */
+html body .ws-fl-page .ws-cc.ws-fc-card{ width:auto; max-width:none; min-height:150px !important; margin-left:4px; margin-right:4px; }
+html body .ws-fl-page .ws-fl-actions-wrap{ display:flex; flex-wrap:wrap; justify-content:center; align-items:stretch; gap:12px; margin-top:14px; }
+html body .ws-fl-page .ws-fl-actions-wrap .ws-cta{ flex:0 0 100%; margin:0 !important; }
+html body .ws-fl-page .ws-fl-actions-wrap .filter-pill{ flex:1 1 0; min-width:0; margin:0 !important; display:flex; align-items:center; justify-content:center; gap:8px; white-space:nowrap; padding:14px 12px; }
