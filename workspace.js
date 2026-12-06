@@ -584,6 +584,28 @@
     box-shadow:0 18px 36px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.06) !important}
   html body .wd-stat b,html body .wd-card-h h3,html body .wd-cont h2,html body .wd-act-t b,html body .ws-cc:not(.ws-fc-hero):not(:has(> img)) h3{color:var(--fc-tt) !important}
   html body .wd-stat small,html body .wd-stat .wd-stat-t,html body .ws-cc:not(.ws-fc-hero):not(:has(> img)) p{color:var(--fc-sub) !important}
+  /* ===== Light mode: the Course hero card's soft blue wave design on Space cards, the Space header card and the big analytics panels =====
+     Same wave the "Continue learning" course card uses, laid under the floating-card gradient. */
+  html body:not(.dark-mode) .ws-cc.ws-cc:not(.ws-fc-hero):not(:has(> img)),
+  html body:not(.dark-mode) .ws-hero.ws-hero,
+  html body:not(.dark-mode) .fc-panel.fc-panel,
+  html body:not(.dark-mode) .cx-acard.cx-acard,
+  html body:not(.dark-mode) .class-hero-card.class-hero-card{
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 220' preserveAspectRatio='none'%3E%3Cpath d='M0 130C60 80 130 70 210 105S320 100 350 70V220H0Z' fill='%231e90ff' fill-opacity='.09'/%3E%3Cpath d='M0 165C80 125 150 135 230 155S330 145 350 125V220H0Z' fill='%231e90ff' fill-opacity='.08'/%3E%3C/svg%3E") center/100% 100% no-repeat,linear-gradient(155deg,transparent 40%,var(--fc-tint,transparent) 100%),var(--fc-card,#ffffff) !important;
+    background-color:var(--fc-card,#ffffff) !important}
+  /* Progress bars on the Space cards and the Course hero card: thin, dark grey track so they can be seen over the wave */
+  html body .ws-cc.ws-cc:not(.ws-fc-hero):not(:has(> img)) .ws-bar,
+  html body .cx-hero.cx-hero:not(:has(> img.photo)) .prog{ height:3px !important; border-radius:2px !important; background:#6b7280 !important }
+  html body .ws-cc.ws-cc:not(.ws-fc-hero):not(:has(> img)) .ws-bar i,
+  html body .cx-hero.cx-hero:not(:has(> img.photo)) .prog i{ border-radius:2px !important; background:#1e90ff !important }
+  html body.dark-mode .ws-cc.ws-cc:not(.ws-fc-hero):not(:has(> img)) .ws-bar,
+  html body.dark-mode .cx-hero.cx-hero:not(:has(> img.photo)) .prog{ background:#7b818c !important }
+  /* Dark mode: the Course hero card (no cover photo) takes the same tinted floating-card gradient as the Space and Studio cards */
+  html body.dark-mode .cx-hero.cx-hero:not(:has(> img.photo)),
+  html body.dark-mode .cx-hero.cx-hero.cx-hero-plain{
+    background:linear-gradient(155deg,transparent 40%,var(--fc-tp,rgba(255,255,255,.11)) 100%),var(--fc-card,#1d1e22) !important;
+    background-image:linear-gradient(155deg,transparent 40%,var(--fc-tp,rgba(255,255,255,.11)) 100%) !important;
+    border-color:var(--fc-bd,rgba(255,255,255,.07)); box-shadow:var(--fc-sh) !important}
   `;
   document.head.appendChild(st);
 
