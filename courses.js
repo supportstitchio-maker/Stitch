@@ -7656,9 +7656,9 @@ try {
           const recs = (cls.callLog || []).filter(c => c.recordingUrl).slice(-5).reverse();
           if (!recs.length) return '';
           return `<div class="mb-5"><div class="text-sm font-semibold mb-2">Recordings</div>${recs.map(c => `
-            <button onclick="playLectureRecording('${escapeHtml(c.recordingUrl)}')" class="w-full flex items-center justify-between p-3 mb-2 rounded-xl border text-left">
-              <span><b>${escapeHtml(c.title || 'Live session')}</b><br><small>${new Date(c.endedAt).toLocaleDateString()} · ${Math.round((c.seconds || 0) / 60)} min</small></span>
-              <span class="text-xs font-semibold">Watch</span>
+            <button onclick="playLectureRecording('${escapeHtml(c.recordingUrl)}')" class="w-full flex items-center justify-between p-3 mb-2 rounded-xl border text-left" style="font-weight:400;">
+              <span style="font-weight:400;"><span style="font-weight:400;font-size:15px;">${escapeHtml(c.title || 'Live session')}</span><br><small style="font-weight:400;color:#6b7280;">${new Date(c.endedAt).toLocaleDateString()} · ${Math.round((c.seconds || 0) / 60)} min</small></span>
+              <span class="text-xs" style="font-weight:400;background:#eceef2;color:#4b5563;border-radius:16px;corner-shape:squircle;padding:8px 16px;flex-shrink:0;margin-left:12px;">Watch</span>
             </button>`).join('')}</div>`;
         }
 
