@@ -589,9 +589,19 @@
   html body:not(.dark-mode) .ws-cc.ws-cc:not(.ws-fc-hero):not(:has(> img)),
   html body:not(.dark-mode) .ws-hero.ws-hero,
   html body:not(.dark-mode) .fc-panel.fc-panel,
-  html body:not(.dark-mode) .cx-acard.cx-acard,
   html body:not(.dark-mode) .class-hero-card.class-hero-card{
     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 220' preserveAspectRatio='none'%3E%3Cpath d='M0 130C60 80 130 70 210 105S320 100 350 70V220H0Z' fill='%231e90ff' fill-opacity='.09'/%3E%3Cpath d='M0 165C80 125 150 135 230 155S330 145 350 125V220H0Z' fill='%231e90ff' fill-opacity='.08'/%3E%3C/svg%3E") center/100% 100% no-repeat,linear-gradient(155deg,transparent 40%,var(--fc-tint,transparent) 100%),var(--fc-card,#ffffff) !important;
+    background-color:var(--fc-card,#ffffff) !important}
+  /* Dark mode: the same faded wave as the Continue learning card, under the floating-card gradient */
+  html body.dark-mode .ws-cc.ws-cc:not(.ws-fc-hero):not(:has(> img)),
+  html body.dark-mode .ws-hero.ws-hero,
+  html body.dark-mode .fc-panel.fc-panel,
+  html body.dark-mode .class-hero-card.class-hero-card{
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 220' preserveAspectRatio='none'%3E%3Cpath d='M0 130C60 80 130 70 210 105S320 100 350 70V220H0Z' fill='%23ffffff' fill-opacity='.05'/%3E%3Cpath d='M0 165C80 125 150 135 230 155S330 145 350 125V220H0Z' fill='%23ffffff' fill-opacity='.045'/%3E%3C/svg%3E") center/100% 100% no-repeat,linear-gradient(155deg,transparent 40%,var(--fc-tint,transparent) 100%),var(--fc-card,#1d1e22) !important;
+    background-color:var(--fc-card,#1d1e22) !important}
+  /* Course analytics cards: same floating-card tint as above, but no wave */
+  html body:not(.dark-mode) .cx-acard.cx-acard{
+    background:linear-gradient(155deg,transparent 40%,var(--fc-tint,transparent) 100%),var(--fc-card,#ffffff) !important;
     background-color:var(--fc-card,#ffffff) !important}
   /* Progress bars on the Space cards and the Course hero card: thin, dark grey track so they can be seen over the wave */
   html body .ws-cc.ws-cc:not(.ws-fc-hero):not(:has(> img)) .ws-bar,
