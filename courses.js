@@ -6553,7 +6553,7 @@ try {
             const sep = day !== lastDay ? `<div class="flex justify-center"><div class="text-[11px] text-gray-400 bg-gray-50 rounded-full px-3 py-1">${day}</div></div>` : '';
             lastDay = day;
             const bubble = mine
-              ? `<div class="text-white px-4 py-2.5 text-sm whitespace-pre-wrap" style="background:linear-gradient(135deg, rgba(65,105,225,0.55), rgba(65,105,225,0.35)); border-radius:20px 20px 0 20px;word-break:break-word;">${escapeHtml(m.text)}</div>`
+              ? `<div class="text-white px-4 py-2.5 text-sm whitespace-pre-wrap" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;word-break:break-word;">${escapeHtml(m.text)}</div>`
               : `<div class="bg-gray-100 px-4 py-2.5 text-sm text-gray-700 whitespace-pre-wrap" style="border-radius:20px 20px 20px 0;word-break:break-word;">${escapeHtml(m.text)}</div>`;
             const foot = `<div class="text-[10px] text-gray-400 mt-1 px-1">${m._pending ? 'Sending...' : classMsgTimeLabel(m.created_at)}</div>`;
             return sep + `<div class="flex ${mine ? 'justify-end' : 'justify-start'}"><div class="flex flex-col ${mine ? 'items-end' : 'items-start'}" style="max-width:75%;">${bubble}${foot}</div></div>`;

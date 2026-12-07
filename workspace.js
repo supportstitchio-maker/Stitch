@@ -1115,8 +1115,7 @@
     var p = pal(c);
     return '<div class="ws-cc" style="background:linear-gradient(135deg,' + p.a + ',' + p.b + ')" onclick="wsOpenCourse(\'' + c.id + '\')">' +
       motif(c, ix, 'md') + '<span class="bd">' + badge(c) + '</span>' +
-      '<h3>' + E(String(c.name || '').toUpperCase()) + '</h3><p>' + E(teacher(c)) + (teacher(c) ? ' \u00b7 ' : '') + materials(c).length + ' resources</p>' +
-      '<div class="ws-bar"><i style="width:' + progress(c) + '%"></i></div></div>';
+      '<h3>' + E(String(c.name || '').toUpperCase()) + '</h3><p>' + E(teacher(c)) + (teacher(c) ? ' \u00b7 ' : '') + materials(c).length + ' resources</p></div>';
   }
   /* Moderator removes a member from the space (asks first) */
   window.wsRemoveMember = function(id){
@@ -1586,13 +1585,11 @@
     var list = classes().filter(function(c){
       if (cFilter === 'enrolled' && c.role === 'teacher') return false;
       if (cFilter === 'teaching' && c.role !== 'teacher') return false;
-      if (cFilter === 'archived' && !c.archived) return false;
-      if (cFilter !== 'archived' && c.archived) return false;
       return !q || String(c.name || '').toLowerCase().indexOf(q) > -1 || String(c.subject || '').toLowerCase().indexOf(q) > -1;
     });
     return list.length ? list.map(courseCard).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub);padding:28px">' + (classes().length ? 'No spaces match that.' : 'No spaces yet. Create one or join with a code.') + '</div>';
   }
-  function chips(){ return [['all','All'],['enrolled','Enrolled'],['teaching','Teaching'],['archived','Archived']].map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (cFilter === x[0] ? 'on' : '') + '" onclick="wsFilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join(''); }
+  function chips(){ return [['all','All'],['enrolled','Enrolled'],['teaching','Teaching']].map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (cFilter === x[0] ? 'on' : '') + '" onclick="wsFilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join(''); }
   window.wsFilter = function(k){ cFilter = k; var l = $('ws-clist'), c = $('ws-cchips'); if (l) l.innerHTML = spaceList(); if (c) c.innerHTML = chips(); };
   window.wsSearch = function(v){ cQuery = v || ''; var l = $('ws-clist'); if (l) l.innerHTML = spaceList(); };
   function spacesHTML(){
@@ -3735,7 +3732,9 @@
     var y = Math.max(0, sc.scrollTop), last = (sc.__wsY == null) ? y : sc.__wsY, dy = y - last;
     sc.__wsY = y;
     /* page barely scrolls: keep the header visible so it does not flicker */
-    if (sc.scrollHeight < sc.clientHeight + 48) { if (h.__hid) { h.__hid = false; h.style.transform = 'translateY(0)'; } sc.__wsAcc = 0; return; }
+    /* the Workspace home is a short page: it only needs a little room to scroll before its header may tuck away */
+    var isHome = h.classList.contains('ws-hdr-home');
+    if (sc.scrollHeight < sc.clientHeight + (isHome ? 24 : 48)) { if (h.__hid) { h.__hid = false; h.style.transform = 'translateY(0)'; } sc.__wsAcc = 0; return; }
     /* ignore iOS rubber-band overscroll at the bottom */
     if (y + sc.clientHeight >= sc.scrollHeight - 1 && dy < 0 && sc.__wsAcc >= 0) return;
     /* add up movement in one direction; reset when the direction flips */
@@ -3743,7 +3742,7 @@
     sc.__wsAcc = ((sc.__wsAcc || 0) * dy > 0) ? sc.__wsAcc + dy : dy;
     var hide = h.__hid || false;
     if (y <= 8) hide = false;
-    else if (sc.__wsAcc > 8 && y > h.offsetHeight) hide = true;
+    else if (sc.__wsAcc > 8 && y > (isHome ? 16 : h.offsetHeight)) hide = true;
     else if (sc.__wsAcc < -4) hide = false;
     if (h.__hid === hide) return; h.__hid = hide;
     h.style.willChange = 'transform';
