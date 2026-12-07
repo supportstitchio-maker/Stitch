@@ -11938,3 +11938,13 @@ html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-error{color:#
     margin-left:0 !important; margin-right:auto !important; width:calc(50% + 410px) !important; max-width:100% !important; box-sizing:border-box;
   }
 }
+
+/* Dark mode: saved bookmark uses the dark-mode blue instead of being forced to white */
+body.dark-mode .opp-card-save.is-saved,
+html.dark-mode .opp-card-save.is-saved,
+body.dark-mode .opp-save-btn.is-saved,
+html.dark-mode .opp-save-btn.is-saved{ color:#60a5fa !important; }
+body.dark-mode .opp-card-save.is-saved svg,
+html.dark-mode .opp-card-save.is-saved svg,
+body.dark-mode .opp-save-btn.is-saved svg,
+html.dark-mode .opp-save-btn.is-saved svg{ color:#60a5fa !important; fill:#60a5fa !important; }

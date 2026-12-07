@@ -2870,7 +2870,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
                   </div>
                   <div class="text-xs text-gray-400 truncate" style="margin-top:2px;font-family:'Gendy','Montserrat',sans-serif;">${job.type === 'Course' ? escapeHtml(stitchOrgName(job.sub)) : job.sub} · ${job.deadline}</div>
                 </div>
-                ${job.isCatalogCourse ? '' : `<button onclick="event.stopPropagation(); toggleSaveJob('${job.id}')" class="flex-shrink-0 p-1" style="color:${job.saved ? ROYAL : '#9ca3af'};">${Icon('bookmark','w-5 h-5')}</button>`}
+                ${job.isCatalogCourse ? '' : `<button onclick="event.stopPropagation(); toggleSaveJob('${job.id}')" class="flex-shrink-0 p-1 opp-card-save${job.saved ? ' is-saved' : ''}" style="color:${job.saved ? ROYAL : '#9ca3af'};">${Icon('bookmark','w-5 h-5')}</button>`}
               </div>
             </div>`;
         }
@@ -4503,7 +4503,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         function toggleSaveJobFromDetail(id, btn){
           toggleSaveJob(id);
           const job = findJob(id);
-          if (btn && job) btn.style.color = job.saved ? ROYAL : '#475569';
+          if (btn && job) { btn.style.color = job.saved ? ROYAL : '#475569'; btn.classList.toggle('is-saved', !!job.saved); }
         }
 
         function jobDetailHTML(){
@@ -4547,7 +4547,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
                 </button>` : ''}
               <div class="text-center opp-sticky-bar" style="position:sticky;bottom:0;z-index:5;margin:8px -20px 0;padding:14px 20px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(248,250,252,0),#f8fafc 38%);">
                 <div style="display:flex;gap:10px;align-items:center;">
-                ${job.isCatalogCourse ? '' : `<button type="button" onclick="toggleSaveJobFromDetail(\'${job.id}\', this)" aria-label="Save" class="opp-save-btn" style="flex-shrink:0;width:52px;height:52px;border-radius:999px;background:#fff;border:1.5px solid #dbe3f0;display:flex;align-items:center;justify-content:center;color:${job.saved ? ROYAL : '#475569'};">${Icon('bookmark','w-5 h-5')}</button>`}
+                ${job.isCatalogCourse ? '' : `<button type="button" onclick="toggleSaveJobFromDetail(\'${job.id}\', this)" aria-label="Save" class="opp-save-btn${job.saved ? ' is-saved' : ''}" style="flex-shrink:0;width:52px;height:52px;border-radius:999px;background:#fff;border:1.5px solid #dbe3f0;display:flex;align-items:center;justify-content:center;color:${job.saved ? ROYAL : '#475569'};">${Icon('bookmark','w-5 h-5')}</button>`}
                 <div style="flex:1;min-width:0;">
                 ${isWebsiteJob
                   ? `<button onclick="openJobApply('${job.id}')" class="pill-cta w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;">${applyLabel}</button>`
