@@ -875,7 +875,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             <div id="create-post-scroll" class="p-5 flex-1 overflow-y-auto no-scrollbar">
               <div id="media-preview" class="mb-4">${mediaPreviewStripHTML()}</div>
               <input type="file" id="media-input" accept="image/*,video/*" multiple class="hidden" onchange="handleMediaSelect(event)">
-              <input type="file" id="media-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleMediaSelect(event)">
+              <input type="file" id="media-camera-input" accept="image/*,video/*" capture="environment" class="hidden" onchange="handleMediaSelect(event)">
               <div class="relative" style="margin-bottom:14px;">
                 <textarea id="new-post-text" oninput="onComposeTextInput()" onfocus="composeAutoGrow(this)" rows="3" class="w-full p-4 border border-gray-200 rounded-2xl text-base" style="min-height:6rem;padding-bottom:52px;resize:none;overflow:hidden;display:block;background:#fff;" placeholder="Write a caption... Type @ to tag someone">${escapeHtml(captionDraft || '')}</textarea>
                 <div class="post-caption-emoji">${typeof emojiButtonHTML === 'function' ? emojiButtonHTML('new-post-text', 'post-emoji-btn', '') : ''}</div>
@@ -947,34 +947,47 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           input.click();
         }
 
-        function handleMediaSelect(event){
-          const files = Array.from(event.target.files || []);
-          event.target.value = '';
-          if (!files.length) return;
-          let remaining = files.length;
-          const newItems = new Array(files.length);
-          files.forEach((file, idx) => {
-            const isVideo = file.type.startsWith('video/');
-            const reader = new FileReader();
-            reader.onload = function(e){
-              newItems[idx] = { file, type: isVideo ? 'video' : 'image', url: e.target.result };
-              remaining -= 1;
-              if (remaining === 0) {
-                const startIndex = selectedMediaItems.length;
-                selectedMediaItems = selectedMediaItems.concat(newItems);
-                syncSelectedMediaMirror();
-                const newPhotoIndices = newItems
-                  .map((it, i) => (it.type === 'image' ? startIndex + i : -1))
-                  .filter(i => i !== -1);
-                if (newPhotoIndices.length) {
-                  beginMediaEditQueue(newPhotoIndices);
-                } else {
-                  refreshMediaPreviewStrip();
-                }
-              }
-            };
-            reader.readAsDataURL(file);
+        // Camera shots (and especially camera videos) can be tens of MB. Reading them into a base64
+        // string with FileReader could fail or hang on phones with no error handler, so the flow
+        // silently stopped before the editor / Post screen. A blob URL is instant and cannot hang.
+        function pickedFileIsVideo(file){
+          const t = (typeof guessMediaContentType === 'function') ? guessMediaContentType(file) : ((file && file.type) || '');
+          return /^video\//i.test(t);
+        }
+
+        function pickedFilesToItems(files){
+          const items = [];
+          files.forEach(file => {
+            try {
+              items.push({ file, type: pickedFileIsVideo(file) ? 'video' : 'image', url: URL.createObjectURL(file) });
+            } catch (e) {
+              console.warn('Could not open picked file:', e);
+            }
           });
+          return items;
+        }
+
+        function handleMediaSelect(event){
+          const input = event.target;
+          const files = Array.from(input.files || []);
+          try { input.value = ''; } catch (e) {}
+          if (!files.length) return;
+          const newItems = pickedFilesToItems(files);
+          if (!newItems.length) {
+            if (typeof openAppAlertModal === 'function') openAppAlertModal("Couldn't open that photo or video. Please try again.");
+            return;
+          }
+          const startIndex = selectedMediaItems.length;
+          selectedMediaItems = selectedMediaItems.concat(newItems);
+          syncSelectedMediaMirror();
+          const newPhotoIndices = newItems
+            .map((it, i) => (it.type === 'image' ? startIndex + i : -1))
+            .filter(i => i !== -1);
+          if (newPhotoIndices.length) {
+            beginMediaEditQueue(newPhotoIndices);
+          } else {
+            refreshMediaPreviewStrip();
+          }
         }
 
         function removeSelectedMediaItem(index){
@@ -1045,6 +1058,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                   <div class="pe-grid"></div>
                   <img id="edit-media-img" src="${item.url}" draggable="false" ondragstart="return false;"
                     onload="initMediaEditTransform()"
+                    onerror="skipMediaEdit()"
                     onpointerdown="mediaEditPointerDown(event)"
                     onpointermove="mediaEditPointerMove(event)"
                     onpointerup="mediaEditPointerUp(event)"
@@ -1098,31 +1112,21 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         function handleEditMediaAddSelect(event){
-          const files = Array.from(event.target.files || []);
-          event.target.value = '';
+          const input = event.target;
+          const files = Array.from(input.files || []);
+          try { input.value = ''; } catch (e) {}
           if (!files.length) return;
-          let remaining = files.length;
-          const newItems = new Array(files.length);
-          files.forEach((file, idx) => {
-            const isVideo = file.type.startsWith('video/');
-            const reader = new FileReader();
-            reader.onload = function(e){
-              newItems[idx] = { file, type: isVideo ? 'video' : 'image', url: e.target.result };
-              remaining -= 1;
-              if (remaining === 0) {
-                const startIndex = selectedMediaItems.length;
-                selectedMediaItems = selectedMediaItems.concat(newItems);
-                syncSelectedMediaMirror();
-                const newPhotoIndices = newItems
-                  .map((it, i) => (it.type === 'image' ? startIndex + i : -1))
-                  .filter(i => i !== -1);
-                // Tack the new photos onto the end of the current edit session's queue instead of starting
-                // a separate one, so they get their own crop step once you're done with whatever's already
-                mediaEditQueue = mediaEditQueue.concat(newPhotoIndices);
-              }
-            };
-            reader.readAsDataURL(file);
-          });
+          const newItems = pickedFilesToItems(files);
+          if (!newItems.length) return;
+          const startIndex = selectedMediaItems.length;
+          selectedMediaItems = selectedMediaItems.concat(newItems);
+          syncSelectedMediaMirror();
+          const newPhotoIndices = newItems
+            .map((it, i) => (it.type === 'image' ? startIndex + i : -1))
+            .filter(i => i !== -1);
+          // Tack the new photos onto the end of the current edit session's queue instead of starting
+          // a separate one, so they get their own crop step once you're done with whatever's already
+          mediaEditQueue = mediaEditQueue.concat(newPhotoIndices);
         }
 
         function mediaEditAspectBtn(key, label){

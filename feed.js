@@ -3646,7 +3646,9 @@
           const sb = getSupabaseClient();
           if (!sb) { lastMediaUploadError = 'not connected'; return null; }
           file = await compressImageForUpload(file);
-          const path = `${postId}-${escapeHtml(file.name)}`;
+          // Storage keys can't hold spaces, quotes or ampersands, and some camera apps name files that way
+          const safeUploadName = String(file.name || 'media').replace(/[^A-Za-z0-9._-]+/g, '_').slice(-100) || 'media';
+          const path = `${postId}-${safeUploadName}`;
           // Phones on mobile data drop uploads fairly often
           for (let attempt = 0; attempt < 3; attempt++) {
             try {
