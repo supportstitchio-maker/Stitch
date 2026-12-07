@@ -41,7 +41,7 @@
           const active = homeFeedRefreshing;
           return `
             <div id="ptr-indicator" class="w-full flex items-center justify-center flex-shrink-0" style="height:${active ? '64px' : '0px'};overflow:hidden;transition:height .18s ease;">
-              <div style="width:32px;height:32px;border-radius:50%;border:3px solid rgba(156,163,175,0.30);border-top-color:#9ca3af;${active ? 'animation:classroom-spin .7s linear infinite;' : ''}"></div>
+              <div style="width:32px;height:32px;border-radius:50%;border:1.5px solid rgba(156,163,175,0.25);border-top-color:#9ca3af;${active ? 'animation:classroom-spin .7s linear infinite;' : ''}"></div>
             </div>`;
         }
 

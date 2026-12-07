@@ -11948,3 +11948,22 @@ body.dark-mode .opp-card-save.is-saved svg,
 html.dark-mode .opp-card-save.is-saved svg,
 body.dark-mode .opp-save-btn.is-saved svg,
 html.dark-mode .opp-save-btn.is-saved svg{ color:#60a5fa !important; fill:#60a5fa !important; }
+
+/* Notification rows: long-press selects the row, never the text */
+.nrow-swipe,.nrow-swipe *{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none !important;}
+.nrow-in{-webkit-tap-highlight-color:transparent;}
+
+/* Opportunities list: the row title is regular weight, not bold */
+html body .opp-row-title{ font-weight:400 !important; }
+
+/* Start Session / Schedule one: plain floating cards that react on tap */
+html body .fc-pills > button.filter-pill{
+  background:var(--fc-card,#fff) !important; color:#1f2937 !important;
+  border:1px solid var(--fc-bd,rgba(255,255,255,.9)) !important;
+  border-radius:18px !important; height:auto !important; min-height:52px; padding:14px 12px !important;
+  box-shadow:var(--fc-sh,0 12px 28px rgba(60,80,140,.13),0 2px 6px rgba(60,80,140,.06)) !important;
+  font-weight:400 !important; -webkit-tap-highlight-color:transparent;
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+html body .fc-pills > button.filter-pill:active{ transform:scale(.96); box-shadow:0 4px 10px rgba(60,80,140,.12) !important; }
+body.dark-mode .fc-pills > button.filter-pill{ background:var(--fc-card,#1e1e1e) !important; color:#f2f2f2 !important; border-color:rgba(255,255,255,.08) !important; }

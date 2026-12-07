@@ -2454,8 +2454,8 @@
     T.sid = null; T.msgs = []; T.title = ''; T.sub = 'chat'; render();
   };
   window.wsContinue = function(){
-    var last = sessList().filter(function(x){ return x.tutor; })[0];
-    if (!T.msgs.length && last) { wsOpenChat(last.id); return; }
+    /* The Stitch Tutor card always opens the Tutor page on a fresh chat (no old chat, nothing auto-asked) */
+    if (!T.busy) { try { wsStopMic(); } catch(e){} T.msgs = []; T.sid = null; T.title = ''; }
     wsGo('tutor');
   };
 

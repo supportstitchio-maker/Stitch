@@ -2783,7 +2783,7 @@ try {
           const enrolled = enrolledCourseIds.includes(c.id);
           const list = (c.liveSessions || []).filter(l => !lectureIsExpired(l)).sort((a, b) => (b.status === 'live') - (a.status === 'live') || (a.date + a.time).localeCompare(b.date + b.time));
           const pills = (mgr && c.deliveryType === 'live') ? `
-            <div class="flex gap-2 mb-3">
+            <div class="flex gap-2 mb-3 fc-pills">
               <button onclick="startCourseSessionNow('${c.id}')" class="filter-pill nowrap-pill flex-1 justify-center">${Icon('video','w-4 h-4')} Start Session</button>
               <button onclick="openScheduleCourseSession('${c.id}')" class="filter-pill nowrap-pill flex-1 justify-center">${Icon('calendar','w-4 h-4')} Schedule one</button>
             </div>` : '';
@@ -7520,7 +7520,7 @@ try {
           const go = '<span class="wd-act-go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:none"><path d="M9 5l7 7-7 7"/></svg></span>';
           const card = (fn, ic, t, d) => `<button type="button" class="wd-act" onclick="${fn}"><span class="wd-act-i">${Icon(ic,'w-6 h-6')}</span><span class="wd-act-t"><b>${t}</b><small>${d}</small></span>${go}</button>`;
           return `
-            <div class="flex gap-2 mb-4 lec-action-pills">
+            <div class="flex gap-2 mb-4 lec-action-pills fc-pills">
               <button onclick="startLiveLectureNow()" class="filter-pill nowrap-pill flex-1 justify-center">${Icon('video','w-4 h-4')} Start Session</button>
               <button onclick="openScheduleLectureOverlay()" class="filter-pill nowrap-pill flex-1 justify-center">${Icon('calendar','w-4 h-4')} Schedule one</button>
             </div>

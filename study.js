@@ -535,6 +535,8 @@ let studyFabMenuOpen = false;
         // (The real reason is still sent to reportError for us.)
         const AI_BUSY_TEXT = "Stitch AI isn't available right now. Please try again in a moment.";
         const AI_OFFLINE_TEXT = "Can't connect right now. Check your internet and try again.";
+        // Never show server setup details (secret names, "not configured") to people, even if they arrive as answer text
+        function aiLeaksBackend(t){ return /\(missing [A-Z0-9_]+ secret\)|[A-Z][A-Z0-9]*_API_KEY|AI service is not configured/.test(String(t || '')); }
         function aiFriendlyErr(err){
           if (!err) return new Error(AI_BUSY_TEXT);
           const m = String(err.message || '');
@@ -574,6 +576,7 @@ let studyFabMenuOpen = false;
             }
             if (!res.ok) throw new Error((data && data.error) || AI_BUSY_TEXT);
             if (data && data.error) throw new Error(data.error);
+            if (data && aiLeaksBackend(data.text)) throw new Error(AI_BUSY_TEXT);
             return (data && data.text) || '';
           } catch (err) {
             if (err instanceof TypeError && /fetch/i.test(err.message)) {
@@ -620,7 +623,7 @@ let studyFabMenuOpen = false;
                 e.featureLimit = true;
                 throw e;
               }
-              if (res.ok && data && typeof data.text === 'string' && data.text) { if (opts.onDelta) opts.onDelta(data.text); return data.text; }
+              if (res.ok && data && typeof data.text === 'string' && data.text && !aiLeaksBackend(data.text)) { if (opts.onDelta) opts.onDelta(data.text); return data.text; }
               throw new Error((data && data.error) || AI_BUSY_TEXT);
             }
             const reader = res.body.getReader();
@@ -631,7 +634,7 @@ let studyFabMenuOpen = false;
                 if (line.indexOf('data:') !== 0) continue;
                 let j; try { j = JSON.parse(line.slice(5).trim()); } catch { continue; }
                 if (j.error) throw new Error(j.error);
-                if (typeof j.d === 'string' && j.d) { text += j.d; if (opts.onDelta) opts.onDelta(text); }
+                if (typeof j.d === 'string' && j.d) { text += j.d; if (aiLeaksBackend(text)) throw new Error(AI_BUSY_TEXT); if (opts.onDelta) opts.onDelta(text); }
               }
             };
             while (true) {
@@ -643,6 +646,7 @@ let studyFabMenuOpen = false;
             }
             if (buf.trim()) handle(buf);
             if (!text.trim()) throw new Error("The AI didn't send anything back. Please try again.");
+            if (aiLeaksBackend(text)) throw new Error(AI_BUSY_TEXT);
             return text;
           } catch (err) {
             if (err && err.name === 'AbortError') throw err;
