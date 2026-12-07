@@ -922,8 +922,159 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         function pickCameraMedia(){
+          // live in-app camera; falls back to the phone's own camera picker if it can't start
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext) {
+            openLiveCamera();
+            return;
+          }
           const input = document.getElementById('media-camera-input');
           if (input) input.click();
+        }
+
+        // ---- Live camera (photo + video) ----
+        let liveCam = null;
+
+        async function startLiveCamStream(){
+          if (!liveCam) return;
+          if (liveCam.stream) liveCam.stream.getTracks().forEach(t => t.stop());
+          const v = document.getElementById('live-cam-video');
+          const tries = [
+            { video: { facingMode: { ideal: liveCam.facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: true },
+            { video: { facingMode: { ideal: liveCam.facing } }, audio: false },
+            { video: true, audio: false }
+          ];
+          let stream = null;
+          for (const c of tries) {
+            try { stream = await navigator.mediaDevices.getUserMedia(c); break; } catch (e) { if (!liveCam) return; }
+          }
+          if (!liveCam) { if (stream) stream.getTracks().forEach(t => t.stop()); return; }
+          if (!stream) {
+            closeLiveCamera();
+            const input = document.getElementById('media-camera-input');
+            if (input) input.click();
+            return;
+          }
+          liveCam.stream = stream;
+          if (v) {
+            v.srcObject = stream;
+            v.style.transform = liveCam.facing === 'user' ? 'scaleX(-1)' : 'none';
+            try { await v.play(); } catch (e) {}
+          }
+        }
+
+        function openLiveCamera(){
+          if (document.getElementById('live-cam')) return;
+          liveCam = { facing: 'environment', stream: null, mode: 'photo', rec: null, chunks: [], timer: null, secs: 0 };
+          const el = document.createElement('div');
+          el.id = 'live-cam';
+          el.innerHTML = `
+            <video id="live-cam-video" autoplay playsinline muted></video>
+            <div class="lc-top" style="padding-top:max(14px, env(safe-area-inset-top, 0px));">
+              <button type="button" class="lc-btn" onclick="closeLiveCamera()" aria-label="Close camera">${IconBold('close','w-5 h-5')}</button>
+              <div id="live-cam-time" class="lc-time" style="display:none;">0:00</div>
+              <button type="button" id="live-cam-flip" class="lc-btn" onclick="flipLiveCamera()" aria-label="Switch camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg></button>
+            </div>
+            <div class="lc-bottom" style="padding-bottom:max(22px, env(safe-area-inset-bottom, 0px));">
+              <div class="lc-modes">
+                <button type="button" id="live-cam-m-photo" class="lc-mode on" onclick="setLiveCamMode('photo')">Photo</button>
+                <button type="button" id="live-cam-m-video" class="lc-mode" onclick="setLiveCamMode('video')">Video</button>
+              </div>
+              <button type="button" id="live-cam-shutter" class="lc-shutter" onclick="liveCamShutter()" aria-label="Capture"><span></span></button>
+            </div>`;
+          document.body.appendChild(el);
+          startLiveCamStream();
+        }
+
+        function flipLiveCamera(){
+          if (!liveCam || liveCam.rec) return;
+          liveCam.facing = liveCam.facing === 'environment' ? 'user' : 'environment';
+          startLiveCamStream();
+        }
+
+        function setLiveCamMode(mode){
+          if (!liveCam || liveCam.rec) return;
+          liveCam.mode = mode;
+          const sh = document.getElementById('live-cam-shutter');
+          if (sh) sh.classList.toggle('video', mode === 'video');
+          ['photo','video'].forEach(m => {
+            const b = document.getElementById('live-cam-m-' + m);
+            if (b) b.classList.toggle('on', m === mode);
+          });
+        }
+
+        function liveCamShutter(){
+          if (!liveCam) return;
+          if (liveCam.mode === 'photo') return liveCamTakePhoto();
+          if (liveCam.rec) return liveCamStopRecording();
+          liveCamStartRecording();
+        }
+
+        function liveCamTakePhoto(){
+          const v = document.getElementById('live-cam-video');
+          if (!v || !v.videoWidth) return;
+          const c = document.createElement('canvas');
+          c.width = v.videoWidth; c.height = v.videoHeight;
+          const ctx = c.getContext('2d');
+          if (liveCam.facing === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+          ctx.drawImage(v, 0, 0, c.width, c.height);
+          c.toBlob(blob => {
+            if (!blob) return;
+            const file = new File([blob], 'camera-' + Date.now() + '.jpg', { type: 'image/jpeg' });
+            closeLiveCamera();
+            handleMediaSelect({ target: { files: [file], value: '' } });
+          }, 'image/jpeg', 0.92);
+        }
+
+        function liveCamStartRecording(){
+          if (!liveCam || !liveCam.stream || typeof MediaRecorder === 'undefined') {
+            if (typeof openAppAlertModal === 'function') openAppAlertModal("Video recording isn't supported on this device. Use Photo, or pick a video from the gallery.");
+            return;
+          }
+          const types = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+          const mime = types.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || '';
+          let rec;
+          try { rec = mime ? new MediaRecorder(liveCam.stream, { mimeType: mime }) : new MediaRecorder(liveCam.stream); }
+          catch (e) { if (typeof openAppAlertModal === 'function') openAppAlertModal("Couldn't start recording on this device."); return; }
+          liveCam.chunks = [];
+          rec.ondataavailable = ev => { if (ev.data && ev.data.size) liveCam.chunks.push(ev.data); };
+          rec.onstop = () => {
+            const chunks = liveCam ? liveCam.chunks : [];
+            const type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+            closeLiveCamera();
+            if (!chunks.length) return;
+            const ext = /mp4/.test(type) ? 'mp4' : 'webm';
+            const file = new File([new Blob(chunks, { type })], 'camera-' + Date.now() + '.' + ext, { type });
+            handleMediaSelect({ target: { files: [file], value: '' } });
+          };
+          rec.start(500);
+          liveCam.rec = rec;
+          liveCam.secs = 0;
+          const t = document.getElementById('live-cam-time');
+          if (t) { t.style.display = 'block'; t.textContent = '0:00'; }
+          const sh = document.getElementById('live-cam-shutter'); if (sh) sh.classList.add('recording');
+          const flip = document.getElementById('live-cam-flip'); if (flip) flip.style.visibility = 'hidden';
+          liveCam.timer = setInterval(() => {
+            if (!liveCam) return;
+            liveCam.secs++;
+            const tt = document.getElementById('live-cam-time');
+            if (tt) tt.textContent = Math.floor(liveCam.secs / 60) + ':' + String(liveCam.secs % 60).padStart(2, '0');
+          }, 1000);
+        }
+
+        function liveCamStopRecording(){
+          if (liveCam && liveCam.rec && liveCam.rec.state !== 'inactive') liveCam.rec.stop();
+        }
+
+        function closeLiveCamera(){
+          const cam = liveCam;
+          liveCam = null;
+          if (cam) {
+            if (cam.timer) clearInterval(cam.timer);
+            if (cam.rec) { cam.rec.onstop = null; try { if (cam.rec.state !== 'inactive') cam.rec.stop(); } catch (e) {} }
+            if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
+          }
+          const el = document.getElementById('live-cam');
+          if (el) el.remove();
         }
 
         function editSelectedPhoto(index){
@@ -1281,9 +1432,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function composeTaggedChipsHTML(){
           if (!composeTaggedUsers.length) return '';
           return composeTaggedUsers.map(u => `
-            <span class="text-xs font-semibold" style="display:inline-flex;align-items:center;gap:12px;padding:8px 9px 8px 16px;border-radius:999px;background:rgba(10,37,64,0.08);color:${NAVY};">
-              ${escapeHtml(u.name || u.username)}
-              <button type="button" onclick="removeComposeTag('${escapeForJsAttr(u.id)}')" aria-label="Remove tag" class="flex items-center justify-center rounded-full" style="width:20px;height:20px;background:${ROYAL};color:#fff;">${IconBold('close','w-2.5 h-2.5')}</button>
+            <span class="tag-chip" style="display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-radius:14px;corner-shape:squircle;background:rgba(10,37,64,0.08);color:${NAVY};font-size:12px;line-height:1.2;white-space:nowrap;max-width:60vw;">
+              <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(u.name || u.username)}</span>
+              <button type="button" onclick="removeComposeTag('${escapeForJsAttr(u.id)}')" aria-label="Remove tag" class="flex items-center justify-center flex-shrink-0" style="width:18px;height:18px;border-radius:7px;corner-shape:squircle;background:${ROYAL};color:#fff;">${IconBold('close','w-2 h-2')}</button>
             </span>`).join('');
         }
 
@@ -1323,8 +1474,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           return `
             ${overlayHeader('Tag people', '20px', 'closeTagPeoplePicker()')}
             <div class="px-5 flex-shrink-0" style="padding-top:10px;">
-              <input id="tag-picker-search-input" value="${escapeHtml(tagPickerSearchQuery)}" oninput="onTagPickerSearchInput(this.value)" placeholder="Search people to tag" class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-3" autocomplete="off">
-              <div id="tag-picker-chips" class="flex-shrink-0 ${composeTaggedUsers.length ? '' : 'hidden'}" style="display:${composeTaggedUsers.length ? 'flex' : 'none'};flex-wrap:wrap;gap:12px;margin-bottom:12px;">${composeTaggedChipsHTML()}</div>
+              <input id="tag-picker-search-input" value="${escapeHtml(tagPickerSearchQuery)}" oninput="onTagPickerSearchInput(this.value)" placeholder="Search people to tag" class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-2" autocomplete="off">
+              <div id="tag-picker-chips" class="flex-shrink-0 no-scrollbar ${composeTaggedUsers.length ? '' : 'hidden'}" style="display:${composeTaggedUsers.length ? 'flex' : 'none'};flex-wrap:nowrap;gap:8px;margin-bottom:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:2px;">${composeTaggedChipsHTML()}</div>
             </div>
             <div id="tag-picker-list" class="px-5 pb-5 flex-1 overflow-y-auto no-scrollbar">${tagPickerListHTML()}</div>
             <div class="p-4 border-t flex-shrink-0">
