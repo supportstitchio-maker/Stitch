@@ -11830,3 +11830,111 @@ html body.dark-mode #flashModal .fc-sum-left{ color:#9db4ff; }
   }
   html body #app-shell #overlay:is([data-kind="newClasswork"],[data-kind="newQuiz"],[data-kind="newPoll"],[data-kind="newAnnouncement"],[data-kind="classSettings"],[data-kind="editClass"],[data-kind="createClassroom"],[data-kind="joinClassroom"],[data-kind="inviteStudents"],[data-kind="inviteCoTeacher"],[data-kind="scheduleLecture"],[data-kind="studyReminders"],[data-kind="studyTimetable"],[data-kind="classworkCreateMenu"]) .overflow-y-auto{ scrollbar-gutter:stable; }
 }
+
+/* =====================================================================================
+   Sign-up / sign-in panel is ALWAYS white. It has no dark mode, whatever the app theme is.
+   (Placed last so it beats the earlier body.dark-mode rules for this panel.)
+   ===================================================================================== */
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-login-sub .auth-wel{color:#1e90ff !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-login-sub .auth-wel-sub,
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) #auth-panel-login .auth-login-sub .auth-wel-sub{color:#55688a !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-divider-mid,
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) #auth-panel-login .auth-divider-mid{color:#55688a !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-divider-mid::before,
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-divider-mid::after,
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) #auth-panel-login .auth-divider-mid::before,
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) #auth-panel-login .auth-divider-mid::after{background:#d5def0 !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-field input{background:#f3f6fb !important;border-color:#dbe3f2 !important;color:#0f1f33 !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-field input::placeholder{color:#7b8aa6 !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-field label{color:#0f1f33 !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-field-icon .auth-field-ic,
+html body.dark-mode #auth-gate .auth-field-icon .auth-field-ic{color:#4b5568 !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-google-cta,
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-apple-cta{background:#fff !important;color:#0f1f33 !important;box-shadow:0 8px 24px -10px rgba(15,31,51,.3), inset 0 0 0 1px #e6eaf3 !important;border:none !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-cta{border:0 !important;box-shadow:0 12px 22px -10px rgba(65,105,225,.6) !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-terms,
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-m-legal a{color:#55688a !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-terms a{color:#4169e1 !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-back{color:#0f1f33 !important;}
+html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-error{color:#dc2626;}
+@media (min-width:700px){
+  html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-card{background:rgba(255,255,255,.97) !important;box-shadow:0 30px 70px -26px rgba(8,30,70,.5) !important;-webkit-backdrop-filter:none;backdrop-filter:none;}
+  html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-body,
+  html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-form-side{background:transparent !important;}
+}
+@media (max-width:699px){
+  html body.dark-mode #auth-gate.auth-email-mode:has(#auth-panel-login.active){background:#ffffff !important;}
+  html body.dark-mode #auth-gate:has(#auth-panel-login.active) #auth-panel-login .auth-m-legal a{color:#55688a !important;}
+  html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-google-cta{background:#fff !important;color:#0f1f33 !important;}
+  html body.dark-mode #auth-gate .auth-m-entry-field{background:#fff !important;border-color:#dbe3f2 !important;box-shadow:0 8px 24px -12px rgba(15,31,51,.25) !important;color:#7b8aa6 !important;}
+  html body.dark-mode #auth-gate .auth-m-entry-field input{color:#0f1f33 !important;}
+  html body.dark-mode #auth-gate .auth-m-entry-hint b{color:#1e90ff !important;}
+  html body.dark-mode #auth-gate .auth-m-entry-hint span{color:#55688a !important;}
+  html body.dark-mode #auth-gate.auth-email-mode:has(#auth-panel-login.active) .auth-back#authBackBtn{color:#0f1f33 !important;}
+}
+
+/* =====================================================================================
+   Opportunities list on desktop: always a grid of two that fits the middle space.
+   minmax(0,1fr) lets the columns shrink below their text width (titles truncate), so the
+   second column no longer runs underneath the "Plan Here" side panel.
+   ===================================================================================== */
+@media (min-width:1100px){
+  html body #jobs-content,
+  html body #app-shell.right-panel-open:not(.rp-collapsed) #jobs-content{
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    column-gap:1.5rem;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    box-sizing:border-box;
+  }
+  html body #jobs-content > *{ min-width:0; max-width:100%; }
+  html body #jobs-content .career-job-row{ overflow:hidden; }
+}
+
+/* Summary page (desktop): "Key points from your sources", the mode pills and the source pills share one
+   column, so the subtitle and the source pills start exactly where "Overview" starts (not in the margin). */
+.ws-sumhead-sub{ font-size:14px; color:var(--ws-sub); margin:0 0 14px; }
+@media (min-width:1100px){
+  #app-shell #screen .ws-page > .ws-sumhead,
+  .ws-subpage .ws-sumhead,
+  .ws-sumhead{ width:fit-content; max-width:min(1080px,100%); margin:0 auto; box-sizing:border-box; }
+  .ws-sumhead > .ws-seg.ws-seg-sum,
+  .ws-sumhead > .ws-chips{ width:auto !important; max-width:none !important; margin-left:0 !important; margin-right:0 !important; justify-content:flex-start !important; }
+  .ws-sumhead > .ws-chips{ margin-top:14px !important; }
+}
+
+/* Saved page: "Summaries" / "Illustrations" are small pills, the same size as the Chat / Studio pills (labels, not buttons) */
+.ws-seg.ws-seg-lbl{ justify-content:flex-start !important; margin-bottom:10px; }
+.ws-seg.ws-seg-lbl .filter-pill{ pointer-events:none; cursor:default; }
+
+/* Space loading skeleton: the space card is a plain card, no grey lines or shapes inside it */
+#class-action-loading-overlay .ws-hero .sk,
+#class-action-loading-overlay .ws-hero .ws-desc,
+#class-action-loading-overlay .ws-hero .ws-code{ display:none !important; }
+#class-action-loading-overlay .ws-hero{ min-height:150px; }
+@media (min-width:1100px){ #class-action-loading-overlay .ws-hero{ min-height:116px !important; } }
+
+/* Desktop Workspace / Stitch Tutor pages: the subtitle line ("2 sources your tutor learns from", "Speak any time...") and the
+   filter pills (All / Trees / Cycles / Compare) sit in the same centred column as the content, not out in the margin. */
+@media (min-width:1100px){
+  html body #app-shell #screen .ws-page > .ws-hdr-sub,
+  html body #app-shell #overlay .ws-hdr-sub,
+  html body #app-shell #overlay .px-5:has(> .ws-hdr-s) > .ws-chips,
+  html body #app-shell #overlay .px-5:has(> .ws-hdr-s) > .ws-seg:not(.ws-seg-sum),
+  html body #app-shell #overlay .px-5:has(> .ws-hdr-s) > .ws-tabs,
+  html body #app-shell #screen .ws-page:not(:has(> .ws-hdr-home)) > .ws-chips,
+  html body #app-shell #screen .ws-page:not(:has(> .ws-hdr-home)) > .ws-seg:not(.ws-seg-sum){
+    max-width:820px !important; width:100% !important; margin-left:auto !important; margin-right:auto !important;
+    box-sizing:border-box !important; text-align:left; justify-content:flex-start;
+  }
+  html body #app-shell #overlay .ws-hdr-sub, html body #app-shell #screen .ws-page > .ws-hdr-sub{ padding-left:0 !important; padding-right:0 !important; }
+}
+
+/* Spaces page (desktop): the search bar starts at the left edge of the "2 spaces" label (same left edge as the pills and cards
+   under it) and keeps its right edge where it was. */
+@media (min-width:1100px){
+  html body #app-shell #screen .ws-page > .ws-search.ws-search-spaces{
+    margin-left:0 !important; margin-right:auto !important; width:calc(50% + 410px) !important; max-width:100% !important; box-sizing:border-box;
+  }
+}

@@ -934,7 +934,7 @@
     subClicked = k;
     if (k === 'workspace') { wsRailGo('home'); setTimeout(wsSubMark, 60); return; }
     if (k === 'spaces') { wsRailGo('spaces'); setTimeout(wsSubMark, 60); return; }
-    if (k === 'courses') { wsRailGo('courses'); setTimeout(wsSubMark, 60); return; }
+    if (/^courses/.test(k)) { var cf = k === 'courses' ? 'all' : k.slice(8); kFilter = cf; wsRailGo('courses'); try { if (window.wsKFilter) window.wsKFilter(cf); } catch(e){} setTimeout(wsSubMark, 60); return; }
     if (k === 'library') wsSources();
     else if (k === 'quiz') wsQuiz();
     else if (k === 'history') { view = 'tutor'; window.wsHistory(); }
@@ -1034,7 +1034,7 @@
           else if (cTab === 'lectures') act = (subClicked === 'recordings') ? 'recordings' : 'lectures';
           else if (cTab === 'classwork') act = (subClicked === 'resources') ? 'resources' : 'tasks';
         }
-        if (!act && !ovOpen) { if (view === 'courses') act = 'courses'; else if (view === 'spaces') act = 'spaces'; else if (view === 'home') act = 'workspace'; }
+        if (!act && !ovOpen) { if (view === 'courses') act = (kFilter && kFilter !== 'all') ? 'courses-' + kFilter : 'courses'; else if (view === 'spaces') act = 'spaces'; else if (view === 'home') act = 'workspace'; }
       }
       var onB = null; rail.querySelectorAll('.dsn:not([hidden])').forEach(function(b){ var on = b.getAttribute('data-k') === act; b.classList.toggle('on', on); if (on) onB = b; });
       if (onB && rail.getAttribute('data-act') !== act) { rail.setAttribute('data-act', act); var box = $('dnav-sub-list'); if (box) box.scrollTo({ top: Math.max(0, onB.offsetTop - box.clientHeight / 2 + onB.offsetHeight / 2), behavior: 'smooth' }); }
@@ -3017,10 +3017,11 @@
     var k = sumKey(), s = T.sums[k.key], n = readable().length;
     var modes = [['short', 'Overview'], ['detailed', 'Detailed'], ['terms', 'Terms'], ['exam', 'Exam'], ['cheat', 'Quick revision'], ['examples', 'Examples']];
     var mode = modes.some(function(x){ return x[0] === T.sumMode; }) ? T.sumMode : 'short';
-    var h = subHeaderT('Summary', 'Key points from your sources') +
+    var h = subHeaderT('Summary', '') + '<div class="ws-sumhead"><div class="ws-sumhead-sub">Key points from your sources</div>' +
       '<div class="ws-seg ws-seg-sum">' + modes.map(function(x){ return `<button class="filter-pill flex-shrink-0 ${mode === x[0] ? 'on' : ''}" onclick="wsSum('${x[0]}')">${x[1]}</button>`; }).join('') + '</div>';
     if (n > 1) h += '<div class="ws-chips"><button class="filter-pill flex-shrink-0 ' + (T.sumScope === 'all' ? 'on' : '') + '" onclick="wsSumScope(\'all\')">All sources</button>' +
       readable().map(function(x){ return `<button class="filter-pill flex-shrink-0 ${T.sumScope === x.id ? 'on' : ''}" onclick="wsSumScope('${x.id}')">${E(lbl(nm(x), 20))}</button>`; }).join('') + '</div>';
+    h += '</div>';
     h += pathHTML();
     if (!s || s.busy) return h + stageBox();
     if (s.err) return h + errBox(s.err, 'wsRegenSum()', true);
@@ -3241,8 +3242,8 @@
       return '<div class="ws-row" onclick="' + open + '"><span class="ws-ft" style="background:' + col + '">' + badge + '</span><div style="flex:1;min-width:0"><b style="display:block;font-size:14px">' + E(lbl(title, 34)) + '</b><small style="color:var(--ws-sub);font-size:12px">' + sub + '</small></div>' +
         '<button class="ws-circ" style="color:#1e90ff" aria-label="Download" onclick="event.stopPropagation();' + dl + '">' + I('dl', 20) + '</button><button class="ws-circ" style="color:#9aa5bd" aria-label="Delete" onclick="event.stopPropagation();' + del + '">' + I('close', 18) + '</button></div>';
     };
-    h += '<div class="ws-h2" style="margin-top:8px">Summaries</div>' + (ss.length ? ss.map(function(x){ return row(ftInner('SUM', 'lines'), '#1fa463', x.title, new Date(x.savedAt).toLocaleDateString(), 'wsOpenSaved(\'' + x.id + '\')', 'wsDownloadSum(\'' + x.id + '\')', 'wsDelSaved(\'' + x.id + '\')'); }).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No saved summaries yet. Tap Save on a summary.</div>');
-    h += '<div class="ws-h2" style="margin-top:14px">Illustrations</div>' + (ds.length ? ds.map(function(d, i){ return row(ftInner('IMG', 'tree'), '#1e90ff', d.title, E(String(d.type || 'tree')), 'wsOpenSavedDiag(' + i + ')', 'wsDownloadDiag(' + i + ')', 'wsDelSavedDiag(' + i + ')'); }).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No illustrations yet. Make one under Diagrams.</div>');
+    h += '<div class="ws-seg ws-seg-lbl" style="margin-top:8px"><button type="button" class="filter-pill flex-shrink-0 on" tabindex="-1">Summaries</button></div>' + (ss.length ? ss.map(function(x){ return row(ftInner('SUM', 'lines'), '#1fa463', x.title, new Date(x.savedAt).toLocaleDateString(), 'wsOpenSaved(\'' + x.id + '\')', 'wsDownloadSum(\'' + x.id + '\')', 'wsDelSaved(\'' + x.id + '\')'); }).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No saved summaries yet. Tap Save on a summary.</div>');
+    h += '<div class="ws-seg ws-seg-lbl" style="margin-top:18px"><button type="button" class="filter-pill flex-shrink-0 on" tabindex="-1">Illustrations</button></div>' + (ds.length ? ds.map(function(d, i){ return row(ftInner('IMG', 'tree'), '#1e90ff', d.title, E(String(d.type || 'tree')), 'wsOpenSavedDiag(' + i + ')', 'wsDownloadDiag(' + i + ')', 'wsDelSavedDiag(' + i + ')'); }).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No illustrations yet. Make one under Diagrams.</div>');
     return h;
   }
   window.wsOpenSaved = function(id){ if (wsLayerBase) { T.savedId = id; T.sub = 'savedSum'; render(); return; } pushNav(); T.savedId = id; T.sub = 'savedSum'; render(); var sc = $('screen'); if (sc) sc.scrollTop = 0; };

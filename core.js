@@ -2101,6 +2101,10 @@
       <button type="button" class="dsn" data-g="home" data-k="workspace" onclick="wsSubGo('workspace')">Workspace</button>
       <button type="button" class="dsn" data-g="home" data-k="spaces" onclick="wsSubGo('spaces')">Spaces</button>
       <button type="button" class="dsn" data-g="home" data-k="notice" onclick="wsSubGo('notice')">Notice Board</button>
+      <button type="button" class="dsn" data-g="courses" data-k="courses" onclick="wsSubGo('courses')">All courses</button>
+      <button type="button" class="dsn" data-g="courses" data-k="courses-enrolled" onclick="wsSubGo('courses-enrolled')">Enrolled</button>
+      <button type="button" class="dsn" data-g="courses" data-k="courses-teaching" onclick="wsSubGo('courses-teaching')">Teaching</button>
+      <button type="button" class="dsn" data-g="courses" data-k="courses-archived" onclick="wsSubGo('courses-archived')">Archived</button>
       <button type="button" class="dsn" data-g="tutor" data-k="talk" onclick="wsSubGo('talk')">Talk to Stitch Tutor</button>
       <button type="button" class="dsn" data-g="tutor" data-k="library" onclick="wsSubGo('library')">Library</button>
       <button type="button" class="dsn" data-g="tutor" data-k="summary" onclick="wsSubGo('summary')">Summaries</button>
