@@ -4544,7 +4544,7 @@ try {
           const stepLabels = ['The basics', 'About the course', 'Content', 'Review & publish'];
           const isLast = step === 4;
           return `
-            <div class="flex-1 flex flex-col overflow-hidden">
+            <div class="flex-1 flex flex-col overflow-hidden relative">
             <div class="flex-shrink-0 w-full">
               <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${(isEditing ? courseDeskCrumb(newCourseEditingId, 'Edit course') : [['Courses', 'closeOverlay()'], ['Create course']]).map((x, i, a) => (i === a.length - 1 || !x[1]) ? `<b>${x[0]}</b>` : `<button type=\"button\" onclick=\"${x[1]}\">${x[0]}</button>`).join('<i>|</i>')}</div></div>
               ${wizTopHTML('overlayGoBack()', step, 4)}
@@ -4553,7 +4553,7 @@ try {
               </div>
             </div>
             <div class="flex-1 overflow-y-auto cx-form">
-            <div class="px-5 pb-8" style="padding-top:12px;">
+            <div class="px-5" style="padding-top:12px;padding-bottom:110px;">
               ${step === 1 ? `
               ${(() => { return coverPickerHTML({ art: true, cover: d.photo, label: 'Course cover', pickFn: 'pickCourseCoverColor', uploadJs: 'triggerCoursePhotoUpload()', clearJs: 'clearCourseCover()', error: !!window.__courseCoverErr }); })()}
               ${(() => {
@@ -4667,9 +4667,9 @@ try {
               })() : ''}
             </div>
             </div>
-            <div class="flex-shrink-0 flex items-center gap-3 px-5 pt-3 cx-wizfoot" style="padding-bottom:calc(16px + env(safe-area-inset-bottom));">
-              ${step > 1 ? `<button onclick="courseCreateBack()" class="flex-shrink-0 rounded-full font-bold text-sm bg-white" style="width:112px;padding:15px 0;border:1px solid #e5e7eb;color:#111827;">Back</button>` : ''}
-              <button onclick="${isLast ? 'publishNewCourse()' : 'courseCreateNext()'}" class="pill-cta flex-1 inline-flex items-center justify-center gap-2 text-white font-bold text-center rounded-full text-base" style="background:linear-gradient(135deg,#1E90FF 0%,#4169E1 100%);box-shadow:0 8px 22px rgba(30,144,255,.4);padding:15px 0;">${isLast ? (isEditing ? 'Save Changes' : 'Publish course') : 'Continue'}</button>
+            <div class="cx-fl cx-wizfl">
+              ${step > 1 ? `<button onclick="courseCreateBack()" class="cx-btn w">Back</button>` : ''}
+              <button onclick="${isLast ? 'publishNewCourse()' : 'courseCreateNext()'}" class="cx-btn p">${isLast ? (isEditing ? 'Save Changes' : 'Publish course') : 'Continue'}</button>
             </div>
             </div>`;
         }

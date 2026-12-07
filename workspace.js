@@ -978,6 +978,14 @@
         if (wsSpaceStepBack()) return;
         window.wsClassBack(); return;
       }
+      /* Course pages: Back steps through the pages you came through (wizard steps first, then course page -> Students -> ...),
+         lands on the Courses list and only then, from the list itself, goes on to the Feed. It must run before the Workspace exit below. */
+      if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind && typeof COURSE_NAV_KINDS !== 'undefined' && COURSE_NAV_KINDS.test(currentOverlayKind)) {
+        if (window.wsCloseNotices && wsCloseNotices()) return;
+        if (currentOverlayKind === 'newCourse' && typeof newCourseStep !== 'undefined' && newCourseStep > 1 && typeof courseCreateBack === 'function') { courseCreateBack(); return; }
+        if (typeof overlayGoBack === 'function') overlayGoBack(); else closeOverlay();
+        return;
+      }
       if (sh && sh.classList.contains('classroom-active')) { if (window.wsCloseNotices && wsCloseNotices()) return; wsLeave(); return; }
       if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind) { if (typeof overlayGoBack === 'function') overlayGoBack(); else closeOverlay(); return; }
       if (typeof switchTab === 'function') switchTab(0);

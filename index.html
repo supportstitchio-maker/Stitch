@@ -617,6 +617,8 @@
               return src ? '<img class="dtop-logo" src="' + src + '" alt="" aria-hidden="true" style="flex-shrink:0;">' : blk('110px', 30, '10px');
             }
             function top(kind) {
+              // The real Workspace draws no logo, bell, New or profile in its top strip, so its skeleton draws none either.
+              if (kind === 'ws') return '';
               return '<div class="skd-top">' + logo() +
                 '<div class="skd-top-right">' + av(42) + blk('88px', 42, '9999px') + av(42) +
                 '<div>' + sh('70px', 9, 'margin-bottom:7px;') + sh('96px', 12) + '</div></div></div>';

@@ -4864,6 +4864,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
           let body = '';
           if (tab === 'media') {
+            window.__cmGallery = images.filter(f => !(f.type && f.type.startsWith('video/'))).slice().sort((x, y) => (y._t || 0) - (x._t || 0)).map(f => f.url || f.dataUrl || '').filter(Boolean);
             body = images.length ? grouped(images, list => `<div class="cm-grid">${list.map(f => {
               const u = f.url || f.dataUrl || '';
               const isVid = f.type && f.type.startsWith('video/');
@@ -8442,29 +8443,59 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function openConvoImageViewer(encodedSrc, onlyBack){
           closeConvoImageViewer();
           const rawSrc = decodeURIComponent(encodedSrc);
-          const src = chatMediaSrc(rawSrc);
+          // Photos from a chat's Media tab open as a gallery: arrows on the sides, swipe, or the arrow keys move between them.
+          // Viewers opened from anywhere else (onlyBack) show the one picture.
+          let list = [rawSrc];
+          if (!onlyBack && Array.isArray(window.__cmGallery) && window.__cmGallery.indexOf(rawSrc) > -1) list = window.__cmGallery.slice();
+          let idx = Math.max(0, list.indexOf(rawSrc));
           const modal = document.createElement('div');
           modal.id = 'convoImageViewerModal';
           modal.className = 'fixed inset-0 z-50 flex items-center justify-center';
           modal.style.background = '#000';
+          modal.style.touchAction = 'pan-y';
           modal.onclick = () => closeConvoImageViewer();
+          const arrow = (side) => `<button type="button" data-nav="${side}" aria-label="${side === 'prev' ? 'Previous photo' : 'Next photo'}" class="absolute flex items-center justify-center text-white" style="top:50%;${side === 'prev' ? 'left' : 'right'}:16px;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:2;"><span style="display:inline-flex;${side === 'prev' ? '' : 'transform:rotate(180deg);'}">${IconBold('back','w-5 h-5')}</span></button>`;
           modal.innerHTML = `
-            <button onclick="event.stopPropagation();closeConvoImageViewer()" aria-label="Back" class="absolute top-0 left-0 w-11 h-11 flex items-center justify-center text-white" style="margin:calc(env(safe-area-inset-top, 12px) + 12px) 0 0 8px;">${IconBold('back','w-6 h-6')}</button>
-            ${onlyBack ? '' : `<button onclick="event.stopPropagation();closeConvoImageViewer()" aria-label="Close" class="absolute top-0 right-0 w-11 h-11 flex items-center justify-center text-white" style="margin:calc(env(safe-area-inset-top, 12px) + 12px) 12px 0 0;">${Icon('close','w-6 h-6')}</button>`}
-            <img src="${escapeHtml(src)}" onclick="event.stopPropagation();" style="max-width:96vw;max-height:96vh;width:auto;height:auto;object-fit:contain;">`;
+            <button onclick="event.stopPropagation();closeConvoImageViewer()" aria-label="Back" class="absolute top-0 left-0 w-11 h-11 flex items-center justify-center text-white" style="margin:calc(env(safe-area-inset-top, 12px) + 12px) 0 0 8px;z-index:2;">${IconBold('back','w-6 h-6')}</button>
+            ${list.length > 1 ? arrow('prev') + arrow('next') + '<div data-count style="position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);text-align:center;color:rgba(255,255,255,.8);font-size:13px;font-weight:600;pointer-events:none;"></div>' : ''}
+            <img alt="" onclick="event.stopPropagation();" style="max-width:96vw;max-height:96vh;width:auto;height:auto;object-fit:contain;">`;
           document.body.appendChild(modal);
-          if (src === rawSrc && parseChatMediaUrl(rawSrc)) {
-            chatMediaResolve(rawSrc).then(u => {
-              const im = modal.querySelector('img');
-              if (im && u && u !== im.getAttribute('src')) im.src = u;
-            });
+          const im = modal.querySelector('img');
+          const prevB = modal.querySelector('[data-nav="prev"]'), nextB = modal.querySelector('[data-nav="next"]'), cnt = modal.querySelector('[data-count]');
+          const show = (i) => {
+            idx = i;
+            const raw = list[idx];
+            const src = chatMediaSrc(raw);
+            im.src = src;
+            if (src === raw && parseChatMediaUrl(raw)) {
+              chatMediaResolve(raw).then(u => { if (list[idx] === raw && u && u !== im.getAttribute('src')) im.src = u; });
+            }
+            if (prevB) prevB.style.display = idx > 0 ? 'flex' : 'none';
+            if (nextB) nextB.style.display = idx < list.length - 1 ? 'flex' : 'none';
+            if (cnt) cnt.textContent = (idx + 1) + ' / ' + list.length;
+          };
+          const go = (d) => { const n = idx + d; if (n >= 0 && n < list.length) show(n); };
+          if (prevB) prevB.onclick = (e) => { e.stopPropagation(); go(-1); };
+          if (nextB) nextB.onclick = (e) => { e.stopPropagation(); go(1); };
+          if (list.length > 1) {
+            let x0 = null, y0 = 0;
+            modal.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+            modal.addEventListener('touchend', (e) => {
+              if (x0 === null) return;
+              const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+              if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1);
+            }, { passive: true });
+            modal.__key = (e) => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); };
+            document.addEventListener('keydown', modal.__key);
           }
+          show(idx);
           if (typeof pushModalBackHandler === 'function') pushModalBackHandler(fromPopState => closeConvoImageViewer(fromPopState));
         }
 
         function closeConvoImageViewer(fromPopState){
           const modal = document.getElementById('convoImageViewerModal');
           if (!modal) return;
+          if (modal.__key) document.removeEventListener('keydown', modal.__key);
           modal.remove();
           if (typeof popModalBackHandler === 'function') popModalBackHandler(fromPopState);
         }
