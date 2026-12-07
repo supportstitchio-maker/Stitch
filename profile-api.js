@@ -30,10 +30,13 @@ module.exports = async function handler(req, res) {
   const name = (p && (p.name || p.username)) || (username ? '@' + username : 'Stitch');
   const title = p ? `${name} (@${p.username || username}) on Stitch` : 'Stitch | Thread and Grow';
   const bio = p && p.bio ? String(p.bio).replace(/\s+/g, ' ').trim().slice(0, 200) : '';
-  const desc = bio || (p ? `Connect with ${name} on Stitch.` : 'Stitch is a free app to share, connect, study together and discover opportunities, internships, courses and scholarships.');
-  const image = p && /^https:\/\//i.test(p.photo || '') ? p.photo : `${origin}/assets/og-image.jpg`;
-  const isDefaultImg = !(p && /^https:\/\//i.test(p.photo || ''));
-  const imgAlt = isDefaultImg ? 'Stitch: share, connect and study together.' : title;
+  const desc = bio || (p ? `Connect with ${name} on Stitch.` : 'Join Stitch. Share, connect, study together and discover opportunities.');
+  const image = p && /^https:\/\//i.test(p.photo || '') ? p.photo : `${origin}/assets/og-image.jpg?v=3`;
+  const usingFallbackImage = image.indexOf('/assets/og-image.jpg') !== -1;
+  const imgMeta = usingFallbackImage
+    ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:type" content="image/jpeg">\n'
+    : '';
+
   const url = `${origin}/u/${encodeURIComponent(username)}`;
   const target = username ? `/?u=${encodeURIComponent(username)}` : '/';
 
@@ -48,15 +51,13 @@ module.exports = async function handler(req, res) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${esc(image)}">
-<meta property="og:image:secure_url" content="${esc(image)}">
-<meta property="og:image:alt" content="${esc(imgAlt)}">
-${isDefaultImg ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ''}<meta property="og:locale" content="en_US">
+${imgMeta}<meta property="og:image:alt" content="${esc(title)}">
 <meta property="og:url" content="${esc(url)}">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(image)}">
-<meta name="twitter:image:alt" content="${esc(imgAlt)}">
+<meta name="twitter:image:alt" content="${esc(title)}">
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 <script>location.replace(${JSON.stringify(target)});</script>
 </head><body style="font-family:sans-serif;padding:24px"><a href="${esc(target)}">Open ${esc(name)} on Stitch</a></body></html>`;
