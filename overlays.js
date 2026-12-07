@@ -43,9 +43,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           lectureCall: (fromPopState) => minimizeLecture(fromPopState),
           // Edit Course / People opened from a course page: phone back returns to that page,
           // otherwise to the list
-          newCourse: (fromPopState) => { if (overlayReturnTo) { if (fromPopState) overlayHistoryPushed = false; overlayGoBack(); return; } closeOverlay(fromPopState); },
-          courseAnalytics: (fromPopState) => { if (overlayReturnTo) { if (fromPopState) overlayHistoryPushed = false; overlayGoBack(); return; } closeOverlay(fromPopState); },
-          coursePeople: (fromPopState) => { if (overlayReturnTo) { if (fromPopState) overlayHistoryPushed = false; overlayGoBack(); return; } closeOverlay(fromPopState); },
+          newCourse: (fromPopState) => { if (overlayReturnTo || courseNavHasBack()) { if (fromPopState) overlayHistoryPushed = false; overlayGoBack(); return; } closeOverlay(fromPopState); },
+          courseAnalytics: (fromPopState) => { if (overlayReturnTo || courseNavHasBack()) { if (fromPopState) overlayHistoryPushed = false; overlayGoBack(); return; } closeOverlay(fromPopState); },
+          coursePeople: (fromPopState) => { if (overlayReturnTo || courseNavHasBack()) { if (fromPopState) overlayHistoryPushed = false; overlayGoBack(); return; } closeOverlay(fromPopState); },
           // Phone back on these pages goes to the previous page (the form / course) instead of out
           // to the classroom
           courseAddModule: (fromPopState) => { if (fromPopState) overlayHistoryPushed = false; cancelCourseAddModule(); },
@@ -168,11 +168,36 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           openOverlay(kind);
         }
 
+        // ---- Course pages remember the pages you came through ----
+        // Course detail -> Students -> Analytics -> item page... Back steps through them one at a time and only
+        // leaves the course area (to the Courses home, and then the Feed on the next Back) when the trail is empty.
+        const COURSE_NAV_KINDS = /^(courseDetail|courseEnroll|courseItemDetail|coursePeople|courseAnalytics|courseAddModule|courseAddItemPage|courseAddResource|newCourse)$/;
+        let courseNavStack = [];
+        let courseNavCur = null;   // { kind, courseId } of the course page currently open
+        function courseNavTrack(prev, next){
+          if (!next || !COURSE_NAV_KINDS.test(next) || !prev || !COURSE_NAV_KINDS.test(prev)) {
+            courseNavStack = [];
+          } else if (prev !== next) {
+            let at = -1;
+            for (let i = courseNavStack.length - 1; i >= 0; i--) { if (courseNavStack[i].kind === next) { at = i; break; } }
+            if (at >= 0) courseNavStack.length = at;                     // going back to a page already in the trail
+            else courseNavStack.push({ kind: prev, courseId: courseNavCur ? courseNavCur.courseId : null });
+          }
+          courseNavCur = (next && COURSE_NAV_KINDS.test(next)) ? { kind: next, courseId: (typeof currentCourseId !== 'undefined') ? currentCourseId : null } : null;
+        }
+        function courseNavHasBack(){ return courseNavStack.length > 0; }
+
         function overlayGoBack(){
           if (overlayReturnTo) {
             const target = overlayReturnTo;
             overlayReturnTo = null;
             openOverlay(target);
+            return;
+          }
+          if (courseNavStack.length && typeof currentOverlayKind !== 'undefined' && COURSE_NAV_KINDS.test(currentOverlayKind || '')) {
+            const top = courseNavStack[courseNavStack.length - 1];
+            if (top.courseId && typeof currentCourseId !== 'undefined') currentCourseId = top.courseId;
+            openOverlay(top.kind);
             return;
           }
           closeOverlay();
@@ -195,6 +220,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           // Opening any other page ends whatever glimpse was playing.
           if (typeof stopGlimpsePlayback === 'function') stopGlimpsePlayback();
           const prevKindForScroll = currentOverlayKind;
+          courseNavTrack(currentOverlayKind, kind);
           currentOverlayKind = kind;
           try { const _ovEl = document.getElementById('overlay'); if (_ovEl) _ovEl.setAttribute('data-kind', kind); } catch (e) {}
           if (typeof STITCH_PAGE_TITLES !== 'undefined' && STITCH_PAGE_TITLES[kind]) setStitchPageTitle(STITCH_PAGE_TITLES[kind]);
@@ -465,6 +491,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (typeof stopMeetingJoinPreview === 'function') stopMeetingJoinPreview();
           currentOverlayKind = null;
           overlayReturnTo = null;
+          courseNavStack = []; courseNavCur = null;
           updateUtilityNavActive();
           if (typeof updateClassroomNav === 'function') updateClassroomNav();
           // Guarded: closeOverlay() is the generic "close whatever's open" handler used by many

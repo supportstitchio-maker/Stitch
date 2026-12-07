@@ -2550,7 +2550,7 @@ try {
           }
           return `
             <div class="flex-1 flex flex-col overflow-hidden relative">
-              <div class="flex-1 overflow-y-auto no-scrollbar px-5" style="padding-bottom:110px;">
+              <div class="flex-1 overflow-y-auto no-scrollbar px-5 cx-page" style="padding-bottom:110px;">
                 <div class="-mx-5 ov-sticky-wrap cx-hdr-w">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', courseDetailMenuDropdownHTML(c.id), {backFn: 'overlayGoBack', shortDashes: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
                 <div class="cx-stats" style="margin-top:6px;">
                   ${courseTileHTML('Earned', `<span class="js-course-earned" data-course="${c.id}">${earned === null ? '—' : courseMoneyShort(earned)}</span>`)}
@@ -3033,7 +3033,7 @@ try {
         // around
         function courseEditorFooterHTML(label, onclick, iconHtml){
           return `
-            <div class="flex-shrink-0 w-full px-5" style="padding-top:10px;padding-bottom:max(22px, env(safe-area-inset-bottom));">
+            <div class="flex-shrink-0 w-full px-5 cx-edfoot" style="padding-top:10px;padding-bottom:max(22px, env(safe-area-inset-bottom));">
               <div class="max-w-2xl mx-auto">
                 <button onclick="${onclick}" class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;">${iconHtml || ''}${label}</button>
               </div>
@@ -3958,7 +3958,7 @@ try {
           }
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
-              <div class="flex-1 overflow-y-auto px-5 pb-8">
+              <div class="flex-1 overflow-y-auto px-5 pb-8 cx-page">
 <div class="-mx-5 cx-hdr-w">${overlayHeader(manager ? 'Students' : 'People', '20px', null, null, { right: true, pb: '20px', deskCrumb: courseDeskCrumb(c.id, manager ? 'Students' : 'People') })}</div>
                 ${body}
               </div>
@@ -4149,7 +4149,7 @@ try {
             <div class="flex-1 flex flex-col overflow-hidden">
             <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
             ${overlayHeader('Analytics', '20px', null, null, { right: true, pb: '20px', deskCrumb: courseDeskCrumb(c.id, 'Analytics') })}
-            <div class="p-5 space-y-4">
+            <div class="p-5 space-y-4 cx-page-in">
               <div class="cx-hdr" style="padding-bottom:0;"><h2>${escapeHtml(c.title || 'Course')}</h2></div>
 
               <div class="cx-tiles" style="grid-template-columns:1fr 1fr;">
@@ -4646,7 +4646,7 @@ try {
               })() : ''}
             </div>
             </div>
-            <div class="flex-shrink-0 flex items-center gap-3 px-5 pt-3" style="padding-bottom:calc(16px + env(safe-area-inset-bottom));">
+            <div class="flex-shrink-0 flex items-center gap-3 px-5 pt-3 cx-wizfoot" style="padding-bottom:calc(16px + env(safe-area-inset-bottom));">
               ${step > 1 ? `<button onclick="courseCreateBack()" class="flex-shrink-0 rounded-full font-bold text-sm bg-white" style="width:112px;padding:15px 0;border:1px solid #e5e7eb;color:#111827;">Back</button>` : ''}
               <button onclick="${isLast ? 'publishNewCourse()' : 'courseCreateNext()'}" class="pill-cta flex-1 inline-flex items-center justify-center gap-2 text-white font-bold text-center rounded-full text-base" style="background:linear-gradient(135deg,#1E90FF 0%,#4169E1 100%);box-shadow:0 8px 22px rgba(30,144,255,.4);padding:15px 0;">${isLast ? (isEditing ? 'Save Changes' : 'Publish course') : 'Continue'}</button>
             </div>

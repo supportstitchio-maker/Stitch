@@ -11683,3 +11683,67 @@ html body.dark-mode #flashModal .fc-sum-left{ color:#9db4ff; }
   .pay-row.coupon .pay-rtok{display:block}
   .pay-rplus{display:none}
 }
+
+
+/* ===== Course pages (desktop): content stays inside one centred column; bottom pill is shorter =========
+   Course detail, Students and Analytics now share the same 820px column as the other Workspace pages, so
+   the stat tiles, the Full analytics / Announce row, the filter pills and the analytics cards all line up
+   with the same left and right margin instead of running past it. The bottom "Preview as a student" pill
+   is centred and no longer stretches the full width. */
+@media (min-width:1100px){
+  #app-shell #overlay .cx-page > :not(.-mx-5),
+  #app-shell #overlay .cx-page-in{
+    max-width:820px; width:100%; margin-left:auto; margin-right:auto; box-sizing:border-box;
+  }
+  #app-shell #overlay .cx-page-in{ padding-left:0; padding-right:0; }
+  /* rows that used to bleed to the screen edge (-20px margins) now stop at the column edge */
+  #app-shell #overlay .cx-page > .cx-pills,
+  #app-shell #overlay .cx-page > .cx-acts{ margin-left:auto; margin-right:auto; padding-left:0; padding-right:0; }
+  #app-shell #overlay .cx-page > .cx-pills{ flex-wrap:wrap; overflow-x:visible; }
+  #app-shell #overlay .cx-page .cx-pills{ margin-left:0; margin-right:0; padding-left:0; padding-right:0; flex-wrap:wrap; overflow-x:visible; }
+  #app-shell #overlay .cx-page .cx-acts{ margin-left:0; margin-right:0; padding-left:0; padding-right:0; }
+  #app-shell #overlay .cx-page > div[style*="display:flex"]{ flex-wrap:wrap; }
+  /* Full analytics + Announce: stay within the column */
+  #app-shell #overlay .cx-page > div[style*="gap:10px"] > .cx-btn{ min-width:0; }
+  /* bottom pill: centred, shorter */
+  #app-shell #overlay .cx-fl{ left:0; right:0; justify-content:center; padding:0 20px; box-sizing:border-box; }
+  #app-shell #overlay .cx-fl > .cx-btn.p{ flex:0 1 320px; width:320px; max-width:100%; }
+}
+
+/* ===== Admin Dashboard + Dashboard (desktop): same breadcrumb header as the rest of the app ===========
+   Opportunities | Admin Dashboard and Opportunities | Dashboard. The phone back-arrow row of the Admin
+   Dashboard is hidden on desktop because the breadcrumb replaces it. */
+@media (min-width:1100px){
+  #overlay .admin-mhdr{ display:none !important; }
+}
+
+/* Contact details: video thumbnails fill the tile, with a small play badge */
+.rcp-cell{ position:relative; }
+.rcp-cell video{ width:100%; height:100%; object-fit:cover; display:block; }
+.rcp-play{ position:absolute; left:5px; bottom:5px; width:20px; height:20px; border-radius:999px; background:rgba(0,0,0,.55); color:#fff; display:flex; align-items:center; justify-content:center; }
+
+
+/* ===== ALL course pages (desktop, posters and students): one centred 820px column + short pills ===========
+   Covers the poster course page, the student learning page, the not-yet-enrolled (and Preview as a student) page, Enroll,
+   lesson pages, Students, Analytics, the Add module / part / resource pages and the Create / Edit course wizard.
+   Anything inside the page scroller sits in the same column; header bars keep their full-width breadcrumb. */
+@media (min-width:1100px){
+  #app-shell #overlay:is([data-kind="courseDetail"],[data-kind="courseEnroll"],[data-kind="courseItemDetail"],[data-kind="coursePeople"],[data-kind="courseAnalytics"],[data-kind="courseAddModule"],[data-kind="courseAddItemPage"],[data-kind="courseAddResource"],[data-kind="newCourse"]) .overflow-y-auto:not(.overflow-y-auto .overflow-y-auto) > :not(.-mx-5):not(.ov-dcrumb-hdr):not(.ws-hdr):not(.ov-sticky-head):not(.ov-sticky-wrap):not(.cx-detail-gap):not(style):not(script){
+    max-width:820px; width:100%; margin-left:auto; margin-right:auto; box-sizing:border-box;
+  }
+  /* rows that bled to the screen edge on phones stop at the column edge */
+  #app-shell #overlay:is([data-kind^="course"],[data-kind="newCourse"]) :is(.cx-pills,.cx-acts,.pill-bleed){ margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important; }
+  #app-shell #overlay:is([data-kind^="course"],[data-kind="newCourse"]) .cx-pills{ flex-wrap:wrap; overflow-x:visible; }
+
+  /* bottom bars: centred in the column; the main pill is short, the small ones keep their size */
+  #app-shell #overlay .cx-edfoot{ display:flex; justify-content:center; }
+  #app-shell #overlay .cx-edfoot > .max-w-2xl{ max-width:820px; width:100%; }
+  #app-shell #overlay .cx-edfoot .pill-cta{ min-width:200px; width:auto !important; padding:12px 44px !important; margin-left:auto; margin-right:auto; }
+  #app-shell #overlay .cx-wizfoot{ max-width:820px; width:100%; margin-left:auto; margin-right:auto; box-sizing:border-box; justify-content:center; }
+  #app-shell #overlay .cx-wizfoot .pill-cta{ flex:0 1 auto !important; min-width:200px; padding-left:48px !important; padding-right:48px !important; }
+
+  /* other long bars: Full analytics / Announce, Download analytics, Upload a picture / video */
+  #app-shell #overlay .cx-page > div[style*="gap:10px"]{ justify-content:center; }
+  #app-shell #overlay .cx-page > div[style*="gap:10px"] > .cx-btn{ flex:0 1 auto; padding:0 30px; }
+  #app-shell #overlay .course-analytics-dl{ width:fit-content !important; min-width:220px; padding:0 30px; margin-left:auto !important; margin-right:auto !important; }
+}

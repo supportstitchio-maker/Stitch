@@ -2682,6 +2682,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (gotAny && typeof activeConvoId !== 'undefined' && activeConvoId) {
             const log = document.getElementById('convo-log');
             if (log) { const keep = log.scrollTop; log.innerHTML = convoLogHTML(); log.scrollTop = keep; }
+            // the desktop Contact details panel shows media thumbnails too, so it redraws when the signed links arrive
+            try { if (document.querySelector('#desktop-right-panel-body .rcp-grid') && typeof renderRightPanelBody === 'function') renderRightPanelBody(); } catch (e) {}
             const cmOv = document.getElementById('overlay');
             if (cmOv && cmOv.querySelector('.cm-tabs')) {
               const sc = cmOv.querySelector('.overflow-y-auto'), keepY = sc ? sc.scrollTop : 0;

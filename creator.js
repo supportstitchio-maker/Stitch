@@ -296,7 +296,7 @@
 
         function creatorWalletHTML(){
           return `
-            ${overlayHeader('Wallet', '20px', null, null, { hideOnScroll:true, center: true })}
+            ${overlayHeader('Wallet', '20px', null, null, { hideOnScroll:true, center: true, deskCrumb: [['Opportunities', 'closeOverlay()'], ['Wallet']] })}
             <div class="flex-1 overflow-y-auto px-5" style="padding-bottom:50px;">
               <div class="max-w-2xl mx-auto">${creatorWalletBodyHTML()}</div>
             </div>`;
@@ -435,7 +435,7 @@
 
         function creatorWithdrawHTML(){
           const d = withdrawDraft;
-          if (!d || !d.loaded) return `${overlayHeader('Withdraw', '20px', null, null, { center: true })}<div class="text-center text-gray-400 text-sm py-8">Loading…</div>`;
+          if (!d || !d.loaded) return `${overlayHeader('Withdraw', '20px', null, null, { center: true, deskCrumb: [['Opportunities', 'closeOverlay()'], ['Dashboard', 'overlayGoBack()'], ['Withdraw']] })}<div class="text-center text-gray-400 text-sm py-8">Loading…</div>`;
           const available = walletBalances().available;
           const input = 'w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none';
           const label = 'text-xs font-bold text-gray-400 mb-1 block';
@@ -463,7 +463,7 @@
               <button onclick="editWithdrawAccount()" class="text-xs font-semibold flex-shrink-0 pl-3" style="color:${ROYAL};">Change</button>
             </div>` : '';
           return `
-            ${overlayHeader('Withdraw', '20px', null, null, { center: true })}
+            ${overlayHeader('Withdraw', '20px', null, null, { center: true, deskCrumb: [['Opportunities', 'closeOverlay()'], ['Dashboard', 'overlayGoBack()'], ['Withdraw']] })}
             <div class="flex-1 overflow-y-auto px-5" style="padding-bottom:40px;">
               <div class="max-w-2xl mx-auto">
                 <div class="text-sm text-gray-500 mb-1">Available now: <span class="font-bold" style="color:${NAVY};">${ghs(available)}</span></div>
@@ -523,7 +523,7 @@
           const d = reportClassDraft;
           if (!d) { setTimeout(overlayGoBack, 0); return '<div class="flex-1"></div>'; }
           return `
-            ${overlayHeader('Report ' + (d.productType === 'course' ? 'course' : 'class'), '20px', null, null, { center: true })}
+            ${overlayHeader('Report ' + (d.productType === 'course' ? 'course' : 'class'), '20px', null, null, { center: true, deskCrumb: [[d.productType === 'course' ? 'Courses' : 'Spaces', 'overlayGoBack()'], ['Report ' + (d.productType === 'course' ? 'course' : 'class')]] })}
             <div class="flex-1 overflow-y-auto px-5" style="padding-top:6px;padding-bottom:20px;">
               <div class="max-w-2xl mx-auto">
                 ${d.productName ? `<div class="text-sm text-gray-500 mb-4 text-center">Reporting "<span class="font-semibold text-gray-800">${escapeHtml(d.productName)}</span>"</div>` : ''}
@@ -576,7 +576,7 @@
         }
         function receiptsHTML(){
           return `
-            ${overlayHeader('Receipts', '20px', null, null, { hideOnScroll:true, right: true })}
+            ${overlayHeader('Receipts', '20px', null, null, { hideOnScroll:true, right: true, deskCrumb: [['Opportunities', 'closeOverlay()'], ['Receipts']] })}
             <div class="flex-1 overflow-y-auto px-5" style="padding-bottom:40px;"><div class="max-w-2xl mx-auto pt-2">${receiptsBodyHTML()}</div></div>`;
         }
         // The receipts list on its own, so the Dashboard can show it as a tab.

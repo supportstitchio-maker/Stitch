@@ -670,8 +670,10 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
               const shown = images.slice(-8).reverse();
               body = shown.length ? `<div class="rcp-grid">${shown.map(f => {
                 const u = f.url || f.dataUrl || '';
-                const isImg = f.type && f.type.startsWith('image/') && u;
-                return `<div onclick="openConvoMediaLinksDocs()" class="rcp-cell">${isImg ? `<img src="${escapeHtml(u)}" alt="" loading="lazy">` : Icon('video','w-5 h-5')}</div>`;
+                const src = u ? ((typeof chatMediaSrc === 'function') ? chatMediaSrc(u) : u) : '';
+                const isImg = f.type && f.type.startsWith('image/') && src;
+                const isVid = f.type && f.type.startsWith('video/') && src;
+                return `<div onclick="openConvoMediaLinksDocs()" class="rcp-cell">${isImg ? `<img src="${escapeHtml(src)}" alt="" loading="lazy">` : isVid ? `<video src="${escapeHtml(src)}#t=0.1" preload="metadata" muted playsinline></video><span class="rcp-play">${Icon('play','w-3 h-3')}</span>` : Icon('video','w-5 h-5')}</div>`;
               }).join('')}</div>` : '<div class="rcp-empty">No photos or videos yet.</div>';
             } else if (tab === 'links') {
               body = links.length ? links.slice(-6).reverse().map(l => `<button type="button" onclick="openExternalUrl('${escapeForJsAttr(String(l).startsWith('http') ? String(l) : 'https://' + String(l))}')" class="rcp-item"><span class="rcp-ic">${Icon('link','w-4 h-4')}</span><span class="rcp-it"><b>${escapeHtml(String(l).replace(/^https?:\/\//, ''))}</b></span></button>`).join('') : '<div class="rcp-empty">No links yet.</div>';

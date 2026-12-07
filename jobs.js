@@ -3336,7 +3336,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             </div>` : '';
           return `
             <div class="flex-1 overflow-y-auto px-5 flex flex-col bg-white dash-page" style="padding-bottom:60px;">
-              <div class="flex-shrink-0" style="margin:0 -1.25rem 10px;">${overlayHeader('Dashboard', '20px', null, null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Dashboard']] })}</div>
+              <div class="flex-shrink-0 -mx-5" style="margin:0 -1.25rem 10px;">${overlayHeader('Dashboard', '20px', null, null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Dashboard']] })}</div>
               <div class="max-w-2xl mx-auto w-full flex flex-col flex-1">
                 ${pills}
                 ${body}
@@ -9988,8 +9988,11 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         // Same centred header as every other page, plus a + on the right that opens "Post an
         // update"
         function adminDashboardHeaderHTML(){
-          return `
-            <div class="flex-shrink-0 w-full" style="padding-top:20px;">
+          // Desktop: the same breadcrumb header every other page uses (Opportunities | Admin Dashboard).
+          // Phones keep the back arrow + title row (hidden on desktop by .admin-mhdr).
+          const crumb = `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="closeOverlay()">Opportunities</button><i>|</i><b>Admin Dashboard</b></div></div>`;
+          return `${crumb}
+            <div class="flex-shrink-0 w-full admin-mhdr" style="padding-top:20px;">
               <div class="max-w-2xl mx-auto px-5" style="padding-bottom:10px;">
                 <div class="flex items-center admin-dash-head" style="gap:14px;">
                   <button onclick="overlayGoBack()" aria-label="Back" class="flex items-center flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
