@@ -3737,7 +3737,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                   : notifAvatar2(n)}
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <div class="nrow-t truncate" style="font-weight:${unread ? 800 : 600};${unread ? '' : 'color:#6b7280;'}">${escapeHtml(n.name)}</div>
+                    <div class="nrow-t truncate" style="font-weight:${unread && n.type !== 'reward' ? 800 : 600};${unread ? '' : 'color:#6b7280;'}">${escapeHtml(n.name)}</div>
                     ${(opts.groupCounts && opts.groupCounts[n.id] > 1) ? `<span class="nrow-grp">${opts.groupCounts[n.id]} new</span>` : ''}
                     ${n.pinned ? Icon('pushpinOutline','w-3.5 h-3.5 text-amber-600') : ''}
                   </div>

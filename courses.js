@@ -2635,12 +2635,32 @@ try {
         }
 
         // ---- Course page for people who have not enrolled yet ----
+        // Copies text with the Clipboard API, falling back to a hidden textarea (works without HTTPS focus rules / on older browsers)
+        function copyCourseLinkText(text){
+          return new Promise(resolve => {
+            const legacy = () => {
+              try {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.setAttribute('readonly', '');
+                ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
+                document.body.appendChild(ta); ta.focus(); ta.select();
+                const ok = document.execCommand && document.execCommand('copy');
+                ta.remove(); resolve(!!ok);
+              } catch (e) { resolve(false); }
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => resolve(true)).catch(legacy);
+            else legacy();
+          });
+        }
         function shareCourseLink(id){
           const c = allCourses.find(x => x.id === id); if (!c) return;
           const url = location.origin + location.pathname + '?course=' + encodeURIComponent(id);
-          if (navigator.share) { navigator.share({ title: c.title, text: c.title + ' on Stitch', url }).catch(() => {}); }
-          else if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(() => openAppAlertModal('Course link copied!')).catch(() => openAppAlertModal('Course link: ' + url)); }
-          else { openAppAlertModal('Course link: ' + url); }
+          const copy = () => copyCourseLinkText(url).then(ok => openAppAlertModal(ok ? 'Course link copied!' : 'Course link: ' + url));
+          // Desktop: the browser's share sheet is unreliable (often does nothing), so copy the link straight away.
+          const desktop = typeof isDesktopLayout === 'function' && isDesktopLayout();
+          if (!desktop && navigator.share) {
+            navigator.share({ title: c.title, text: c.title + ' on Stitch', url }).catch(err => { if (!err || err.name !== 'AbortError') copy(); });
+          } else copy();
         }
         function courseDiscoverHTML(c, total){
           const isLive = c.deliveryType === 'live';
@@ -2678,7 +2698,7 @@ try {
               <div style="font-size:14px;line-height:1.6;color:var(--cx-sub);margin-bottom:6px;">${renderRichText(c.description || '')}</div>
               ${courseLiveSectionHTML(c)}
               ${mods.length ? `<div class="cx-sec"><h3>What is inside</h3>${mods.length > 3 ? `<button onclick="setCourseDetailTab('syllabus')">See all ${mods.length}</button>` : ''}</div>${mods.slice(0, 3).map((m, i) => modRow(m, i)).join('')}` : ''}
-              <button onclick="openReportClass('course','${escapeForJsAttr(c.id)}','${escapeForJsAttr(c.title)}')" style="font-size:12px;font-weight:600;color:var(--cx-mut);display:inline-flex;align-items:center;gap:6px;margin-top:10px;">${Icon('flag', 'w-3 h-3')} Report this course</button>`;
+              <div class="cx-report-row" style="margin-top:14px;"><button onclick="openReportClass('course','${escapeForJsAttr(c.id)}','${escapeForJsAttr(c.title)}')" style="font-size:12px;font-weight:600;color:var(--cx-mut);display:inline-flex;align-items:center;gap:6px;">${Icon('flag', 'w-3 h-3')} Report this course</button></div>`;
           }
           return `
             <div class="flex-1 flex flex-col overflow-hidden relative cx-detail-root">
@@ -4526,6 +4546,7 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
             <div class="flex-shrink-0 w-full">
+              <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${(isEditing ? courseDeskCrumb(newCourseEditingId, 'Edit course') : [['Courses', 'closeOverlay()'], ['Create course']]).map((x, i, a) => (i === a.length - 1 || !x[1]) ? `<b>${x[0]}</b>` : `<button type=\"button\" onclick=\"${x[1]}\">${x[0]}</button>`).join('<i>|</i>')}</div></div>
               ${wizTopHTML('overlayGoBack()', step, 4)}
               <div class="max-w-2xl mx-auto px-5 pb-2">
                 <div class="text-[11px] font-bold uppercase tracking-wide text-gray-400" style="margin-top:14px;">Step ${step} of 4 · ${stepLabels[step - 1]}</div>

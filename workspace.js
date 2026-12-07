@@ -1038,7 +1038,7 @@
   function railMark(){
     wsCredits(); wsSubMark();
     var cur = (view === 'spaces') ? 'home' : view, open = false;
-    try { open = !!currentOverlayKind; if (currentOverlayKind === 'classDetail') { open = false; cur = 'home'; } /* Subscriptions & Payments sits under Home in the header trail, so Home stays selected */ if (currentOverlayKind === 'payments' && document.getElementById('app-shell').classList.contains('classroom-active')) { open = false; cur = 'home'; } } catch(e){}
+    try { open = !!currentOverlayKind; if (currentOverlayKind === 'classDetail') { open = false; cur = 'home'; } /* Subscriptions & Payments sits under Home in the header trail, so Home stays selected */ if (currentOverlayKind === 'payments' && document.getElementById('app-shell').classList.contains('classroom-active')) { open = false; cur = 'home'; } /* Every course page (detail, enroll, lessons, students, analytics, create/edit) keeps Courses selected */ if (/^course/.test(currentOverlayKind || '') || currentOverlayKind === 'newCourse') { open = false; cur = 'courses'; } } catch(e){}
     ['home','tutor','courses'].forEach(function(k){
       var el = document.getElementById('dcnav-' + k);
       if (el) el.classList.toggle('dnav-active', !open && k === cur);

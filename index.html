@@ -608,10 +608,17 @@
             function av(s, extra) { return '<div class="skel-avatar skel-shimmer" style="width:' + s + 'px;height:' + s + 'px;' + (extra || '') + '"></div>'; }
             function row(w, on) { return '<div class="skd-nav-row' + (on ? ' skd-nav-on' : '') + '">' + blk('22px', 22, '7px', 'flex-shrink:0;') + sh(w, 12) + '</div>'; }
             var theme = '<div class="skd-theme">' + blk('auto', 38, '12px', 'flex:1;') + blk('auto', 38, '12px', 'flex:1;') + '</div>';
-            // Home: bell, New and the person. Workspace hides the bell and New, so only the person shows there.
+            // Same top strip the real shell draws (#dtop): the Stitch logo, then the bell, New and the person.
+            // Home and Workspace both show all of them. The logo is the real wordmark once core.js has loaded
+            // (it is a global there); before that, on the very first paint, a grey block holds its place.
+            function logo() {
+              var src = '';
+              try { src = (typeof STITCH_WORDMARK_GRADIENT !== 'undefined') ? STITCH_WORDMARK_GRADIENT : ''; } catch (e) {}
+              return src ? '<img class="dtop-logo" src="' + src + '" alt="" aria-hidden="true" style="flex-shrink:0;">' : blk('110px', 30, '10px');
+            }
             function top(kind) {
-              return '<div class="skd-top">' + blk('110px', 30, '10px') +
-                '<div class="skd-top-right">' + (kind === 'ws' ? '' : av(42) + blk('88px', 42, '9999px')) + av(42) +
+              return '<div class="skd-top">' + logo() +
+                '<div class="skd-top-right">' + av(42) + blk('88px', 42, '9999px') + av(42) +
                 '<div>' + sh('70px', 9, 'margin-bottom:7px;') + sh('96px', 12) + '</div></div></div>';
             }
             function rail(kind) {
