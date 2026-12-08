@@ -443,10 +443,10 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             attachTaskbarScrollHandler(ov.querySelector('.overflow-y-auto'), ov);
             if (navBackdropEl) navBackdropEl.style.display = 'block';
           } else if (kind === 'notifications' && window.innerWidth < 1100) {
-            // The page runs full height and the nav floats on top of it: no panel or backdrop under the bar
+            // The page stops where the solid nav bar starts, so nothing scrolls beneath the bar
             activeNavGapSyncEl = null;
             ov.style.transition = 'none';
-            ov.style.bottom = '0';
+            ov.style.bottom = ((typeof activeNavBarHeight === 'function' && activeNavBarHeight()) || 0) + 'px';
             if (navBackdropEl) navBackdropEl.style.display = 'none';
           } else {
             activeNavGapSyncEl = null;
@@ -3658,7 +3658,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             if (!rows.length) listHTML = `<div class="text-center" style="padding:56px 0 40px;"><div class="text-gray-500" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:16px;">${notifFilter === 'all' ? 'No notifications yet' : 'Nothing here'}</div></div>`;
             html = `
               <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
-                ${menuOverlayHeader('Notifications', notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: notifSelected.size ? 'notifCancelSelect' : 'closeOverlay', hideBack: !notifSelected.size, titleLeft: !notifSelected.size, titleSize: notifSelected.size ? 'text-base' : 'text-2xl', hideMenuOnDesktop: true, shortDashes: true, notifHead: true, deskCrumb: [['Notifications']] })}
+                ${menuOverlayHeader('Notifications', notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: notifSelected.size ? 'notifCancelSelect' : 'closeOverlay', hideBack: !notifSelected.size, titleLeft: !notifSelected.size, titleSize: notifSelected.size ? 'text-base' : 'text-xl', hideMenuOnDesktop: true, shortDashes: true, notifHead: true, deskCrumb: [['Notifications']] })}
                 <div class="px-5 pt-4 pb-8 notif-wrap">
                   ${notifSelectBarHTML()}
                   ${notifFilterChipsHTML()}

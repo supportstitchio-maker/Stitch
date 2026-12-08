@@ -2432,8 +2432,8 @@
     <div class="max-w-2xl mx-auto nav-float-row">
       <div class="nav-pill">
         <button onclick="homeTabTap()" class="flex flex-col items-center nav-flat-item" id="nav-0" aria-label="Feed">${NavIcon('feed','feed','w-6 h-6')}<span class="nav-pill-label">Feed</span></button>
-        <button onclick="tabTap(1)" class="flex flex-col items-center nav-flat-item" id="nav-1" aria-label="Opportunities">${NavIcon('bulb','bulb','w-7 h-7')}<span class="nav-pill-label">Opportunities</span></button>
-        <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Messaging</span></button>
+        <button onclick="tabTap(1)" class="flex flex-col items-center nav-flat-item" id="nav-1" aria-label="Opportunities">${NavIcon('bulb','bulb','w-7 h-7')}<span class="nav-pill-label">Jobs</span></button>
+        <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Chats</span></button>
         <button id="notif-bell-btn" onclick="openOverlay('notifications')" class="relative nav-flat-item text-gray-400" aria-label="Notifications"><span class="notif-bell-icon" style="display:inline-flex;transform-origin:50% 10%;">${NavIcon('bellOutline','bell','w-6 h-6')}</span><span class="nav-pill-label">Alerts</span>${unreadNotifCount() ? `<span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">${unreadNotifCount()}</span>` : ''}</button>
       </div>
       <button onclick="switchTab(2)" class="nav-flat-item" id="nav-2" aria-label="Workspace">${NavIcon('layers','layers','w-6 h-6')}</button>
@@ -5368,7 +5368,7 @@ function coverPickerHTML(o){
    The page follows the finger one-to-one, then (like Instagram / WhatsApp) the old page keeps
    gliding out while the next one slides in right behind it. A short flick is enough. */
 (function(){
-  var SEQ = [0, 1, 3, 'n', 2];         // Feed, Opportunities, Messaging, Notifications (a page, 'n'), Workspace
+  var SEQ = [0, 1, 3, 'n'];            // Feed, Opportunities, Messaging, Notifications (a page, 'n'). Workspace is tap-only, never swiped to
   var EASE = 'cubic-bezier(0.22, 0.85, 0.28, 1)';   // fast start, long soft landing
   var sx = 0, sy = 0, ok = false, lock = null, drag = false, busy = false;
   var ox = 0, lt = 0, vx = 0, W = 0, scr = null, curX = 0, pts = [];
@@ -5394,7 +5394,7 @@ function coverPickerHTML(o){
   function here(){
     if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind) return currentOverlayKind === 'notifications' ? 'n' : null;
     if (typeof currentTab === 'undefined') return null;
-    // Workspace is the end of the row and has swipes of its own, so it is reached by swiping but not left that way
+    // Workspace has swipes of its own and is only opened by tapping its button, so it is not part of the swipe row
     return (currentTab === 0 || currentTab === 1 || currentTab === 3) ? currentTab : null;
   }
   function surface(){
