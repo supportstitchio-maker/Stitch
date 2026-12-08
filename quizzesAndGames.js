@@ -1994,9 +1994,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
             </div>
             </div>
             <div class="ar-root ar-foot"><div class="ar-foot-in">
-              <button onclick="examGoBack()" class="ar-btn ${examQIndex === 0 ? 'opacity-40 pointer-events-none' : ''}">Back</button>
-              <span class="text-sm font-bold" style="color:var(--sub)">${examQIndex + 1} / ${total}</span>
-              <button onclick="examGoNext(false)" class="ar-btn p">${examQIndex === total - 1 ? 'Submit test' : 'Next'}</button>
+              ${flowBarHTML({ id: 'exam-foot', step: examQIndex + 1, total, counter: (examQIndex + 1) + ' / ' + total, backFn: 'examGoBack()', goFn: 'examGoNext(false)', goLabel: 'Next', lastLabel: 'Submit test' })}
             </div></div>`;
         }
 

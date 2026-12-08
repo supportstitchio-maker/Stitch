@@ -2838,6 +2838,51 @@
           } catch (e) {}
         }
 
+        // Animated Back / Continue bar for step flows. flowBarHTML() draws the bar in the PREVIOUS step's state,
+        // then a frame later the observer below switches it to the current step, so CSS springs play:
+        // Back slides in/out, Continue stretches, the dot capsule grows, the label crossfades to Finish + check.
+        window.__fbPrev = window.__fbPrev || {};
+        window.flowBarHTML = function(o){
+          const total = o.total, step = o.step, id = o.id;
+          const rec = window.__fbPrev[id];
+          const prev = (rec && Date.now() - rec.t < 2500) ? rec.s : step;
+          window.__fbPrev[id] = { s: step, t: Date.now() };
+          const dots = o.counter ? '' : Array.from({ length: total }, (_, i) => `<i class="fb-d${i + 1 <= prev ? ' on' : ''}" style="--i:${i + 1}"></i>`).join('');
+          const top = o.counter
+            ? `<div class="fb-count">${o.counter}</div>`
+            : `<div class="fb-dots" aria-hidden="true"><span class="fb-cap"></span>${dots}</div>`;
+          const check = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+          return `<div class="fb" id="fb-${id}" data-step="${prev}" data-to="${step}" data-total="${total}" data-last="${prev === total ? 1 : 0}" style="--t:${total};--s:${prev}">
+            ${top}
+            <div class="fb-row">
+              <button type="button" class="flow-pill flow-pill-back fb-back" onclick="${o.backFn}">Back</button>
+              <button type="button" class="flow-pill flow-pill-go fb-go" onclick="${o.goFn}"><span class="fb-lab fb-lab-a">${o.goLabel || 'Continue'}</span><span class="fb-lab fb-lab-b">${check}${o.lastLabel || 'Finish'}</span></button>
+            </div>
+          </div>`;
+        };
+        (function(){
+          function play(el){
+            const to = +el.getAttribute('data-to'); if (!to) return;
+            el.removeAttribute('data-to');
+            requestAnimationFrame(function(){ requestAnimationFrame(function(){
+              el.style.setProperty('--s', to);
+              el.setAttribute('data-step', to);
+              el.setAttribute('data-last', to === +el.getAttribute('data-total') ? '1' : '0');
+              el.querySelectorAll('.fb-d').forEach(function(d, i){ d.classList.toggle('on', i + 1 <= to); });
+            }); });
+          }
+          function scan(root){
+            if (!root || root.nodeType !== 1) return;
+            if (root.matches && root.matches('.fb[data-to]')) play(root);
+            else if (root.querySelectorAll) root.querySelectorAll('.fb[data-to]').forEach(play);
+          }
+          try {
+            new MutationObserver(function(muts){ for (const m of muts) m.addedNodes.forEach(scan); })
+              .observe(document.body, { childList: true, subtree: true });
+          } catch (e) {}
+          scan(document.body);
+        })();
+
         // Bouncy sliding pill for the mobile bottom nav: one blue slider springs from the old tab to the
         // new one (stretch, overshoot, settle) using the same spring as the toggles.
         (function(){

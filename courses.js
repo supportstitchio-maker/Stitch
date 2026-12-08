@@ -4668,8 +4668,7 @@ try {
             </div>
             </div>
             <div class="cx-fl cx-wizfl">
-              ${step > 1 ? `<button onclick="courseCreateBack()" class="cx-btn w">Back</button>` : ''}
-              <button onclick="${isLast ? 'publishNewCourse()' : 'courseCreateNext()'}" class="cx-btn p">${isLast ? (isEditing ? 'Save Changes' : 'Publish course') : 'Continue'}</button>
+              ${flowBarHTML({ id: 'course-wizard', step, total: 4, backFn: 'courseCreateBack()', goFn: isLast ? 'publishNewCourse()' : 'courseCreateNext()', goLabel: 'Continue', lastLabel: isEditing ? 'Save changes' : 'Publish' })}
             </div>
             </div>`;
         }
