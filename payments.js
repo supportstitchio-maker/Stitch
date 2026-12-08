@@ -179,7 +179,7 @@
         '<div class="pay-info"><div class="pay-h">What you get with tokens</div><p>Use tokens for Stitch Tutor and Workspace AI.</p></div>' +
       '</div>' +
       '<div class="pay-buy-r"><div class="pay-h">Token packs</div><div class="pay-packs" role="radiogroup">' + cards + '</div></div>' +
-      '<div class="pay-cta">' + (typeof stitchSlideHTML === 'function' ? stitchSlideHTML({ id: 'pay-buy-btn', cls: 'pay-go', label: 'Slide to buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price, go: 'payStart(this)', why: S.missing ? 'Tokens aren\'t on for your account yet.' : '' }) : '<button id="pay-buy-btn" class="pay-go" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price + '</button>') + '</div>' +
+      '<div class="pay-cta">' + (typeof stitchSlideHTML === 'function' ? stitchSlideHTML({ id: 'pay-buy-btn', cls: 'pay-go', label: 'Slide to buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price, go: 'payStart(this)', reveal: 'Keep going', ready: 'Let go to pay', why: S.missing ? 'Tokens aren\'t on for your account yet.' : '', whyTitle: 'Tokens unavailable' }) : '<button id="pay-buy-btn" class="pay-go" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price + '</button>') + '</div>' +
     '</div>';
   }
 
@@ -324,12 +324,14 @@
   window.payCodeInput = function(v){ S.codeInput = String(v || '').toUpperCase().replace(/[^A-Z0-9_-]/g, ''); };
   function rpcMsg(r){ return (r && r.data && r.data.error) || (r && r.error && r.error.message) || ''; }
   window.payWhy = function(el, kind){
-    var m = kind === 'locked' ? 'Rewards unlock after you buy your first token pack.'
-      : kind === 'short' ? 'This reward is above your allowance. Buy more tokens to unlock it.'
-      : kind === 'code' ? 'Enter the token code you received.'
-      : kind === 'badcode' ? 'This code isn\'t valid. It may have expired or been used.'
-      : 'Tokens aren\'t on for your account yet.';
-    if (typeof stitchWhy === 'function') stitchWhy(el, m);
+    var m = {
+      locked:  ['Rewards locked', 'Rewards unlock after you buy your first token pack.'],
+      short:   ['Needs more tokens', 'Above your allowance. Buy more tokens to unlock it.'],
+      code:    ['Enter a code', 'Enter the token code you received.'],
+      badcode: ['Code not valid', 'It may have expired or been used.'],
+      missing: ['Tokens unavailable', 'Tokens aren\'t on for your account yet.']
+    }[kind] || ['Tokens unavailable', 'Tokens aren\'t on for your account yet.'];
+    if (typeof stitchWhy === 'function') stitchWhy(el, m[1], m[0]);
   };
   window.payClaimTask = async function(id, el){
     if (S.busy) return;

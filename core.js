@@ -5487,7 +5487,9 @@ function coverPickerHTML(o){
     setTimeout(function(){ el.classList.remove('stitch-shake'); }, 520);
   };
   // One short line next to a control, for a tap that can't do anything yet (says why)
-  window.stitchWhy = function(el, msg){
+  window.stitchWhy = function(el, msg, title){
+    // The reason comes through the app's own notification (the banner that drops from the top), not a bubble on the page
+    if (typeof pushInAppNotification === 'function') { buzz(15); pushInAppNotification(title || 'Not yet', msg); return; }
     var old = document.getElementById('stitch-why'); if (old) old.remove();
     var d = document.createElement('div');
     d.id = 'stitch-why'; d.className = 'stitch-why'; d.setAttribute('role', 'status'); d.textContent = msg;
@@ -5562,18 +5564,26 @@ function coverPickerHTML(o){
     var off = !!o.why;
     return '<div' + (o.id ? ' id="' + esc(o.id) + '"' : '') + ' class="slide-confirm ' + esc(o.cls || '') + '" role="button" tabindex="0"' +
       ' aria-label="' + esc(o.label) + '. Press Enter to confirm."' + (off ? ' aria-disabled="true"' : '') +
-      ' data-sc-go="' + esc(o.go || '') + '"' + (off ? ' data-sc-why="' + esc(o.why) + '"' : '') + '>' +
-      '<span class="sc-fill"></span>' +
+      ' data-sc-go="' + esc(o.go || '') + '" data-sc-reveal="' + esc(o.reveal || '') + '" data-sc-ready="' + esc(o.ready || '') + '"' + (off ? ' data-sc-why="' + esc(o.why) + '"' + (o.whyTitle ? ' data-sc-why-title="' + esc(o.whyTitle) + '"' : '') : '') + '>' +
+      '<span class="sc-fill"><span class="sc-reveal"></span></span>' +
       '<span class="sc-label">' + esc(o.label) + '</span>' +
       '<span class="sc-thumb" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
       '</div>';
   };
+  // The page's security policy has no 'unsafe-eval', so the action can't be run with new Function().
+  // A plain call like "payStart(this)" is looked up by name; anything else goes through an inline handler, which is allowed.
   function run(box){
-    var code = box.getAttribute('data-sc-go'); if (!code) return;
-    try { (new Function(code)).call(box); } catch (e) { console.warn(e); }
+    var code = (box.getAttribute('data-sc-go') || '').trim(); if (!code) return;
+    var m = code.match(/^([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(\s*(this)?\s*\)\s*;?$/);
+    if (m) {
+      var fn = m[1].split('.').reduce(function(o, k){ return o && o[k]; }, window);
+      if (typeof fn === 'function') { try { fn.call(window, m[2] ? box : undefined); } catch (e) { console.warn(e); } return; }
+    }
+    try { box.setAttribute('onclick', code); box.click(); } catch (e) { console.warn(e); }
+    box.removeAttribute('onclick');
   }
   function why(box){
-    if (typeof stitchWhy === 'function') stitchWhy(box, box.getAttribute('data-sc-why'));
+    if (typeof stitchWhy === 'function') stitchWhy(box, box.getAttribute('data-sc-why'), box.getAttribute('data-sc-why-title') || undefined);
     if (typeof stitchShake === 'function') stitchShake(box);
   }
   var drag = null;
@@ -5595,7 +5605,9 @@ function coverPickerHTML(o){
     drag.x = x;
     drag.th.style.transform = 'translateX(' + x + 'px)';
     var f = drag.box.querySelector('.sc-fill'); if (f) f.style.width = (x + drag.th.offsetWidth + 4) + 'px';
-    var l = drag.box.querySelector('.sc-label'); if (l) l.style.opacity = String(Math.max(0, 1 - x / (drag.max * .6)));
+    var l = drag.box.querySelector('.sc-label'); if (l) l.style.opacity = String(Math.max(0, 1 - x / (drag.max * .15)));
+    var rv = drag.box.querySelector('.sc-reveal');
+    if (rv) rv.textContent = x >= drag.max * .85 ? (drag.box.getAttribute('data-sc-ready') || '') : (x > 44 ? (drag.box.getAttribute('data-sc-reveal') || '') : '');
   });
   function release(){
     if (!drag) return;
@@ -5613,6 +5625,7 @@ function coverPickerHTML(o){
   }
   function reset(box){
     var th = box.querySelector('.sc-thumb'), f = box.querySelector('.sc-fill'), l = box.querySelector('.sc-label');
+    var rv = box.querySelector('.sc-reveal'); if (rv) rv.textContent = '';
     if (th) th.style.transform = '';
     if (f) f.style.width = '';
     if (l) l.style.opacity = '';
