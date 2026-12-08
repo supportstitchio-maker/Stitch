@@ -2381,7 +2381,8 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
                 ${stgRow('file','Terms of Service', '', "openOverlay('termsOfService')")}
               `)}
               <button onclick="authSignOut()" class="w-full text-center" style="margin-top:22px;padding:10px 0;font-weight:600;font-size:15px;color:#ef4444;">Sign out</button>
-              <button class="hold-btn w-full text-center" aria-label="Delete account. Press and hold to confirm" style="padding:8px 0 12px;font-size:13px;color:#ef4444;opacity:.85;" onpointerdown="stitchHoldStart(event,this,1200,function(){authDeleteAccountNow()})" onpointerup="stitchHoldEnd(this)" onpointerleave="stitchHoldEnd(this)" onpointercancel="stitchHoldEnd(this)" onkeydown="stitchHoldKey(event,this,1200,function(){authDeleteAccountNow()})" onkeyup="stitchHoldEnd(this)" oncontextmenu="return false"><span>Hold to delete account</span></button>
+              <button class="hold-btn hold-danger w-full text-center" data-hold-label="Keep holding\u2026" data-hold-done="Deleting\u2026" aria-label="Delete account. Press and hold to confirm" onpointerdown="stitchHoldStart(event,this,1200,function(){authDeleteAccountNow()})" onpointerup="stitchHoldEnd(this)" onpointerleave="stitchHoldEnd(this)" onpointercancel="stitchHoldEnd(this)" onkeydown="stitchHoldKey(event,this,1200,function(){authDeleteAccountNow()})" onkeyup="stitchHoldEnd(this)" oncontextmenu="return false"><span>Hold to delete account</span></button>
+              <div class="hold-hint">Press and hold. This can\u2019t be undone.</div>
               </div>
             </div>`;
         }

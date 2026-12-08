@@ -179,7 +179,7 @@
         '<div class="pay-info"><div class="pay-h">What you get with tokens</div><p>Use tokens for Stitch Tutor and Workspace AI.</p></div>' +
       '</div>' +
       '<div class="pay-buy-r"><div class="pay-h">Token packs</div><div class="pay-packs" role="radiogroup">' + cards + '</div></div>' +
-      '<div class="pay-cta"><button id="pay-buy-btn" class="pay-go" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price + '</button></div>' +
+      '<div class="pay-cta">' + (typeof stitchSlideHTML === 'function' ? stitchSlideHTML({ id: 'pay-buy-btn', cls: 'pay-go', label: 'Slide to buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price, go: 'payStart(this)', why: S.missing ? 'Tokens aren\'t on for your account yet.' : '' }) : '<button id="pay-buy-btn" class="pay-go" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price + '</button>') + '</div>' +
     '</div>';
   }
 

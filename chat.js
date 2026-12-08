@@ -976,7 +976,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (navigator.share) {
             navigator.share({ title: meta ? meta.name : 'Stitch collaboration', text: `Join "${(meta && meta.name) || 'this collaboration'}" on Stitch`, url: link }).catch(() => {});
           } else if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => pushInAppNotification('Link copied', 'Invite link copied to your clipboard.')).catch(() => openAppAlertModal(link));
+            (function(b){ return navigator.clipboard.writeText(link).then(() => stitchCopiedOr(b, () => pushInAppNotification('Link copied', 'Invite link copied to your clipboard.'))); })(window.stitchEventBtn && stitchEventBtn()).catch(() => openAppAlertModal(link));
           } else {
             openAppAlertModal(link);
           }
@@ -4541,8 +4541,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <span class="gc-check${groupCallSel.has(m.otherUserId) ? ' on' : ''}">${groupCallSel.has(m.otherUserId) ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>' : ''}</span>
               </button>`).join('')}</div>
             <div class="gc-actions">
-              <button type="button" class="gc-go" ${n ? '' : 'disabled'} onclick="groupCallConfirm('audio')">${Icon('phoneOutline','w-5 h-5')}<span>Voice</span></button>
-              <button type="button" class="gc-go" ${n ? '' : 'disabled'} onclick="groupCallConfirm('video')">${Icon('video','w-5 h-5')}<span>Video</span></button>
+              <button type="button" class="gc-go" ${n ? '' : 'disabled'} data-why="Pick at least one person to call." onclick="groupCallConfirm('audio')">${Icon('phoneOutline','w-5 h-5')}<span>Voice</span></button>
+              <button type="button" class="gc-go" ${n ? '' : 'disabled'} data-why="Pick at least one person to call." onclick="groupCallConfirm('video')">${Icon('video','w-5 h-5')}<span>Video</span></button>
             </div>
           </div>`;
         }
@@ -5194,7 +5194,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (navigator.share) {
             navigator.share({ title: (meta && meta.name) || u, text: 'Check out @' + u + ' on Stitch', url: link }).catch(() => {});
           } else if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => { try { pushInAppNotification('Link copied', 'Profile link copied to your clipboard.'); } catch (e) {} }).catch(() => {});
+            (function(b){ return navigator.clipboard.writeText(link).then(() => stitchCopiedOr(b, () => { try { pushInAppNotification('Link copied', 'Profile link copied to your clipboard.'); } catch (e) {} })); })(window.stitchEventBtn && stitchEventBtn()).catch(() => {});
           }
         }
         function cpOpenSearch(){ closeConvoProfile(); setTimeout(() => { try { openConvoSearch(); } catch (e) {} }, 60); }
@@ -11099,7 +11099,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function copyMeetingLink(code){
           const link = buildMeetingLink(code);
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => pushInAppNotification('Link copied', 'Meeting link copied to your clipboard.')).catch(() => openAppAlertModal(link));
+            (function(b){ return navigator.clipboard.writeText(link).then(() => stitchCopiedOr(b, () => pushInAppNotification('Link copied', 'Meeting link copied to your clipboard.'))); })(window.stitchEventBtn && stitchEventBtn()).catch(() => openAppAlertModal(link));
           } else {
             openAppAlertModal(link);
           }
@@ -11434,7 +11434,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         function copyTextToClipboardSimple(text){
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
-          if (typeof pushInAppNotification === 'function') pushInAppNotification('Link copied', 'Link copied to your clipboard.');
+          stitchCopiedOr(window.stitchEventBtn && stitchEventBtn(), () => { if (typeof pushInAppNotification === 'function') pushInAppNotification('Link copied', 'Link copied to your clipboard.'); });
         }
 
         function callShareCopy(){

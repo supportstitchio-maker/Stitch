@@ -991,8 +991,8 @@ try {
           const plain = plainTextFromAIMessage(msg && msg.text);
           if (!plain) return;
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(plain)
-              .then(() => pushInAppNotification('Copied', "Stitch Bot's reply was copied to your clipboard."))
+            (function(b){ return navigator.clipboard.writeText(plain)
+              .then(() => stitchCopiedOr(b, () => pushInAppNotification('Copied', "Stitch Bot's reply was copied to your clipboard."))); })(window.stitchEventBtn && stitchEventBtn())
               .catch(() => {});
           }
         }
@@ -1040,8 +1040,8 @@ try {
           const plain = String((msg && msg.text) || '').trim();
           if (!plain) return;
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(plain)
-              .then(() => pushInAppNotification('Copied', 'Your message was copied to your clipboard.'))
+            (function(b){ return navigator.clipboard.writeText(plain)
+              .then(() => stitchCopiedOr(b, () => pushInAppNotification('Copied', 'Your message was copied to your clipboard.'))); })(window.stitchEventBtn && stitchEventBtn())
               .catch(() => {});
           }
         }
@@ -2232,7 +2232,7 @@ try {
               </div>
               <div class="cx-fl">
                 <button onclick="openOverlay('courseDetail')" class="cx-btn w" style="width:110px;">Back</button>
-                <button onclick="submitCourseEnroll()" ${canSubmit ? '' : 'disabled'} class="cx-btn p" style="${canSubmit ? '' : 'opacity:.4;'}">Confirm</button>
+                <button onclick="submitCourseEnroll()" ${canSubmit ? '' : 'disabled'} data-why="Add your name and agree to the terms to continue." class="cx-btn p" style="${canSubmit ? '' : 'opacity:.4;'}">Confirm</button>
               </div>
             </div>`;
         }
@@ -11559,7 +11559,7 @@ try {
               </div>
             </div>
             <div class="nf-foot">
-              <button onclick="submitNewAnnouncement()" ${canPost ? '' : 'disabled'} id="announcement-create-btn" class="nf-create${canPost ? ' ready' : ''}">Create</button>
+              <button onclick="submitNewAnnouncement()" ${canPost ? '' : 'disabled'} data-why="Write something first, then you can post it." id="announcement-create-btn" class="nf-create${canPost ? ' ready' : ''}">Create</button>
             </div>`;
         }
 
@@ -11578,7 +11578,7 @@ try {
               <div id="announcement-attach-strip" class="mt-3">${announcementAttachStripHTML()}</div>
             </div>
             <div class="flex-shrink-0 w-full" style="padding:0 1.25rem calc(env(safe-area-inset-bottom, 0px) + 16px);">
-              <button onclick="submitNewAnnouncement()" ${canPost ? '' : 'disabled'} id="announcement-create-btn" class="w-full font-semibold py-3 rounded-full ${canPost ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canPost ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);` : ''}">Create</button>
+              <button onclick="submitNewAnnouncement()" ${canPost ? '' : 'disabled'} data-why="Write something first, then you can post it." id="announcement-create-btn" class="w-full font-semibold py-3 rounded-full ${canPost ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canPost ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);` : ''}">Create</button>
             </div>`;
         }
 
@@ -11684,7 +11684,7 @@ try {
               </div>
             </div>
             <div class="nf-foot">
-              <button onclick="submitNewClasswork()" id="classwork-create-btn" class="nf-create" disabled>${copy.cta}</button>
+              <button onclick="submitNewClasswork()" id="classwork-create-btn" class="nf-create" data-why="Fill in the first field to continue." disabled>${copy.cta}</button>
             </div>`;
         }
 
@@ -12399,7 +12399,7 @@ try {
               <div class="text-xs text-gray-400 leading-relaxed mb-4">They'll be added as a co-moderator for this space once invited.</div>
             </div>
             <div class="flex-shrink-0 px-5" style="padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);">
-              <button id="coteacher-submit-btn" onclick="submitInviteCoTeacher()" ${canInvite ? '' : 'disabled'} class="font-display w-full font-semibold text-sm py-3 rounded-2xl ${canInvite ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canInvite ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);` : ''}">Invite</button>
+              <button id="coteacher-submit-btn" onclick="submitInviteCoTeacher()" ${canInvite ? '' : 'disabled'} data-why="Enter their email to send the invite." class="font-display w-full font-semibold text-sm py-3 rounded-2xl ${canInvite ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canInvite ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);` : ''}">Invite</button>
             </div>
           </div>`;
         }
@@ -12702,7 +12702,7 @@ try {
               <div class="text-xs text-gray-400 leading-relaxed mt-3">${cls && cls.code ? 'Type a username and tap the person to select them, or just share the space code above so members can join themselves.' : 'Type a username and tap the person to select them.'}</div>
             </div>
             <div class="flex-shrink-0 px-5" style="padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);">
-              <button id="invite-submit-btn" onclick="submitInviteStudents()" ${canInvite ? '' : 'disabled'} class="font-display w-full font-semibold text-sm py-3 rounded-2xl ${canInvite ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canInvite ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);` : ''}">Invite</button>
+              <button id="invite-submit-btn" onclick="submitInviteStudents()" ${canInvite ? '' : 'disabled'} data-why="Pick at least one person to invite." class="font-display w-full font-semibold text-sm py-3 rounded-2xl ${canInvite ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canInvite ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);` : ''}">Invite</button>
             </div>
           </div>`;
         }

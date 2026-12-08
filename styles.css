@@ -12002,3 +12002,67 @@ body.dark-mode .fc-pills > button.filter-pill{ background:var(--fc-card,#1e1e1e)
   .stitch-shake, #auth-gate .auth-otp-row.auth-otp-shake{ animation:none; }
   .stitch-why{ transition:none; }
 }
+
+/* Saved post: bookmark icon stays dark mode's blue instead of turning white (the generic text-[#4169e1] dark rule makes it white) */
+body.dark-mode button.save-tap[class*="text-[#4169e1"],
+body.dark-mode button.save-tap[class*="text-[#4169e1"] svg{color:#1e90ff !important;fill:#1e90ff !important;}
+
+/* ---- Button polish (matches the app's blue / rounded look) ---- */
+/* Plus menu: springs out of the plus button, items follow one after another */
+#study-fab-menu{ transform-origin:100% 100%; animation:fabMenuIn .28s cubic-bezier(.34,1.4,.64,1) both; }
+#study-fab-menu > button{ animation:fabItemIn .3s ease both; }
+#study-fab-menu > button:nth-child(2){ animation-delay:.05s; }
+#study-fab-menu > button:nth-child(3){ animation-delay:.1s; }
+#study-fab-menu > button:active{ background:rgba(30,144,255,.08); }
+body.dark-mode #study-fab-menu > button:active{ background:rgba(255,255,255,.08); }
+@keyframes fabMenuIn{ from{ opacity:0; transform:scale(.6) translateY(10px); } to{ opacity:1; transform:none; } }
+@keyframes fabItemIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+
+/* Working state: small spinner ring in front of the word */
+.btn-busy::before{ content:""; display:inline-block; width:.95em; height:.95em; margin-right:.5em; vertical-align:-.12em; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; opacity:.85; animation:btnBusySpin .7s linear infinite; }
+@keyframes btnBusySpin{ to{ transform:rotate(360deg); } }
+
+/* Copied: check mark pops in, soft green so it reads as success */
+.btn-copied::before{ content:"\2713"; display:inline-block; margin-right:.4em; font-weight:800; animation:btnCheckPop .35s cubic-bezier(.34,1.56,.64,1) both; }
+.btn-copied{ background:#16a34a !important; color:#fff !important; border-color:#16a34a !important; }
+@keyframes btnCheckPop{ from{ transform:scale(0) rotate(-30deg); } to{ transform:none; } }
+
+/* Switch knob squishes a little while pressed, like a real one */
+button[style*="width:44px;height:24px"]:active > span{ width:24px !important; }
+
+@media (prefers-reduced-motion: reduce){
+  #study-fab-menu, #study-fab-menu > button, .btn-busy::before, .btn-copied::before{ animation:none !important; }
+}
+
+/* ---- Slide to confirm ---- */
+.slide-confirm{ position:relative; display:flex; align-items:center; justify-content:center; height:54px; padding:0 18px 0 58px !important; overflow:hidden; border-radius:20px !important; corner-shape:squircle; user-select:none; -webkit-user-select:none; touch-action:pan-y; cursor:pointer; outline:none; }
+.slide-confirm .sc-fill{ position:absolute; left:0; top:0; bottom:0; width:0; background:rgba(255,255,255,.22); border-radius:20px; corner-shape:squircle; pointer-events:none; }
+.slide-confirm:not(.sc-drag) .sc-fill, .slide-confirm:not(.sc-drag) .sc-thumb, .slide-confirm:not(.sc-drag) .sc-label{ transition:transform .35s cubic-bezier(.34,1.56,.64,1), width .35s ease, opacity .25s ease; }
+.slide-confirm .sc-label{ position:relative; font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; pointer-events:none; }
+.slide-confirm .sc-thumb{ position:absolute; left:4px; top:4px; width:46px; height:46px; border-radius:16px; corner-shape:squircle; background:#fff; color:var(--pay-blue,#1e90ff); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,.22); touch-action:none; cursor:grab; }
+.slide-confirm.sc-drag .sc-thumb{ cursor:grabbing; }
+.slide-confirm:not(.sc-drag):not(.btn-busy):not([aria-disabled="true"]) .sc-thumb svg{ animation:scNudge 1.6s ease-in-out infinite; }
+@keyframes scNudge{ 0%,60%,100%{ transform:translateX(0); } 30%{ transform:translateX(3px); } }
+.slide-confirm:focus-visible{ box-shadow:0 0 0 3px rgba(30,144,255,.35); }
+.slide-confirm.btn-busy{ padding:0 18px !important; }
+.slide-confirm[aria-disabled="true"] .sc-thumb{ background:rgba(255,255,255,.7); color:#9ca3af; }
+body.dark-mode .slide-confirm .sc-thumb{ color:#1e90ff; }
+@media (prefers-reduced-motion: reduce){ .slide-confirm .sc-thumb svg{ animation:none !important; } .slide-confirm .sc-fill, .slide-confirm .sc-thumb, .slide-confirm .sc-label{ transition:none !important; } }
+
+/* Gray buttons that say why */
+[data-why][disabled], [data-why][aria-disabled="true"]{ cursor:help; }
+
+/* ---- Hold to delete (rebuilt) ---- */
+.hold-btn{ transition:transform .18s cubic-bezier(.34,1.56,.64,1), border-color .2s ease, color .2s ease; }
+.hold-btn.hold-danger{ display:block; margin-top:14px; padding:14px 0; border:1.5px solid rgba(239,68,68,.4); background:rgba(239,68,68,.06); color:#ef4444; font-size:14.5px; font-weight:600; border-radius:14px; }
+.hold-btn.hold-danger::before{ background:#ef4444; border-radius:inherit; }
+.hold-btn.hold-danger.holding{ transform:scale(.98); border-color:#ef4444; color:#fff; transition:transform .18s cubic-bezier(.34,1.56,.64,1), border-color .2s ease, color .15s ease calc(var(--hold-ms,1200ms) * .35); }
+.hold-btn.hold-danger.hold-done{ border-color:#ef4444; color:#fff; pointer-events:none; }
+.hold-btn.hold-done::before{ transform:scaleX(1); }
+.hold-btn.hold-cancel{ animation:holdNope .4s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes holdNope{ 20%,60%{ transform:translateX(-5px); } 40%,80%{ transform:translateX(5px); } }
+.hold-hint{ text-align:center; font-size:11.5px; color:#9ca3af; margin:7px 0 14px; }
+body.dark-mode .hold-hint{ color:#8a8a8f; }
+body.dark-mode .hold-btn.hold-danger{ background:rgba(239,68,68,.1); color:#f87171; border-color:rgba(248,113,113,.4); }
+body.dark-mode .hold-btn.hold-danger.holding, body.dark-mode .hold-btn.hold-danger.hold-done{ color:#fff; }
+@media (prefers-reduced-motion: reduce){ .hold-btn.hold-cancel{ animation:none; } .hold-btn.hold-danger.holding{ transform:none; } }

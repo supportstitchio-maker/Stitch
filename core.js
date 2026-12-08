@@ -5502,28 +5502,165 @@ function coverPickerHTML(o){
     window.__stitchWhyT = setTimeout(function(){ d.classList.remove('show'); setTimeout(function(){ d.remove(); }, 200); }, 2800);
     buzz(15);
   };
-  // Hold to confirm: the button fills while held; letting go early cancels
+  // Hold to confirm: the button fills while held and says "keep holding"; letting go early cancels with a small wobble.
+  // Optional on the button: data-hold-label (while holding) and data-hold-done (once it goes through)
+  function holdClear(el){
+    if (el.__holdT) { clearTimeout(el.__holdT); el.__holdT = null; }
+    (el.__holdTicks || []).forEach(clearTimeout); el.__holdTicks = null;
+  }
+  function holdSpan(el){ return el.querySelector('span') || el; }
+  window.stitchHoldReset = function(el){
+    if (!el) return;
+    holdClear(el);
+    el.classList.remove('holding', 'hold-done');
+    if (el.__holdLabel !== undefined) { holdSpan(el).textContent = el.__holdLabel; el.__holdLabel = undefined; }
+  };
   window.stitchHoldStart = function(ev, el, ms, onDone){
-    if (!el || (ev && ev.button > 0)) return;
-    window.stitchHoldEnd(el);
+    if (!el || (ev && ev.button > 0) || el.classList.contains('hold-done')) return;
+    holdClear(el);
+    var span = holdSpan(el);
+    if (el.__holdLabel === undefined) el.__holdLabel = span.textContent;
+    var l1 = el.getAttribute('data-hold-label'); if (l1) span.textContent = l1;
     el.style.setProperty('--hold-ms', ms + 'ms');
-    el.classList.add('holding');
+    el.classList.remove('hold-cancel'); el.classList.add('holding');
     buzz(8);
+    el.__holdTicks = [setTimeout(function(){ buzz(10); }, ms * .33), setTimeout(function(){ buzz(14); }, ms * .66)];
     el.__holdT = setTimeout(function(){
-      el.__holdT = null; el.classList.remove('holding'); el.classList.add('hold-done');
+      holdClear(el);
+      el.classList.remove('holding'); el.classList.add('hold-done');
+      var l2 = el.getAttribute('data-hold-done'); if (l2) span.textContent = l2;
       buzz([30, 20, 30]);
       try { onDone(); } catch (e) { console.warn(e); }
+      // If nothing took over (it failed or was cancelled), the button goes back to normal
+      setTimeout(function(){ if (el.isConnected) window.stitchHoldReset(el); }, 2600);
     }, ms);
   };
   window.stitchHoldEnd = function(el){
-    if (!el) return;
-    if (el.__holdT) { clearTimeout(el.__holdT); el.__holdT = null; }
+    if (!el || !el.__holdT) return;           // not holding, or already went through
+    holdClear(el);
     el.classList.remove('holding');
+    if (el.__holdLabel !== undefined) { holdSpan(el).textContent = el.__holdLabel; el.__holdLabel = undefined; }
+    if (!reduce()) { el.classList.remove('hold-cancel'); void el.offsetWidth; el.classList.add('hold-cancel'); setTimeout(function(){ el.classList.remove('hold-cancel'); }, 400); }
+    buzz(6);
   };
   window.stitchHoldKey = function(ev, el, ms, onDone){
     if (ev.key !== ' ' && ev.key !== 'Enter') return;
     ev.preventDefault();
     if (ev.repeat) return;
     window.stitchHoldStart(ev, el, ms, onDone);
+  };
+})();
+
+/* ---- Slide to confirm + "says why it's gray" for disabled buttons ---- */
+(function(){
+  var buzz = function(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+  var esc = function(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+  // stitchSlideHTML({ id, cls, label, go: 'fn(this)', why }) -> a track with a thumb you drag across to confirm.
+  // `why` (optional) makes it gray: tapping or sliding shows that line instead of going ahead.
+  window.stitchSlideHTML = function(o){
+    o = o || {};
+    var off = !!o.why;
+    return '<div' + (o.id ? ' id="' + esc(o.id) + '"' : '') + ' class="slide-confirm ' + esc(o.cls || '') + '" role="button" tabindex="0"' +
+      ' aria-label="' + esc(o.label) + '. Press Enter to confirm."' + (off ? ' aria-disabled="true"' : '') +
+      ' data-sc-go="' + esc(o.go || '') + '"' + (off ? ' data-sc-why="' + esc(o.why) + '"' : '') + '>' +
+      '<span class="sc-fill"></span>' +
+      '<span class="sc-label">' + esc(o.label) + '</span>' +
+      '<span class="sc-thumb" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>' +
+      '</div>';
+  };
+  function run(box){
+    var code = box.getAttribute('data-sc-go'); if (!code) return;
+    try { (new Function(code)).call(box); } catch (e) { console.warn(e); }
+  }
+  function why(box){
+    if (typeof stitchWhy === 'function') stitchWhy(box, box.getAttribute('data-sc-why'));
+    if (typeof stitchShake === 'function') stitchShake(box);
+  }
+  var drag = null;
+  document.addEventListener('pointerdown', function(e){
+    var th = e.target.closest && e.target.closest('.sc-thumb'); if (!th) return;
+    var box = th.closest('.slide-confirm'); if (!box || box.classList.contains('btn-busy')) return;
+    if (box.getAttribute('aria-disabled') === 'true') { why(box); return; }
+    var pad = 4, max = Math.max(1, box.clientWidth - th.offsetWidth - pad * 2);
+    drag = { box: box, th: th, x0: e.clientX, max: max, x: 0 };
+    box.classList.add('sc-drag');
+    try { th.setPointerCapture(e.pointerId); } catch (err) {}
+    buzz(6);
+    e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('pointermove', function(e){
+    if (!drag) return;
+    var x = Math.max(0, Math.min(drag.max, e.clientX - drag.x0));
+    if (x > 8 && drag.x < drag.max * .5 && x >= drag.max * .5) buzz(5);
+    drag.x = x;
+    drag.th.style.transform = 'translateX(' + x + 'px)';
+    var f = drag.box.querySelector('.sc-fill'); if (f) f.style.width = (x + drag.th.offsetWidth + 4) + 'px';
+    var l = drag.box.querySelector('.sc-label'); if (l) l.style.opacity = String(Math.max(0, 1 - x / (drag.max * .6)));
+  });
+  function release(){
+    if (!drag) return;
+    var d = drag; drag = null;
+    d.box.classList.remove('sc-drag');
+    if (d.x >= d.max * .85) {
+      d.th.style.transform = 'translateX(' + d.max + 'px)';
+      buzz([30, 20, 30]);
+      run(d.box);
+      // If nothing took over (cancelled, error), the thumb slides home again
+      setTimeout(function(){ if (d.box.isConnected && !d.box.classList.contains('btn-busy')) reset(d.box); }, 900);
+    } else {
+      reset(d.box);
+    }
+  }
+  function reset(box){
+    var th = box.querySelector('.sc-thumb'), f = box.querySelector('.sc-fill'), l = box.querySelector('.sc-label');
+    if (th) th.style.transform = '';
+    if (f) f.style.width = '';
+    if (l) l.style.opacity = '';
+  }
+  document.addEventListener('pointerup', release);
+  document.addEventListener('pointercancel', release);
+  // Keyboard: Enter / Space confirms straight away
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var box = e.target.closest && e.target.closest('.slide-confirm'); if (!box || box.classList.contains('btn-busy')) return;
+    e.preventDefault();
+    if (box.getAttribute('aria-disabled') === 'true') { why(box); return; }
+    run(box);
+  });
+
+  // Gray buttons with a data-why: a tap on one says why it can't go yet. A disabled button swallows its own
+  // taps, so this looks at what is under the finger instead of waiting for the button's click.
+  var lastWhy = 0;
+  document.addEventListener('pointerup', function(e){
+    if (drag || e.target.closest && e.target.closest('.slide-confirm')) return;
+    var now = Date.now(); if (now - lastWhy < 400) return;
+    var els = document.elementsFromPoint ? document.elementsFromPoint(e.clientX, e.clientY) : [e.target];
+    for (var i = 0; i < els.length; i++) {
+      var b = els[i];
+      if (b.nodeType === 1 && b.hasAttribute && b.hasAttribute('data-why') && (b.disabled || b.getAttribute('aria-disabled') === 'true')) {
+        lastWhy = now;
+        if (typeof stitchWhy === 'function') stitchWhy(b, b.getAttribute('data-why'));
+        if (typeof stitchShake === 'function') stitchShake(b);
+        return;
+      }
+    }
+  }, true);
+})();
+
+/* ---- Copy helpers: the tapped button itself says "Copied" when it has a word on it ---- */
+(function(){
+  // The button that was just tapped (only valid straight from an inline onclick, before any await)
+  window.stitchEventBtn = function(){
+    try {
+      var ev = window.event; if (!ev) return null;
+      var t = ev.currentTarget || ev.target;
+      return (t && t.closest) ? (t.closest('button,[role="button"],a') || t) : null;
+    } catch (e) { return null; }
+  };
+  // Icon-only buttons have no room for a word, so they keep the notification instead
+  window.stitchCopiedOr = function(btn, fallback){
+    var txt = btn && btn.isConnected ? String(btn.textContent || '').trim() : '';
+    if (txt && txt.length < 40 && typeof stitchCopied === 'function') stitchCopied(btn);
+    else if (fallback) fallback();
   };
 })();
