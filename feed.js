@@ -1491,7 +1491,7 @@
                   <button type="button" onclick="repostViewedGlimpse()" aria-label="Repost glimpse" class="like-tap gv-circ">${GV_ICONS.repost}</button>
                   <button type="button" id="story-like-btn" onclick="storyLiked()" aria-label="Like glimpse" class="like-tap gv-circ ${item.liked ? 'gv-liked' : ''}">${GV_ICONS.heart}</button>
                 </div>
-                <div id="story-reply-bar" class="absolute bottom-0 gv-bottom" style="left:0;right:0;z-index:7;padding:0.5rem 10px calc(env(safe-area-inset-bottom, 0px) + 56px);">
+                <div id="story-reply-bar" class="absolute bottom-0 gv-bottom" style="left:0;right:0;z-index:7;padding:0.5rem 10px 0;padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 56px);">
                   <div class="gv-reply">
                     <button type="button" id="story-emoji-btn" class="gv-emoji-btn" aria-label="Emoji" title="Emoji" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault();pauseStoryTimer();toggleEmojiPicker('story-reply-input', this);" onclick="pauseStoryTimer();toggleEmojiPicker('story-reply-input', this)">${emojiIconSVG(24)}</button>
                     <textarea id="story-reply-input" class="bg-transparent" rows="1" placeholder="Reply" oninput="handleStoryReplyTyping()" onfocus="pauseStoryTimer();syncStoryReplyBar()" onblur="handleStoryReplyBlur()"></textarea>
@@ -2954,7 +2954,7 @@
             screens.forEach(r => {
               const bar = document.getElementById(barIds[r.id]);
               // Remember the bar's normal bottom padding so it can be put back when the keyboard goes
-              if (bar && bar.dataset.pb0 === undefined) bar.dataset.pb0 = bar.style.paddingBottom;
+              if (bar && bar.dataset.pb0 === undefined) bar.dataset.pb0 = bar.style.paddingBottom || getComputedStyle(bar).paddingBottom;
               if (r.id === 'story-viewer-screen') {
                 // Replying to a glimpse: the glimpse itself never resizes or moves. The keyboard floats
                 // over it and only the reply bar rides up to sit right on top of the keyboard.

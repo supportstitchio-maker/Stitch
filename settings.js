@@ -209,7 +209,7 @@ let appPrefs = {
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
             ${overlayHeader('Blocked', '20px', "openOverlay('profileMenu')", null, { hideOnScroll:true, right: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], ['Blocked']] })}
-            <div id="blocked-accounts-body" class="p-5">
+            <div id="blocked-accounts-body" class="px-5 pb-5" style="padding-top:0;margin-top:-10px;">
               ${blockedAccounts.length
                 ? `<div class="flat-list rounded-2xl border border-gray-100 divide-y px-4 bg-white shadow-sm">${blockedAccounts.map(blockedAccountRow).join('')}</div>`
                 : savedEmptyState("You haven't blocked anyone. Blocked accounts will appear here.")}
