@@ -12119,3 +12119,51 @@ html body #bottom-nav .nav-pill{ height:58px; }
 body.dark-mode .ph-back-btn{ color:#ffffff !important; }
 body.dark-mode .ph-back-btn:active{ background:rgba(255,255,255,.12); }
 @media (min-width:1100px){ .ph-back-btn{ display:none; } }
+
+/* ===== Bottom nav: bouncy sliding pill (mobile) =====
+   One .nav-slider (injected by navPillSlide in core.js) springs between tabs with the same
+   curve as the toggles. Light mode: dodger blue pill, white icon + label. Dark mode: dark pill, white icon + label. */
+html body #bottom-nav .nav-pill{ position:relative; }
+html body #bottom-nav .nav-pill .nav-flat-item{ position:relative; z-index:1; }
+html body #bottom-nav .nav-pill .nav-slider{ position:absolute; z-index:0; top:50%; left:0; width:0; height:48px; margin-top:-24px; border-radius:9999px; background:#1e90ff; pointer-events:none; will-change:left,width,transform; box-shadow:0 6px 16px -6px rgba(30,144,255,.65); }
+html body #bottom-nav .nav-pill .nav-flat-item.nav-on{ background:transparent !important; color:#ffffff !important; }
+html body #bottom-nav .nav-pill .nav-flat-item{ transition:color .25s ease, transform .18s cubic-bezier(.34,1.56,.64,1); }
+html body #bottom-nav .nav-pill .nav-flat-item:active{ transform:scale(.94); }
+html body #bottom-nav .nav-pill .nav-on svg{ animation:navIconPop .5s cubic-bezier(.34,1.56,.64,1) both; }
+html body #bottom-nav .nav-pill .nav-on .nav-pill-label{ animation:navLabelIn .45s cubic-bezier(.34,1.56,.64,1) .08s both; }
+@keyframes navIconPop{ 0%{ transform:scale(.8); } 100%{ transform:scale(1); } }
+@keyframes navLabelIn{ 0%{ opacity:0; transform:translateX(-8px); } 100%{ opacity:1; transform:none; } }
+/* Workspace circle: same blue + spring */
+html body #bottom-nav #nav-2{ transition:background-color .25s ease, color .25s ease, transform .18s cubic-bezier(.34,1.56,.64,1); }
+html body #bottom-nav #nav-2:active{ transform:scale(.92); }
+html body #bottom-nav #nav-2.nav-on{ background:#1e90ff !important; color:#ffffff !important; box-shadow:0 10px 24px -8px rgba(30,144,255,.7), inset 0 0 0 1px rgba(255,255,255,.12); }
+html body #bottom-nav #nav-2.nav-on svg{ animation:navIconPop .5s cubic-bezier(.34,1.56,.64,1) both; }
+/* Dark mode: dark pill, white icon + label */
+html body.dark-mode #bottom-nav .nav-pill .nav-slider{ background:#2c2c2f; box-shadow:none; }
+html body.dark-mode #bottom-nav .nav-pill .nav-flat-item.nav-on{ background:transparent !important; color:#ffffff !important; }
+html body.dark-mode #bottom-nav #nav-2.nav-on{ background:#2c2c2f !important; color:#ffffff !important; box-shadow:inset 0 0 0 1px #2a2a2a !important; }
+@media (prefers-reduced-motion:reduce){
+  html body #bottom-nav .nav-pill .nav-on svg, html body #bottom-nav .nav-pill .nav-on .nav-pill-label, html body #bottom-nav #nav-2.nav-on svg{ animation:none !important; }
+}
+
+/* ===== Bottom nav: squircle bar, pill and workspace button ===== */
+html body #bottom-nav .nav-pill{ corner-shape:squircle !important; border-radius:28px !important; }
+html body #bottom-nav .nav-pill .nav-flat-item{ corner-shape:squircle !important; border-radius:21px !important; }
+html body #bottom-nav .nav-pill .nav-slider{ corner-shape:squircle !important; border-radius:21px !important; }
+html body #bottom-nav #nav-2{ corner-shape:squircle !important; border-radius:26px !important; }
+/* Notifications on phones: title sits top-left with the menu button on the right */
+@media (max-width:1099px){
+  html body #overlay .ov-notif-head h1.grad-text{ position:static; transform:none; text-align:left; }
+}
+
+/* ===== Bottom nav floats: no panel, blur or backdrop under the pills (phones) ===== */
+@media (max-width:1099px){
+  html body #bottom-nav, html body.dark-mode #bottom-nav, html body #bottom-nav.nav-bar-floating, html body.dark-mode #bottom-nav.nav-bar-floating{
+    background:transparent !important; background-color:transparent !important; border:0 !important; box-shadow:none !important;
+    -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  }
+  /* Notifications: the page runs full height and the bar floats above it, like the Workspace bars */
+  html body.notif-nav-float #bottom-nav{ position:absolute !important; left:0; right:0; bottom:0; z-index:30 !important; }
+  html body.notif-nav-float #nav-bottom-backdrop{ display:none !important; }
+  html body.notif-nav-float #overlay .notif-wrap{ padding-bottom:calc(110px + env(safe-area-inset-bottom, 0px)) !important; }
+}

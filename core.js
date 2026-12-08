@@ -2434,7 +2434,7 @@
         <button onclick="homeTabTap()" class="flex flex-col items-center nav-flat-item" id="nav-0" aria-label="Feed">${NavIcon('feed','feed','w-6 h-6')}<span class="nav-pill-label">Feed</span></button>
         <button onclick="tabTap(1)" class="flex flex-col items-center nav-flat-item" id="nav-1" aria-label="Opportunities">${NavIcon('bulb','bulb','w-7 h-7')}<span class="nav-pill-label">Opportunities</span></button>
         <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Messaging</span></button>
-        <button id="notif-bell-btn" onclick="openOverlay('notifications')" class="relative nav-flat-item text-gray-400" aria-label="Notifications"><span class="notif-bell-icon" style="display:inline-flex;transform-origin:50% 10%;">${NavIcon('bellOutline','bell','w-6 h-6')}</span>${unreadNotifCount() ? `<span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">${unreadNotifCount()}</span>` : ''}</button>
+        <button id="notif-bell-btn" onclick="openOverlay('notifications')" class="relative nav-flat-item text-gray-400" aria-label="Notifications"><span class="notif-bell-icon" style="display:inline-flex;transform-origin:50% 10%;">${NavIcon('bellOutline','bell','w-6 h-6')}</span><span class="nav-pill-label">Alerts</span>${unreadNotifCount() ? `<span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">${unreadNotifCount()}</span>` : ''}</button>
       </div>
       <button onclick="switchTab(2)" class="nav-flat-item" id="nav-2" aria-label="Workspace">${NavIcon('layers','layers','w-6 h-6')}</button>
     </div>
@@ -2838,12 +2838,66 @@
           } catch (e) {}
         }
 
+        // Bouncy sliding pill for the mobile bottom nav: one blue slider springs from the old tab to the
+        // new one (stretch, overshoot, settle) using the same spring as the toggles.
+        (function(){
+          let last = null, raf = 0;
+          const SPRING = 'cubic-bezier(.34,1.56,.64,1)';
+          function slide(){
+            raf = 0;
+            const pill = document.querySelector('#bottom-nav .nav-pill');
+            if (!pill) { last = null; return; }
+            let sl = pill.querySelector('.nav-slider');
+            if (!sl) { sl = document.createElement('span'); sl.className = 'nav-slider'; sl.setAttribute('aria-hidden', 'true'); pill.insertBefore(sl, pill.firstChild); last = null; }
+            const on = pill.querySelector('.nav-flat-item.nav-on');
+            if (!on) { sl.style.opacity = '0'; last = null; return; }
+            const x = on.offsetLeft, w = on.offsetWidth;
+            sl.style.opacity = '1';
+            if (last && last.x === x && last.w === w && sl.isConnected) return;
+            const from = last;
+            sl.style.left = x + 'px'; sl.style.width = w + 'px';
+            last = { x, w };
+            const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!from || reduce || !sl.animate) return;
+            const lo = Math.min(from.x, x), hi = Math.max(from.x + from.w, x + w);
+            try {
+              sl.animate([
+                { left: from.x + 'px', width: from.w + 'px', transform: 'scaleY(1)', easing: 'cubic-bezier(.4,0,.2,1)' },
+                { left: lo + 'px', width: (hi - lo) + 'px', transform: 'scaleY(.86)', offset: .35, easing: SPRING },
+                { left: x + 'px', width: w + 'px', transform: 'scaleY(1)' }
+              ], { duration: 520 });
+            } catch (e) {}
+          }
+          window.navPillSlide = function(){ if (!raf) raf = requestAnimationFrame(slide); };
+          try {
+            new MutationObserver(function(muts){
+              for (const m of muts) {
+                const t = m.target;
+                if (t && t.nodeType === 1 && (m.type === 'childList' || (t.closest && t.closest('#bottom-nav .nav-pill')))) { window.navPillSlide(); return; }
+              }
+            }).observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+          } catch (e) {}
+          window.addEventListener('resize', function(){ last = null; window.navPillSlide(); });
+          window.addEventListener('load', function(){ window.navPillSlide(); });
+          if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ last = null; window.navPillSlide(); });
+        })();
+
         function navClass(active){
           return `flex-1 flex flex-col items-center relative nav-flat-item ${active ? `nav-on text-[${NAVY}]` : 'text-gray-400'}`;
         }
 
         let currentOverlayKind = null;
         function updateUtilityNavActive(){
+          try {
+            const notifOn = currentOverlayKind === 'notifications' && window.innerWidth < 1100;
+            const bell = document.getElementById('notif-bell-btn');
+            if (bell) bell.classList.toggle('nav-on', notifOn);
+            document.body.classList.toggle('notif-nav-float', notifOn);
+            [0, 1, 2, 3].forEach(i => {
+              const el = document.getElementById('nav-' + i);
+              if (el) el.classList.toggle('nav-on', !notifOn && typeof currentTab !== 'undefined' && currentTab === i);
+            });
+          } catch (e) {}
           const map = {
             'dnav-notif': 'notifications',
             'dcnav-ai': 'aiClass',
