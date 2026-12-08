@@ -679,7 +679,7 @@ let appPrefs = {
         function toggleReportDevice(){
           reportIssueDraft.device = !reportIssueDraft.device;
           const sw = document.getElementById('report-device-sw');
-          if (sw) sw.classList.toggle('off', !reportIssueDraft.device);
+          if (sw) { sw.classList.toggle('off', !reportIssueDraft.device); sw.classList.remove('sw-go'); void sw.offsetWidth; sw.classList.add('sw-go'); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
         }
         function updateReportIssueField(field, value){ reportIssueDraft[field] = value; }
         async function submitIssueReport(){

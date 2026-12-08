@@ -15,6 +15,12 @@
 <button onclick="go('tester@stitch.test')">Sign in as Test Student (Ama)</button>
 <button class="alt" onclick="go('creator@stitch.test')">Sign in as Test Creator (Kofi)</button>
 <div id="msg"></div>
+<hr style="margin:22px 0;border:0;border-top:1px solid #dbe3ee">
+<h1 style="font-size:16px">Demo data</h1>
+<p>Fills both test accounts (Ama and Kofi) with chats, messages, group chat, requests, blocked accounts, posts, likes, saves, comments, notifications and notes so every screen has something to show. Safe to press again; it will not double up.</p>
+<button class="alt" id="seedBtn" onclick="seedAll()">Add demo data to both accounts</button>
+<button id="unseedBtn" onclick="unseedAll()" style="background:#b42318">Remove demo data</button>
+<pre id="log" style="font-size:12px;line-height:1.5;white-space:pre-wrap;background:#f3f6fb;border-radius:10px;padding:12px;min-height:40px"></pre>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
   var PASSWORD = 'StitchTest-2026-Kq7';
@@ -30,4 +36,308 @@
       location.href = 'index.html';
     } catch (e) { msg.textContent = 'Failed: ' + (e && e.message || e); }
   }
-</script></body></html>
+</script>
+<script>
+/* ---------- Demo data (QA only) ----------
+   Signs in as each fake test account in memory (the saved login is not touched) and writes rows
+   with that account's own permissions, the same way the app does. Everything it adds is tagged
+   "demo" so Remove demo data can take it out again. */
+var SB_URL = 'https://ljhitfxfnbvxovdkboyw.supabase.co';
+var SB_KEY = 'sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7';
+var AMA = '7e570000-0000-4000-8000-000000000001';
+var KOFI = '7e570000-0000-4000-8000-000000000002';
+var DM_ID = 'dm-' + [AMA, KOFI].sort().join('_');
+var GROUP_ID = 'cdemo-study-squad';
+var DEMO = 'demo-';
+var logEl = function(){ return document.getElementById('log'); };
+function say(t){ var e = logEl(); e.textContent += t + '\n'; }
+function minsAgo(m){ return Date.now() - m * 60000; }
+function clock(ms){ var d = new Date(ms), h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + (h >= 12 ? 'PM' : 'AM'); }
+
+async function client(email){
+  var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  var r = await sb.auth.signInWithPassword({ email: email, password: PASSWORD });
+  if (r.error) throw new Error(email + ': ' + r.error.message);
+  return sb;
+}
+async function step(label, fn){
+  try { var n = await fn(); say('  ok  ' + label + (n != null ? ' (' + n + ')' : '')); }
+  catch (e) { say('  FAIL ' + label + ': ' + (e && e.message || e)); }
+}
+
+/* ----- the conversations both people share ----- */
+function dmThread(){
+  // [who, text, minutesAgo]   who: 'a' = Ama, 'k' = Kofi
+  return [
+    ['a', 'Hi Kofi! Saw your Excel course. Is it good for complete beginners?', 2880],
+    ['k', 'Hey Ama! Yes, it starts from zero. We cover formulas, tables and charts.', 2870],
+    ['a', 'Nice. Does it include practice files?', 2860],
+    ['k', 'It does. 6 practice workbooks, one per module.', 2855],
+    ['a', 'Perfect, I will join this weekend.', 2850],
+    ['k', 'Great. Also, I posted a Customer Support role from a friend, have a look.', 1500],
+    ['a', 'Just saw it, applying tonight. Thank you!', 1490],
+    ['k', 'Good luck! Tell me how the interview goes.', 1485],
+    ['a', 'Will do. Quick one: can you review my CV before I send it?', 240],
+    ['k', 'Sure, send it over. I can look at it after 6.', 120],
+    ['k', 'Also the Stitch live class is tomorrow at 4 PM, are you joining?', 25]
+  ];
+}
+var AMA_PEOPLE = [
+  { id: DEMO + 'dm-efua', name: 'Efua Mensah', username: 'efua_m', bg: 'bg-pink-100', preview: 'Did you finish the maths assignment?', min: 95, unread: 2, msgs: [
+    ['them', 'Hey Ama, did you finish the maths assignment?', 100], ['me', 'Almost, stuck on question 4.', 98], ['them', 'Same here 😅 want to work on it together?', 96], ['them', 'Did you finish the maths assignment?', 95] ] },
+  { id: DEMO + 'dm-kwame', name: 'Kwame Boateng', username: 'kwame_b', bg: 'bg-green-100', preview: 'Thanks for the notes! 🙏', min: 1300, unread: 0, msgs: [
+    ['me', 'Sent you the biology notes.', 1310], ['them', 'Thanks for the notes! 🙏', 1300] ] },
+  { id: DEMO + 'dm-abena', name: 'Abena Osei', username: 'abena_o', bg: 'bg-amber-100', preview: 'You: See you at the study group', min: 4300, unread: 0, msgs: [
+    ['them', 'Are we still on for Thursday?', 4320], ['me', 'See you at the study group', 4300] ] }
+];
+var GROUP_MSGS = [
+  ['them', 'Welcome to Study Squad! Share notes and past questions here.', 7200, 'Kofi Creator'],
+  ['me', 'Thanks for adding me 🙌', 7190],
+  ['them', 'Mock exam on Friday, everyone ready?', 600, 'Efua Mensah'],
+  ['them', 'I will bring the revision sheets.', 590, 'Kwame Boateng'],
+  ['me', 'I can explain the algebra part if anyone needs it.', 580]
+];
+
+function msgObj(from, text, ago, localId, read){ return { from: from, text: text, time: minsAgo(ago), read: read !== false, localId: localId }; }
+
+/* ----- demo posts ----- */
+function postObj(id, author, body, tag, tagClass, meta, o){
+  o = o || {};
+  return { id: id, tag: tag, body: body, meta: meta, mine: !!o.mine, name: author.name, liked: false, likes: o.likes || 0, photo: null,
+    saved: false, views: o.views || 0, shares: o.shares || 0, reposts: o.reposts || 0, authorId: author.id, avatarBg: author.bg, comments: o.comments || 0,
+    reposted: false, tagClass: tagClass, verified: !!o.verified, connected: true, mediaHtml: '', avatarIcon: 'user', taggedUsers: [], uploadCount: 0, uploading: false, commentsList: [] };
+}
+var AMA_P = { id: AMA, name: 'Ama Tester', bg: 'bg-blue-100' };
+var KOFI_P = { id: KOFI, name: 'Kofi Creator', bg: 'bg-green-100' };
+function demoPosts(){
+  var t = Date.now();
+  return {
+    ama: [
+      postObj(t - 3 * 3600e3, AMA_P, 'Finished my first full week of the Excel course. Pivot tables finally make sense! 📊', 'Update', 'bg-blue-100 text-blue-700', 'Accra · 3h', { mine: true, likes: 4, comments: 2, views: 31 }),
+      postObj(t - 26 * 3600e3, AMA_P, 'Study tip: 25 minutes focus, 5 minutes break. Do it four times, then take a long break. It really works.', 'Study tip', 'bg-green-100 text-green-700', 'Accra · 1d', { mine: true, likes: 9, reposts: 1, comments: 3, views: 88 }),
+      postObj(t - 74 * 3600e3, AMA_P, 'Does anyone have past questions for Business Maths level 200? 🙏', 'Question', 'bg-amber-100 text-amber-700', 'Accra · 3d', { mine: true, likes: 2, comments: 1, views: 40 })
+    ],
+    kofi: [
+      postObj(t - 5 * 3600e3, KOFI_P, 'New in my course: Excel for Beginners (Paid). Live Q&A every Saturday, practice files included.', 'Course', 'bg-purple-100 text-purple-700', 'Kumasi · 5h', { mine: true, likes: 12, shares: 3, reposts: 2, comments: 2, views: 120, verified: true }),
+      postObj(t - 30 * 3600e3, KOFI_P, 'Hiring: Customer Support Associate (remote, full-time). Link in Opportunities. Share with someone who needs it.', 'Opportunity', 'bg-pink-100 text-pink-700', 'Kumasi · 1d', { mine: true, likes: 7, reposts: 3, comments: 1, views: 95, verified: true }),
+      postObj(t - 80 * 3600e3, KOFI_P, 'Three habits that helped me land my first freelance client: 1) Show your work. 2) Reply fast. 3) Ask for referrals.', 'Tips', 'bg-blue-100 text-blue-700', 'Kumasi · 3d', { mine: true, likes: 15, reposts: 4, comments: 4, views: 210, verified: true })
+    ]
+  };
+}
+
+function notif(id, type, icon, iconBg, iconClass, name, message, ago, extra){
+  return Object.assign({ id: DEMO + id, tab: 'all', body: null, icon: icon, name: name, read: false, time: 'now', type: type, jobId: null, route: null, thumb: null, iconBg: iconBg,
+    pinned: false, postId: null, source: 'network', workId: null, classId: null, convoId: null, message: message, createdAt: minsAgo(ago), iconClass: iconClass, thumbType: 'image', meetingCode: null, otherUserId: null }, extra || {});
+}
+
+/* ----- merge helpers for the saved-state record ----- */
+function mergeById(list, add){
+  var keep = (list || []).filter(function(x){ return !(x && typeof x.id === 'string' && x.id.indexOf(DEMO) === 0) && !add.some(function(a){ return a.id === (x && x.id); }); });
+  return add.concat(keep);
+}
+async function loadState(sb, uid){
+  var r = await sb.from('user_state').select('data').eq('user_id', uid).maybeSingle();
+  if (r.error) throw r.error;
+  return (r.data && r.data.data) || {};
+}
+async function saveState(sb, uid, data){
+  var r = await sb.from('user_state').upsert({ user_id: uid, data: data, updated_at: new Date().toISOString() });
+  if (r.error) throw r.error;
+}
+
+async function seedAccount(email, me){
+  var isAma = me === AMA, other = isAma ? KOFI : AMA, otherName = isAma ? 'Kofi Creator' : 'Ama Tester', otherUser = isAma ? 'kofi_creator' : 'ama_tester';
+  say((isAma ? 'Ama Tester' : 'Kofi Creator') + ':');
+  var sb = await client(email);
+  var thread = dmThread();
+  var posts = demoPosts();
+
+  // 1) Messages that really exist on the server (sent by this account)
+  await step('chat messages with ' + otherName, async function(){
+    var mine = thread.filter(function(m){ return (m[0] === 'a') === isAma; });
+    var rows = mine.map(function(m, i){
+      var id = DEMO + (m[0] === 'a' ? 'a' : 'k') + '-' + i;
+      var ago = m[2];
+      var lastFromOther = false;
+      return { convo_id: DM_ID, sender_id: me, recipient_id: other, text: m[1], created_at: new Date(minsAgo(ago)).toISOString(), local_id: id, seen: ago > 60, read: ago > 60 };
+    });
+    // clear old demo rows of this sender first so pressing the button twice does not double up
+    await sb.from('messages').delete().eq('sender_id', me).like('local_id', DEMO + '%');
+    var r = await sb.from('messages').insert(rows); if (r.error) throw r.error; return rows.length;
+  });
+
+  // 2) Posts, likes, saves, reposts and comments
+  var mine = isAma ? posts.ama : posts.kofi, theirs = isAma ? posts.kofi : posts.ama;
+  await step('posts', async function(){
+    var rows = mine.map(function(p){ return { id: String(p.id), data: p, created_by: me, created_at: new Date(p.id).toISOString() }; });
+    var r = await sb.from('posts').upsert(rows, { onConflict: 'id', ignoreDuplicates: true }); if (r.error) throw r.error; return rows.length;
+  });
+  await step('likes, saves and reposts on ' + otherName + "'s posts", async function(){
+    var ids = theirs.map(function(p){ return String(p.id); });
+    var likes = ids.map(function(id){ return { post_id: id, user_id: me }; });
+    var saves = [{ post_id: ids[0], user_id: me }, { post_id: ids[2], user_id: me }];
+    var reps = [{ post_id: ids[1], user_id: me }];
+    var a = await sb.from('post_likes').upsert(likes, { onConflict: 'post_id,user_id', ignoreDuplicates: true }); if (a.error) throw a.error;
+    var b = await sb.from('post_saves').upsert(saves); if (b.error) throw b.error;
+    var c = await sb.from('post_reposts').upsert(reps, { onConflict: 'post_id,user_id', ignoreDuplicates: true }); if (c.error) throw c.error;
+    return likes.length + saves.length + reps.length;
+  });
+  await step('comments and a reply', async function(){
+    var myName = isAma ? 'Ama Tester' : 'Kofi Creator';
+    var target = String(theirs[0].id);
+    await sb.from('post_comments').delete().eq('user_id', me).like('text', '%\u200b');   // earlier demo comments end with an invisible mark
+    var first = await sb.from('post_comments').insert({ post_id: target, user_id: me, author_name: myName, text: (isAma ? 'This looks really useful, signing up! 🔥' : 'Congrats Ama, keep going! 👏') + '\u200b' }).select('id').single();
+    if (first.error) throw first.error;
+    var second = await sb.from('post_comments').insert({ post_id: target, user_id: me, author_name: myName, parent_id: first.data.id, text: (isAma ? 'Thank you! Is the certificate included?' : 'Thank you Kofi!') + '\u200b' });
+    if (second.error) throw second.error;
+    var third = await sb.from('post_comments').insert({ post_id: String(theirs[1].id), user_id: me, author_name: myName, text: 'Sharing this with my class group.\u200b' });
+    if (third.error) throw third.error; return 3;
+  });
+
+  // 3) A text glimpse (story)
+  await step('glimpse', async function(){
+    var id = DEMO + 'glimpse-' + (isAma ? 'ama' : 'kofi');
+    var data = { id: id, type: 'text', caption: isAma ? 'Exam week. Wish me luck 🤞' : 'New course drops this Saturday!', bgStyle: isAma ? 'linear-gradient(135deg,#1e90ff,#4169e1)' : 'linear-gradient(135deg,#7c3aed,#db2777)', icon: 'sparkles', createdAt: minsAgo(40), timeLabel: '40m', viewers: [] };
+    await sb.from('glimpses').delete().eq('id', id);
+    var r = await sb.from('glimpses').insert({ id: id, user_id: me, data: data }); if (r.error) throw r.error; return 1;
+  });
+
+  // 4) Notes
+  await step('notes', async function(){
+    await sb.from('user_notes').delete().eq('user_id', me).like('title', '[Demo]%');
+    var rows = [
+      { title: '[Demo] Exam timetable', body: 'Mon: Maths 9am\nWed: Biology 1pm\nFri: Business Maths 10am', pinned: true },
+      { title: '[Demo] Interview prep', body: 'Practise: Tell me about yourself.\nResearch the company.\nPrepare 2 questions to ask.', pinned: false },
+      { title: '[Demo] Reading list', body: 'Atomic Habits\nThe Psychology of Money\nDeep Work', pinned: false }
+    ].map(function(n){ n.user_id = me; return n; });
+    var r = await sb.from('user_notes').insert(rows); if (r.error) throw r.error; return rows.length;
+  });
+
+  // 5) Profile views
+  await step('profile views', async function(){
+    var have = await sb.from('profile_views').select('id', { count: 'exact', head: true }).eq('viewer_id', me).eq('profile_id', other);
+    if (have && have.count >= 3) return 'already there';
+    var r = await sb.from('profile_views').insert([1, 2, 3].map(function(){ return { profile_id: other, viewer_id: me }; })); if (r.error) throw r.error; return 3;
+  });
+
+  // 6) The app's own saved state: chat list, group, requests, blocked accounts, notifications, feed
+  await step('chat list, group chat, requests, blocked accounts, notifications', async function(){
+    var st = await loadState(sb, me);
+    var meta = st.convoMeta || {}, msgs = st.conversationMessages || {};
+    var primary = [], collab = [], requests = [], sent = [];
+
+    // the real chat between the two test accounts
+    var last = thread[thread.length - 1];
+    var unreadForMe = last[0] === (isAma ? 'k' : 'a');
+    primary.push({ id: DM_ID, otherUserId: other, icon: 'user', avatarBg: 'bg-blue-50', name: otherName, username: otherUser, photo: null, preview: (unreadForMe ? '' : 'You: ') + last[1], time: clock(minsAgo(last[2])), unread: unreadForMe, read: !unreadForMe, unreadCount: unreadForMe ? 1 : 0, network: true, _localAt: minsAgo(last[2]) });
+    meta[DM_ID] = { icon: 'user', avatarBg: 'bg-blue-50', name: otherName, username: otherUser, photo: null, preview: primary[0].preview, otherUserId: other };
+    msgs[DM_ID] = thread.map(function(m, i){
+      var mineMsg = (m[0] === 'a') === isAma;
+      return { from: mineMsg ? 'me' : 'them', text: m[1], time: minsAgo(m[2]), read: m[2] > 60 || mineMsg, localId: DEMO + (m[0] === 'a' ? 'a' : 'k') + '-' + thread.filter(function(x, j){ return j < i && x[0] === m[0]; }).length };
+    });
+
+    if (isAma) {
+      AMA_PEOPLE.forEach(function(p){
+        primary.push({ id: p.id, otherUserId: null, icon: 'user', avatarBg: p.bg, name: p.name, username: p.username, photo: null, preview: p.preview, time: clock(minsAgo(p.min)), unread: p.unread > 0, read: p.unread === 0, unreadCount: p.unread, network: true, _localAt: minsAgo(p.min) });
+        meta[p.id] = { icon: 'user', avatarBg: p.bg, name: p.name, username: p.username, photo: null, preview: p.preview, otherUserId: null };
+        msgs[p.id] = p.msgs.map(function(m, i){ return msgObj(m[0], m[1], m[2], p.id + '-' + i, m[0] === 'me' || p.unread === 0); });
+      });
+      requests.push({ id: DEMO + 'req-yaw', connectionRequestId: DEMO + 'req-yaw', otherUserId: null, icon: 'user', avatarBg: 'bg-purple-100', name: 'Yaw Darko', username: 'yaw_d', photo: null, preview: 'Hi Ama, I saw your post and would like to connect.', time: clock(minsAgo(180)), unread: true, read: false, _localAt: minsAgo(180) });
+      sent.push({ id: DEMO + 'sent-akos', otherUserId: null, icon: 'user', avatarBg: 'bg-rose-100', name: 'Akosua Frimpong', username: 'akosua_f', photo: null, preview: 'Request sent', time: clock(minsAgo(1440)), unread: false, read: true, _localAt: minsAgo(1440) });
+      meta[DEMO + 'req-yaw'] = { icon: 'user', avatarBg: 'bg-purple-100', name: 'Yaw Darko', username: 'yaw_d', photo: null, preview: 'Hi Ama, I saw your post and would like to connect.', otherUserId: null };
+      meta[DEMO + 'sent-akos'] = { icon: 'user', avatarBg: 'bg-rose-100', name: 'Akosua Frimpong', username: 'akosua_f', photo: null, preview: 'Request sent', otherUserId: null };
+    }
+
+    // a group chat both accounts are in
+    var members = [
+      { otherUserId: null, name: me === AMA ? 'Ama Tester' : 'Kofi Creator', avatarBg: 'bg-blue-100', icon: 'user', photo: null, mine: true },
+      { otherUserId: other, name: otherName, avatarBg: 'bg-green-100', icon: 'user', photo: null, mine: false },
+      { otherUserId: null, name: 'Efua Mensah', avatarBg: 'bg-pink-100', icon: 'user', photo: null, mine: false },
+      { otherUserId: null, name: 'Kwame Boateng', avatarBg: 'bg-green-100', icon: 'user', photo: null, mine: false }
+    ];
+    var lastG = GROUP_MSGS[GROUP_MSGS.length - 1];
+    collab.push({ id: GROUP_ID, icon: 'users', avatarBg: 'bg-emerald-100', name: 'Study Squad', photo: null, preview: (lastG[0] === 'me' ? 'You: ' : '') + lastG[1], time: clock(minsAgo(lastG[2])), unread: isAma ? false : true });
+    meta[GROUP_ID] = { icon: 'users', avatarBg: 'bg-emerald-100', name: 'Study Squad', description: 'Notes, past questions and mock exam reminders.', photo: null, preview: collab[0].preview, members: members, createdBy: isAma ? 'them' : 'me', membersCanAdd: true, visibility: 'private' };
+    msgs[GROUP_ID] = GROUP_MSGS.map(function(m, i){
+      var o = { from: (m[0] === 'me') === isAma ? 'me' : 'them', text: m[1], time: minsAgo(m[2]), read: true, localId: DEMO + 'g-' + i };
+      if (m[3]) o.senderName = m[3];
+      return o;
+    });
+
+    st.convoMeta = meta; st.conversationMessages = msgs;
+    st.primaryConvos = mergeById(st.primaryConvos, primary);
+    st.collabConvos = mergeById(st.collabConvos, collab);
+    st.requestConvos = mergeById(st.requestConvos, requests);
+    st.sentRequestConvos = mergeById(st.sentRequestConvos, sent);
+    st.favoriteConvos = Array.from(new Set((st.favoriteConvos || []).concat(isAma ? [DM_ID] : [GROUP_ID])));
+    st.mutedConvoNotifs = Array.from(new Set((st.mutedConvoNotifs || []).concat(isAma ? [DEMO + 'dm-abena'] : [])));
+
+    // blocked accounts (they show in Settings, Blocked, and are hidden from the feed)
+    var blocked = isAma
+      ? [{ name: 'Spam Sender', icon: 'user', avatarBg: 'bg-gray-200', photo: null, userId: null }, { name: 'Rude Commenter', icon: 'user', avatarBg: 'bg-red-100', photo: null, userId: null }, { name: 'Fake Recruiter', icon: 'user', avatarBg: 'bg-amber-100', photo: null, userId: null }]
+      : [{ name: 'Promo Bot', icon: 'user', avatarBg: 'bg-gray-200', photo: null, userId: null }];
+    st.blockedAccounts = (st.blockedAccounts || []).filter(function(b){ return !blocked.some(function(x){ return x.name === b.name; }); }).concat(blocked);
+
+    // notifications
+    var n = isAma ? [
+      notif('n-like-1', 'like', 'heart', 'bg-pink-50', 'text-pink-600', 'Kofi Creator', 'Kofi Creator liked your post', 20, { postId: posts.ama[0].id, otherUserId: KOFI }),
+      notif('n-comment-1', 'comment', 'message-circle', 'bg-blue-50', 'text-blue-600', 'Efua Mensah', 'Efua Mensah commented: "Great tip, thanks!"', 90, { postId: posts.ama[1].id }),
+      notif('n-repost-1', 'repost', 'repeat', 'bg-green-50', 'text-green-600', 'Kwame Boateng', 'Kwame Boateng reposted your post', 200, { postId: posts.ama[1].id }),
+      notif('n-msg-1', 'message', 'message-square', 'bg-blue-50', 'text-blue-600', 'Kofi Creator', 'Kofi Creator sent you a message', 25, { convoId: DM_ID, otherUserId: KOFI }),
+      notif('n-job-1', 'job', 'briefcase', 'bg-amber-50', 'text-amber-600', 'New opportunity', 'A new Customer Support role matches your interests', 400, { source: 'app' }),
+      notif('n-class-1', 'class', 'users', 'bg-purple-50', 'text-purple-600', 'Class reminder', 'Live class starts tomorrow at 4 PM', 600, { source: 'app', read: true }),
+      notif('n-reward-1', 'reward', 'gift', 'bg-blue-50', 'text-blue-600', 'Reward ready', 'Your token coupon is ready to claim.', 1500, { source: 'app', route: 'payments', tab: 'rewards', read: true })
+    ] : [
+      notif('n-like-2', 'like', 'heart', 'bg-pink-50', 'text-pink-600', 'Ama Tester', 'Ama Tester liked your post', 15, { postId: posts.kofi[0].id, otherUserId: AMA }),
+      notif('n-comment-2', 'comment', 'message-circle', 'bg-blue-50', 'text-blue-600', 'Ama Tester', 'Ama Tester commented on your post', 14, { postId: posts.kofi[0].id, otherUserId: AMA }),
+      notif('n-msg-2', 'message', 'message-square', 'bg-blue-50', 'text-blue-600', 'Ama Tester', 'Ama Tester sent you a message', 240, { convoId: DM_ID, otherUserId: AMA }),
+      notif('n-sale-1', 'info', 'wallet', 'bg-green-50', 'text-green-600', 'New sale', 'Someone bought Excel for Beginners', 500, { source: 'app', read: true })
+    ];
+    st.notifications = mergeById(st.notifications, n);
+    await saveState(sb, me, st);
+    return primary.length + collab.length + requests.length + sent.length + ' chats, ' + blocked.length + ' blocked, ' + n.length + ' notifications';
+  });
+  await sb.auth.signOut();
+}
+
+async function seedAll(){
+  var b = document.getElementById('seedBtn'); b.disabled = true; logEl().textContent = 'Adding demo data...\n';
+  try {
+    await seedAccount('tester@stitch.test', AMA);
+    await seedAccount('creator@stitch.test', KOFI);
+    say('\nDone. Sign in as Ama or Kofi above, then look at: Chats, Groups, Requests, Feed, Saved, Notifications, Settings > Blocked, Notes.');
+  } catch (e) { say('Stopped: ' + (e && e.message || e)); }
+  b.disabled = false;
+}
+
+async function unseedAll(){
+  var b = document.getElementById('unseedBtn'); b.disabled = true; logEl().textContent = 'Removing demo data...\n';
+  var accounts = [['tester@stitch.test', AMA], ['creator@stitch.test', KOFI]];
+  for (var i = 0; i < accounts.length; i++) {
+    var me = accounts[i][1];
+    try {
+      var sb = await client(accounts[i][0]);
+      await sb.from('messages').delete().eq('sender_id', me).like('local_id', DEMO + '%');
+      var mine = demoPosts()[me === AMA ? 'ama' : 'kofi'];
+      await sb.from('posts').delete().eq('created_by', me).in('id', mine.map(function(p){ return String(p.id); }));
+      await sb.from('post_comments').delete().eq('user_id', me).like('text', '%\u200b');
+      await sb.from('glimpses').delete().eq('user_id', me).like('id', DEMO + '%');
+      await sb.from('user_notes').delete().eq('user_id', me).like('title', '[Demo]%');
+      var st = await loadState(sb, me);
+      var isDemo = function(x){ return x && typeof x.id === 'string' && x.id.indexOf(DEMO) === 0; };
+      ['primaryConvos', 'requestConvos', 'sentRequestConvos', 'notifications'].forEach(function(k){ st[k] = (st[k] || []).filter(function(x){ return !isDemo(x); }); });
+      st.collabConvos = (st.collabConvos || []).filter(function(x){ return x.id !== GROUP_ID; });
+      st.favoriteConvos = (st.favoriteConvos || []).filter(function(x){ return x !== DM_ID && x !== GROUP_ID && String(x).indexOf(DEMO) !== 0; });
+      st.mutedConvoNotifs = (st.mutedConvoNotifs || []).filter(function(x){ return String(x).indexOf(DEMO) !== 0; });
+      ['convoMeta', 'conversationMessages'].forEach(function(k){ var o = st[k] || {}; Object.keys(o).forEach(function(id){ if (id === DM_ID || id === GROUP_ID || id.indexOf(DEMO) === 0) delete o[id]; }); st[k] = o; });
+      var names = ['Spam Sender', 'Rude Commenter', 'Fake Recruiter', 'Promo Bot'];
+      st.blockedAccounts = (st.blockedAccounts || []).filter(function(x){ return names.indexOf(x.name) === -1; });
+      await saveState(sb, me, st);
+      await sb.auth.signOut();
+      say('  removed from ' + accounts[i][0]);
+    } catch (e) { say('  FAIL ' + accounts[i][0] + ': ' + (e && e.message || e)); }
+  }
+  say('Done.'); b.disabled = false;
+}
+</script>
+</body></html>

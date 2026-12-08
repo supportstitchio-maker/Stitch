@@ -4942,9 +4942,12 @@ body.dark-mode #desktop-nav .dnav-profile.dnav-active{ background:rgba(30,144,25
 .sp-tp.on{ border-color:#1e90ff; background:rgba(30,144,255,.07); } .sp-tp.on i{ background:linear-gradient(135deg,#1e90ff,#4169e1); color:#fff; }
 .sp-tg{ width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#fff; border:1px solid #e6ecf5; border-radius:16px; padding:12px 14px; margin-top:14px; font-size:13.5px; color:#0f172a; text-align:left; }
 .sp-tg small{ display:block; font-size:11.5px; color:#64748b; margin-top:1px; }
-.sp-sw{ width:42px; height:24px; border-radius:99px; background:linear-gradient(135deg,#1e90ff,#4169e1); position:relative; flex-shrink:0; transition:background .15s; }
-.sp-sw::after{ content:''; position:absolute; right:3px; top:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:all .15s; }
-.sp-sw.off{ background:#cbd5e1; } .sp-sw.off::after{ right:21px; }
+.sp-sw{ width:42px; height:24px; border-radius:99px; background:linear-gradient(135deg,#1e90ff,#4169e1); position:relative; flex-shrink:0; transition:background .2s; }
+.sp-sw::after{ content:''; position:absolute; left:3px; top:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transform:translateX(18px); transition:transform .5s cubic-bezier(.34,1.56,.64,1); }
+.sp-sw.off{ background:#cbd5e1; } .sp-sw.off::after{ transform:translateX(0); }
+.sp-sw.sw-go::after{ animation:spStretch .5s ease-out; }
+@keyframes spStretch{ 0%{ width:18px; } 40%{ width:26px; } 100%{ width:18px; } }
+@media (prefers-reduced-motion: reduce){ .sp-sw::after{ transition:none; } .sp-sw.sw-go::after{ animation:none; } }
 .sp-ok{ margin:50px auto 0; width:84px; height:84px; border-radius:50%; background:linear-gradient(135deg,#22c55e,#16a34a); display:flex; align-items:center; justify-content:center; color:#fff; box-shadow:0 12px 28px rgba(34,197,94,.4); }
 .sp-done-t{ font-size:22px; font-weight:800; color:#0f172a; margin-top:18px; } .sp-done-s{ font-size:13.5px; color:#64748b; margin-top:6px; line-height:1.45; }
 .sp-ref{ display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid #e6ecf5; border-radius:20px; padding:14px 16px; margin-top:22px; font-size:13px; color:#64748b; }
@@ -12071,3 +12074,8 @@ body.dark-mode .hold-btn.hold-danger.holding, body.dark-mode .hold-btn.hold-dang
 @keyframes swStretch{ 0%{ width:20px; } 40%{ width:29px; } 100%{ width:20px; } }
 [data-sw].sw-go{ animation:swStretch .5s ease-out; }
 @media (prefers-reduced-motion: reduce){ [data-sw].sw-go{ animation:none; } [data-sw]{ transition:none !important; } }
+
+/* What the slider uncovers as you drag it */
+.slide-confirm .sc-fill{ overflow:hidden; }
+.slide-confirm .sc-reveal{ position:absolute; left:60px; top:50%; transform:translateY(-50%); line-height:1.2; font-size:13.5px; font-weight:700; color:#fff; white-space:nowrap; letter-spacing:.01em; }
+

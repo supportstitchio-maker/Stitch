@@ -6175,7 +6175,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return CAREER_BOT_DOC_SLOTS.some(s => careerBotDocList(s.id).length > 0);
         }
         function careerSwitchHTML(on, onclick){
-          return `<button onclick="${onclick}" role="switch" aria-checked="${on}" class="flex-shrink-0 relative" style="width:48px;height:28px;border-radius:9999px;border:none;background:${on ? `linear-gradient(135deg, ${NAVY}, ${ROYAL})` : 'rgba(128,128,128,0.35)'};transition:background .2s;"><span style="position:absolute;top:3px;left:${on ? '23px' : '3px'};width:22px;height:22px;border-radius:9999px;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,0.3);"></span></button>`;
+          return `<button onclick="${onclick}" role="switch" aria-checked="${on}" class="flex-shrink-0 relative" style="width:48px;height:28px;border-radius:9999px;border:none;background:${on ? `linear-gradient(135deg, ${NAVY}, ${ROYAL})` : 'rgba(128,128,128,0.35)'};transition:background .2s;"><span data-sw="${on ? 1 : 0}" data-swx="20" style="position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:9999px;background:#fff;transform:translateX(${on ? '20px' : '0'});transition:transform .5s cubic-bezier(.34,1.56,.64,1);box-shadow:0 1px 3px rgba(0,0,0,0.3);"></span></button>`;
         }
         function careerAutoApplyHeaderHTML(){
           return `
