@@ -5214,7 +5214,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               <span class="cp-ico flex items-center justify-center flex-shrink-0" style="width:24px;">${cpIcon(icon)}</span>
               <span class="cp-lbl flex-1 min-w-0 truncate" style="font-size:15px;font-weight:500;">${label}</span>
               <button onclick="${onclick}" aria-label="${label}" class="relative flex-shrink-0" style="width:44px;height:26px;border-radius:9999px;border:1px solid ${checked ? 'transparent' : '#d1d5db'};background:${checked ? `linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%)` : '#e5e7eb'};transition:background .15s ease;">
-                <span style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:9999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.35);transform:translateX(${checked ? '18px' : '0'});transition:transform .15s ease;"></span>
+                <span data-sw="${checked ? 1 : 0}" data-swx="18" style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:9999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.35);transform:translateX(${checked ? '18px' : '0'});transition:transform .5s cubic-bezier(.34,1.56,.64,1);"></span>
               </button>
             </div>`;
         }

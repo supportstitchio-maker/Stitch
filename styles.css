@@ -11943,11 +11943,11 @@ html body.dark-mode #auth-gate:has(#auth-panel-login.active) .auth-error{color:#
 body.dark-mode .opp-card-save.is-saved,
 html.dark-mode .opp-card-save.is-saved,
 body.dark-mode .opp-save-btn.is-saved,
-html.dark-mode .opp-save-btn.is-saved{ color:#60a5fa !important; }
+html.dark-mode .opp-save-btn.is-saved{ color:#1e90ff !important; }
 body.dark-mode .opp-card-save.is-saved svg,
 html.dark-mode .opp-card-save.is-saved svg,
 body.dark-mode .opp-save-btn.is-saved svg,
-html.dark-mode .opp-save-btn.is-saved svg{ color:#60a5fa !important; fill:#60a5fa !important; }
+html.dark-mode .opp-save-btn.is-saved svg{ color:#1e90ff !important; fill:#1e90ff !important; }
 
 /* Notification rows: long-press selects the row, never the text */
 .nrow-swipe,.nrow-swipe *{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none !important;}
@@ -12066,3 +12066,8 @@ body.dark-mode .hold-hint{ color:#8a8a8f; }
 body.dark-mode .hold-btn.hold-danger{ background:rgba(239,68,68,.1); color:#f87171; border-color:rgba(248,113,113,.4); }
 body.dark-mode .hold-btn.hold-danger.holding, body.dark-mode .hold-btn.hold-danger.hold-done{ color:#fff; }
 @media (prefers-reduced-motion: reduce){ .hold-btn.hold-cancel{ animation:none; } .hold-btn.hold-danger.holding{ transform:none; } }
+
+/* Switch knob stretches a little while it travels */
+@keyframes swStretch{ 0%{ width:20px; } 40%{ width:29px; } 100%{ width:20px; } }
+[data-sw].sw-go{ animation:swStretch .5s ease-out; }
+@media (prefers-reduced-motion: reduce){ [data-sw].sw-go{ animation:none; } [data-sw]{ transition:none !important; } }

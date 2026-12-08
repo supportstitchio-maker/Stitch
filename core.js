@@ -5664,3 +5664,36 @@ function coverPickerHTML(o){
     else if (fallback) fallback();
   };
 })();
+
+/* ---- Switches: the screen is redrawn on every tap, so the new knob is put back where the old one was and then slid across ---- */
+(function(){
+  var snap = null;
+  function root(){ return document.getElementById('overlay') || document; }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('button');
+    if (!b || !b.querySelector('[data-sw]')) { snap = null; return; }
+    var nodes = Array.prototype.slice.call(root().querySelectorAll('[data-sw]'));
+    snap = { nodes: nodes, states: nodes.map(function(n){ return n.getAttribute('data-sw'); }) };
+  }, true);
+  // Runs after the button's own handler, which has already redrawn the screen but nothing is painted yet
+  document.addEventListener('click', function(){
+    if (!snap) return;
+    var s = snap; snap = null;
+    var now = Array.prototype.slice.call(root().querySelectorAll('[data-sw]'));
+    now.forEach(function(n, i){
+      if (i >= s.states.length || s.nodes.indexOf(n) > -1) return;      // same knob still on screen: it animates by itself
+      var was = s.states[i], is = n.getAttribute('data-sw');
+      if (was === is) return;
+      var x = parseInt(n.getAttribute('data-swx'), 10) || 20;
+      var final = n.style.transform, trans = n.style.transition;
+      n.style.transition = 'none';
+      n.style.transform = was === '1' ? 'translateX(' + x + 'px)' : 'translateX(0)';
+      void n.offsetWidth;
+      n.style.transition = trans;
+      n.style.transform = final;
+      n.classList.add('sw-go');
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+      setTimeout(function(){ n.classList.remove('sw-go'); }, 550);
+    });
+  });
+})();

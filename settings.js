@@ -121,7 +121,7 @@ let appPrefs = {
                 ${sub ? `<div class="text-xs text-gray-400 mt-0.5">${sub}</div>` : ''}
               </div>
               <button onclick="${onclick}" class="relative flex-shrink-0" style="width:44px;height:24px;border-radius:9999px;border:1px solid ${checked ? 'transparent' : '#d1d5db'};background:${checked ? `linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%)` : '#e5e7eb'};box-shadow:inset 0 1px 2px rgba(0,0,0,0.08);transition:background .15s ease;">
-                <span style="position:absolute;top:1px;left:1px;width:20px;height:20px;border-radius:9999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.35);transform:translateX(${checked ? '20px' : '0'});transition:transform .38s cubic-bezier(.34,1.56,.64,1);"></span>
+                <span data-sw="${checked ? 1 : 0}" data-swx="20" style="position:absolute;top:1px;left:1px;width:20px;height:20px;border-radius:9999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.35);transform:translateX(${checked ? '20px' : '0'});transition:transform .5s cubic-bezier(.34,1.56,.64,1);"></span>
               </button>
             </div>`;
         }
