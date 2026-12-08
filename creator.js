@@ -571,8 +571,9 @@
           receiptsState.loading = false;
           creatorRerender('receipts');
         }
-        function copyReceiptRef(ref){
-          try { navigator.clipboard.writeText(ref); openAppAlertModal('Reference copied.', 'Receipt'); } catch (e) { openAppAlertModal(ref, 'Reference'); }
+        function copyReceiptRef(ref, btn){
+          const ok = () => { if (btn) stitchCopied(btn); else openAppAlertModal('Reference copied.', 'Receipt'); };
+          try { navigator.clipboard.writeText(ref).then(ok).catch(() => openAppAlertModal(ref, 'Reference')); } catch (e) { openAppAlertModal(ref, 'Reference'); }
         }
         function receiptsHTML(){
           return `
@@ -593,7 +594,7 @@
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-gray-400">
                   <span>${creatorDate(r.paid_at)} ${walletStatusChip(r.status)}</span>
-                  <button onclick="copyReceiptRef('${escapeForJsAttr(r.paystack_reference || '')}')" class="font-semibold" style="color:${ROYAL};">Copy reference</button>
+                  <button onclick="copyReceiptRef('${escapeForJsAttr(r.paystack_reference || '')}', this)" class="font-semibold" style="color:${ROYAL};">Copy reference</button>
                 </div>
               </div>`).join('');
           return body;

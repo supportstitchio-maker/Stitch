@@ -5445,3 +5445,85 @@ function coverPickerHTML(o){
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
 })();
+
+/* ---- Button feedback helpers: busy label, "Copied", shake, why-disabled, hold-to-confirm ---- */
+(function(){
+  var reduce = function(){ try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+  var buzz = function(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+  // Text-only working state for a button. stitchBusy(btn, 'Redeeming') starts it, stitchBusy(btn, null) puts the original back
+  window.stitchBusy = function(el, label){
+    if (!el) return;
+    if (label) {
+      if (el.dataset.busyOrig === undefined) { el.dataset.busyOrig = el.innerHTML; el.style.minWidth = el.offsetWidth + 'px'; }
+      el.textContent = label;
+      el.classList.add('btn-busy');
+      el.setAttribute('aria-busy', 'true');
+    } else if (el.dataset.busyOrig !== undefined) {
+      el.innerHTML = el.dataset.busyOrig;
+      delete el.dataset.busyOrig;
+      el.style.minWidth = '';
+      el.classList.remove('btn-busy');
+      el.removeAttribute('aria-busy');
+    }
+  };
+  // The control itself says "Copied" for a moment, then goes back. done() runs once the word has been seen
+  window.stitchCopied = function(el, done){
+    if (!el) { if (done) done(); return; }
+    if (el.__copiedT) clearTimeout(el.__copiedT);
+    else { el.__copiedHtml = el.innerHTML; el.style.minWidth = el.offsetWidth + 'px'; }
+    el.textContent = 'Copied';
+    el.classList.add('btn-copied');
+    buzz(12);
+    el.__copiedT = setTimeout(function(){
+      el.innerHTML = el.__copiedHtml; el.style.minWidth = ''; el.classList.remove('btn-copied'); el.__copiedT = null;
+    }, 1400);
+    if (done) setTimeout(done, 700);
+  };
+  window.stitchShake = function(el){
+    if (!el) return;
+    buzz([40, 30, 40]);
+    if (reduce()) return;
+    el.classList.remove('stitch-shake'); void el.offsetWidth; el.classList.add('stitch-shake');
+    setTimeout(function(){ el.classList.remove('stitch-shake'); }, 520);
+  };
+  // One short line next to a control, for a tap that can't do anything yet (says why)
+  window.stitchWhy = function(el, msg){
+    var old = document.getElementById('stitch-why'); if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'stitch-why'; d.className = 'stitch-why'; d.setAttribute('role', 'status'); d.textContent = msg;
+    document.body.appendChild(d);
+    var r = (el && el.getBoundingClientRect) ? el.getBoundingClientRect() : { left: window.innerWidth / 2, width: 0, top: window.innerHeight / 2, bottom: window.innerHeight / 2 };
+    var w = d.offsetWidth, h = d.offsetHeight;
+    var left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+    var top = r.top - h - 8; if (top < 12) top = r.bottom + 8;
+    d.style.left = left + 'px'; d.style.top = top + 'px';
+    requestAnimationFrame(function(){ d.classList.add('show'); });
+    clearTimeout(window.__stitchWhyT);
+    window.__stitchWhyT = setTimeout(function(){ d.classList.remove('show'); setTimeout(function(){ d.remove(); }, 200); }, 2800);
+    buzz(15);
+  };
+  // Hold to confirm: the button fills while held; letting go early cancels
+  window.stitchHoldStart = function(ev, el, ms, onDone){
+    if (!el || (ev && ev.button > 0)) return;
+    window.stitchHoldEnd(el);
+    el.style.setProperty('--hold-ms', ms + 'ms');
+    el.classList.add('holding');
+    buzz(8);
+    el.__holdT = setTimeout(function(){
+      el.__holdT = null; el.classList.remove('holding'); el.classList.add('hold-done');
+      buzz([30, 20, 30]);
+      try { onDone(); } catch (e) { console.warn(e); }
+    }, ms);
+  };
+  window.stitchHoldEnd = function(el){
+    if (!el) return;
+    if (el.__holdT) { clearTimeout(el.__holdT); el.__holdT = null; }
+    el.classList.remove('holding');
+  };
+  window.stitchHoldKey = function(ev, el, ms, onDone){
+    if (ev.key !== ' ' && ev.key !== 'Enter') return;
+    ev.preventDefault();
+    if (ev.repeat) return;
+    window.stitchHoldStart(ev, el, ms, onDone);
+  };
+})();

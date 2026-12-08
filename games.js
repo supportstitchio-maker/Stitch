@@ -2732,8 +2732,8 @@ let userPoints = 0;
           const email = document.getElementById('auth-li-email').value.trim();
           const err = document.getElementById('auth-login-error');
 
-          if (!email) { err.textContent = 'Enter your email to continue.'; err.classList.add('show'); return; }
-          if (!isValidEmail(email)) { err.textContent = 'Enter a valid email address (e.g. name@example.com).'; err.classList.add('show'); return; }
+          if (!email) { err.textContent = 'Enter your email to continue.'; err.classList.add('show'); stitchShake(document.getElementById('auth-li-email')); return; }
+          if (!isValidEmail(email)) { err.textContent = 'Enter a valid email address (e.g. name@example.com).'; err.classList.add('show'); stitchShake(document.getElementById('auth-li-email')); return; }
 
           const sb = getSupabaseClient();
           if (!sb) { err.textContent = 'Sign-in backend is not configured yet.'; err.classList.add('show'); return; }

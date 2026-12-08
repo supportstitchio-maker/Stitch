@@ -5206,7 +5206,8 @@ try {
           return code;
         }
 
-        function copyClassCode(code){
+        function copyClassCode(code, btn){
+          const done = () => { if (btn) stitchCopied(btn); else openAppAlertModal('Code copied'); };
           const legacyCopy = () => {
             try {
               const textarea = document.createElement('textarea');
@@ -5218,13 +5219,13 @@ try {
               textarea.select();
               document.execCommand('copy');
               document.body.removeChild(textarea);
-              openAppAlertModal('Code copied');
+              done();
             } catch (err) {
               openAppAlertModal('Space code: ' + code);
             }
           };
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(code).then(() => openAppAlertModal('Code copied')).catch(legacyCopy);
+            navigator.clipboard.writeText(code).then(done).catch(legacyCopy);
           } else {
             legacyCopy();
           }
@@ -5951,7 +5952,7 @@ try {
                     ${classFeeLabel(cls) ? `<div class="text-sm font-bold text-white/95 flex-shrink-0">${classFeeLabel(cls)}</div>` : ''}
                   </div>
                   ${cls.description ? `<div class="text-xs text-white/80 relative" style="margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(cls.description)}</div>` : ''}
-                  ${cls.code ? `<button onclick="copyClassCode('${cls.code}')" class="items-center gap-2 bg-white/15 rounded-full pl-3 pr-2 py-1.5 text-xs font-semibold relative" style="display:inline-flex;">
+                  ${cls.code ? `<button onclick="copyClassCode('${cls.code}',this)" class="items-center gap-2 bg-white/15 rounded-full pl-3 pr-2 py-1.5 text-xs font-semibold relative" style="display:inline-flex;">
                     <span class="tracking-widest">Code: ${cls.code}</span>${Icon('copy','w-3.5 h-3.5')}
                   </button>` : ''}
                 </div>
@@ -12607,7 +12608,7 @@ try {
               ${cls.code ? `<div class="cp-k">Space code</div>
               <div class="flex items-center justify-between ss-code mb-4">
                 <div class="text-lg font-bold tracking-widest" style="color:${NAVY};">${cls.code}</div>
-                <button onclick="copyClassCode('${cls.code}')" class="font-semibold text-sm" style="color:${NAVY};">Copy code</button>
+                <button onclick="copyClassCode('${cls.code}',this)" class="font-semibold text-sm" style="color:${NAVY};">Copy code</button>
               </div>` : ''}
 
               <div class="flat-list cp-list cp-danger">
@@ -12683,7 +12684,7 @@ try {
                   <div class="font-semibold">Space code</div>
                   <div class="text-lg font-bold tracking-widest text-[${NAVY}]">${cls.code}</div>
                 </div>
-                <button onclick="copyClassCode('${cls.code}')" class="font-semibold text-sm flex-shrink-0" style="color:${NAVY};">Copy code</button>
+                <button onclick="copyClassCode('${cls.code}',this)" class="font-semibold text-sm flex-shrink-0" style="color:${NAVY};">Copy code</button>
               </div>
               <div class="flex items-center justify-between rounded-2xl bg-gray-50 px-4 py-4 mb-6">
                 <div class="flex items-center gap-2 min-w-0 text-gray-700">
@@ -12692,7 +12693,7 @@ try {
                 </div>
                 <div class="flex items-center gap-4 flex-shrink-0">
                   <button onclick="shareClassInviteLink()" class="font-semibold text-sm" style="color:${NAVY};">Share</button>
-                  <button onclick="copyClassInviteLink()" class="font-semibold text-sm" style="color:${NAVY};">Copy link</button>
+                  <button onclick="copyClassInviteLink(this)" class="font-semibold text-sm" style="color:${NAVY};">Copy link</button>
                 </div>
               </div>` : ''}
               <input type="text" id="invite-user-input" autocomplete="off" autocapitalize="none" oninput="searchInviteUsers(this.value)" placeholder="Search by username, e.g. @kojo" class="w-full bg-gray-100 border-2 border-gray-300 rounded-2xl px-4 py-3 text-sm mb-3">
@@ -12711,10 +12712,10 @@ try {
           return window.location.origin + window.location.pathname + '?joinClass=' + encodeURIComponent(cls ? cls.code : '');
         }
 
-        function copyClassInviteLink(){
+        function copyClassInviteLink(btn){
           const link = classInviteLink();
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => openAppAlertModal('Invite link copied!'));
+            navigator.clipboard.writeText(link).then(() => { if (btn) stitchCopied(btn); else openAppAlertModal('Invite link copied!'); });
           } else {
             openAppAlertModal('Invite link: ' + link);
           }

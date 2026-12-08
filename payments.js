@@ -168,7 +168,7 @@
         '<span class="pay-radio"><i></i></span>' +
         '<div class="pay-pack-l"><div class="pay-pack-n">' + p.name + '</div><div class="pay-pack-t">' + num(p.tokens) + ' tokens</div></div>' +
         '<div class="pay-pack-r"><div class="pay-pack-p">GH' + CEDI + p.price + '</div><div class="pay-pack-u">' + CEDI + (p.price / p.tokens).toFixed(2) + ' / token</div></div>' +
-        '<button class="pay-pack-buy" onclick="event.stopPropagation();paySetPack(\'' + p.id + '\');payStart()">Buy tokens</button>' +
+        '<button class="pay-pack-buy" onclick="event.stopPropagation();paySetPack(\'' + p.id + '\');payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Buy tokens</button>' +
       '</div>';
     }).join('');
     var low = S.balance;
@@ -179,7 +179,7 @@
         '<div class="pay-info"><div class="pay-h">What you get with tokens</div><p>Use tokens for Stitch Tutor and Workspace AI.</p></div>' +
       '</div>' +
       '<div class="pay-buy-r"><div class="pay-h">Token packs</div><div class="pay-packs" role="radiogroup">' + cards + '</div></div>' +
-      '<div class="pay-cta"><button id="pay-buy-btn" class="pay-go" onclick="payStart()"' + (S.missing ? ' disabled' : '') + '>Buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price + '</button></div>' +
+      '<div class="pay-cta"><button id="pay-buy-btn" class="pay-go" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price + '</button></div>' +
     '</div>';
   }
 
@@ -216,7 +216,7 @@
     var pct = Math.max(0, Math.min(100, Math.round(t.progress / t.goal * 100)));
     var claimed = t.status === 'claimed', ready = t.status === 'ready';
     var btn = claimed ? '<span class="pay-task-done">Claimed</span>'
-      : (ready ? ((rwLocked() || rwShort(t)) ? '<button class="pay-task-go" onclick="payClaimTask(\'' + esc(t.id) + '\')">' + (rwLocked() ? 'Locked' : 'Needs more tokens') + '</button>' : '<button class="pay-task-go" onclick="payClaimTask(\'' + esc(t.id) + '\')">Claim</button>') : '<span class="pay-task-lock">' + Math.min(t.progress, t.goal) + '/' + t.goal + '</span>');
+      : (ready ? ((rwLocked() || rwShort(t)) ? '<button class="pay-task-go" aria-disabled="true" onclick="payWhy(this,\'' + (rwLocked() ? 'locked' : 'short') + '\')">' + (rwLocked() ? 'Locked' : 'Needs more tokens') + '</button>' : '<button class="pay-task-go" onclick="payClaimTask(\'' + esc(t.id) + '\',this)">Claim</button>') : '<span class="pay-task-lock">' + Math.min(t.progress, t.goal) + '/' + t.goal + '</span>');
     return '<div class="pay-task' + (claimed ? ' done' : '') + (t.special ? ' special' : '') + '">' +
       '<div class="pay-task-m"><div class="pay-task-t">' + esc(t.title) + '</div>' +
       (t.detail ? '<div class="pay-task-d">' + esc(t.detail) + '</div>' : '') +
@@ -251,7 +251,7 @@
       '<div class="pay-ref-l">' +
         '<div class="pay-card pay-codebox"><div class="pay-k">HAVE A TOKEN CODE?</div>' +
         '<div class="pay-codein"><input id="pay-code-in" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="32" placeholder="Enter code" value="' + esc(S.codeInput) + '" oninput="payCodeInput(this.value)" onkeydown="if(event.key===\'Enter\')payRedeemCode()">' +
-        '<button onclick="payRedeemCode()"' + (S.missing ? ' disabled' : '') + '>Redeem</button></div>' +
+        '<button onclick="payRedeemCode(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Redeem</button></div>' +
         '<p class="pay-fine" style="margin-top:10px">Codes come from giveaways and events. One use each.</p></div>' +
         '<div class="pay-stats" style="grid-template-columns:1fr"><div class="pay-card"><b>' + num(S.earned) + '</b><span>Tokens earned</span></div></div>' +
         rewardStatusHTML() +
@@ -323,9 +323,18 @@
   // ---- Actions ----
   window.payCodeInput = function(v){ S.codeInput = String(v || '').toUpperCase().replace(/[^A-Z0-9_-]/g, ''); };
   function rpcMsg(r){ return (r && r.data && r.data.error) || (r && r.error && r.error.message) || ''; }
-  window.payClaimTask = async function(id){
+  window.payWhy = function(el, kind){
+    var m = kind === 'locked' ? 'Rewards unlock after you buy your first token pack.'
+      : kind === 'short' ? 'This reward is above your allowance. Buy more tokens to unlock it.'
+      : kind === 'code' ? 'Enter the token code you received.'
+      : kind === 'badcode' ? 'This code isn\'t valid. It may have expired or been used.'
+      : 'Tokens aren\'t on for your account yet.';
+    if (typeof stitchWhy === 'function') stitchWhy(el, m);
+  };
+  window.payClaimTask = async function(id, el){
     if (S.busy) return;
     S.busy = true;
+    if (typeof stitchBusy === 'function') stitchBusy(el, 'Claiming');
     try {
       var r = await getSupabaseClient().rpc('claim_task', { p_task_id: id });
       if (r.error || !r.data || !r.data.ok) { var er = new Error(rpcMsg(r) || 'failed'); er.__r = r; throw er; }
@@ -334,16 +343,21 @@
       if (typeof openAppAlertModal === 'function') openAppAlertModal('Task complete. A ' + num(r.data.tokens) + ' token coupon was added to Your token coupons.', 'Reward earned');
     } catch (e) {
       S.busy = false;
+      if (typeof stitchBusy === 'function') stitchBusy(el, null);
       var tm = rwErrorMsg(e && e.__r, 'claim it');
       if (tm && typeof openAppAlertModal === 'function') { openAppAlertModal(tm[0], tm[1]); return; }
       if (typeof openAppAlertModal === 'function') openAppAlertModal('Couldn\'t claim this. Finish the task first.', 'Not claimed');
     }
   };
-  window.payRedeemCode = async function(){
-    if (S.busy || S.missing) return;
+  window.payRedeemCode = async function(el){
+    if (S.busy) return;
+    if (S.missing) { payWhy(el, 'missing'); return; }
     var code = String(S.codeInput || '').trim();
-    if (code.length < 4) { if (typeof openAppAlertModal === 'function') openAppAlertModal('Enter the token code you received.', 'Enter a code'); return; }
+    var inp = document.getElementById('pay-code-in');
+    var shakeRow = (inp && inp.closest && inp.closest('.pay-codein')) || inp;
+    if (code.length < 4) { if (typeof stitchShake === 'function') stitchShake(shakeRow); payWhy(inp || el, 'code'); return; }
     S.busy = true;
+    if (typeof stitchBusy === 'function') stitchBusy(el, 'Redeeming');
     try {
       var r = await getSupabaseClient().rpc('redeem_code', { p_code: code });
       if (r.error || !r.data || !r.data.ok) throw new Error(rpcMsg(r) || 'failed');
@@ -355,7 +369,9 @@
       else if (typeof openAppAlertModal === 'function') openAppAlertModal('+' + num(r.data.tokens) + ' tokens added to your balance.', 'Code redeemed');
     } catch (e) {
       S.busy = false;
-      if (typeof openAppAlertModal === 'function') openAppAlertModal('This code is not valid. It may have expired or already been used.', 'Code not accepted');
+      if (typeof stitchBusy === 'function') stitchBusy(el, null);
+      if (typeof stitchShake === 'function') stitchShake(shakeRow);
+      payWhy(inp || el, 'badcode');
     }
   };
 
@@ -376,24 +392,30 @@
     }
   };
 
-  window.payStart = async function(){
-    if (S.busy || S.missing) return;
+  function payBuyBusy(label){
+    if (typeof stitchBusy !== 'function') return;
+    document.querySelectorAll('#pay-buy-btn, .pay-pack.on .pay-pack-buy').forEach(function(b){ stitchBusy(b, label); });
+  }
+  window.payStart = async function(el){
+    if (S.busy) return;
+    if (S.missing) { payWhy(el && el.isConnected ? el : document.getElementById('pay-buy-btn'), 'missing'); return; }
     var pack = packById(S.pack);
     var email = String((typeof currentUserEmail !== 'undefined' && currentUserEmail) || '').trim();
     if (!email) { openAppAlertModal('Please sign in again to pay.', 'Payment unavailable'); return; }
     S.busy = true;
-    var btn = document.getElementById('pay-buy-btn'); if (btn) btn.disabled = true;
+    payBuyBusy('Opening checkout');
     try { await loadPaystackScript(); } catch (err) {
-      S.busy = false; if (btn) btn.disabled = false;
+      S.busy = false; payBuyBusy(null);
       openAppAlertModal('Could not load the payment popup. Check your connection and try again.', 'Payment unavailable');
       return;
     }
-    function closePopup(fromPopState){ teardownPaystackPopup(fromPopState); S.busy = false; var b = document.getElementById('pay-buy-btn'); if (b) b.disabled = false; }
+    // Once a payment has gone through, the popup closing must not unlock the button while we are still confirming it
+    function closePopup(fromPopState){ teardownPaystackPopup(fromPopState); if (S.verifying) return; S.busy = false; payBuyBusy(null); }
     var reference = 'stitchtok_' + pack.id + '_' + Date.now();
     var handler = window.PaystackPop.setup({
       key: PAYSTACK_PUBLIC_KEY, email: email, amount: pack.price * 100, currency: 'GHS', ref: reference,
       metadata: { type: 'token_pack', pack: pack.id, tokens: pack.tokens, user_id: (typeof currentUserId !== 'undefined' && currentUserId) || '' },
-      callback: function(response){ popModalBackHandler(false); verify(pack, response.reference); },
+      callback: function(response){ S.verifying = true; payBuyBusy('Confirming payment'); popModalBackHandler(false); verify(pack, response.reference); },
       onClose: function(){ closePopup(false); }
     });
     pushModalBackHandler(closePopup);
@@ -419,9 +441,10 @@
       else openAppAlertModal(num(pack.tokens) + ' tokens were added to your balance.', 'Payment confirmed');
     } catch (err) {
       S.busy = false;
-      var b = document.getElementById('pay-buy-btn'); if (b) b.disabled = false;
       window.reportError && window.reportError(err, { call: 'payVerify', pack: pack.id });
       openAppAlertModal(err.message || 'Payment verification failed. Please try again.', 'Payment not confirmed');
+    } finally {
+      S.verifying = false; S.busy = false; payBuyBusy(null);
     }
   }
 

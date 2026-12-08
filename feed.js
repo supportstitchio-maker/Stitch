@@ -6234,9 +6234,9 @@
           let rows = '';
           // Stuff everyone gets: save, link, share, copy text
           const common = row(`savePostFromMenu(${post.id})`, post.saved ? 'bookmark' : 'bookmarkOutline', post.saved ? 'Unsave post' : 'Save post')
-            + row(`copyPostLinkFromMenu(${post.id})`, 'link', 'Copy link')
+            + row(`copyPostLinkFromMenu(${post.id}, this)`, 'link', 'Copy link')
             + row(`sharePostFromMenu(${post.id})`, 'send', 'Share post')
-            + ((post.body && String(post.body).trim()) ? row(`copyPostTextFromMenu(${post.id})`, 'copy', 'Copy text') : '');
+            + ((post.body && String(post.body).trim()) ? row(`copyPostTextFromMenu(${post.id}, this)`, 'copy', 'Copy text') : '');
           if (post.mine) {
             rows = common + (post.isRepost
               ? row(`deleteRepost(${post.id})`, 'trash', 'Delete repost', 'text-red-500')
@@ -6291,13 +6291,16 @@
         }
 
         // Own copy of the link flow, the share-sheet one also closes the overlay under us
-        function copyPostLinkFromMenu(id){
-          closePostMenuNow(id);
+        // The row itself says "Copied", then the menu closes
+        function copyPostLinkFromMenu(id, btn){
           const link = postShareLink(id);
+          const label = btn ? btn.lastElementChild : null;
+          const finish = () => closePostMenuNow(id);
+          const fail = () => { finish(); openAppAlertModal('Link: ' + link); };
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => openAppAlertModal('Link copied to clipboard')).catch(() => openAppAlertModal('Link: ' + link));
+            navigator.clipboard.writeText(link).then(() => { if (label) stitchCopied(label, finish); else { finish(); openAppAlertModal('Link copied to clipboard'); } }).catch(fail);
           } else {
-            openAppAlertModal('Link: ' + link);
+            fail();
           }
         }
 
@@ -6306,14 +6309,18 @@
           openShare(id);
         }
 
-        function copyPostTextFromMenu(id){
+        function copyPostTextFromMenu(id, btn){
           const post = findPost(id);
-          closePostMenuNow(id);
-          if (!post || !post.body) return;
+          if (!post || !post.body) { closePostMenuNow(id); return; }
           const text = String(post.body);
+          const label = btn ? btn.lastElementChild : null;
+          const finish = () => closePostMenuNow(id);
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(() => openAppAlertModal('Post text copied')).catch(() => openAppAlertModal('Couldn\'t copy the text. Please try again.'));
+            navigator.clipboard.writeText(text)
+              .then(() => { if (label) stitchCopied(label, finish); else { finish(); openAppAlertModal('Post text copied'); } })
+              .catch(() => { finish(); openAppAlertModal('Couldn\'t copy the text. Please try again.'); });
           } else {
+            finish();
             openAppAlertModal('Couldn\'t copy the text on this device.');
           }
         }
@@ -7912,7 +7919,7 @@
               <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:8px;padding:16px 12px calc(env(safe-area-inset-bottom, 12px) + 16px) 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;justify-content:space-evenly !important;">
                 <div id="share-action-${post.id}">${shareActionHTML(post.id)}</div>
                 ${shareExternalOption('send','Share', `sharePostExternally(${post.id})`, `linear-gradient(135deg,${ROYAL},${NAVY})`, '#fff')}
-                ${shareExternalOption('link','Copy link', `copyPostLink(${post.id})`, '#eef0f4', NAVY)}
+                ${shareExternalOption('link','Copy link', `copyPostLink(${post.id}, this)`, '#eef0f4', NAVY)}
                 ${shareWhatsAppOption(`shareViaWhatsApp(${post.id})`)}
                 ${shareMessagesOption(`shareViaSMS(${post.id})`)}
               </div>
@@ -8176,15 +8183,19 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           return window.location.origin + '/p/' + encodeURIComponent(id);
         }
 
-        function copyPostLink(id){
+        function copyPostLink(id, btn){
           const link = postShareLink(id);
           PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
+          // The label under the button says "Copied", then the sheet closes
+          const label = (btn && btn.parentNode) ? btn.parentNode.lastElementChild : null;
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => openAppAlertModal('Link copied to clipboard'));
+            navigator.clipboard.writeText(link)
+              .then(() => { if (label && label !== btn) stitchCopied(label, closeShareSheet); else { openAppAlertModal('Link copied to clipboard'); closeShareSheet(); } })
+              .catch(() => { openAppAlertModal('Link: ' + link); closeShareSheet(); });
           } else {
             openAppAlertModal('Link: ' + link);
+            closeShareSheet();
           }
-          closeShareSheet();
         }
 
         function sharePostExternally(id){
