@@ -1965,6 +1965,8 @@
           return h < 12 ? 'Good morning' : (h < 16 ? 'Good afternoon' : 'Good evening');
         }
         function updateNavProfileIcon(){
+          const topProf = document.getElementById('topbar-profile-icon');
+          if (topProf) topProf.innerHTML = navProfileIconHTML('w-7 h-7', true);
           const navBtn = document.getElementById('nav-4-icon');
           if (navBtn) navBtn.innerHTML = navProfileIconHTML(undefined, true);
           const dNavBtn = document.getElementById('dnav-4-icon');
@@ -2172,9 +2174,9 @@
       <div class="flex items-center cursor-pointer" id="topbar-brand" onclick="homeTabTap()">
         <img src="${STITCH_WORDMARK_GRADIENT}" alt="Stitch" style="height:40px;width:auto;object-fit:contain;">
       </div>
-      <div class="flex items-center gap-5" id="topbar-icons">
+      <div class="flex items-center gap-4" id="topbar-icons">
         <button onclick="morphPlusIcon('topbar-create-icon');openOverlay('create')" class="hover:text-blue-300"><span id="topbar-create-icon" class="plus-morph-icon">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none"><line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>')}</span></button>
-        <button id="notif-bell-btn" onclick="openOverlay('notifications')" class="relative hover:text-blue-300"><span class="notif-bell-icon" style="display:inline-flex;transform-origin:50% 10%;">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>')}</span>${unreadNotifCount() ? `<span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">${unreadNotifCount()}</span>` : ''}</button>
+        <button id="topbar-profile" onclick="tabTap(4)" aria-label="Profile" class="flex items-center" style="margin-left:2px;"><span id="topbar-profile-icon" class="inline-flex">${navProfileIconHTML('w-7 h-7', true)}</span></button>
       </div>
     </div>
     <div class="max-w-2xl mx-auto px-5 pb-3" id="topbar-search-row">
@@ -2427,14 +2429,14 @@
 
   <!-- Bottom Nav -->
   <div id="bottom-nav" class="bg-white flex-shrink-0 sticky bottom-0 z-10 nav-bar-floating nav-bare">
-    <div class="max-w-2xl mx-auto flex pt-3">
-      <button onclick="homeTabTap()" class="flex-1 flex flex-col items-center nav-flat-item" id="nav-0">${NavIcon('feed','feed','w-6 h-6')}<span class="text-[9px] font-medium leading-none mt-1">Feed</span></button>
-      <button onclick="tabTap(1)" class="flex-1 flex flex-col items-center nav-flat-item" id="nav-1">${NavIcon('bulb','bulb','w-7 h-7')}<span class="text-[9px] font-medium leading-none mt-1">Opportunities</span></button>
-      <button onclick="switchTab(2)" class="flex-1 flex flex-col items-center" id="nav-2">
-        <span class="nav-protrude"><span class="nav-protrude-inner"><svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8 12 3.5zM3.5 12.5l8.5 4.5 8.5-4.5M3.5 16.5l8.5 4.5 8.5-4.5"/></svg></span></span><span class="nav-protrude-label text-[9px] font-medium leading-none">Workspace</span>
-      </button>
-      <button onclick="tabTap(3)" class="flex-1 flex flex-col items-center relative nav-flat-item" id="nav-3"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="text-[9px] font-medium leading-none mt-1">Messaging</span></button>
-      <button onclick="tabTap(4)" class="flex-1 flex flex-col items-center nav-flat-item" id="nav-4"><span id="nav-4-icon">${navProfileIconHTML(undefined, true)}</span><span class="text-[9px] font-medium leading-none mt-1">Profile</span></button>
+    <div class="max-w-2xl mx-auto nav-float-row">
+      <div class="nav-pill">
+        <button onclick="homeTabTap()" class="flex flex-col items-center nav-flat-item" id="nav-0" aria-label="Feed">${NavIcon('feed','feed','w-6 h-6')}<span class="nav-pill-label">Feed</span></button>
+        <button onclick="tabTap(1)" class="flex flex-col items-center nav-flat-item" id="nav-1" aria-label="Opportunities">${NavIcon('bulb','bulb','w-7 h-7')}<span class="nav-pill-label">Opportunities</span></button>
+        <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Messaging</span></button>
+        <button id="notif-bell-btn" onclick="openOverlay('notifications')" class="relative nav-flat-item text-gray-400" aria-label="Notifications"><span class="notif-bell-icon" style="display:inline-flex;transform-origin:50% 10%;">${NavIcon('bellOutline','bell','w-6 h-6')}</span>${unreadNotifCount() ? `<span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">${unreadNotifCount()}</span>` : ''}</button>
+      </div>
+      <button onclick="switchTab(2)" class="nav-flat-item" id="nav-2" aria-label="Workspace">${NavIcon('layers','layers','w-6 h-6')}</button>
     </div>
   </div>
 
@@ -2655,8 +2657,7 @@
         function activeBottomNavEl(){
           const classroomNav = document.getElementById('classroom-nav');
           if (classroomNav && classroomNav.style.display !== 'none') return classroomNav;
-          const bottomNav = document.getElementById('bottom-nav');
-          if (bottomNav && bottomNav.style.display !== 'none') return bottomNav;
+          // The main bottom nav floats in place: it never slides away on scroll or tap (only the Workspace bar does)
           return null;
         }
 
@@ -2913,7 +2914,7 @@
           currentTab = 2;
           for (let i = 0; i < 5; i++) {
             const el = document.getElementById('nav-' + i);
-            if (el && i !== 2) el.className = navClass(false);
+            if (el) el.className = navClass(i === 2);
             const dEl = document.getElementById('dnav-' + i);
             if (dEl) dEl.className = `dnav-item ${i === 2 ? 'dnav-active' : ''} ${i === 3 ? 'relative' : ''} ${i === 4 ? 'dnav-pill' : ''}`;
           }
@@ -3121,7 +3122,7 @@
           }
           for (let i = 0; i < 5; i++) {
             const el = document.getElementById('nav-' + i);
-            if (el && i !== 2) el.className = navClass(i === n);
+            if (el) el.className = navClass(i === n);
             const dEl = document.getElementById('dnav-' + i);
             if (dEl) dEl.className = `dnav-item ${i === n ? 'dnav-active' : ''} ${i === 3 ? 'relative' : ''} ${i === 4 ? 'dnav-pill' : ''}`;
           }
@@ -5268,7 +5269,7 @@ function coverPickerHTML(o){
    The page follows the finger one-to-one, then (like Instagram / WhatsApp) the old page keeps
    gliding out while the next one slides in right behind it. A short flick is enough. */
 (function(){
-  var ORDER = [0, 1, 3, 4];            // Feed, Opportunities, Messaging, Profile
+  var SEQ = [0, 1, 3, 'n', 2];         // Feed, Opportunities, Messaging, Notifications (a page, 'n'), Workspace
   var EASE = 'cubic-bezier(0.22, 0.85, 0.28, 1)';   // fast start, long soft landing
   var sx = 0, sy = 0, ok = false, lock = null, drag = false, busy = false;
   var ox = 0, lt = 0, vx = 0, W = 0, scr = null, curX = 0, pts = [];
@@ -5284,29 +5285,43 @@ function coverPickerHTML(o){
         var ts = el.getAttribute('ontouchstart');
         if (ts && /gallery|scrub|vpd|story|glimpse|swipe|drag|pull|slider|carousel/i.test(ts)) return true;
       }
-      if (el.id === 'screen') break;
+      if (el.id === 'screen' || el.id === 'overlay') break;
       var cs = getComputedStyle(el), ox2 = cs.overflowX;
       if ((ox2 === 'auto' || ox2 === 'scroll') && el.scrollWidth > el.clientWidth + 2) return true;
     }
     return false;
   }
+  // Where the person is in the row: a tab number, or 'n' while the Notifications page is open
+  function here(){
+    if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind) return currentOverlayKind === 'notifications' ? 'n' : null;
+    if (typeof currentTab === 'undefined') return null;
+    // Workspace is the end of the row and has swipes of its own, so it is reached by swiping but not left that way
+    return (currentTab === 0 || currentTab === 1 || currentTab === 3) ? currentTab : null;
+  }
+  function surface(){
+    return here() === 'n' ? document.getElementById('overlay') : document.getElementById('screen');
+  }
   function allowed(){
     if (window.innerWidth >= 1100) return false;
-    if (typeof currentTab === 'undefined' || ORDER.indexOf(currentTab) < 0) return false;
-    if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind) return false;
+    if (here() === null) return false;
     var ov = document.getElementById('overlay');
-    if (ov && !ov.classList.contains('hidden')) return false;
+    if (here() === 'n') { if (!ov || ov.classList.contains('hidden')) return false; }
+    else if (ov && !ov.classList.contains('hidden')) return false;
     var shell = document.getElementById('app-shell');
     if (shell && (shell.classList.contains('boot-locked') || shell.classList.contains('ws-locked'))) return false;
     if (document.querySelector('.modal:not(.hidden), [role="dialog"]:not(.hidden), #comment-sheet-panel, [id^="comment-sheet-panel-"]')) return false;
     return true;
   }
   function neighbour(dir){
-    var i = ORDER.indexOf(currentTab) + dir;
-    return (i < 0 || i >= ORDER.length) ? null : ORDER[i];
+    var h = here(), i = SEQ.indexOf(h);
+    if (h === null || i < 0) return null;
+    i += dir;
+    return (i < 0 || i >= SEQ.length) ? null : SEQ[i];
   }
-  function tx(x){ return 'translate3d(' + x + 'px,0,0)'; }
-  function setX(el, x){ curX = x; el.style.transform = x ? tx(x) : ''; }
+  // The Notifications page is centred with its own transform, so moving it has to keep that
+  function tx(x, el){ return (el && el.id === 'overlay') ? 'translate3d(calc(-50% + ' + x + 'px),0,0)' : 'translate3d(' + x + 'px,0,0)'; }
+  function setX(el, x){ curX = x; el.style.transform = x ? tx(x, el) : ''; }
+  function goTo(t){ if (t === 'n') openOverlay('notifications'); else switchTab(t); }
   function clipX(on){
     var h = document.documentElement, b = document.body;
     h.style.overflowX = on ? 'hidden' : ''; b.style.overflowX = on ? 'hidden' : '';
@@ -5355,7 +5370,7 @@ function coverPickerHTML(o){
     busy = true;
     if (typeof scr.animate !== 'function') { reset(); return; }
     scr.style.transform = '';
-    var a = scr.animate([{ transform: tx(d) }, { transform: tx(0) }], { duration: 260, easing: EASE });
+    var a = scr.animate([{ transform: tx(d, scr) }, { transform: tx(0, scr) }], { duration: 260, easing: EASE });
     run([a], 260, reset);
   }
   function commit(target, d){
@@ -5364,22 +5379,22 @@ function coverPickerHTML(o){
     scr.style.transform = ''; scr.style.willChange = '';
     var rect = scr.getBoundingClientRect();
     try { if (window.haptic) window.haptic('light'); } catch (err) {}
-    if (typeof scr.animate !== 'function') { reset(); switchTab(target); return; }
+    if (typeof scr.animate !== 'function') { reset(); goTo(target); return; }
     var ghost = makeGhost(rect);
     ghost.style.transform = tx(d);
-    try { switchTab(target); } catch (err) { ghost.remove(); reset(); return; }
-    var ns = document.getElementById('screen') || scr;
+    try { goTo(target); } catch (err) { ghost.remove(); reset(); return; }
+    var ns = (target === 'n' ? document.getElementById('overlay') : document.getElementById('screen')) || scr;
     var w = rect.width || W || window.innerWidth;
     var remaining = Math.max(w - Math.abs(d), 40);
     var dur = Math.round(Math.max(210, Math.min(380, remaining / Math.max(Math.abs(vx), 1.0))));
     var aOld = ghost.animate([{ transform: tx(d) }, { transform: tx(sgn * w) }], { duration: dur, easing: EASE, fill: 'forwards' });
-    var aNew = ns.animate([{ transform: tx(d - sgn * w) }, { transform: tx(0) }], { duration: dur, easing: EASE });
+    var aNew = ns.animate([{ transform: tx(d - sgn * w, ns) }, { transform: tx(0, ns) }], { duration: dur, easing: EASE });
     run([aNew, aOld], dur, function(){ if (ghost.parentNode) ghost.parentNode.removeChild(ghost); scr = ns; reset(); });
   }
   document.addEventListener('touchstart', function(e){
     ok = false; drag = false; lock = null;
     if (busy || e.touches.length !== 1) return;
-    scr = document.getElementById('screen');
+    scr = surface();
     if (!scr || !scr.contains(e.target)) return;
     if (!allowed() || blocked(e.target)) return;
     var t = e.touches[0];

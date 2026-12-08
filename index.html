@@ -217,7 +217,21 @@
           // skipped on a page reload, a browser Back/Forward (e.g. coming back from the Google account chooser) or a sign-in return, where the screen has to come back instantly.
           var reloaded = false;
           try { var nav = performance.getEntriesByType('navigation')[0]; reloaded = !!nav && (nav.type === 'reload' || nav.type === 'back_forward'); } catch (e) {}
-          seen = reloaded;
+          // A phone dark/light switch makes Android restart the installed app, which looks like a fresh open. Remember the
+          // phone's scheme; if it differs from last time, this load is only the theme change, so skip the splash.
+          var themeSwitched = false;
+          try {
+            var sysNow = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+            var sysPrev = localStorage.getItem('stitchSysScheme');
+            themeSwitched = !!sysPrev && sysPrev !== sysNow;
+            localStorage.setItem('stitchSysScheme', sysNow);
+            if (window.matchMedia) {
+              var mqSys = window.matchMedia('(prefers-color-scheme: dark)');
+              var keepSys = function(){ try { localStorage.setItem('stitchSysScheme', mqSys.matches ? 'dark' : 'light'); } catch (e) {} };
+              if (mqSys.addEventListener) mqSys.addEventListener('change', keepSys); else if (mqSys.addListener) mqSys.addListener(keepSys);
+            }
+          } catch (e) {}
+          seen = reloaded || themeSwitched;
           try {
             var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
             window.__stitchStandalone = !!isStandalone;
@@ -351,8 +365,8 @@
     </script>
     <!-- While the splash is showing, load the big stylesheet without blocking the first paint, so the
          splash appears at once. Without a splash it stays blocking, so nothing unstyled ever shows. -->
-    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261208a"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261208a"></noscript>
+    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261208d"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261208d"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -1180,8 +1194,8 @@
     </script>
     <script src="vendor-posthog.js?v=1435_8"></script>
     <script src="analytics.js?v=20261113g"></script>
-    <script src="core.js?v=20261208a"></script>
-    <script src="feed.js?v=20261208a"></script>
+    <script src="core.js?v=20261208e"></script>
+    <script src="feed.js?v=20261208c"></script>
     <script src="chat.js?v=20261205c"></script>
     <script src="study.js?v=20261203a"></script>
     <script src="courses.js?v=20261208a"></script>
@@ -1189,7 +1203,7 @@
     <script src="jobs.js?v=20261201a"></script>
     <script src="creator.js?v=20261208a"></script>
     <script src="settings.js?v=20261201a"></script>
-    <script src="profile.js?v=20261208a"></script>
+    <script src="profile.js?v=20261208b"></script>
     <script src="overlays.js?v=20261207a"></script>
     <script src="games.js?v=20261208a"></script>
     <script src="workspace.js?v=20261205e"></script>

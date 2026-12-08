@@ -12079,3 +12079,43 @@ body.dark-mode .hold-btn.hold-danger.holding, body.dark-mode .hold-btn.hold-dang
 .slide-confirm .sc-fill{ overflow:hidden; }
 .slide-confirm .sc-reveal{ position:absolute; left:60px; top:50%; transform:translateY(-50%); line-height:1.2; font-size:13.5px; font-weight:700; color:#fff; white-space:nowrap; letter-spacing:.01em; }
 
+
+
+/* ===== Floating pill bottom nav: Feed / Opportunities / Messaging / Notifications in a pill, Workspace as its own round button ===== */
+html body #bottom-nav{ background:transparent !important; padding:6px 14px calc(env(safe-area-inset-bottom, 0px) + 12px) !important; border:0 !important; box-shadow:none !important; }
+html body #bottom-nav .nav-float-row{ display:flex; align-items:center; gap:12px; padding:0 !important; }
+html body #bottom-nav .nav-pill{ flex:1 1 auto; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:2px; height:60px; padding:6px; border-radius:9999px; background:#ffffff; box-shadow:0 10px 28px rgba(15,23,42,.14), 0 2px 6px rgba(15,23,42,.08), inset 0 0 0 1px rgba(15,23,42,.04); }
+html body #bottom-nav .nav-pill .nav-flat-item{ flex:0 0 auto !important; flex-direction:row !important; align-items:center; justify-content:center; gap:7px; height:48px; min-width:46px; padding:0 11px; margin:0; border-radius:9999px; background:transparent; color:#9ca3af !important; overflow:hidden; transition:background-color .2s ease, color .2s ease; }
+html body #bottom-nav .nav-pill .nav-flat-item.nav-on{ flex:0 1 auto !important; min-width:0; background:#ececec; color:#0f172a !important; }
+html body #bottom-nav .nav-pill-label{ display:none; font-size:12.5px; font-weight:600; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.005em; }
+html body #bottom-nav .nav-pill .nav-on .nav-pill-label{ display:inline; }
+html body #bottom-nav .nav-float-row svg{ width:1.5rem !important; height:1.5rem !important; flex-shrink:0; }
+html body #bottom-nav .nav-float-row svg.ni-line{ stroke-width:1.5 !important; }
+html body #bottom-nav #notif-bell-btn #notif-badge{ top:5px; right:6px; margin:0; }
+/* Workspace: separate round button, like the cart in the reference */
+html body #bottom-nav #nav-2{ flex:0 0 auto !important; width:60px; height:60px; padding:0; margin:0; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#ffffff; color:#0f172a !important; box-shadow:0 10px 28px rgba(15,23,42,.14), 0 2px 6px rgba(15,23,42,.08), inset 0 0 0 1px rgba(15,23,42,.04); transition:background-color .2s ease; }
+html body #bottom-nav #nav-2.nav-on{ background:#ececec; }
+/* Dark mode */
+html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-2{ background:#1c1c1e !important; box-shadow:0 10px 28px rgba(0,0,0,.5), inset 0 0 0 1px #2a2a2a !important; }
+html body.dark-mode #bottom-nav .nav-pill .nav-flat-item{ color:#8b93a1 !important; background:transparent; }
+html body.dark-mode #bottom-nav .nav-pill .nav-flat-item.nav-on{ color:#ffffff !important; background:#2c2c2f; }
+html body.dark-mode #bottom-nav #nav-2{ color:#ffffff !important; }
+html body.dark-mode #bottom-nav #nav-2.nav-on{ background:#2c2c2f !important; }
+html body.dark-mode #bottom-nav .nav-pill .nav-flat-item svg, html body.dark-mode #bottom-nav #nav-2 svg{ color:inherit !important; opacity:1 !important; }
+html body.dark-mode #bottom-nav .nav-float-row svg.ni-line{ stroke:currentColor !important; }
+html body.dark-mode #bottom-nav .nav-float-row svg.ni-solid{ stroke:none !important; fill:currentColor !important; }
+html body #bottom-nav .nav-float-row svg.ni-solid{ stroke:none; }
+/* pill nav: true circles/pills (the global squircle corner rule must not apply here) + a little more room for long labels */
+html body #bottom-nav .nav-pill, html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav #nav-2{ corner-shape:round !important; }
+html body #bottom-nav .nav-pill{ border-radius:9999px !important; padding:5px; }
+html body #bottom-nav #nav-2{ border-radius:50% !important; width:58px; height:58px; }
+html body #bottom-nav .nav-pill .nav-flat-item{ border-radius:9999px !important; min-width:42px; padding:0 10px; height:48px; }
+html body #bottom-nav .nav-float-row{ gap:10px; }
+html body #bottom-nav .nav-pill{ height:58px; }
+
+/* Profile page: back arrow (top left) that returns to Home; phones only, desktop has the side menu */
+.ph-back-btn{ display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; margin-left:-8px; border-radius:50%; background:transparent; border:0; color:#1e90ff; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.ph-back-btn:active{ background:rgba(30,144,255,.12); }
+body.dark-mode .ph-back-btn{ color:#ffffff !important; }
+body.dark-mode .ph-back-btn:active{ background:rgba(255,255,255,.12); }
+@media (min-width:1100px){ .ph-back-btn{ display:none; } }

@@ -665,12 +665,14 @@
         const NAV_LINE_PATHS = {
           feed: `<rect x="4" y="3.5" width="16" height="7.5" rx="2"/><rect x="4" y="13" width="16" height="7.5" rx="2"/>`,
           bulb: `<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0012 3z"/>`,
-          messages: `<path d="M6.5 2.5H13A2.5 2.5 0 0115.5 5V8.5A2.5 2.5 0 0113 11H7.5L4 14V5A2.5 2.5 0 016.5 2.5Z"/><path d="M11.5 13H18A2.5 2.5 0 0120.5 15.5V22L17 19.5H11.5A2.5 2.5 0 019 17V15.5A2.5 2.5 0 0111.5 13Z"/>`
+          messages: `<path d="M6.5 2.5H13A2.5 2.5 0 0115.5 5V8.5A2.5 2.5 0 0113 11H7.5L4 14V5A2.5 2.5 0 016.5 2.5Z"/><path d="M11.5 13H18A2.5 2.5 0 0120.5 15.5V22L17 19.5H11.5A2.5 2.5 0 019 17V15.5A2.5 2.5 0 0111.5 13Z"/>`,
+          layers: `<path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8 12 3.5zM3.5 12.5l8.5 4.5 8.5-4.5M3.5 16.5l8.5 4.5 8.5-4.5"/>`
         };
         const NAV_SOLID_PATHS = {
           feed: `<rect x="3.5" y="3" width="17" height="8" rx="2.2"/><rect x="3.5" y="13" width="17" height="8" rx="2.2"/>`,
           bulb: `<path d="M12 2.5a6.5 6.5 0 00-3.9 11.7c.5.4.9 1 .9 1.7V17h6v-1.1c0-.7.4-1.3.9-1.7A6.5 6.5 0 0012 2.5z"/><rect x="9.5" y="18" width="5" height="1.6" rx=".8"/><rect x="10.3" y="20.4" width="3.4" height="1.6" rx=".8"/>`,
           messages: `<path d="M6.5 2.5H13A2.5 2.5 0 0115.5 5V8.5A2.5 2.5 0 0113 11H7.5L4 14V5A2.5 2.5 0 016.5 2.5Z"/><path d="M11.5 13H18A2.5 2.5 0 0120.5 15.5V22L17 19.5H11.5A2.5 2.5 0 019 17V15.5A2.5 2.5 0 0111.5 13Z"/>`,
+          layers: `<path d="M12 2.5l9.5 5-9.5 5-9.5-5z"/><path d="M2.5 10.3L12 15.3l9.5-5V12L12 17l-9.5-5z"/><path d="M2.5 14.8l9.5 5 9.5-5v1.7l-9.5 5-9.5-5z"/>`,
           briefcase: `<path fill-rule="evenodd" d="M7.5 5.25a3 3 0 013-3h3a3 3 0 013 3v.205c.933.085 1.857.197 2.774.334 1.454.218 2.476 1.483 2.476 2.917v3.033c0 1.211-.734 2.352-1.936 2.752A24.726 24.726 0 0112 15.75c-2.73 0-5.357-.442-7.814-1.259-1.202-.4-1.936-1.541-1.936-2.752V8.706c0-1.434 1.022-2.7 2.476-2.917A48.814 48.814 0 017.5 5.455V5.25zm7.5 0v.09a49.488 49.488 0 00-6 0v-.09a1.5 1.5 0 011.5-1.5h3a1.5 1.5 0 011.5 1.5zm-3 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd"/><path d="M3 18.4v-2.796a4.3 4.3 0 00.713.31A26.226 26.226 0 0012 17.25c2.892 0 5.68-.468 8.287-1.335.252-.084.49-.189.713-.311V18.4c0 1.452-1.047 2.728-2.523 2.923-2.12.282-4.282.427-6.477.427a49.19 49.19 0 01-6.477-.427C4.047 21.128 3 19.852 3 18.4z"/>`,
           comment: `<path d="M5.5 3.5h13A2.5 2.5 0 0121 6v9a2.5 2.5 0 01-2.5 2.5H11L6.5 21v-3.5h-1A2.5 2.5 0 013 15V6a2.5 2.5 0 012.5-2.5Z"/>`,
           edit: `<path d="M21.731 2.269a2.625 2.625 0 00-3.712 0l-1.157 1.157 3.712 3.712 1.157-1.157a2.625 2.625 0 000-3.712zM19.513 8.199l-3.712-3.712-8.4 8.4a5.25 5.25 0 00-1.32 2.214l-.8 2.685a.75.75 0 00.933.933l2.685-.8a5.25 5.25 0 002.214-1.32l8.4-8.4z"/><path d="M5.25 5.25a3 3 0 00-3 3v10.5a3 3 0 003 3h10.5a3 3 0 003-3V13.5a.75.75 0 00-1.5 0v5.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5V8.25a1.5 1.5 0 011.5-1.5h5.25a.75.75 0 000-1.5H5.25z"/>`
@@ -4230,31 +4232,53 @@
         }
         document.addEventListener('visibilitychange', () => { if (document.hidden) pauseStrayPostVideos(true); });
 
-        // ---- Auto-refresh the feed after being away ----
-        const FEED_AUTO_REFRESH_AFTER_MS = 2 * 60 * 1000;
-        let feedHiddenAt = 0;
+        // ---- Auto-refresh the feed after being away or idle ----
+        // After 10 minutes with no touch (app in the background, phone locked, or just left open) the next time the person
+        // is back, the feed reloads like a pull-to-refresh: newest posts, fresh order, back at the top.
+        const FEED_AUTO_REFRESH_AFTER_MS = 10 * 60 * 1000;
+        let feedLastActiveAt = Date.now();
         let feedAutoRefreshing = false;
         async function feedAutoRefreshIfStale(){
           if (feedAutoRefreshing || homeFeedRefreshing) return;
-          if (typeof currentTab === 'undefined' || currentTab !== 0) return;
-          const ov = document.getElementById('overlay');
-          if (ov && !ov.classList.contains('hidden') && ov.innerHTML.trim() !== '') return; // a page is open on top of the feed
+          if (!document.getElementById('screen')) return;   // the app isn't open yet (sign-in screens): nothing to refresh
           feedAutoRefreshing = true;
           try {
-            await loadRemotePosts();
-            await loadPostInteractions();
+            const ov = document.getElementById('overlay');
+            const pageOpen = ov && !ov.classList.contains('hidden') && ov.innerHTML.trim() !== '';
+            const onFeed = typeof currentTab !== 'undefined' && currentTab === 0 && !pageOpen;
+            if (onFeed) {
+              await startHomeFeedRefresh();
+              setTimeout(() => {
+                try { const sc = document.getElementById('screen'); if (sc && currentTab === 0) sc.scrollTop = 0; } catch (e) {}
+              }, 220);
+            } else {
+              // Somewhere else (another tab, or a page on top of the feed): don't disturb it, just have fresh posts ready for when the feed is shown
+              resetFeedShuffle();
+              await loadRemotePosts();
+              await loadPostInteractions();
+            }
           } catch (e) {  }
           feedAutoRefreshing = false;
-          if (typeof currentTab !== 'undefined' && currentTab === 0 && !homeFeedRefreshing) {
-            if (typeof patchFeedInPlace === 'function') patchFeedInPlace();
-            else renderFeed();
-          }
         }
-        document.addEventListener('visibilitychange', () => {
-          if (document.hidden) { feedHiddenAt = Date.now(); return; }
-          if (feedHiddenAt && Date.now() - feedHiddenAt >= FEED_AUTO_REFRESH_AFTER_MS) feedAutoRefreshIfStale();
-          feedHiddenAt = 0;
-        });
+        // Called whenever the person is back (app shown again) or touches the screen
+        function feedCheckStale(){
+          if (document.hidden) return;
+          if (Date.now() - feedLastActiveAt < FEED_AUTO_REFRESH_AFTER_MS) return;
+          feedLastActiveAt = Date.now();
+          feedAutoRefreshIfStale();
+        }
+        (function(){
+          let lastMark = 0;
+          const mark = () => { const n = Date.now(); if (n - lastMark > 1000) { lastMark = n; feedLastActiveAt = n; } };
+          // A touch after a long gap triggers the refresh first, then counts as activity
+          ['touchstart', 'pointerdown', 'keydown', 'wheel'].forEach(ev => document.addEventListener(ev, () => { feedCheckStale(); mark(); }, { capture: true, passive: true }));
+          document.addEventListener('scroll', mark, { capture: true, passive: true });
+          // Installed apps can wake up without a visibilitychange, so listen to every "I'm back" signal
+          document.addEventListener('visibilitychange', () => { if (!document.hidden) feedCheckStale(); });
+          window.addEventListener('pageshow', feedCheckStale);
+          window.addEventListener('focus', feedCheckStale);
+          document.addEventListener('resume', feedCheckStale);
+        })();
         window.addEventListener('pagehide', () => pauseStrayPostVideos(true));
         setInterval(() => pauseStrayPostVideos(false), 500);
         setInterval(pauseDetachedPostVideos, 150);
