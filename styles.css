@@ -12334,3 +12334,14 @@ html body .ws-fab.ws-fab.ws-fab, html body .ws-stream-fab.ws-stream-fab, html bo
 @supports (corner-shape: squircle){
   html body .ws-fab.ws-fab.ws-fab, html body .ws-stream-fab.ws-stream-fab, html body #study-fab-btn, html body .cx-fab.cx-fab, html body .sk-ws-fab, html body .sk-ws-deskfab{ corner-shape:squircle !important; border-radius:22px !important; }
 }
+
+/* ===== Your profile (phones): no bottom nav; the back arrow returns home ===== */
+@media (max-width:1099px){
+  html body:has(#screen #profile-screen-root) #bottom-nav{ display:none !important; }
+  html body:has(#screen #profile-screen-root) #screen{ padding-bottom:env(safe-area-inset-bottom, 0px) !important; }
+}
+
+/* ===== Glimpse skeleton: the top-left badge looks like the real white + button ===== */
+html body .skel-story-badge.skel-story-badge{ background:#fff !important; animation:none !important; border:0; box-shadow:0 2px 8px rgba(15,23,42,.14); display:flex; align-items:center; justify-content:center; }
+html body .skel-story-badge.skel-story-badge::after{ content:'+'; font:300 18px/1 system-ui,sans-serif; color:#94a3b8; }
+html.dark-mode body .skel-story-badge.skel-story-badge, html body.dark-mode .skel-story-badge.skel-story-badge{ background:#2c2c2f !important; }

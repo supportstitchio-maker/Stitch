@@ -1927,9 +1927,13 @@
           return photo
             ? `<span class="${cls} rounded-full overflow-hidden items-center justify-center" style="display:inline-flex;flex-shrink:0;">
                 <img src="${photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                <span class="w-full h-full items-center justify-center" style="display:none;">${outline ? NavIcon('userOutline','user',cls) : Icon('user', cls)}</span>
+                <span class="w-full h-full items-center justify-center" style="display:none;">${outline ? navLineIcon('userOutline', cls) : Icon('user', cls)}</span>
               </span>`
-            : (outline ? NavIcon('userOutline','user',cls) : Icon('user', cls));
+            // Still loading the profile: a plain avatar placeholder. Otherwise one silhouette
+            // (NavIcon draws two, and only the nav bars hide the spare one).
+            : (typeof profileIsEmpty === 'function' && profileIsEmpty())
+              ? `<span class="${cls} sk" style="display:inline-block;border-radius:50%;flex-shrink:0;"></span>`
+              : (outline ? navLineIcon('userOutline', cls) : Icon('user', cls));
         }
 
         function dnavDisplayName(){
