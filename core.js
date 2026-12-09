@@ -5518,7 +5518,7 @@ function coverPickerHTML(o){
     while (pts.length > 2 && lt - pts[0].t > 100) pts.shift();
     var span = lt - pts[0].t; vx = span > 0 ? (t.clientX - pts[0].x) / span : 0;
     var d = dx - ox;
-    if (neighbour(d < 0 ? 1 : -1) === null) d *= 0.3;   // nothing that way: rubber band
+    if (neighbour(d < 0 ? 1 : -1) === null) d = 0;     // nothing that way (Feed's left, Notifications' right): the page doesn't move at all
     setX(scr, d);
   }, { passive: false });
   function onEnd(e){
