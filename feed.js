@@ -16,7 +16,7 @@
               <div class="-mx-5 mb-6 border-b border-gray-100">
                 <div class="px-5">${skeletonStoryRowHTML(5)}</div>
               </div>
-              <div>${skeletonPostHTML()}${skeletonPostHTML()}</div>
+              <div class="fn-feed">${feedNewsSkeletonHTML()}</div>
             </div>`;
         }
 
@@ -82,8 +82,8 @@
               screenEl.innerHTML = `
                 <div class="px-5 pb-5" style="padding-top:var(--top-safe-pad);">
                   ${feedCacheBannerHTML()}
-                  <div class="space-y-[5px]" id="feed-list">
-                    ${shuffleArray(cached.posts.slice()).map(feedPost).join('')}
+                  <div class="fn-feed" id="feed-list">
+                    ${feedNewsBodyHTML(cached.posts.slice())}
                   </div>
                 </div>`;
               unlockBootShell();
@@ -127,14 +127,18 @@
           screenEl.innerHTML = `
             <div class="px-5 pb-5" style="padding-top:var(--top-safe-pad);">
               ${pullToRefreshIndicatorHTML()}
-              <div class="-mx-5 mb-6 border-b border-gray-100">
+              <div class="fn-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+                <input type="text" value="${escapeHtml(feedNewsQuery)}" oninput="newsFeedSearch(this.value)" placeholder="Search stories, people, #tags" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+              </div>
+              <div class="-mx-5 mb-4 border-b border-gray-100">
                 <div class="flex gap-4 overflow-x-auto no-scrollbar px-5 pb-4" id="story-strip" style="scroll-padding-left:1.25rem;scroll-padding-right:1.25rem;">
                   ${stories.map(storyBubble).join('')}
                 </div>
               </div>
 
-              <div class="space-y-[5px]" id="feed-list">
-                ${feedVisiblePosts().map(feedPost).join('')}
+              <div class="fn-feed" id="feed-list" data-sig="${feedNewsSig(feedVisiblePosts())}">
+                ${feedNewsBodyHTML(feedVisiblePosts())}
               </div>
             </div>`;
           if (screenEl) {
@@ -148,7 +152,7 @@
             });
           }
           const feedListEl = document.getElementById('feed-list');
-          if (feedListEl) setupFeedVideoAutoplay(feedListEl);
+          if (feedListEl) { setupFeedVideoAutoplay(feedListEl); newsFeedApplyFilters(); }
           syncFeedImageReadyState(screenEl);
           // Skeleton has fully finished and the real feed is painted -- tabs may be used now.
           unlockBootShell();
@@ -174,25 +178,17 @@
               if (typeof currentTab !== 'undefined' && currentTab === 0) patchFeedInPlace();
             });
           }
-          const keepIds = new Set();
-          posts.forEach(post => {
-            const elId = 'post-' + post.id;
-            keepIds.add(elId);
-            const existingEl = document.getElementById(elId);
-            if (existingEl) {
-              if (existingEl.parentNode !== list || list.children[posts.indexOf(post)] !== existingEl) {
-                list.appendChild(existingEl);
-              }
-            } else {
-              const wrap = document.createElement('div');
-              wrap.innerHTML = feedPost(post);
-              const newEl = wrap.firstElementChild;
-              if (newEl) list.appendChild(newEl);
-            }
-          });
-          Array.from(list.children).forEach(child => {
-            if (!keepIds.has(child.id)) child.remove();
-          });
+          // News layout: rebuild the list only when the set of stories really changed
+          // (likes/comments update their own numbers in place)
+          const sig = feedNewsSig(posts);
+          if (list.getAttribute('data-sig') !== sig) {
+            const scrollEl = document.getElementById('screen');
+            const keepTop = scrollEl ? scrollEl.scrollTop : 0;
+            list.setAttribute('data-sig', sig);
+            list.innerHTML = feedNewsBodyHTML(posts);
+            newsFeedApplyFilters();
+            if (scrollEl) scrollEl.scrollTop = keepTop;
+          }
           setupFeedVideoAutoplay(list);
           syncFeedImageReadyState(list);
         }
@@ -6232,10 +6228,12 @@
           document.querySelectorAll(`[id="post-${id}"]`).forEach(el => {
             if (!post) { el.remove(); return; }
             const wrap = document.createElement('div');
-            wrap.innerHTML = feedPost(post);
+            const inNews = !!(el.closest && el.closest('#feed-list'));
+            wrap.innerHTML = inNews ? feedNewsItemHTML(post, el.getAttribute('data-lead') === '1') : feedPost(post);
             const fresh = wrap.firstElementChild;
             if (fresh) el.replaceWith(fresh);
           });
+          if (typeof newsFeedApplyFilters === 'function') newsFeedApplyFilters();
           const overlayEl = document.getElementById('overlay');
           const overlayVisible = overlayEl && !overlayEl.classList.contains('hidden');
           const activeListEl = overlayVisible ? document.getElementById('post-feed-list') : document.getElementById('feed-list');
@@ -6749,6 +6747,295 @@
           };
           if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
         })();
+
+        // ======================================================================
+        // News-style feed: Top story, Latest from students, filter chips, and the
+        // story page. A post is a story: caption = headline, author = byline.
+        // Posting itself is unchanged; this only changes how posts are shown.
+        // ======================================================================
+        let feedNewsFilter = 'all';
+        let feedNewsQuery = '';
+
+        // Splits a caption into a headline (first line / first sentence, hashtags removed)
+        // and the rest of the text, shown only on the story page
+        function newsCaptionParts(post){
+          const raw = String((post && post.body) || '').replace(/\r/g, '').trim();
+          if (!raw) return { head: '', rest: '' };
+          let first = raw, rest = '';
+          const nl = raw.indexOf('\n');
+          if (nl > -1) { first = raw.slice(0, nl).trim(); rest = raw.slice(nl + 1).trim(); }
+          if (first.length > 130) {
+            const cut = first.slice(0, 130);
+            const m = /[.!?](?=\s)/.exec(cut);
+            let end = (m && m.index >= 24) ? m.index + 1 : cut.lastIndexOf(' ');
+            if (end < 40) end = 130;
+            const tail = first.slice(end).trim();
+            first = first.slice(0, end).trim();
+            if (!/[.!?]$/.test(first)) first += '…';
+            rest = (tail ? tail + (rest ? '\n' + rest : '') : rest).trim();
+          }
+          let head = first.replace(/(^|\s)#[A-Za-z0-9_]{1,50}\b/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!head) head = first;
+          return { head, rest };
+        }
+        function newsKind(post){
+          if (!post || !post.mediaHtml) return 'text';
+          return postMediaKind(post) === 'video' ? 'video' : 'photo';
+        }
+        function newsCategory(post){
+          const tags = extractHashtags(post && post.body);
+          if (tags.length) return tags[0].charAt(0).toUpperCase() + tags[0].slice(1);
+          const k = newsKind(post);
+          return k === 'video' ? 'Video' : (k === 'photo' ? 'Photo' : 'Update');
+        }
+        function newsAuthorName(post){
+          return escapeHtml(post.mine ? (profileData.name || post.name) : post.name) || 'Stitch member';
+        }
+        function newsHeadline(post){
+          const p = newsCaptionParts(post);
+          if (p.head) return escapeHtml(p.head);
+          const k = newsKind(post);
+          return newsAuthorName(post) + ' shared ' + (k === 'video' ? 'a video' : (k === 'photo' ? 'a photo' : 'an update'));
+        }
+        function newsMediaItems(post){
+          const out = [];
+          if (!post || !post.mediaHtml) return out;
+          const re = /<(img|video)[^>]*\ssrc="([^"]+)"/gi;
+          let m;
+          while ((m = re.exec(post.mediaHtml))) out.push({ url: m[2], isVideo: m[1].toLowerCase() === 'video' });
+          return out;
+        }
+        function newsAvatarHtml(post, size){
+          const photo = post.mine ? profileData.photo : post.photo;
+          const inner = photo
+            ? `<img src="${photo}" class="fn-av-img" onerror="this.style.display='none'">`
+            : Icon(post.avatarIcon, 'w-3 h-3 text-gray-600');
+          return `<span class="fn-av ${photo ? '' : (post.avatarBg || 'bg-gray-100')}" style="width:${size}px;height:${size}px;" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">${inner}</span>`;
+        }
+        const NEWS_PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+        const NEWS_DOTS_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+        function newsSetDur(v){
+          try {
+            const box = v.closest('.fn-th, .fn-lead-img');
+            const el = box && box.querySelector('.fn-dur');
+            if (!el || !isFinite(v.duration)) return;
+            const s = Math.round(v.duration);
+            el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+            el.style.display = 'block';
+          } catch (e) {}
+        }
+        // Picture / first video frame for a story (never autoplays)
+        function newsThumbInner(post){
+          if (post.uploading) return '<div class="fn-pulse"></div>';
+          const items = newsMediaItems(post);
+          if (!items.length) return '';
+          const first = items[0];
+          const poster = (post.mediaHtml.match(/\sposter="([^"]+)"/i) || [])[1];
+          let media;
+          if (first.isVideo) {
+            media = poster
+              ? `<img src="${poster}" decoding="async" onerror="this.style.opacity=0">`
+              : `<video src="${first.url}#t=0.1" preload="metadata" muted playsinline disablePictureInPicture tabindex="-1" onloadedmetadata="newsSetDur(this)"></video>`;
+          } else {
+            media = `<img src="${first.url}" decoding="async" loading="lazy" onerror="this.style.opacity=0">`;
+          }
+          return media
+            + (first.isVideo ? `<span class="fn-play">${NEWS_PLAY_SVG}</span><span class="fn-dur"></span>` : '')
+            + (items.length > 1 ? `<span class="fn-count">${items.length}</span>` : '');
+        }
+        function newsStatButtons(post){
+          return `
+            <button type="button" id="like-btn-${post.id}" class="like-tap ${post.liked ? 'post-liked' : 'text-gray-500'}" onclick="event.stopPropagation(); toggleLike(${post.id})" aria-label="Like">
+              <span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'w-[14px] h-[14px]')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span>
+            </button>
+            <button type="button" class="text-gray-500" onclick="event.stopPropagation(); openComments(${post.id})" aria-label="Comments">
+              <span class="cm-ic-fill">${postLineIcon('comment', 'w-[14px] h-[14px]')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'w-[14px] h-[14px]')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span>
+            </button>`;
+        }
+        function newsConnectHtml(post){
+          if (!isPostAuthorStranger(post)) return '';
+          return post.connectRequestSent
+            ? `<button type="button" class="fn-connect fn-connect-sent" onclick="event.stopPropagation(); cancelConnectWithPoster(${post.id})">Requested</button>`
+            : `<button type="button" class="fn-connect" onclick="event.stopPropagation(); connectWithPoster(${post.id})">Connect</button>`;
+        }
+        function newsDataAttrs(post, lead){
+          const tags = extractHashtags(post.body).join(' ');
+          const q = escapeHtml(((post.mine ? (profileData.name || post.name) : post.name) || '') + ' ' + (post.body || '') + ' ' + newsCategory(post)).toLowerCase();
+          return `data-fn-post="1" data-kind="${newsKind(post)}" data-tags="${escapeHtml(tags)}" data-q="${q}" ${lead ? 'data-lead="1"' : ''}`;
+        }
+        function feedNewsRowHTML(post){
+          const open = post.uploading ? '' : `onclick="openStoryArticle(${post.id})"`;
+          const thumb = newsThumbInner(post);
+          return `
+            <article id="post-${post.id}" class="fn-row" ${newsDataAttrs(post, false)} ${open}>
+              <div class="fn-rt">
+                <div class="fn-by">${newsAvatarHtml(post, 18)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
+                <h3 class="fn-hl">${newsHeadline(post)}</h3>
+                <div class="fn-meta"><span class="fn-cat">${escapeHtml(newsCategory(post))}</span><span>·</span><span>${post.uploading ? 'Posting…' : formatPostTimeAgo(post)}</span><span class="fn-sp"></span>${newsStatButtons(post)}</div>
+              </div>
+              ${thumb ? `<div class="fn-th">${thumb}</div>` : ''}
+            </article>`;
+        }
+        function feedNewsLeadHTML(post){
+          return `
+            <article id="post-${post.id}" class="fn-lead" ${newsDataAttrs(post, true)} onclick="openStoryArticle(${post.id})">
+              <div class="fn-lead-img">${newsThumbInner(post)}</div>
+              <div class="fn-tagline"><span class="fn-cat fn-cat-up">${escapeHtml(newsCategory(post))}</span><span class="fn-when">${formatPostTimeAgo(post)}</span></div>
+              <h2 class="fn-lead-h">${newsHeadline(post)}</h2>
+              <div class="fn-lead-by">${newsAvatarHtml(post, 20)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-sp"></span>${newsStatButtons(post)}<button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
+            </article>`;
+        }
+        function feedNewsItemHTML(post, asLead){ return asLead ? feedNewsLeadHTML(post) : feedNewsRowHTML(post); }
+
+        // Most liked recent post with a picture or video becomes the Top story
+        function newsPickLead(posts){
+          const cand = posts.filter(p => !p.uploading && newsMediaItems(p).length);
+          if (!cand.length) return null;
+          const weekAgo = Date.now() - 7 * 86400000;
+          const recent = cand.filter(p => !(Number(p.id) > 0) || Number(p.id) >= weekAgo);
+          const pool = recent.length ? recent : cand;
+          return pool.slice().sort((a, b) => ((b.likes || 0) - (a.likes || 0)) || ((Number(b.id) || 0) - (Number(a.id) || 0)))[0];
+        }
+        function feedNewsSig(posts){
+          return posts.map(p => [p.id, p.uploading ? 1 : 0, (p.body || '').length, (p.mediaHtml || '').length, p.verified ? 1 : 0, p.connectRequestSent ? 1 : 0, isPostAuthorStranger(p) ? 1 : 0].join(':')).join('|');
+        }
+        function feedNewsBodyHTML(posts){
+          const lead = newsPickLead(posts);
+          const rest = posts.filter(p => p !== lead).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+          const chips = [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos'], ['text', 'Text']]
+            .concat(computeTrendingHashtags(3).map(t => ['tag:' + t.tag, '#' + t.tag]));
+          return `
+            <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="fn-chip${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
+            ${lead ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top story</h3></div>${feedNewsLeadHTML(lead)}</div>` : ''}
+            ${rest.length ? `<div class="fn-sec fn-sec-latest"><h3>Latest from students</h3></div>` : ''}
+            ${rest.map(feedNewsRowHTML).join('')}
+            <div class="fn-empty" style="display:none;">No stories match yet.</div>`;
+        }
+        function newsFeedApplyFilters(){
+          const list = document.getElementById('feed-list');
+          if (!list) return;
+          const q = (feedNewsQuery || '').trim().toLowerCase();
+          const f = feedNewsFilter;
+          let shown = 0;
+          list.querySelectorAll('[data-fn-post]').forEach(el => {
+            const kind = el.getAttribute('data-kind');
+            const tags = (el.getAttribute('data-tags') || '').split(' ');
+            let ok = true;
+            if (f === 'photo' || f === 'video' || f === 'text') ok = kind === f;
+            else if (f.indexOf('tag:') === 0) ok = tags.indexOf(f.slice(4)) > -1;
+            if (ok && q) ok = (el.getAttribute('data-q') || '').indexOf(q) > -1;
+            el.classList.toggle('fn-hide', !ok);
+            if (ok) shown++;
+          });
+          const lw = list.querySelector('.fn-leadwrap');
+          if (lw) { const le = lw.querySelector('[data-fn-post]'); lw.style.display = (le && le.classList.contains('fn-hide')) ? 'none' : ''; }
+          const lh = list.querySelector('.fn-sec-latest');
+          if (lh) lh.style.display = list.querySelectorAll('.fn-row:not(.fn-hide)').length ? '' : 'none';
+          const empty = list.querySelector('.fn-empty');
+          if (empty) empty.style.display = shown ? 'none' : '';
+          list.querySelectorAll('.fn-chip').forEach(c => c.classList.toggle('on', c.getAttribute('data-f') === f));
+        }
+        function newsFeedSetFilter(f){ feedNewsFilter = f || 'all'; newsFeedApplyFilters(); }
+        function newsFeedSearch(v){ feedNewsQuery = v || ''; newsFeedApplyFilters(); }
+        function feedNewsSkeletonHTML(){
+          const row = `<div class="fn-row fn-sk"><div class="fn-rt"><div class="fn-sk-b" style="width:34%;height:10px;"></div><div class="fn-sk-b" style="width:92%;height:14px;margin-top:10px;"></div><div class="fn-sk-b" style="width:70%;height:14px;margin-top:6px;"></div><div class="fn-sk-b" style="width:46%;height:10px;margin-top:12px;"></div></div><div class="fn-th fn-sk-b"></div></div>`;
+          return `<div class="fn-sk"><div class="fn-sk-b" style="height:168px;border-radius:18px;"></div><div class="fn-sk-b" style="width:90%;height:18px;margin-top:14px;"></div><div class="fn-sk-b" style="width:60%;height:18px;margin-top:8px;"></div></div>${row}${row}`;
+        }
+
+        // ---- Story page (reading a story): media on top, headline, byline, text, comments ----
+        function storyToggleSave(id){
+          if (blockedWhileShowingCachedFeed()) return;
+          PostsAPI.toggleSave(id).then(post => {
+            if (!post) return;
+            forEachById('story-save-' + id, btn => {
+              btn.classList.toggle('on', !!post.saved);
+              btn.innerHTML = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5');
+            });
+            if (typeof renderSavedItemsOverlay === 'function') renderSavedItemsOverlay();
+            if (typeof refreshProfilePostsUI === 'function') refreshProfilePostsUI();
+            if (typeof invalidateFeedAndProfileCaches === 'function') invalidateFeedAndProfileCaches();
+          });
+        }
+        function storyHeroScroll(el){
+          const n = el.children.length;
+          const badge = el.parentNode && el.parentNode.querySelector('.sa-n');
+          if (!badge || !el.clientWidth) return;
+          badge.textContent = (Math.round(el.scrollLeft / el.clientWidth) + 1) + '/' + n;
+        }
+        function storyArticleHTML(post){
+          const parts = newsCaptionParts(post);
+          const media = newsMediaItems(post);
+          const hasHero = media.length > 0;
+          const tags = extractHashtags(post.body);
+          const comments = normalizeComments(post).filter(c => !c.parentKey).slice(-2);
+          const restHtml = parts.rest ? renderPostBodyHtml({ body: parts.rest, taggedUsers: post.taggedUsers }) : '';
+          const hero = hasHero ? `
+            <div class="sa-hero-wrap">
+              <div class="sa-hero no-scrollbar" onscroll="storyHeroScroll(this)">${media.map(it => it.isVideo
+                ? `<video class="sa-media sa-video" src="${it.url}" controls playsinline preload="metadata" controlsList="nodownload noplaybackrate" disablePictureInPicture></video>`
+                : `<img class="sa-media" src="${it.url}" decoding="async">`).join('')}</div>
+              ${media.length > 1 ? `<span class="fn-count sa-n" style="top:auto;bottom:12px;right:14px;">1/${media.length}</span>` : ''}
+            </div>` : '';
+          const saveIcon = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5');
+          const bkIc = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+          return `
+            <div class="sa-root" id="story-${post.id}">
+              <div class="sa-top ${hasHero ? '' : 'sa-top-light'}">
+                <button type="button" class="sa-glass" onclick="overlayGoBack()" aria-label="Back">${bkIc}</button>
+                <span class="fn-sp"></span>
+                <button type="button" id="story-save-${post.id}" class="sa-glass${post.saved ? ' on' : ''}" onclick="storyToggleSave(${post.id})" aria-label="Save">${saveIcon}</button>
+                <button type="button" class="sa-glass" onclick="togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button>
+              </div>
+              <div class="sa-scroll no-scrollbar${hasHero ? '' : ' sa-nohero'}">
+                ${hero}
+                <div class="sa-body">
+                  <div class="fn-cat fn-cat-up">${escapeHtml(newsCategory(post))}</div>
+                  <h1 class="sa-h">${newsHeadline(post)}</h1>
+                  <div class="sa-by" onclick="openPersonProfileForPost(${post.id})">
+                    ${newsAvatarHtml(post, 36)}
+                    <div class="sa-by-t"><div class="sa-by-n">${newsAuthorName(post)}${post.verified ? verifiedBadge() : ''}</div><div class="sa-by-s">${formatPostTimeAgo(post)}</div></div>
+                    <span class="fn-sp"></span>${newsConnectHtml(post)}
+                  </div>
+                  ${restHtml ? `<div class="sa-text">${restHtml}</div>` : ''}
+                  ${tags.length ? `<div class="sa-tags">${tags.map(t => `<button type="button" onclick="openHashtagFeed('${t}')">#${escapeHtml(t)}</button>`).join('')}</div>` : ''}
+                  <div class="fn-sec sa-csec"><h3>Comments</h3><button type="button" class="fn-link" onclick="openComments(${post.id})" id="comment-count-${post.id}">${post.comments > 0 ? `View all ${post.comments}` : 'Add a comment'}</button></div>
+                  ${comments.length ? comments.map(c => `<div class="sa-cm"><div class="sa-cm-t"><b>${escapeHtml(commentDisplayName(c) || '')}</b> ${escapeHtml(c.text || '')}</div></div>`).join('') : `<div class="sa-cm-empty">Be the first to comment.</div>`}
+                </div>
+              </div>
+              <div class="sa-bar"><div class="sa-pill">
+                <button type="button" id="like-btn-${post.id}" class="like-tap ${post.liked ? 'post-liked' : 'text-gray-500'}" onclick="toggleLike(${post.id})" aria-label="Like"><span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'w-[20px] h-[20px]')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span></button>
+                <button type="button" class="text-gray-500" onclick="openComments(${post.id})" aria-label="Comments"><span class="cm-ic-fill">${postLineIcon('comment', 'w-[20px] h-[20px]')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'w-[20px] h-[20px]')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span></button>
+                <button type="button" id="repost-btn-${post.id}" class="like-tap ${post.reposted ? 'text-emerald-600' : 'text-gray-500'}" onclick="toggleRepost(${post.id})" aria-label="Repost"><span id="repost-icon-${post.id}">${postLineIcon('repost', 'w-[20px] h-[20px]')}</span></button>
+                <button type="button" class="text-gray-500" onclick="openShare(${post.id})" aria-label="Share">${postLineIcon('send', 'w-[20px] h-[20px]')}</button>
+                <span class="fn-sp"></span>
+                <button type="button" id="story-save-${post.id}" class="sa-save${post.saved ? ' on' : ''}" onclick="storyToggleSave(${post.id})" aria-label="Save">${saveIcon}</button>
+              </div></div>
+            </div>`;
+        }
+        function openStoryArticle(id){
+          const post = findPost(id);
+          if (!post || post.uploading) return;
+          document.querySelectorAll('#feed-list video, #post-feed-list video').forEach(v => { if (!v.paused) { try { v.pause(); } catch (e) {} } });
+          if (feedVideoObserver) { feedVideoObserver.disconnect(); feedVideoObserver = null; }
+          if (feedVideoPreloadObserver) { feedVideoPreloadObserver.disconnect(); feedVideoPreloadObserver = null; }
+          postDetailReturnConvoId = null;
+          reelSwipeEnabled = false;
+          const ov = document.getElementById('overlay');
+          ov.classList.remove('hidden');
+          ov.style.top = '0';
+          ov.style.paddingTop = '';
+          ov.style.bottom = '0';
+          ov.innerHTML = storyArticleHTML(post);
+          activeReelPostId = null;
+          const bottomNavEl = document.getElementById('bottom-nav');
+          const classroomNavEl = document.getElementById('classroom-nav');
+          if (bottomNavEl) bottomNavEl.style.display = 'none';
+          if (classroomNavEl) classroomNavEl.style.display = 'none';
+          if (!post.mine && !viewedThisSession.has(String(id))) {
+            post.views = (post.views || 0) + 1;
+          }
+          postViewRemote(id);
+        }
 
         function feedPost(post){
           const isStranger = isPostAuthorStranger(post);
