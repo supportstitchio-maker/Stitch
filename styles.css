@@ -12357,3 +12357,46 @@ html body .nt-search:not(#_):not(#__),
 html body .sp-search:not(#_):not(#__),
 html body .cx-search:not(#_):not(#__),
 html body .skd-rp-search:not(#_):not(#__){ corner-shape:round !important; border-radius:9999px !important; }
+
+/* Messaging search bar: true circular (pill) ends, not squircle */
+#inbox-searchbar > button, #inbox-searchbar > div{ corner-shape:round !important; border-radius:9999px !important; }
+
+/* No shadows on any search bar (Network picker, Chats, Career, Spaces, desktop top bar, in-chat search, etc.) */
+html body div:has(> input[placeholder*="earch" i]),
+html body div:has(> input[placeholder*="earch" i]):focus-within,
+html body input[placeholder*="earch" i],
+html body input[placeholder*="earch" i]:focus,
+html body input[type="search"], html body input[type="search"]:focus,
+html body .nm-searchbar > div, html body .nm-searchbar input,
+html body #inbox-searchbar > button, html body #inbox-searchbar > div,
+html body #career-searchbar > button, html body #career-searchbar > div, html body #career-searchbar input,
+html body #screen:has(#inbox-list) #inbox-searchbar > button, html body #screen:has(#inbox-list) #inbox-searchbar > div,
+html body #app-shell:not(.messaging-split) #screen:has(#inbox-list) #inbox-searchbar > button,
+html body #app-shell:not(.messaging-split) #screen:has(#inbox-list) #inbox-searchbar > div,
+html body :is(#screen,.tab-ghost) #inbox-searchbar > div.bg-gray-100,
+html body :is(#screen,.tab-ghost) #career-searchbar > div.bg-gray-100,
+html body .sp-search, html body .dtop-search, html body .dtop-search:hover,
+html body .nc-search, html body .nc-searchbar, html body #convo-search-bar,
+html body .ws-search, html body .nt-search, html body .cx-search{ box-shadow:none !important; }
+
+/* Thin outline on every search bar */
+html body #topbar-search-row > button,
+html body #inbox-searchbar > button, html body #inbox-searchbar > div,
+html body #career-searchbar > button, html body #career-searchbar > div,
+html body .nm-searchbar > div,
+html body div:has(> input[placeholder*="earch" i]),
+html body input[placeholder*="earch" i]:not(.bg-transparent),
+html body input[type="search"]:not(.bg-transparent),
+html body .sp-search, html body .dtop-search, html body .nc-search, html body .nc-searchbar,
+html body #convo-search-bar, html body .ws-search, html body .nt-search, html body .cx-search{
+  border:1px solid #d9dee7 !important; box-shadow:none !important;
+}
+body.dark-mode #topbar-search-row > button,
+body.dark-mode #inbox-searchbar > button, body.dark-mode #inbox-searchbar > div,
+body.dark-mode #career-searchbar > button, body.dark-mode #career-searchbar > div,
+body.dark-mode .nm-searchbar > div, body.dark-mode div:has(> input[placeholder*="earch" i]),
+body.dark-mode input[placeholder*="earch" i]:not(.bg-transparent),
+body.dark-mode .sp-search, body.dark-mode .dtop-search, body.dark-mode .nc-search, body.dark-mode .nc-searchbar,
+body.dark-mode #convo-search-bar, body.dark-mode .ws-search, body.dark-mode .nt-search, body.dark-mode .cx-search{
+  border-color:#3a3a3a !important;
+}
