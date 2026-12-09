@@ -963,16 +963,15 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           composeSyncBlocks();
           const ready = composeReady();
           return `
-            ${overlayHeader('New post', '20px', null, 'close')}
+            ${overlayHeader('New post', '20px')}
             <div id="create-post-scroll" class="p-5 flex-1 overflow-y-auto no-scrollbar cs-root">
               <input type="file" id="media-input" accept="image/*,video/*" multiple class="hidden" onchange="handleMediaSelect(event)">
               <input type="file" id="media-camera-input" accept="image/*,video/*" capture="environment" class="hidden" onchange="handleMediaSelect(event)">
               <div class="cs-lab"><span>Headline</span><span id="cs-hl-count">${composeHeadline.length} / ${COMPOSE_HEADLINE_MAX}</span></div>
               <textarea id="compose-headline" class="cs-hl" rows="2" maxlength="${COMPOSE_HEADLINE_MAX}" placeholder="Write the headline" onkeydown="if(event.key==='Enter'){event.preventDefault();composeFocusFirstPara();}" oninput="onComposeHeadlineInput(this)">${escapeHtml(composeHeadline)}</textarea>
-              <div class="cs-lab"><span>Main word</span></div>
-              <div class="cs-mw">
+              <div class="cs-lab"><span>Main word</span><span class="cs-lab-r">optional</span></div>
+              <div class="cs-mw cs-mw-short">
                 <input id="compose-mainword" type="text" maxlength="${COMPOSE_MAINWORD_MAX}" placeholder="Campus" value="${escapeHtml(composeMainWord)}" oninput="onComposeMainWordInput(this)" autocomplete="off">
-                <span class="cs-opt">optional</span>
               </div>
               <div class="cs-help">Shows above the headline in the feed, like Sport or Politics on a news site.</div>
               <div class="cs-lab" style="margin-top:18px;"><span>Story</span><span class="cs-lab-r">Photos sit where you add them</span></div>
@@ -985,14 +984,19 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               </div>
               <button type="button" id="compose-tag-row" onclick="openTagPeoplePicker()" class="w-full text-left" style="display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:13px 16px;margin-top:18px;box-shadow:0 4px 18px rgba(15,23,42,0.08);border:1px solid rgba(0,0,0,0.04);">${composeTagRowInnerHTML()}</button>
             </div>
-            <div id="create-post-footer" class="px-4 pt-4 border-t flex-shrink-0" style="padding-bottom:max(16px, env(safe-area-inset-bottom, 0px));">
-              <button id="post-submit-btn" onclick="submitPost()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="${postButtonStyle(ready)}transition:transform .12s ease, opacity .15s ease;">Post</button>
+            <div id="create-post-footer" class="cp-float${ready ? ' is-ready' : ''}">
+              <button id="post-submit-btn" onclick="submitPost()" class="pill-cta rounded-full font-semibold text-white" style="${postButtonStyle(true)}transition:transform .12s ease, opacity .15s ease;" ${ready ? '' : 'tabindex="-1"'}>Post</button>
             </div>`;
         }
 
         function composeRefreshPostBtn(){
           const btn = document.getElementById('post-submit-btn');
-          if (btn && btn.dataset.busy !== '1') btn.setAttribute('style', postButtonStyle(composeReady()) + 'transition:transform .12s ease, opacity .15s ease;');
+          const ready = composeReady();
+          // The Post pill only floats in once there is a headline and a picture; until then it stays out of the way
+          const foot = document.getElementById('create-post-footer');
+          if (foot) foot.classList.toggle('is-ready', !!ready);
+          if (btn) btn.tabIndex = ready ? 0 : -1;
+          if (btn && btn.dataset.busy !== '1') btn.setAttribute('style', postButtonStyle(true) + 'transition:transform .12s ease, opacity .15s ease;');
         }
 
         function composeRerenderBlocks(){

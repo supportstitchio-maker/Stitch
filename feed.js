@@ -6882,14 +6882,55 @@
           ].filter(Boolean).join(' ');
           return `data-fn-post="1" data-kind="${newsKind(post)}" data-tags="${escapeHtml(tags)}" data-flags="${flags}" data-topic="${escapeHtml(topic)}" data-q="${q}" ${lead ? 'data-lead="1"' : ''}`;
         }
+        // ---- Desktop news layout helpers (time column, snippet, day headings). Hidden on phones by CSS. ----
+        function newsClock(post){
+          const t = Number(post && post.id);
+          if (!(t > 0)) return '';
+          const d = new Date(t);
+          if (isNaN(d.getTime())) return '';
+          return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+        function newsDayKey(post){
+          const t = Number(post && post.id);
+          if (!(t > 0)) return 'older';
+          const d = new Date(t);
+          return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+        }
+        function newsDayLabel(post){
+          const t = Number(post && post.id);
+          if (!(t > 0)) return 'Earlier';
+          const d = new Date(t);
+          const full = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+          const now = new Date();
+          const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+          const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+          if (same(d, now)) return 'Today \u00b7 ' + full;
+          if (same(d, y)) return 'Yesterday \u00b7 ' + full;
+          return full + (d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : '');
+        }
+        // One or two lines of the story under the headline (the text after the headline)
+        function newsSnippet(post){
+          const p = newsCaptionParts(post);
+          let t = String(p.rest || '').replace(/(^|\s)#[A-Za-z0-9_]{1,50}\b/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!t) return '';
+          if (t.length > 170) {
+            const cut = t.slice(0, 170);
+            const sp = cut.lastIndexOf(' ');
+            t = cut.slice(0, sp > 100 ? sp : 170).replace(/[,;:\s]+$/, '') + '\u2026';
+          }
+          return escapeHtml(t);
+        }
         function feedNewsRowHTML(post){
           const open = post.uploading ? '' : `onclick="openStoryArticle(${post.id})"`;
           const thumb = newsThumbInner(post);
           return `
-            <article id="post-${post.id}" class="fn-row" ${newsDataAttrs(post, false)} ${open}>
+            <article id="post-${post.id}" class="fn-row" ${newsDataAttrs(post, false)} data-day="${newsDayKey(post)}" ${open}>
+              <div class="fn-time">${post.uploading ? '' : newsClock(post)}</div>
               <div class="fn-rt">
+                ${newsCategory(post) ? `<div class="fn-cat-d">${escapeHtml(newsCategory(post))}</div>` : ''}
                 <div class="fn-by">${newsAvatarHtml(post, 18)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
                 ${newsHeadline(post) ? `<h3 class="fn-hl">${newsHeadline(post)}</h3>` : ''}
+                ${newsSnippet(post) ? `<p class="fn-snip">${newsSnippet(post)}</p>` : ''}
                 <div class="fn-meta">${newsCategory(post) ? `<span class="fn-cat">${escapeHtml(newsCategory(post))}</span><span>·</span>` : ''}<span>${post.uploading ? 'Posting…' : formatPostTimeAgo(post)}</span><span class="fn-sp"></span>${newsStatButtons(post)}</div>
               </div>
               ${thumb ? `<div class="fn-th">${thumb}</div>` : ''}
@@ -6958,7 +6999,8 @@
             <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="filter-pill fn-fp${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
             ${leads.length ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top story</h3></div><div class="fn-leadstrip no-scrollbar${leads.length === 1 ? ' fn-single' : ''}" onscroll="newsLeadStripScroll(this)">${leads.map(feedNewsLeadHTML).join('')}</div>${leads.length > 1 ? `<div class="fn-dots-row">${leads.map((l, n) => `<span class="fn-dot${n === 0 ? ' on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
             ${rest.length ? `<div class="fn-sec fn-sec-latest"><h3>Latest</h3></div>` : ''}
-            ${rest.map(feedNewsRowHTML).join('')}
+            ${rest.length ? `<h2 class="fn-pagetitle">Latest News</h2>` : ''}
+            ${(() => { let last = null; return rest.map(p => { const k = p.uploading ? newsDayKey({ id: Date.now() }) : newsDayKey(p); const head = k !== last ? `<div class="fn-day" data-day="${k}">${escapeHtml(newsDayLabel(p.uploading ? { id: Date.now() } : p))}</div>` : ''; last = k; return head + feedNewsRowHTML(p); }).join(''); })()}
             <div class="fn-empty" style="display:none;">No stories match yet.</div>`;
         }
         function newsFeedApplyFilters(){
@@ -6982,6 +7024,13 @@
           });
           const lw = list.querySelector('.fn-leadwrap');
           if (lw) { lw.style.display = lw.querySelectorAll('[data-fn-post]:not(.fn-hide)').length ? '' : 'none'; }
+          list.querySelectorAll('.fn-day').forEach(h => {
+            const k = h.getAttribute('data-day');
+            const any = Array.prototype.some.call(list.querySelectorAll('.fn-row[data-day]'), r => r.getAttribute('data-day') === k && !r.classList.contains('fn-hide'));
+            h.style.display = any ? '' : 'none';
+          });
+          const pt = list.querySelector('.fn-pagetitle');
+          if (pt) pt.style.display = list.querySelectorAll('.fn-row:not(.fn-hide)').length ? '' : 'none';
           const lh = list.querySelector('.fn-sec-latest');
           if (lh) lh.style.display = list.querySelectorAll('.fn-row:not(.fn-hide)').length ? '' : 'none';
           const empty = list.querySelector('.fn-empty');
@@ -7094,9 +7143,10 @@
           // Posts written as a story keep their paragraphs and pictures in order, like a news article
           const useBlocks = Array.isArray(post.blocks) && post.blocks.length > 0 && hasHero;
           const stand = (!useBlocks && paras.length > 1) ? paras.shift() : '';
+          let leadPending = true;
           const blocksHtml = useBlocks ? post.blocks.map(b => {
             if (!b) return '';
-            if (b.t === 'p') return b.text ? `<p class="sa-p">${body(b.text)}</p>` : '';
+            if (b.t === 'p') { if (!b.text) return ''; const lead = leadPending; leadPending = false; return `<p class="sa-p${lead ? ' sa-lead' : ''}">${body(b.text)}</p>`; }
             if (b.t === 'm') {
               const it = media[b.i];
               if (!it) return '';
@@ -7121,6 +7171,7 @@
             <div class="sa-nacts" onclick="event.stopPropagation()">
               <button type="button" class="sa-nact" onclick="openShare(${post.id})" aria-label="Share">${postLineIcon('send', 'fn-ic')}<span>Share</span></button>
               <button type="button" class="sa-nact" onclick="openComments(${post.id})" aria-label="Comment"><span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span>Comment</span></button>
+              <button type="button" class="sa-nact sa-listen sa-desk-only" onclick="storyListen(${post.id}, this)" aria-label="Listen"><span class="sa-listen-ic">${NEWS_LISTEN_SVG}</span><span class="sa-listen-l">Listen</span></button>
               <span class="fn-sp"></span>
               <button type="button" id="like-btn-${post.id}" class="like-tap sa-nact ${post.liked ? 'post-liked' : ''}" onclick="toggleLike(${post.id})" aria-label="Like"><span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span></button>
               <button type="button" id="repost-btn-${post.id}" class="like-tap sa-nact ${post.reposted ? 'sa-green' : ''}" onclick="toggleRepost(${post.id})" aria-label="Repost"><span id="repost-icon-${post.id}">${postLineIcon('repost', 'fn-ic')}</span></button>
@@ -7138,16 +7189,18 @@
                   ${newsCategory(post) ? `<div class="fn-cat fn-cat-up">${escapeHtml(newsCategory(post))}</div>` : ''}
                   ${newsHeadline(post) ? `<h1 class="sa-h">${newsHeadline(post)}</h1>` : ''}
                   ${stand ? `<p class="sa-stand">${body(stand)}</p>` : ''}
+                  <div class="sa-bywrap">
                   <div class="sa-by" onclick="openPersonProfileForPost(${post.id})">
                     <span class="sa-by-w">By</span>
                     ${newsAvatarHtml(post, 28)}
                     <div class="sa-by-n">${newsAuthorName(post)}${post.verified ? verifiedBadge() : ''}</div>
                     <span class="fn-sp"></span>${newsConnectHtml(post)}
                   </div>
-                  <div class="sa-date"><span>${storyDateLabel(post)}</span><span class="fn-bar"></span><span>${storyReadMinutes(post)} min read</span></div>
+                  <div class="sa-date"><span><span class="sa-pub">Published </span>${storyDateLabel(post)}</span><span class="fn-bar"></span><span>${storyReadMinutes(post)} min read</span></div>
+                  </div>
                   ${acts}
                   ${useBlocks ? blocksHtml : hero}
-                  ${!useBlocks && paras.length ? paras.map(p => `<p class="sa-p">${body(p)}</p>`).join('') : ''}
+                  ${!useBlocks && paras.length ? paras.map((p, i) => `<p class="sa-p${i === 0 ? ' sa-lead' : ''}">${body(p)}</p>`).join('') : ''}
                   ${tags.length ? `<div class="sa-tags">${tags.map(t => `<button type="button" onclick="openHashtagFeed('${t}')">#${escapeHtml(t)}</button>`).join('')}</div>` : ''}
                   <div class="fn-sec sa-csec"><h3>Comments</h3><button type="button" class="fn-link" onclick="openComments(${post.id})" id="comment-count-${post.id}">${post.comments > 0 ? `View all ${post.comments}` : 'Add a comment'}</button></div>
                   ${comments.length ? comments.map(c => `<div class="sa-cm"><div class="sa-cm-t"><b>${escapeHtml(commentDisplayName(c) || '')}</b> ${escapeHtml(c.text || '')}</div></div>`).join('') : `<div class="sa-cm-empty">Be the first to comment.</div>`}
