@@ -3080,7 +3080,7 @@
               </div>
               <div id="glimpse-compose-bar" class="flex items-center gap-2 px-4 flex-shrink-0" style="justify-content:flex-end;padding-bottom:calc(env(safe-area-inset-bottom, 16px) + 16px);">
                 ${emojiButtonHTML('glimpse-compose-input', '', 'width:3rem;height:3rem;border-radius:9999px;color:' + fg + ';background:' + btnBg + ';')}
-                <button id="glimpse-compose-send" onclick="submitGlimpseCompose()" class="w-12 h-12 flex items-center justify-center flex-shrink-0" style="background:rgba(30,144,255,.72);corner-shape:squircle;border-radius:36%;">${Icon('send','w-5 h-5 text-white')}</button>
+                <button id="glimpse-compose-send" onclick="submitGlimpseCompose()" class="w-12 h-12 flex items-center justify-center flex-shrink-0" style="background:rgba(30,144,255,.72);corner-shape:round;border-radius:9999px;">${Icon('send','w-5 h-5 text-white')}</button>
               </div>
             </div>`;
         }

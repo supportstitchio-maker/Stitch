@@ -1994,11 +1994,11 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const avatarInner = avatarMediaHTML(p.photo, p.icon || 'user', 'w-5 h-5');
           let actionHTML;
           if (p.connected) {
-            actionHTML = `<span class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-400" style="border-radius:16px !important;corner-shape:squircle;">Connected</span>`;
+            actionHTML = `<span class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-400" style="border-radius:9999px !important;corner-shape:round;">Connected</span>`;
           } else if (p.requestSent) {
-            actionHTML = `<button onclick="cancelConnectionRequest('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-600" style="border-radius:16px !important;corner-shape:squircle;">Cancel Request</button>`;
+            actionHTML = `<button onclick="cancelConnectionRequest('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-600" style="border-radius:9999px !important;corner-shape:round;">Cancel Request</button>`;
           } else {
-            actionHTML = `<button onclick="connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};border-radius:16px !important;corner-shape:squircle;">Connect</button>`;
+            actionHTML = `<button onclick="connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};border-radius:9999px !important;corner-shape:round;">Connect</button>`;
           }
           return `
             <div class="w-full flex items-center gap-4" style="padding:10px 0;margin-bottom:5px;border-bottom:1px solid rgba(0,0,0,0.08);">

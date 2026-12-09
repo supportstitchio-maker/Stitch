@@ -12146,11 +12146,11 @@ html body.dark-mode #bottom-nav #nav-2.nav-on{ background:#2c2c2f !important; co
   html body #bottom-nav .nav-pill .nav-on svg, html body #bottom-nav .nav-pill .nav-on .nav-pill-label, html body #bottom-nav #nav-2.nav-on svg{ animation:none !important; }
 }
 
-/* ===== Bottom nav: squircle bar, pill and workspace button ===== */
-html body #bottom-nav .nav-pill{ corner-shape:squircle !important; border-radius:28px !important; }
-html body #bottom-nav .nav-pill .nav-flat-item{ corner-shape:squircle !important; border-radius:21px !important; }
-html body #bottom-nav .nav-pill .nav-slider{ corner-shape:squircle !important; border-radius:21px !important; }
-html body #bottom-nav #nav-2{ corner-shape:squircle !important; border-radius:26px !important; }
+/* ===== Bottom nav: circular bar, pill and workspace button ===== */
+html body #bottom-nav .nav-pill{ corner-shape:round !important; border-radius:9999px !important; }
+html body #bottom-nav .nav-pill .nav-flat-item{ corner-shape:round !important; border-radius:9999px !important; }
+html body #bottom-nav .nav-pill .nav-slider{ corner-shape:round !important; border-radius:9999px !important; }
+html body #bottom-nav #nav-2{ corner-shape:round !important; border-radius:50% !important; }
 /* Notifications on phones: title sits top-left with the menu button on the right */
 @media (max-width:1099px){
   html body #overlay .ov-notif-head h1.grad-text{ position:static; transform:none; text-align:left; }
@@ -12248,3 +12248,85 @@ html body div:has(> input.bg-transparent[placeholder*="earch" i]), html body .ws
 html body #notif-badge, html body #nav3-msg-badge, html body [id$="msg-badge"], html body [id^="cnav-notif"] > span.absolute, html body .nrow-grp{
   corner-shape:round !important; border-radius:9999px !important;
 }
+
+/* ===== CIRCULAR ENDS (true circle / capsule, not squircle): icon buttons, small chips, slide-to-confirm, single-line message bars ===== */
+/* Icon-only buttons */
+html body .hdr-circ.hdr-circ.hdr-circ,
+html body .gv-circ.gv-circ.gv-circ,
+html body .gv-sendcirc.gv-sendcirc.gv-sendcirc,
+html body .gv-eye.gv-eye.gv-eye,
+html body .gv-reply.gv-reply.gv-reply,
+html body .cx-fab.cx-fab.cx-fab,
+html body .ws-stream-fab.ws-stream-fab.ws-stream-fab,
+html body .ws-fab.ws-fab.ws-fab,
+html body .ws-send.ws-send.ws-send,
+html body .ws-main.ws-main.ws-main,
+html body .ws-main.ws-main.ws-main[data-mode],
+html body .ws-comp .ws-main.ws-main.ws-main,
+html body .wa-main-btn.wa-main-btn.wa-main-btn,
+html body #glimpse-compose-send,
+html body.dark-mode .hdr-circ.hdr-circ.hdr-circ,
+html body.dark-mode .gv-circ.gv-circ.gv-circ,
+html body.dark-mode .gv-sendcirc.gv-sendcirc.gv-sendcirc,
+html body.dark-mode .gv-eye.gv-eye.gv-eye,
+html body.dark-mode .gv-reply.gv-reply.gv-reply,
+html body.dark-mode .cx-fab.cx-fab.cx-fab,
+html body.dark-mode .ws-stream-fab.ws-stream-fab.ws-stream-fab,
+html body.dark-mode .ws-fab.ws-fab.ws-fab,
+html body.dark-mode .ws-send.ws-send.ws-send,
+html body.dark-mode .ws-main.ws-main.ws-main,
+html body.dark-mode .ws-main.ws-main.ws-main[data-mode],
+html body.dark-mode .ws-comp .ws-main.ws-main.ws-main,
+html body.dark-mode .wa-main-btn.wa-main-btn.wa-main-btn,
+html body.dark-mode #glimpse-compose-send{ corner-shape:round !important; border-radius:9999px !important; }
+/* Small status / label chips */
+html body .cx-badge.cx-badge.cx-badge,
+html body .cx-tag.cx-tag.cx-tag,
+html body .cx-pill.cx-pill.cx-pill,
+html body .cv-date-pill.cv-date-pill.cv-date-pill,
+html body .cv-new-pill.cv-new-pill.cv-new-pill,
+html body .ws-code.ws-code.ws-code,
+html body .ws-hero .ws-code.ws-code.ws-code,
+html body .ws-cc .bd.bd.bd,
+html body .ws-hero .bd.bd.bd,
+html body .jb-pill.jb-pill.jb-pill,
+html body .opp-role-chip.opp-role-chip.opp-role-chip,
+html body .ci-chip.ci-chip.ci-chip,
+html body .ar-chip.ar-chip.ar-chip,
+html body .ws-hdr .ar-hdr-timer .ar-chip.ar-chip.ar-chip,
+html body .tag-chip.tag-chip.tag-chip,
+html body.dark-mode .cx-badge.cx-badge.cx-badge,
+html body.dark-mode .cx-tag.cx-tag.cx-tag,
+html body.dark-mode .cx-pill.cx-pill.cx-pill,
+html body.dark-mode .cv-date-pill.cv-date-pill.cv-date-pill,
+html body.dark-mode .cv-new-pill.cv-new-pill.cv-new-pill,
+html body.dark-mode .ws-code.ws-code.ws-code,
+html body.dark-mode .ws-hero .ws-code.ws-code.ws-code,
+html body.dark-mode .ws-cc .bd.bd.bd,
+html body.dark-mode .ws-hero .bd.bd.bd,
+html body.dark-mode .jb-pill.jb-pill.jb-pill,
+html body.dark-mode .opp-role-chip.opp-role-chip.opp-role-chip,
+html body.dark-mode .ci-chip.ci-chip.ci-chip,
+html body.dark-mode .ar-chip.ar-chip.ar-chip,
+html body.dark-mode .ws-hdr .ar-hdr-timer .ar-chip.ar-chip.ar-chip,
+html body.dark-mode .tag-chip.tag-chip.tag-chip{ corner-shape:round !important; border-radius:9999px !important; }
+/* Slide-to-confirm */
+html body .slide-confirm.slide-confirm.slide-confirm,
+html body .slide-confirm .sc-fill.sc-fill.sc-fill,
+html body .slide-confirm .sc-thumb.sc-thumb.sc-thumb,
+html body.dark-mode .slide-confirm.slide-confirm.slide-confirm,
+html body.dark-mode .slide-confirm .sc-fill.sc-fill.sc-fill,
+html body.dark-mode .slide-confirm .sc-thumb.sc-thumb.sc-thumb{ corner-shape:round !important; border-radius:9999px !important; }
+/* Single-line message / comment bars */
+html body .ws-st-comp.ws-st-comp.ws-st-comp,
+html body #meeting-chat-bar > div:first-of-type,
+html body.dark-mode .ws-st-comp.ws-st-comp.ws-st-comp,
+html body.dark-mode #meeting-chat-bar > div:first-of-type{ corner-shape:round !important; border-radius:9999px !important; }
+
+/* Tabs and filter chips (ids in :not(#_) lift specificity above the #overlay / #ws-sheet / #career-tabs-scroller squircle rules) */
+html body .filter-pill.filter-pill.filter-pill:not(#_),
+html body .ws-tabs.ws-tabs.ws-tabs button:not(#_),
+html body .ws-seg.ws-seg.ws-seg button:not(#_),
+html body .ar-tabs .ar-tab.ar-tab.ar-tab:not(#_),
+html body .ar-tab.ar-tab.ar-tab:not(#_),
+html body .sp-chip.sp-chip.sp-chip:not(#_){ corner-shape:round !important; border-radius:9999px !important; }
