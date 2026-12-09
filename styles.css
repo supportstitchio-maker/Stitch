@@ -12585,3 +12585,12 @@ html body .sa-hero-wrap .sa-n{top:calc(var(--top-safe-pad,20px) + 16px);bottom:a
 .sa-act.post-liked,.sa-act.post-liked span,.sa-act.sa-save.on{color:#4aa8ff !important}
 .sa-act.sa-green,.sa-act.sa-green span{color:#34d399 !important}
 body.dark-mode .sa-h{color:#f2f5fb}
+
+/* ---- News feed: outlined filter pills, Colmeak section titles, light Colmeak stat counts ---- */
+.fn-chip{background:transparent;border:1.5px solid #d3dcec;color:#51607a;font-family:'Gendy','Montserrat',system-ui,sans-serif;font-size:13px;font-weight:400;padding:6.5px 15px}
+.fn-chip.on{background:rgba(30,144,255,.08);border-color:#1e90ff;color:#1e90ff;font-weight:400}
+body.dark-mode .fn-chip{background:transparent;border-color:#3a3a3a;color:#c9d1e0}
+body.dark-mode .fn-chip.on{background:rgba(30,144,255,.14);border-color:#1e90ff;color:#1e90ff}
+.fn-sec h3{font-family:'Gendy','Montserrat',system-ui,sans-serif;font-weight:400}
+.fn-stat,.fn-meta .fn-stat,.fn-lead-by .fn-stat,.sa-pill .fn-stat{font-family:'Gendy','Montserrat',system-ui,sans-serif;font-size:11px;font-weight:400}
+.fn-stat>span:not(.fn-ico):not(.cm-ic-fill):not(.cm-ic-outline){font-weight:400}

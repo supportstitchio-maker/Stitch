@@ -6902,7 +6902,7 @@
         function feedNewsBodyHTML(posts){
           const lead = newsPickLead(posts);
           const rest = posts.filter(p => p !== lead).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
-          const chips = [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos'], ['text', 'Text']]
+          const chips = [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos']]
             .concat(computeTrendingHashtags(3).map(t => ['tag:' + t.tag, '#' + t.tag]));
           return `
             <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="fn-chip${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
