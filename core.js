@@ -2184,8 +2184,8 @@
       </div>
     </div>
     <div class="max-w-2xl mx-auto px-5 pb-3" id="topbar-search-row">
-      <div class="w-full flex items-center gap-2.5 bg-gray-100 text-gray-500 rounded-full px-4 py-2.5 text-sm text-left">
-        ${Icon('search','w-4 h-4')}<input id="topbar-search-input" type="text" class="bg-transparent flex-1 min-w-0 text-sm" style="outline:none;border:0;color:inherit;" placeholder="Search feed, people, school, field..." autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" onfocus="topSearchFocus(this)" oninput="topSearchInput(this.value)">
+      <div id="topbar-search-box" class="w-full flex items-center gap-2.5 bg-gray-100 text-gray-500 rounded-full px-4 py-2.5 text-sm text-left">
+        ${Icon('search','w-4 h-4')}<input id="topbar-search-input" type="text" class="flex-1 min-w-0 text-sm" style="outline:none;border:0;color:inherit;" placeholder="Search feed, people, school, field..." autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" onfocus="topSearchFocus(this)" oninput="topSearchInput(this.value)">
       </div>
     </div>
   </div>

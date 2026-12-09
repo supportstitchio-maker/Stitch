@@ -6782,8 +6782,7 @@
         function newsCategory(post){
           const tags = extractHashtags(post && post.body);
           if (tags.length) return tags[0].charAt(0).toUpperCase() + tags[0].slice(1);
-          const k = newsKind(post);
-          return k === 'video' ? 'Video' : (k === 'photo' ? 'Photo' : 'Update');
+          return '';
         }
         function newsAuthorName(post){
           return escapeHtml(post.mine ? (profileData.name || post.name) : post.name) || 'Stitch member';
@@ -6874,7 +6873,7 @@
               <div class="fn-rt">
                 <div class="fn-by">${newsAvatarHtml(post, 18)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
                 <h3 class="fn-hl">${newsHeadline(post)}</h3>
-                <div class="fn-meta"><span class="fn-cat">${escapeHtml(newsCategory(post))}</span><span>·</span><span>${post.uploading ? 'Posting…' : formatPostTimeAgo(post)}</span><span class="fn-sp"></span>${newsStatButtons(post)}</div>
+                <div class="fn-meta">${newsCategory(post) ? `<span class="fn-cat">${escapeHtml(newsCategory(post))}</span><span>·</span>` : ''}<span>${post.uploading ? 'Posting…' : formatPostTimeAgo(post)}</span><span class="fn-sp"></span>${newsStatButtons(post)}</div>
               </div>
               ${thumb ? `<div class="fn-th">${thumb}</div>` : ''}
             </article>`;
@@ -6883,7 +6882,7 @@
           return `
             <article id="post-${post.id}" class="fn-lead" ${newsDataAttrs(post, true)} onclick="openStoryArticle(${post.id})">
               <div class="fn-lead-img">${newsThumbInner(post)}</div>
-              <div class="fn-tagline"><span class="fn-cat fn-cat-up">${escapeHtml(newsCategory(post))}</span><span class="fn-when">${formatPostTimeAgo(post)}</span></div>
+              <div class="fn-tagline"><span class="fn-cat fn-cat-up">${escapeHtml(newsCategory(post))}</span><span class="fn-sp"></span><span class="fn-when">${formatPostTimeAgo(post)}</span></div>
               <h2 class="fn-lead-h">${newsHeadline(post)}</h2>
               <div class="fn-lead-by">${newsAvatarHtml(post, 20)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-sp"></span>${newsStatButtons(post)}<button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
             </article>`;
@@ -7026,7 +7025,7 @@
               <div class="sa-scroll no-scrollbar${hasHero ? '' : ' sa-nohero'}">
                 ${hero}
                 <div class="sa-body">
-                  <div class="fn-cat fn-cat-up">${escapeHtml(newsCategory(post))}</div>
+                  ${newsCategory(post) ? `<div class="fn-cat fn-cat-up">${escapeHtml(newsCategory(post))}</div>` : ''}
                   <h1 class="sa-h">${newsHeadline(post)}</h1>
                   <div class="sa-by" onclick="openPersonProfileForPost(${post.id})">
                     ${newsAvatarHtml(post, 36)}

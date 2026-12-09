@@ -12531,3 +12531,10 @@ body.dark-mode .fn-connect-sent{background:#2b2b2b;border-color:#3a3a3a;color:#9
 .fn-people .fn-sec{padding:4px 0 6px}
 .fn-people-empty{padding:6px 0 12px;font-size:13px;color:#9aa5b8}
 body.dark-mode .fn-people{border-bottom-color:#2b2b2b}
+
+/* Top search: same look as the original bar (grey pill, thin outline, no shadow) */
+html body #topbar-search-box{background:#f3f4f6 !important;border:1px solid #d9dee7 !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;corner-shape:round !important;border-radius:9999px !important}
+html body #topbar-search-box input{background:transparent !important;border:0 !important;box-shadow:none !important;outline:0 !important;border-radius:0 !important;padding:0 !important;color:#374151}
+html body #topbar-search-box input::placeholder{color:#6b7280}
+body.dark-mode #topbar-search-box{background:#1f1f1f !important;border-color:#2e2e2e !important}
+body.dark-mode #topbar-search-box input{color:#f3f4f6}
