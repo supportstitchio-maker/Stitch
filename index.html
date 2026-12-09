@@ -713,7 +713,7 @@
               el.classList.remove('hidden');
               return;
             }
-            el.innerHTML = '<div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);"><div class="-mx-5 mb-6 border-b border-gray-100"><div class="px-5">' + story + '</div></div><div>' + post + post + '</div></div>' + navSkeleton();
+            el.innerHTML = '<div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);"><div class="-mx-5 mb-4 border-b border-gray-100"><div class="px-5">' + story + '</div></div><div>' + post + post + '</div></div>' + navSkeleton();
             el.classList.add('skeleton-mode');
             el.classList.remove('hidden');
           }

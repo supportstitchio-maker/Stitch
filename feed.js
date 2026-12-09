@@ -13,7 +13,7 @@
           if (isDesktopLayout()) return `<div class="feed-skeleton-marker skd-feed"><div class="skd-main-in">${skeletonStoryRowHTML(5)}<div>${skeletonPostDeskHTML()}${skeletonPostDeskHTML()}</div></div></div>`;
           return `
             <div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);">
-              <div class="-mx-5 mb-6 border-b border-gray-100">
+              <div class="-mx-5 mb-4 border-b border-gray-100">
                 <div class="px-5">${skeletonStoryRowHTML(5)}</div>
               </div>
               <div class="fn-feed">${feedNewsSkeletonHTML()}</div>
@@ -658,13 +658,13 @@
         // Bottom nav icons: every tab draws a thin line icon (.ni-line) and a solid silhouette (.ni-solid).
         // CSS shows the silhouette only on the selected tab (.nav-on), see styles.css.
         const NAV_LINE_PATHS = {
-          feed: `<rect x="4" y="3.5" width="16" height="7.5" rx="2"/><rect x="4" y="13" width="16" height="7.5" rx="2"/>`,
+          feed: `<path d="M5.5 4H16v14.5a1.5 1.5 0 001.5 1.5h-12A1.5 1.5 0 014 18.5v-13A1.5 1.5 0 015.5 4z"/><path d="M16 9h2.5A1.5 1.5 0 0120 10.5v8a1.5 1.5 0 01-1.5 1.5M7.5 8h5M7.5 11.5h5M7.5 15h3"/>`,
           bulb: `<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0012 3z"/>`,
           messages: `<path d="M5.5 3.5h13A2.5 2.5 0 0121 6v9a2.5 2.5 0 01-2.5 2.5H11L6.5 21v-3.5h-1A2.5 2.5 0 013 15V6a2.5 2.5 0 012.5-2.5Z"/>`,
           layers: `<path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8 12 3.5zM3.5 12.5l8.5 4.5 8.5-4.5M3.5 16.5l8.5 4.5 8.5-4.5"/>`
         };
         const NAV_SOLID_PATHS = {
-          feed: `<rect x="3.5" y="3" width="17" height="8" rx="2.2"/><rect x="3.5" y="13" width="17" height="8" rx="2.2"/>`,
+          feed: `<path fill-rule="evenodd" d="M5.5 4H16v14.5a1.5 1.5 0 001.5 1.5h-12A1.5 1.5 0 014 18.5v-13A1.5 1.5 0 015.5 4zM7.5 7.25h5v1.5h-5zM7.5 10.75h5v1.5h-5zM7.5 14.25h3v1.5h-3z"/><path d="M16 9h2.5A1.5 1.5 0 0120 10.5v8a1.5 1.5 0 01-1.5 1.5h-1A1.5 1.5 0 0116 18.5z"/>`,
           bulb: `<path d="M12 2.5a6.5 6.5 0 00-3.9 11.7c.5.4.9 1 .9 1.7V17h6v-1.1c0-.7.4-1.3.9-1.7A6.5 6.5 0 0012 2.5z"/><rect x="9.5" y="18" width="5" height="1.6" rx=".8"/><rect x="10.3" y="20.4" width="3.4" height="1.6" rx=".8"/>`,
           messages: `<path d="M5.5 3.5h13A2.5 2.5 0 0121 6v9a2.5 2.5 0 01-2.5 2.5H11L6.5 21v-3.5h-1A2.5 2.5 0 013 15V6a2.5 2.5 0 012.5-2.5Z"/>`,
           layers: `<path d="M12 2.5l9.5 5-9.5 5-9.5-5z"/><path d="M2.5 10.3L12 15.3l9.5-5V12L12 17l-9.5-5z"/><path d="M2.5 14.8l9.5 5 9.5-5v1.7l-9.5 5-9.5-5z"/>`,
@@ -5242,7 +5242,7 @@
             if (kind === 'likes') {
               forEachById('like-count-' + id, el => { el.textContent = post.likes.toLocaleString() + ' likes'; });
               forEachById('like-inline-count-' + id, el => { el.textContent = formatCount(post.likes); });
-              if (row.user_id === myId) forEachById('like-icon-' + id, el => { el.innerHTML = likeIconHtml(post.liked, 'w-[18px] h-[18px]'); });
+              if (row.user_id === myId) forEachById('like-icon-' + id, el => { el.innerHTML = likeIconHtml(post.liked, likeIconClassOf(el)); });
             } else {
               forEachById('repost-inline-count-' + id, el => { el.textContent = formatCount(post.reposts); });
             }
@@ -6561,6 +6561,12 @@
           };
           return `<svg viewBox="0 0 24 24" class="${cls || 'w-[18px] h-[18px]'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[kind]}</svg>`;
         }
+        // Keep the icon the size it already is when it is swapped between outline and filled
+        function likeIconClassOf(el){
+          const old = el && el.querySelector && el.querySelector('svg');
+          const c = old && old.getAttribute('class');
+          return c || 'w-[18px] h-[18px]';
+        }
         function likeIconHtml(liked, cls){
           const col = 'currentColor'; // same color as the count next to it (button sets it)
           return `<svg viewBox="0 0 24 24" class="${cls || 'w-[18px] h-[18px]'}" fill="none" stroke="${col}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="miter" stroke-miterlimit="4" aria-hidden="true" focusable="false"><path d="M3.76 20.92A1.62 1.62 0 0 1 2.14 19.30L2.14 11.76A1.62 1.62 0 0 1 3.76 10.14L4.99 10.14A1.55 1.55 0 0 1 6.55 11.69L6.55 19.19A2.29 2.29 0 0 0 8.84 21.48L17.93 21.48Q20.29 21.48 20.63 19.30L21.82 11.69Q21.82 9.22 19.39 9.22L14.49 9.22L14.49 5.46Q14.49 2.54 12.08 2.54L10.98 2.81L10.98 6.25Q10.98 8.16 8.93 9.62"/></svg>`;
@@ -6572,14 +6578,13 @@
           st.id = 'like-tap-style';
           st.textContent = `
             .like-tap { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s ease; }
-            .like-tap:active { transform: scale(.86); }
-            .like-tap svg { transform-origin: 50% 75%; }
-            .like-tap.save-tap svg { transform-origin: 50% 50%; }
-            @keyframes like-pop { 0% { transform: scale(1) rotate(0); } 22% { transform: scale(.7) rotate(-10deg); } 55% { transform: scale(1.38) rotate(8deg); } 80% { transform: scale(.94) rotate(-2deg); } 100% { transform: scale(1) rotate(0); } }
-            @keyframes like-unpop { 0% { transform: scale(1); } 35% { transform: scale(.78); } 100% { transform: scale(1); } }
-            .like-pop svg { animation: like-pop .55s cubic-bezier(.2,.8,.3,1.1); }
-            .like-unpop svg { animation: like-unpop .25s ease-out; }
-            @media (prefers-reduced-motion: reduce) { .like-pop svg, .like-unpop svg { animation: none; } .like-tap:active { transform: none; } }
+            .like-tap:active { opacity: .6; }
+            .like-tap svg { transform-origin: 50% 50%; }
+            @keyframes like-pop { 0% { opacity: .35; } 100% { opacity: 1; } }
+            @keyframes like-unpop { 0% { opacity: .5; } 100% { opacity: 1; } }
+            .like-pop svg { animation: like-pop .3s ease-out; }
+            .like-unpop svg { animation: like-unpop .2s ease-out; }
+            @media (prefers-reduced-motion: reduce) { .like-pop svg, .like-unpop svg { animation: none; } .like-tap:active { opacity: 1; } }
           `;
           document.head.appendChild(st);
         })();
@@ -6925,7 +6930,6 @@
           const thumb = newsThumbInner(post);
           return `
             <article id="post-${post.id}" class="fn-row" ${newsDataAttrs(post, false)} data-day="${newsDayKey(post)}" ${open}>
-              <div class="fn-time">${post.uploading ? '' : newsClock(post)}</div>
               <div class="fn-rt">
                 ${newsCategory(post) ? `<div class="fn-cat-d">${escapeHtml(newsCategory(post))}</div>` : ''}
                 <div class="fn-by">${newsAvatarHtml(post, 18)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
@@ -6936,10 +6940,36 @@
               ${thumb ? `<div class="fn-th">${thumb}</div>` : ''}
             </article>`;
         }
+        // Desktop Top story: headline + a few lines of the story on the left, up to three pictures on the right.
+        // Hidden on phones by CSS (they keep the single big picture).
+        function newsLeadPicsHTML(post){
+          const items = newsMediaItems(post).slice(0, 3);
+          if (!items.length) return '';
+          const poster = (post.mediaHtml.match(/\sposter="([^"]+)"/i) || [])[1];
+          const cells = items.map((it, i) => it.isVideo
+            ? `<div class="fn-ld-pic">${(i === 0 && poster) ? `<img src="${poster}" decoding="async" onerror="this.style.opacity=0">` : `<video src="${it.url}#t=0.1" preload="metadata" muted playsinline disablePictureInPicture tabindex="-1"></video>`}<span class="fn-play">${NEWS_PLAY_SVG}</span></div>`
+            : `<div class="fn-ld-pic"><img src="${it.url}" decoding="async" loading="lazy" onerror="this.style.opacity=0"></div>`).join('');
+          return `<div class="fn-ld-pics fn-n${items.length}">${cells}</div>`;
+        }
+        function newsLeadDeskHTML(post){
+          const cat = newsCategory(post);
+          const snip = newsSnippet(post);
+          const pics = newsLeadPicsHTML(post);
+          return `<div class="fn-lead-d${pics ? '' : ' fn-nopics'}">
+              <div class="fn-ld-txt">
+                ${cat ? `<div class="fn-ld-cat">${escapeHtml(cat)}</div>` : ''}
+                ${newsHeadline(post) ? `<h2 class="fn-ld-h">${newsHeadline(post)}</h2>` : ''}
+                ${snip ? `<p class="fn-ld-snip">${snip}</p>` : ''}
+                <div class="fn-ld-by"><span>${newsAuthorName(post)}</span><i></i><span>${formatPostTimeAgo(post)}</span></div>
+              </div>
+              ${pics}
+            </div>`;
+        }
         function feedNewsLeadHTML(post){
           const cat = newsCategory(post);
           return `
             <article id="post-${post.id}" class="fn-lead" ${newsDataAttrs(post, true)} onclick="openStoryArticle(${post.id})">
+              ${newsLeadDeskHTML(post)}
               ${cat ? `<div class="fn-cat fn-cat-up">${escapeHtml(cat)}</div>` : ''}
               ${newsHeadline(post) ? `<h2 class="fn-lead-h">${newsHeadline(post)}</h2>` : ''}
               <div class="fn-lead-by">${newsAvatarHtml(post, 20)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-bar"></span><span class="fn-when">${formatPostTimeAgo(post)}</span><span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
@@ -6976,7 +7006,7 @@
           // News-style filters. Only the ones that would show something appear, so there are no dead pills.
           const dayAgo = Date.now() - 86400000;
           const has = fn => posts.some(p => !p.uploading && fn(p));
-          const chips = [['all', 'All']];
+          const chips = [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos']];
           if (has(p => Number(p.id) > 0 && Number(p.id) >= dayAgo)) chips.push(['today', 'Today']);
           if (has(p => ((Number(p.likes) || 0) + (Number(p.comments) || 0) + (Number(p.reposts) || 0)) > 0)) chips.push(['popular', 'Popular']);
           if (has(p => !p.mine && !isPostAuthorStranger(p))) chips.push(['network', 'My network']);
@@ -6999,7 +7029,7 @@
             <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="filter-pill fn-fp${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
             ${leads.length ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top story</h3></div><div class="fn-leadstrip no-scrollbar${leads.length === 1 ? ' fn-single' : ''}" onscroll="newsLeadStripScroll(this)">${leads.map(feedNewsLeadHTML).join('')}</div>${leads.length > 1 ? `<div class="fn-dots-row">${leads.map((l, n) => `<span class="fn-dot${n === 0 ? ' on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
             ${rest.length ? `<div class="fn-sec fn-sec-latest"><h3>Latest</h3></div>` : ''}
-            ${rest.length ? `<h2 class="fn-pagetitle">Latest News</h2>` : ''}
+            ${rest.length ? `<h2 class="fn-pagetitle">Latest</h2>` : ''}
             ${(() => { let last = null; return rest.map(p => { const k = p.uploading ? newsDayKey({ id: Date.now() }) : newsDayKey(p); const head = k !== last ? `<div class="fn-day" data-day="${k}">${escapeHtml(newsDayLabel(p.uploading ? { id: Date.now() } : p))}</div>` : ''; last = k; return head + feedNewsRowHTML(p); }).join(''); })()}
             <div class="fn-empty" style="display:none;">No stories match yet.</div>`;
         }
@@ -7957,7 +7987,7 @@
               }
             }
             forEachById('like-icon-'+id, iconEl => {
-              iconEl.innerHTML = likeIconHtml(post.liked, 'w-[18px] h-[18px]');
+              iconEl.innerHTML = likeIconHtml(post.liked, likeIconClassOf(iconEl));
               iconEl.classList.remove('like-pop', 'like-unpop');
               void iconEl.offsetWidth;
               iconEl.classList.add(post.liked ? 'like-pop' : 'like-unpop');

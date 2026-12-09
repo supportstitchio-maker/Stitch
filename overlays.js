@@ -963,7 +963,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           composeSyncBlocks();
           const ready = composeReady();
           return `
-            ${overlayHeader('New post', '20px')}
+            ${overlayHeader('New post', '20px', null, null, { deskCrumb: [['Feed', 'overlayGoBack()'], ['New post']] })}
             <div id="create-post-scroll" class="p-5 flex-1 overflow-y-auto no-scrollbar cs-root">
               <input type="file" id="media-input" accept="image/*,video/*" multiple class="hidden" onchange="handleMediaSelect(event)">
               <input type="file" id="media-camera-input" accept="image/*,video/*" capture="environment" class="hidden" onchange="handleMediaSelect(event)">
@@ -1714,7 +1714,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
 
         function tagPeoplePickerHTML(){
           return `
-            ${overlayHeader('Tag people', '20px', 'closeTagPeoplePicker()')}
+            ${overlayHeader('Tag people', '20px', 'closeTagPeoplePicker()', null, { deskCrumb: [['Feed', 'closeOverlay()'], ['New post', 'closeTagPeoplePicker()'], ['Tag people']] })}
             <div class="px-5 flex-shrink-0" style="padding-top:10px;">
               <input id="tag-picker-search-input" value="${escapeHtml(tagPickerSearchQuery)}" oninput="onTagPickerSearchInput(this.value)" placeholder="Search people to tag" class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-2" autocomplete="off">
               <div id="tag-picker-chips" class="flex-shrink-0 no-scrollbar ${composeTaggedUsers.length ? '' : 'hidden'}" style="display:${composeTaggedUsers.length ? 'flex' : 'none'};flex-wrap:nowrap;gap:8px;margin-bottom:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:2px;">${composeTaggedChipsHTML()}</div>
