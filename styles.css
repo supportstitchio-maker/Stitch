@@ -12214,3 +12214,37 @@ html body.dark-mode .notif-list .nrow-in.sel{ background:#1d2740 !important; }
 
 /* Settings pages: no bottom nav */
 html body.settings-open #bottom-nav, html body.settings-open #nav-bottom-backdrop{ display:none !important; }
+
+/* Bottom nav: a touch of gloss, colours unchanged (soft top highlight + faint sheen, no new colours) */
+html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2{
+  background-image:linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 48%);
+  box-shadow:0 10px 28px rgba(15,23,42,.14), 0 2px 6px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 2px rgba(15,23,42,.05), inset 0 0 0 1px rgba(15,23,42,.04);
+}
+html body #bottom-nav .nav-pill .nav-slider, html body #bottom-nav #nav-2.nav-on{
+  background-image:linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 55%);
+  box-shadow:0 6px 16px -6px rgba(30,144,255,.65), inset 0 1px 0 rgba(255,255,255,.35);
+}
+html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-2{
+  background-image:linear-gradient(180deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 50%);
+  box-shadow:0 10px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px #2a2a2a !important;
+}
+html body.dark-mode #bottom-nav .nav-pill .nav-slider, html body.dark-mode #bottom-nav #nav-2.nav-on{
+  background-image:linear-gradient(180deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 55%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+
+/* ===== True circles (no squircle): send, floating + buttons, round header buttons, play button, Glimpse + ===== */
+html body .ws-send, html body .ws-main, html body .ws-comp .ws-main, html body .ws-main[data-mode], html body .ws-search .ws-send,
+html body .ws-fab, html body .ws-fab.ws-fab, html body .ws-stream-fab, html body #study-fab-btn, html body .sk-ws-fab, html body .sk-ws-deskfab, html body .cx-fab,
+html body .hdr-circ, html body .ph-gear-panel, html body .ph-back-btn, html body .dnav-gear,
+html body .feed-video-playbtn, html body button[title="Add to your glimpse"]{
+  corner-shape:round !important; border-radius:50% !important;
+}
+
+/* ===== Full pills: search bars, count badges, small tags ===== */
+html body div:has(> input.bg-transparent[placeholder*="earch" i]), html body .ws-search, html body .nt-search, html body .sp-search{
+  corner-shape:round !important; border-radius:9999px !important;
+}
+html body #notif-badge, html body #nav3-msg-badge, html body [id$="msg-badge"], html body [id^="cnav-notif"] > span.absolute, html body .nrow-grp{
+  corner-shape:round !important; border-radius:9999px !important;
+}
