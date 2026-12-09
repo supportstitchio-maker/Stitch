@@ -348,6 +348,8 @@
           setPullIndicatorHeight(0, true);
           setTimeout(() => {
             if (typeof currentTab !== 'undefined' && currentTab === 0) {
+              // Pull-to-refresh rebuilds Top story and Latest from the fresh data, even if the set of stories looks the same
+              try { const nl = document.getElementById('feed-list'); if (nl) nl.setAttribute('data-sig', ''); } catch (e) {}
               if (typeof patchFeedInPlace === 'function') patchFeedInPlace();
               else renderFeed();
             }

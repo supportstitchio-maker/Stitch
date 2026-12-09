@@ -12594,3 +12594,10 @@ body.dark-mode .fn-chip.on{background:rgba(30,144,255,.14);border-color:#1e90ff;
 .fn-sec h3{font-family:'Gendy','Montserrat',system-ui,sans-serif;font-weight:400}
 .fn-stat,.fn-meta .fn-stat,.fn-lead-by .fn-stat,.sa-pill .fn-stat{font-family:'Gendy','Montserrat',system-ui,sans-serif;font-size:11px;font-weight:400}
 .fn-stat>span:not(.fn-ico):not(.cm-ic-fill):not(.cm-ic-outline){font-weight:400}
+
+/* ---- News feed: section titles and captions in Colmeak (Gendy), lighter and smaller captions ---- */
+.fn-sec h3,.fn-sec-latest h3,.fn-leadwrap .fn-sec h3{font-family:'Gendy','Montserrat',system-ui,sans-serif !important;font-weight:400 !important;font-size:17px !important}
+.fn-hl,.fn-lead-h,.sa-h{font-family:'Gendy','Montserrat',system-ui,sans-serif !important;font-weight:400 !important}
+.fn-hl{font-size:13.5px !important;line-height:1.35 !important}
+.fn-lead-h{font-size:17px !important;line-height:1.3 !important}
+.sa-h{font-size:19px !important;line-height:1.3 !important}
