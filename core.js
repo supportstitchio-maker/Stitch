@@ -2959,6 +2959,7 @@
           // ...and keeps it for every page inside Settings (Activity, Saved, Blocked, Payments, Help, legal pages...)
           const SETTINGS_KINDS = ['profileMenu', 'profileAnalytics', 'notificationSettings', 'savedItems', 'blockedAccounts', 'payments', 'termsOfService', 'privacyPolicy', 'helpCenter', 'contactUs', 'reportIssue'];
           const want = SETTINGS_KINDS.indexOf(currentOverlayKind) > -1 ? 'dnav-settings' : null;
+          document.body.classList.toggle('settings-open', want !== null && window.innerWidth < 1100);
           ['dnav-settings'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.classList.toggle('dnav-active', id === want);

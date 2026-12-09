@@ -12199,29 +12199,6 @@ html body #bottom-nav .nav-pill .nav-flat-item{ display:flex !important; align-i
 html body #bottom-nav .nav-pill .nav-flat-item > span.relative, html body #bottom-nav .nav-pill .nav-flat-item .notif-bell-icon{ display:inline-flex; align-items:center; }
 html body #bottom-nav .nav-pill-label{ font-size:12.5px; line-height:1; overflow:visible; text-overflow:clip; padding-right:2px; }
 
-/* ===== Bottom nav look: soft glossy pill (thick white rim, gentle gradient, grey selected pill), light + dark ===== */
-html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2{
-  background:linear-gradient(180deg,#ffffff 0%,#f2f2f3 100%) !important;
-  box-shadow:0 16px 28px -12px rgba(15,23,42,.28), 0 3px 8px rgba(15,23,42,.07), inset 0 0 0 3px rgba(255,255,255,.95), inset 0 -3px 8px rgba(15,23,42,.05) !important;
-}
-html body #bottom-nav .nav-pill .nav-slider{ background:linear-gradient(180deg,#e4e4e6,#ececee) !important; box-shadow:inset 0 1px 3px rgba(15,23,42,.10), inset 0 -1px 0 rgba(255,255,255,.9) !important; }
-html body #bottom-nav .nav-pill .nav-flat-item{ color:#8e9096 !important; }
-html body #bottom-nav .nav-pill .nav-flat-item.nav-on, html body #bottom-nav .nav-pill .nav-flat-item.nav-on .nav-pill-label{ color:#0f172a !important; }
-html body #bottom-nav #nav-2{ color:#0f172a !important; }
-html body #bottom-nav #nav-2.nav-on{ background:linear-gradient(180deg,#e4e4e6,#ececee) !important; color:#0f172a !important;
-  box-shadow:0 16px 28px -12px rgba(15,23,42,.28), inset 0 0 0 3px rgba(255,255,255,.95), inset 0 2px 5px rgba(15,23,42,.10) !important; }
-
-html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-2{
-  background:linear-gradient(180deg,#2b2b2e 0%,#1b1b1d 100%) !important;
-  box-shadow:0 16px 28px -12px rgba(0,0,0,.75), 0 3px 8px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.07), inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -3px 8px rgba(0,0,0,.35) !important;
-}
-html body.dark-mode #bottom-nav .nav-pill .nav-slider{ background:linear-gradient(180deg,#3b3b40,#2f2f33) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 5px rgba(0,0,0,.35) !important; }
-html body.dark-mode #bottom-nav .nav-pill .nav-flat-item{ color:#8b93a1 !important; }
-html body.dark-mode #bottom-nav .nav-pill .nav-flat-item.nav-on, html body.dark-mode #bottom-nav .nav-pill .nav-flat-item.nav-on .nav-pill-label{ color:#ffffff !important; }
-html body.dark-mode #bottom-nav #nav-2{ color:#ffffff !important; }
-html body.dark-mode #bottom-nav #nav-2.nav-on{ background:linear-gradient(180deg,#3b3b40,#2f2f33) !important; color:#ffffff !important;
-  box-shadow:0 16px 28px -12px rgba(0,0,0,.75), inset 0 0 0 2px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.14) !important; }
-
 /* Reward notifications: smaller gift icon */
 html body .nrow-in .nav-av-c.nav-av-icon svg.nav-gift, html body .nav-av-c.nav-av-icon svg.nav-gift{ width:20px !important; height:20px !important; }
 
@@ -12234,3 +12211,6 @@ html body .notif-list .nrow-in.sel{ background:rgba(65,105,225,.12) !important; 
 html body.dark-mode .notif-list .nrow-swipe{ border-bottom-color:rgba(255,255,255,.08) !important; }
 html body.dark-mode .notif-list .nrow-in{ background:transparent !important; }
 html body.dark-mode .notif-list .nrow-in.sel{ background:#1d2740 !important; }
+
+/* Settings pages: no bottom nav */
+html body.settings-open #bottom-nav, html body.settings-open #nav-bottom-backdrop{ display:none !important; }
