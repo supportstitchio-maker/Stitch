@@ -12156,21 +12156,19 @@ html body #bottom-nav #nav-2{ corner-shape:squircle !important; border-radius:26
   html body #overlay .ov-notif-head h1.grad-text{ position:static; transform:none; text-align:left; }
 }
 
-/* ===== Bottom nav (phones): solid bar, part of the layout, nothing shows through or beneath it ===== */
+/* ===== Bottom nav (phones): floats on its own, no bar or panel behind the pills ===== */
 @media (max-width:1099px){
-  html body #bottom-nav, html body #bottom-nav.nav-bar-floating{
-    background:#ffffff !important; background-color:#ffffff !important; border:0 !important; box-shadow:none !important;
+  html body #bottom-nav, html body.dark-mode #bottom-nav, html body #bottom-nav.nav-bar-floating, html body.dark-mode #bottom-nav.nav-bar-floating,
+  html body.notif-nav-float #bottom-nav, html body.notif-nav-float:not(.dark-mode) #bottom-nav{
+    background:transparent !important; background-color:transparent !important; border:0 !important; box-shadow:none !important;
     -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
-    position:sticky !important; bottom:0 !important; z-index:30 !important;
+    position:absolute !important; left:0; right:0; bottom:0; z-index:30 !important; pointer-events:none;
   }
-  html body.dark-mode #bottom-nav, html body.dark-mode #bottom-nav.nav-bar-floating{
-    background:var(--c-black) !important; background-color:var(--c-black) !important;
-  }
-  /* Notifications: its page is light grey, so the bar matches it instead of showing a white strip */
-  html body.notif-nav-float:not(.dark-mode) #bottom-nav{ background:#f9fafb !important; background-color:#f9fafb !important; }
-  /* Notifications: the bar keeps its place under the page (no absolute overlay), so the list ends above it */
-  html body.notif-nav-float #bottom-nav{ position:sticky !important; }
-  html body.notif-nav-float #overlay .notif-wrap{ padding-bottom:24px !important; }
+  html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2{ pointer-events:auto; }
+  html body #nav-bottom-backdrop{ display:none !important; }
+  /* the page runs under the floating bar, with room at the end so the last item can scroll clear of it */
+  html body:has(#bottom-nav:not([style*="none"])) #screen{ padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+  html body.notif-nav-float #overlay .notif-wrap{ padding-bottom:calc(110px + env(safe-area-inset-bottom, 0px)) !important; }
 }
 
 /* ===== Animated Back / Continue bar (flowBarHTML in core.js): course wizard, mock test ===== */
@@ -12223,3 +12221,16 @@ html body.dark-mode #bottom-nav .nav-pill .nav-flat-item.nav-on, html body.dark-
 html body.dark-mode #bottom-nav #nav-2{ color:#ffffff !important; }
 html body.dark-mode #bottom-nav #nav-2.nav-on{ background:linear-gradient(180deg,#3b3b40,#2f2f33) !important; color:#ffffff !important;
   box-shadow:0 16px 28px -12px rgba(0,0,0,.75), inset 0 0 0 2px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.14) !important; }
+
+/* Reward notifications: smaller gift icon */
+html body .nrow-in .nav-av-c.nav-av-icon svg.nav-gift, html body .nav-av-c.nav-av-icon svg.nav-gift{ width:20px !important; height:20px !important; }
+
+/* Notifications: tighter rows separated by faint lines (no cards, no gaps between) */
+html body .notif-list > .space-y-2 > *, html body .notif-list .space-y-2 > * + *{ margin-top:0 !important; margin-bottom:0 !important; }
+html body .notif-list .nrow-swipe{ margin:0 !important; border-radius:0 !important; border-bottom:1px solid rgba(15,23,42,.07) !important; }
+html body .notif-list .nrow-swipe:last-child{ border-bottom:0 !important; }
+html body .notif-list .nrow-in{ padding:9px 6px !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important; }
+html body .notif-list .nrow-in.sel{ background:rgba(65,105,225,.12) !important; }
+html body.dark-mode .notif-list .nrow-swipe{ border-bottom-color:rgba(255,255,255,.08) !important; }
+html body.dark-mode .notif-list .nrow-in{ background:transparent !important; }
+html body.dark-mode .notif-list .nrow-in.sel{ background:#1d2740 !important; }

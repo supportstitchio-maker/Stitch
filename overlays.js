@@ -443,10 +443,10 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             attachTaskbarScrollHandler(ov.querySelector('.overflow-y-auto'), ov);
             if (navBackdropEl) navBackdropEl.style.display = 'block';
           } else if (kind === 'notifications' && window.innerWidth < 1100) {
-            // The page stops where the solid nav bar starts, so nothing scrolls beneath the bar
+            // The page runs full height and the nav floats on top of it, with no bar behind the pills
             activeNavGapSyncEl = null;
             ov.style.transition = 'none';
-            ov.style.bottom = ((typeof activeNavBarHeight === 'function' && activeNavBarHeight()) || 0) + 'px';
+            ov.style.bottom = '0';
             if (navBackdropEl) navBackdropEl.style.display = 'none';
           } else {
             activeNavGapSyncEl = null;
@@ -3658,7 +3658,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             if (!rows.length) listHTML = `<div class="text-center" style="padding:56px 0 40px;"><div class="text-gray-500" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:16px;">${notifFilter === 'all' ? 'No notifications yet' : 'Nothing here'}</div></div>`;
             html = `
               <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
-                ${menuOverlayHeader('Notifications', notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: notifSelected.size ? 'notifCancelSelect' : 'closeOverlay', hideBack: !notifSelected.size, titleLeft: !notifSelected.size, titleSize: notifSelected.size ? 'text-base' : 'text-xl', hideMenuOnDesktop: true, shortDashes: true, notifHead: true, deskCrumb: [['Notifications']] })}
+                ${menuOverlayHeader('Notifications', notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: notifSelected.size ? 'notifCancelSelect' : 'closeOverlay', hideBack: !notifSelected.size, titleLeft: !notifSelected.size, titleSize: 'text-base', hideMenuOnDesktop: true, shortDashes: true, notifHead: true, deskCrumb: [['Notifications']] })}
                 <div class="px-5 pt-4 pb-8 notif-wrap">
                   ${notifSelectBarHTML()}
                   ${notifFilterChipsHTML()}
@@ -3777,7 +3777,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
         function notifAvatar2(n){
           const uid = notifUserIdFor(n);
-          if (!uid) return `<div class="nav-av"><div class="nav-av-c nav-av-icon">${NotifIcon(n.icon || 'bell','w-5 h-5')}</div></div>`;
+          if (!uid) return `<div class="nav-av"><div class="nav-av-c nav-av-icon">${n.type === 'reward' ? NotifIcon('gift','w-5 h-5 nav-gift') : NotifIcon(n.icon || 'bell','w-5 h-5')}</div></div>`;
           const photo = notifPhotoFor(n);
           return `<div class="nav-av"><div class="nav-av-c" style="color:#6b7280;">${avatarMediaHTML(photo, 'user', 'w-6 h-6')}</div><div class="nav-av-b" style="background:${notifBadgeColor(n)};">${NotifIcon(n.icon || 'bell','w-2.5 h-2.5')}</div></div>`;
         }

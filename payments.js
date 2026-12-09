@@ -232,7 +232,7 @@
     try {
       if (typeof addNotif !== 'function' || S.missing) return;
       readyTasks().forEach(function(t){
-        addNotif({ id: 'reward-ready-' + t.id, type: 'reward', icon: 'bolt', name: 'Reward ready',
+        addNotif({ id: 'reward-ready-' + t.id, type: 'reward', icon: 'gift', name: 'Reward ready',
           message: t.title + ': your ' + num(t.tokens) + ' token coupon is ready to claim.', route: 'payments', tab: 'rewards' });
       });
     } catch (e) {}
