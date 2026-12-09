@@ -903,8 +903,31 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           composeInsertAfter = null;
         }
 
+        // Minimums so a story never lands in the feed looking empty: a real headline, a few
+        // lines of story text, and at least one picture or video
+        const COMPOSE_HEADLINE_MIN = 20;
+        const COMPOSE_STORY_MIN = 80;
+        const COMPOSE_MEDIA_MIN = 1;
+
+        function composeStats(){
+          const headline = composeHeadline.replace(/\s+/g, ' ').trim().length;
+          const story = composeBlocks.reduce((n, b) => n + (b.t === 'p' ? String(b.text || '').replace(/\s+/g, ' ').trim().length : 0), 0);
+          return { headline, story, media: selectedMediaItems.length };
+        }
+
         function composeReady(){
-          return composeHeadline.trim().length > 0 && selectedMediaItems.length > 0;
+          const st = composeStats();
+          return st.headline >= COMPOSE_HEADLINE_MIN && st.story >= COMPOSE_STORY_MIN && st.media >= COMPOSE_MEDIA_MIN;
+        }
+
+        // Live checklist under the story: each line ticks off as the minimum is met
+        function composeReqsHTML(){
+          const st = composeStats();
+          const row = (ok, text) => `<div class="cs-req${ok ? ' ok' : ''}" style="display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.5;color:${ok ? '#16a34a' : '#6b7280'};"><span aria-hidden="true" style="width:14px;text-align:center;font-weight:700;">${ok ? '&#10003;' : '&#9675;'}</span><span>${text}</span></div>`;
+          const hl = st.headline >= COMPOSE_HEADLINE_MIN ? 'Headline is good' : `Headline: ${COMPOSE_HEADLINE_MIN - st.headline} more character${COMPOSE_HEADLINE_MIN - st.headline === 1 ? '' : 's'} (${COMPOSE_HEADLINE_MIN} minimum)`;
+          const bd = st.story >= COMPOSE_STORY_MIN ? 'Story has enough text' : `Story: ${COMPOSE_STORY_MIN - st.story} more character${COMPOSE_STORY_MIN - st.story === 1 ? '' : 's'} (${COMPOSE_STORY_MIN} minimum)`;
+          const md = st.media >= COMPOSE_MEDIA_MIN ? 'Photo or video added' : 'Add at least one photo or video';
+          return row(st.headline >= COMPOSE_HEADLINE_MIN, hl) + row(st.story >= COMPOSE_STORY_MIN, bd) + row(st.media >= COMPOSE_MEDIA_MIN, md);
         }
 
         // Keeps the block list in step with the picked files: removed files drop out, newly picked
@@ -983,6 +1006,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                 <button type="button" class="cs-pill" onclick="composeAddMedia('video')">Video</button>
               </div>
               <button type="button" id="compose-tag-row" onclick="openTagPeoplePicker()" class="w-full text-left" style="display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:13px 16px;margin-top:18px;box-shadow:0 4px 18px rgba(15,23,42,0.08);border:1px solid rgba(0,0,0,0.04);">${composeTagRowInnerHTML()}</button>
+              <div id="compose-reqs" style="margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(107,114,128,.08);">${composeReqsHTML()}</div>
             </div>
             <div id="create-post-footer" class="cp-float${ready ? ' is-ready' : ''}">
               <button id="post-submit-btn" onclick="submitPost()" class="pill-cta rounded-full font-semibold text-white" style="${postButtonStyle(true)}transition:transform .12s ease, opacity .15s ease;" ${ready ? '' : 'tabindex="-1"'}>Post</button>
@@ -992,6 +1016,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function composeRefreshPostBtn(){
           const btn = document.getElementById('post-submit-btn');
           const ready = composeReady();
+          const reqs = document.getElementById('compose-reqs');
+          if (reqs) reqs.innerHTML = composeReqsHTML();
           // The Post pill only floats in once there is a headline and a picture; until then it stays out of the way
           const foot = document.getElementById('create-post-footer');
           if (foot) foot.classList.toggle('is-ready', !!ready);
@@ -1006,6 +1032,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             el.innerHTML = composeBlocksHTML();
             el.querySelectorAll('textarea.cs-para').forEach(composeGrowPara);
           }
+          composeRefreshPostBtn();
         }
 
         function composeGrowPara(ta){
@@ -1041,6 +1068,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!b || b.t !== 'p') return;
           composeActiveIdx = i;
           composeGrowPara(ta);
+          b.text = ta.value;
+          composeRefreshPostBtn();
           const scroller = document.getElementById('create-post-scroll');
           if (scroller && document.activeElement === ta) {
             const r = ta.getBoundingClientRect(), sr = scroller.getBoundingClientRect();
@@ -1871,7 +1900,10 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           composeSyncBlocks();
           const headline = composeHeadline.replace(/\s+/g, ' ').trim();
           if (!headline) { openAppAlertModal('Add a headline: it is the big line readers see first'); return; }
-          if (!selectedMediaItems.length) { openAppAlertModal('Add a photo or video: the feed only shows posts with pictures or videos'); return; }
+          if (headline.length < COMPOSE_HEADLINE_MIN) { openAppAlertModal(`Make the headline a little longer: at least ${COMPOSE_HEADLINE_MIN} characters so it reads like a real headline`); return; }
+          const storyLen = composeStats().story;
+          if (storyLen < COMPOSE_STORY_MIN) { openAppAlertModal(`Write a bit more of the story: at least ${COMPOSE_STORY_MIN} characters so the post does not look empty in the feed`); return; }
+          if (selectedMediaItems.length < COMPOSE_MEDIA_MIN) { openAppAlertModal('Add a photo or video: the feed only shows posts with pictures or videos'); return; }
           // Bail out before touching the network at all when the device is known to be offline
           if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             openAppAlertModal("You're offline. Connect to the internet and try again.", 'No internet');
