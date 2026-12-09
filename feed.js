@@ -6879,18 +6879,20 @@
             </article>`;
         }
         function feedNewsLeadHTML(post){
+          const cat = newsCategory(post);
           return `
             <article id="post-${post.id}" class="fn-lead" ${newsDataAttrs(post, true)} onclick="openStoryArticle(${post.id})">
-              <div class="fn-lead-img">${newsThumbInner(post)}</div>
-              <div class="fn-tagline"><span class="fn-cat fn-cat-up">${escapeHtml(newsCategory(post))}</span><span class="fn-sp"></span><span class="fn-when">${formatPostTimeAgo(post)}</span></div>
+              ${cat ? `<div class="fn-cat fn-cat-up">${escapeHtml(cat)}</div>` : ''}
               ${newsHeadline(post) ? `<h2 class="fn-lead-h">${newsHeadline(post)}</h2>` : ''}
-              <div class="fn-lead-by">${newsAvatarHtml(post, 20)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-sp"></span>${newsStatButtons(post)}<button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
+              <div class="fn-lead-by">${newsAvatarHtml(post, 20)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-bar"></span><span class="fn-when">${formatPostTimeAgo(post)}</span><span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
+              <div class="fn-lead-img">${newsThumbInner(post)}</div>
+              <div class="fn-lead-stats">${newsStatButtons(post)}</div>
             </article>`;
         }
         function feedNewsItemHTML(post, asLead){ return asLead ? feedNewsLeadHTML(post) : feedNewsRowHTML(post); }
 
-        // Most liked recent posts with a picture or video become the Top stories (swipe sideways)
-        const NEWS_TOP_COUNT = 5;
+        // The most liked recent post with a picture or video is the one Top story; everything else is the Latest list
+        const NEWS_TOP_COUNT = 1;
         function newsPickLeads(posts){
           const cand = posts.filter(p => !p.uploading && newsMediaItems(p).length);
           if (!cand.length) return [];
@@ -6917,7 +6919,7 @@
             .concat(computeTrendingHashtags(3).map(t => ['tag:' + t.tag, '#' + t.tag]));
           return `
             <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="fn-chip${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
-            ${leads.length ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top stories</h3></div><div class="fn-leadstrip no-scrollbar${leads.length === 1 ? ' fn-single' : ''}" onscroll="newsLeadStripScroll(this)">${leads.map(feedNewsLeadHTML).join('')}</div>${leads.length > 1 ? `<div class="fn-dots-row">${leads.map((l, n) => `<span class="fn-dot${n === 0 ? ' on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
+            ${leads.length ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top story</h3></div><div class="fn-leadstrip no-scrollbar${leads.length === 1 ? ' fn-single' : ''}" onscroll="newsLeadStripScroll(this)">${leads.map(feedNewsLeadHTML).join('')}</div>${leads.length > 1 ? `<div class="fn-dots-row">${leads.map((l, n) => `<span class="fn-dot${n === 0 ? ' on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
             ${rest.length ? `<div class="fn-sec fn-sec-latest"><h3>Latest</h3></div>` : ''}
             ${rest.map(feedNewsRowHTML).join('')}
             <div class="fn-empty" style="display:none;">No stories match yet.</div>`;
@@ -7007,52 +7009,91 @@
           if (!badge || !el.clientWidth) return;
           badge.textContent = (Math.round(el.scrollLeft / el.clientWidth) + 1) + '/' + n;
         }
+        const NEWS_LISTEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3.5" y="14" width="4" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4" height="6.5" rx="1.6"/></svg>';
+        let storyListenId = null;
+        function storyListenStop(){
+          try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+          storyListenId = null;
+          document.querySelectorAll('.sa-listen').forEach(b => { b.classList.remove('on'); const l = b.querySelector('.sa-listen-l'); if (l) l.textContent = 'Listen'; });
+        }
+        function storyListen(id, btn){
+          if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+          if (storyListenId === String(id)) { storyListenStop(); return; }
+          storyListenStop();
+          const post = findPost(id);
+          if (!post) return;
+          const text = String(post.body || '').replace(/(^|\s)#[A-Za-z0-9_]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!text) return;
+          const u = new SpeechSynthesisUtterance(text);
+          u.onend = u.onerror = () => { if (storyListenId === String(id)) storyListenStop(); };
+          storyListenId = String(id);
+          if (btn) { btn.classList.add('on'); const l = btn.querySelector('.sa-listen-l'); if (l) l.textContent = 'Stop'; }
+          try { window.speechSynthesis.speak(u); } catch (e) { storyListenStop(); }
+        }
+        function storyHeroTap(id, i, isVideo){
+          if (isVideo) openStoryReel(id); else openStoryFull(id, i);
+        }
+        function storyReadMinutes(post){
+          const words = String(post.body || '').trim().split(/\s+/).filter(Boolean).length;
+          return Math.max(1, Math.round(words / 200));
+        }
+        function storyDateLabel(post){
+          const t = Number(post.id);
+          const d = t > 0 ? new Date(t) : null;
+          if (!d || isNaN(d.getTime())) return formatPostTimeAgo(post);
+          return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        }
         function storyArticleHTML(post){
           const parts = newsCaptionParts(post);
           const media = newsMediaItems(post);
           const hasHero = media.length > 0;
           const tags = extractHashtags(post.body);
           const comments = normalizeComments(post).filter(c => !c.parentKey).slice(-2);
-          const restHtml = parts.rest ? renderPostBodyHtml({ body: parts.rest, taggedUsers: post.taggedUsers }) : '';
+          const paras = String(parts.rest || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+          const body = para => renderPostBodyHtml({ body: para, taggedUsers: post.taggedUsers });
+          const stand = paras.length > 1 ? paras.shift() : '';
           const hero = hasHero ? `
             <div class="sa-hero-wrap">
-              <div class="sa-hero no-scrollbar" onscroll="storyHeroScroll(this)">${media.map((it, i) => `<div class="sa-slide" onclick="openStoryFull(${post.id}, ${i})">${it.isVideo
+              <div class="sa-hero no-scrollbar" onscroll="storyHeroScroll(this)">${media.map((it, i) => `<div class="sa-slide" onclick="storyHeroTap(${post.id}, ${i}, ${it.isVideo ? 'true' : 'false'})">${it.isVideo
                 ? `<video class="sa-media sa-video" src="${it.url}#t=0.1" muted playsinline preload="metadata" disablePictureInPicture tabindex="-1"></video><span class="sa-slide-play">${NEWS_PLAY_SVG}</span>`
                 : `<img class="sa-media" src="${it.url}" decoding="async">`}</div>`).join('')}</div>
               ${media.length > 1 ? `<span class="fn-count sa-n" style="top:auto;bottom:12px;right:14px;">1/${media.length}</span>` : ''}
             </div>` : '';
           const saveIcon = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5');
-          const bkIc = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+          const canListen = !!(window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined' && String(post.body || '').trim());
           const acts = `
-            <div class="sa-acts${hasHero ? '' : ' sa-acts-flat'}" onclick="event.stopPropagation()">
-              <button type="button" id="like-btn-${post.id}" class="like-tap sa-act ${post.liked ? 'post-liked' : ''}" onclick="toggleLike(${post.id})" aria-label="Like"><span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span></button>
-              <button type="button" class="sa-act" onclick="openComments(${post.id})" aria-label="Comments"><span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span></button>
-              <button type="button" id="repost-btn-${post.id}" class="like-tap sa-act ${post.reposted ? 'sa-green' : ''}" onclick="toggleRepost(${post.id})" aria-label="Repost"><span id="repost-icon-${post.id}">${postLineIcon('repost', 'fn-ic')}</span></button>
-              <button type="button" class="sa-act" onclick="openShare(${post.id})" aria-label="Share">${postLineIcon('send', 'fn-ic')}</button>
+            <div class="sa-nacts" onclick="event.stopPropagation()">
+              <button type="button" class="sa-nact" onclick="openShare(${post.id})" aria-label="Share">${postLineIcon('send', 'fn-ic')}<span>Share</span></button>
+              <button type="button" class="sa-nact" onclick="openComments(${post.id})" aria-label="Comment"><span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span>Comment</span></button>
+              ${canListen ? `<button type="button" class="sa-nact sa-listen" onclick="storyListen(${post.id}, this)" aria-label="Listen">${NEWS_LISTEN_SVG.replace('<svg', '<svg class="fn-ic"')}<span class="sa-listen-l">Listen</span></button>` : ''}
               <span class="fn-sp"></span>
-              <button type="button" id="story-save-${post.id}" class="sa-act sa-save${post.saved ? ' on' : ''}" onclick="storyToggleSave(${post.id})" aria-label="Save">${saveIcon}</button>
+              <button type="button" id="like-btn-${post.id}" class="like-tap sa-nact ${post.liked ? 'post-liked' : ''}" onclick="toggleLike(${post.id})" aria-label="Like"><span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span></button>
+              <button type="button" id="repost-btn-${post.id}" class="like-tap sa-nact ${post.reposted ? 'sa-green' : ''}" onclick="toggleRepost(${post.id})" aria-label="Repost"><span id="repost-icon-${post.id}">${postLineIcon('repost', 'fn-ic')}</span></button>
+              <button type="button" id="story-save-${post.id}" class="sa-nact sa-save${post.saved ? ' on' : ''}" onclick="storyToggleSave(${post.id})" aria-label="Save">${saveIcon}</button>
             </div>`;
-          const heroHtml = hasHero ? hero.replace(/<\/div>\s*$/, acts + '</div>') : '';
           return `
-            <div class="sa-root" id="story-${post.id}">
-              <div class="sa-top ${hasHero ? '' : 'sa-top-light'}">
+            <div class="sa-root sa-news" id="story-${post.id}">
+              <div class="sa-top sa-top-light">
                 <button type="button" class="sa-glass" onclick="overlayGoBack()" aria-label="Back">${IconBold('back','w-5 h-5')}</button>
                 <span class="fn-sp"></span>
                 <button type="button" class="sa-glass" onclick="togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button>
               </div>
-              <div class="sa-scroll no-scrollbar${hasHero ? '' : ' sa-nohero'}">
-                ${heroHtml}
+              <div class="sa-scroll no-scrollbar sa-nohero">
                 <div class="sa-body">
+                  ${newsCategory(post) ? `<div class="fn-cat fn-cat-up">${escapeHtml(newsCategory(post))}</div>` : ''}
+                  ${newsHeadline(post) ? `<h1 class="sa-h">${newsHeadline(post)}</h1>` : ''}
+                  ${stand ? `<p class="sa-stand">${body(stand)}</p>` : ''}
                   <div class="sa-by" onclick="openPersonProfileForPost(${post.id})">
-                    ${newsAvatarHtml(post, 36)}
-                    <div class="sa-by-t"><div class="sa-by-n">${newsAuthorName(post)}${post.verified ? verifiedBadge() : ''}</div><div class="sa-by-s">${formatPostTimeAgo(post)}</div></div>
+                    <span class="sa-by-w">By</span>
+                    ${newsAvatarHtml(post, 28)}
+                    <div class="sa-by-n">${newsAuthorName(post)}${post.verified ? verifiedBadge() : ''}</div>
                     <span class="fn-sp"></span>${newsConnectHtml(post)}
                   </div>
-                  ${newsCategory(post) ? `<div class="fn-cat fn-cat-up" style="margin-top:14px;">${escapeHtml(newsCategory(post))}</div>` : ''}
-                  ${newsHeadline(post) ? `<h1 class="sa-h">${newsHeadline(post)}</h1>` : ''}
-                  ${restHtml ? `<div class="sa-text">${restHtml}</div>` : ''}
+                  <div class="sa-date"><span>${storyDateLabel(post)}</span><span class="fn-bar"></span><span>${storyReadMinutes(post)} min read</span></div>
+                  ${acts}
+                  ${hero}
+                  ${paras.length ? paras.map(p => `<p class="sa-p">${body(p)}</p>`).join('') : ''}
                   ${tags.length ? `<div class="sa-tags">${tags.map(t => `<button type="button" onclick="openHashtagFeed('${t}')">#${escapeHtml(t)}</button>`).join('')}</div>` : ''}
-                  ${hasHero ? '' : acts}
                   <div class="fn-sec sa-csec"><h3>Comments</h3><button type="button" class="fn-link" onclick="openComments(${post.id})" id="comment-count-${post.id}">${post.comments > 0 ? `View all ${post.comments}` : 'Add a comment'}</button></div>
                   ${comments.length ? comments.map(c => `<div class="sa-cm"><div class="sa-cm-t"><b>${escapeHtml(commentDisplayName(c) || '')}</b> ${escapeHtml(c.text || '')}</div></div>`).join('') : `<div class="sa-cm-empty">Be the first to comment.</div>`}
                 </div>
@@ -7231,15 +7272,9 @@
             post.views = (post.views || 0) + 1;
           }
           postViewRemote(id);
-          // Posts with a picture/video open straight into the full-screen viewer (no article page first)
-          if (newsMediaItems(post).length) {
-            storyFullDirect = true;
-            const firstMedia = newsMediaItems(post)[0];
-            if (firstMedia && firstMedia.isVideo) openStoryReel(id); else openStoryFull(id, 0);
-          } else {
-            storyFullDirect = false;
-            ov.innerHTML = storyArticleHTML(post);
-          }
+          // Every story opens as a news article page; the picture or video opens full screen from there
+          storyFullDirect = false;
+          ov.innerHTML = storyArticleHTML(post);
         }
 
         function feedPost(post){

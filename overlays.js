@@ -481,6 +481,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           dtopOpenFromHere('myFullProfile', function(){ openOverlay('myFullProfile'); });
         }
         function closeOverlay(fromPopState){
+          try { if (typeof storyListenStop === 'function') storyListenStop(); } catch (e) {}
           try { if (typeof closeEmojiPicker === 'function' && currentOverlayKind === 'create') closeEmojiPicker(); } catch (e) {}
           if (dtopReturnKind && currentOverlayKind === dtopViaKind) {
             const back = dtopReturnKind;

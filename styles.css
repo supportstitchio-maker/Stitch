@@ -12620,3 +12620,38 @@ body.dark-mode .fn-chip.on{background:rgba(30,144,255,.14);border-color:#1e90ff;
 .fn-dot.on{width:18px;background:#1e90ff}
 body.dark-mode .fn-dot{background:#3a3a3a}
 body.dark-mode .fn-dot.on{background:#1e90ff}
+
+/* ---- News feed v2: one Top story + Latest rows, news article page (Colmeak headings, Montserrat text) ---- */
+html body .fn-lead{padding:2px 1.25rem 14px;cursor:pointer}
+html body .fn-leadstrip{display:block;overflow:visible;padding:0}
+html body .fn-leadstrip .fn-lead{max-width:100%;padding:2px 1.25rem 14px}
+html body .fn-cat,html body .fn-name,html body .fn-meta,html body .fn-when,html body .fn-lead-by,html body .fn-chip,html body .fn-link,html body .fn-connect,html body .sa-by-n,html body .sa-by-w,html body .sa-date,html body .sa-nact,html body .sa-stand,html body .sa-tags button{font-family:'Gendy','Montserrat',system-ui,sans-serif}
+html body .fn-cat-up{font-size:11.5px;letter-spacing:1.2px;font-weight:400;margin-top:2px}
+html body .fn-lead-h{font-size:24px !important;line-height:1.2 !important;margin-top:6px;letter-spacing:-.2px !important;-webkit-line-clamp:5}
+html body .fn-lead-by{margin-top:10px;font-size:12px;gap:7px}
+html body .fn-lead-by .fn-dots{margin-left:0}
+html body .fn-bar{display:inline-block;width:1px;height:12px;background:#c3cbd9;flex:none}
+html body .fn-lead-img{height:190px;border-radius:12px;margin-top:12px}
+html body .fn-lead-stats{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:12px;color:#7b879c}
+html body .fn-hl{font-size:16px !important;line-height:1.3 !important}
+html body .fn-sec h3,html body .fn-sec-latest h3,html body .fn-leadwrap .fn-sec h3{font-size:17px !important}
+html body .sa-h{font-size:27px !important;line-height:1.18 !important;letter-spacing:-.3px !important;margin-top:8px}
+html body .sa-stand{margin-top:10px;font-size:15px;line-height:1.5;color:#5b6a85}
+html body .sa-by{display:flex;align-items:center;gap:8px;margin-top:14px}
+html body .sa-by-w{font-size:13px;color:#7b879c}
+html body .sa-date{display:flex;align-items:center;gap:8px;margin-top:8px;padding-bottom:12px;border-bottom:1px solid #e7ebf3;font-size:11.5px;color:#7b879c}
+html body .sa-nacts{display:flex;align-items:center;gap:14px;padding:11px 0 12px}
+html body .sa-nact{display:inline-flex;align-items:center;gap:6px;margin:0;padding:0;font-size:12.5px;color:#14213d}
+html body .sa-nact .fn-ic,html body .sa-nact svg{width:19px;height:19px}
+html body .sa-nact.post-liked,html body .sa-nact.post-liked span,html body .sa-nact.sa-save.on,html body .sa-listen.on{color:#1e90ff !important}
+html body .sa-nact.sa-green,html body .sa-nact.sa-green span{color:#10b981 !important}
+html body .sa-hero{height:236px;border-radius:12px;overflow-x:auto}
+html body .sa-hero-wrap{border-radius:12px;overflow:hidden}
+html body .sa-p{margin-top:14px;font-size:15px;line-height:1.7;color:#3b4863;word-break:break-word;font-family:'Montserrat',system-ui,sans-serif}
+html body .sa-body{padding:8px 18px 8px}
+body.dark-mode .fn-bar,body.dark-mode .sa-date{border-color:#2b2b2b}
+body.dark-mode .fn-bar{background:#3a3a3a}
+body.dark-mode .sa-stand,body.dark-mode .sa-date,body.dark-mode .sa-by-w,body.dark-mode .fn-lead-stats{color:#9aa5b8}
+body.dark-mode .sa-p{color:#c9d1e0}
+body.dark-mode .sa-nact{color:#f2f5fb}
+@media (min-width:1100px){html body .fn-lead-img{height:300px}html body .sa-hero{height:340px}}
