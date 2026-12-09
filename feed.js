@@ -6889,26 +6889,35 @@
         }
         function feedNewsItemHTML(post, asLead){ return asLead ? feedNewsLeadHTML(post) : feedNewsRowHTML(post); }
 
-        // Most liked recent post with a picture or video becomes the Top story
-        function newsPickLead(posts){
+        // Most liked recent posts with a picture or video become the Top stories (swipe sideways)
+        const NEWS_TOP_COUNT = 5;
+        function newsPickLeads(posts){
           const cand = posts.filter(p => !p.uploading && newsMediaItems(p).length);
-          if (!cand.length) return null;
+          if (!cand.length) return [];
           const weekAgo = Date.now() - 7 * 86400000;
           const recent = cand.filter(p => !(Number(p.id) > 0) || Number(p.id) >= weekAgo);
           const pool = recent.length ? recent : cand;
-          return pool.slice().sort((a, b) => ((b.likes || 0) - (a.likes || 0)) || ((Number(b.id) || 0) - (Number(a.id) || 0)))[0];
+          return pool.slice().sort((a, b) => ((b.likes || 0) - (a.likes || 0)) || ((Number(b.id) || 0) - (Number(a.id) || 0))).slice(0, NEWS_TOP_COUNT);
+        }
+        function newsLeadStripScroll(el){
+          const card = el.querySelector('.fn-lead:not(.fn-hide)');
+          if (!card) return;
+          const step = card.getBoundingClientRect().width + 12;
+          const i = Math.max(0, Math.min(el.querySelectorAll('.fn-lead').length - 1, Math.round(el.scrollLeft / step)));
+          const dots = el.parentNode.querySelectorAll('.fn-dot');
+          dots.forEach((d, n) => d.classList.toggle('on', n === i));
         }
         function feedNewsSig(posts){
           return posts.map(p => [p.id, p.uploading ? 1 : 0, (p.body || '').length, (p.mediaHtml || '').length, p.verified ? 1 : 0, p.connectRequestSent ? 1 : 0, isPostAuthorStranger(p) ? 1 : 0].join(':')).join('|');
         }
         function feedNewsBodyHTML(posts){
-          const lead = newsPickLead(posts);
-          const rest = posts.filter(p => p !== lead).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+          const leads = newsPickLeads(posts);
+          const rest = posts.filter(p => leads.indexOf(p) === -1).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
           const chips = [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos']]
             .concat(computeTrendingHashtags(3).map(t => ['tag:' + t.tag, '#' + t.tag]));
           return `
             <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="fn-chip${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
-            ${lead ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top story</h3></div>${feedNewsLeadHTML(lead)}</div>` : ''}
+            ${leads.length ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top stories</h3></div><div class="fn-leadstrip no-scrollbar${leads.length === 1 ? ' fn-single' : ''}" onscroll="newsLeadStripScroll(this)">${leads.map(feedNewsLeadHTML).join('')}</div>${leads.length > 1 ? `<div class="fn-dots-row">${leads.map((l, n) => `<span class="fn-dot${n === 0 ? ' on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
             ${rest.length ? `<div class="fn-sec fn-sec-latest"><h3>Latest</h3></div>` : ''}
             ${rest.map(feedNewsRowHTML).join('')}
             <div class="fn-empty" style="display:none;">No stories match yet.</div>`;
@@ -6930,7 +6939,7 @@
             if (ok) shown++;
           });
           const lw = list.querySelector('.fn-leadwrap');
-          if (lw) { const le = lw.querySelector('[data-fn-post]'); lw.style.display = (le && le.classList.contains('fn-hide')) ? 'none' : ''; }
+          if (lw) { lw.style.display = lw.querySelectorAll('[data-fn-post]:not(.fn-hide)').length ? '' : 'none'; }
           const lh = list.querySelector('.fn-sec-latest');
           if (lh) lh.style.display = list.querySelectorAll('.fn-row:not(.fn-hide)').length ? '' : 'none';
           const empty = list.querySelector('.fn-empty');
@@ -7059,11 +7068,11 @@
           if (!raw) return '';
           return `<div class="sf-cap" id="sf-cap-${post.id}" onclick="event.stopPropagation(); this.classList.toggle('open')"><span class="sf-cap-t">${renderPostBodyHtml(post)}</span></div>`;
         }
-        function storyFullHTML(post, startIndex){
+        function storyFullHTML(post, startIndex, noAutoplay){
           const items = newsMediaItems(post);
           const saveIcon = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-7 h-7');
           const slides = items.map((it, i) => `<div class="sf-slide">${it.isVideo
-            ? `<video class="sf-media" src="${it.url}" playsinline webkit-playsinline loop disablePictureInPicture preload="${i === startIndex ? 'auto' : 'metadata'}" onclick="storyFullToggleVideo(this)" ${i === startIndex ? 'onloadedmetadata="storyFullPlay(this)"' : ''}></video><span class="sf-pause">${NEWS_PLAY_SVG}</span>`
+            ? `<video class="sf-media" src="${it.url}" playsinline webkit-playsinline loop disablePictureInPicture preload="${(i === startIndex && !noAutoplay) ? 'auto' : 'metadata'}" onclick="storyFullToggleVideo(this)" ${(i === startIndex && !noAutoplay) ? 'onloadedmetadata="storyFullPlay(this)"' : ''}></video><span class="sf-pause">${NEWS_PLAY_SVG}</span>`
             : `<img class="sf-media" src="${it.url}" decoding="async">`}</div>`).join('');
           const act = (inner, onclick, extra) => `<button type="button" class="sf-act ${extra || ''}" onclick="event.stopPropagation(); ${onclick}">${inner}</button>`;
           return `
@@ -7107,6 +7116,71 @@
             if (n === i) { if (!slide.classList.contains('paused')) storyFullPlay(v); }
             else { try { v.pause(); } catch (e) {} }
           });
+        }
+
+        // ---- Video reel: tapping a video post opens a vertical pager, scroll up/down to switch videos ----
+        function storyReelQueue(id){
+          const ids = [];
+          document.querySelectorAll('#feed-list [data-fn-post]:not(.fn-hide)').forEach(el => {
+            if (el.getAttribute('data-kind') !== 'video') return;
+            const pid = String(el.id || '').replace(/^post-/, '');
+            if (pid && findPost(pid) && ids.indexOf(pid) === -1) ids.push(pid);
+          });
+          if (ids.indexOf(String(id)) === -1) return [String(id)];
+          return ids;
+        }
+        function storyReelHydrate(pager, i){
+          const page = pager.children[i];
+          if (!page || page.dataset.ready === '1') return;
+          const post = findPost(page.dataset.pid);
+          if (!post) return;
+          page.innerHTML = storyFullHTML(post, 0, true);
+          page.dataset.ready = '1';
+        }
+        function storyReelSettle(pager){
+          if (!pager.clientHeight) return;
+          const i = Math.max(0, Math.min(pager.children.length - 1, Math.round(pager.scrollTop / pager.clientHeight)));
+          [i - 1, i, i + 1].forEach(n => storyReelHydrate(pager, n));
+          Array.prototype.forEach.call(pager.children, (page, n) => {
+            const vids = page.querySelectorAll('video');
+            if (n !== i) { vids.forEach(v => { try { v.pause(); } catch (e) {} }); return; }
+            const strip = page.querySelector('.sf-strip');
+            const slideIdx = strip && strip.clientWidth ? Math.round(strip.scrollLeft / strip.clientWidth) : 0;
+            const slide = strip && strip.children[slideIdx];
+            const v = slide && slide.querySelector('video');
+            if (v && !slide.classList.contains('paused')) storyFullPlay(v);
+          });
+          const pid = pager.children[i].dataset.pid;
+          if (pid && String(storyFullPostId) !== String(pid)) {
+            storyFullPostId = pid;
+            const post = findPost(pid);
+            if (post && !post.mine && !viewedThisSession.has(String(pid))) post.views = (post.views || 0) + 1;
+            postViewRemote(pid);
+          }
+        }
+        let storyReelTimer = null;
+        function storyReelScroll(pager){
+          clearTimeout(storyReelTimer);
+          storyReelTimer = setTimeout(() => storyReelSettle(pager), 120);
+        }
+        function openStoryReel(id){
+          const ids = storyReelQueue(id);
+          const ov = document.getElementById('overlay');
+          if (!ov) return;
+          const start = Math.max(0, ids.indexOf(String(id)));
+          ov.style.background = '#000';
+          ov.innerHTML = `<div class="sr-pager no-scrollbar" onscroll="storyReelScroll(this)">${ids.map(pid => `<section class="sr-page" data-pid="${escapeHtml(pid)}"></section>`).join('')}</div>`;
+          const pager = ov.querySelector('.sr-pager');
+          storyFullPostId = String(id);
+          [start - 1, start + 1].forEach(n => storyReelHydrate(pager, n));
+          // The tapped video starts playing on its own; its neighbours wait until you scroll to them
+          const cur = pager.children[start];
+          if (cur) {
+            cur.innerHTML = storyFullHTML(findPost(cur.dataset.pid), 0, false);
+            cur.dataset.ready = '1';
+          }
+          pager.scrollTop = start * pager.clientHeight;
+          if (typeof pushModalBackHandler === 'function') pushModalBackHandler(fromPopState => storyFullClose(storyFullPostId || id, fromPopState));
         }
         function openStoryFull(id, index){
           const post = findPost(id);
@@ -7160,7 +7234,8 @@
           // Posts with a picture/video open straight into the full-screen viewer (no article page first)
           if (newsMediaItems(post).length) {
             storyFullDirect = true;
-            openStoryFull(id, 0);
+            const firstMedia = newsMediaItems(post)[0];
+            if (firstMedia && firstMedia.isVideo) openStoryReel(id); else openStoryFull(id, 0);
           } else {
             storyFullDirect = false;
             ov.innerHTML = storyArticleHTML(post);

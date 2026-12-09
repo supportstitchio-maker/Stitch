@@ -1105,8 +1105,25 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             : 'background:#d1d5db;box-shadow:none;';
         }
 
+        // A post is either all photos or all videos, never a mix. The first thing picked decides which.
+        function limitToOneMediaKind(newItems){
+          if (!newItems.length) return newItems;
+          const kind = selectedMediaItems.length ? selectedMediaItems[0].type : newItems[0].type;
+          const kept = newItems.filter(it => it.type === kind);
+          if (kept.length !== newItems.length) {
+            newItems.filter(it => it.type !== kind).forEach(it => { try { URL.revokeObjectURL(it.url); } catch (e) {} });
+            const msg = kind === 'video'
+              ? 'A post can have videos only or photos only. Photos were not added because this post has videos.'
+              : 'A post can have photos only or videos only. Videos were not added because this post has photos.';
+            if (typeof openAppAlertModal === 'function') openAppAlertModal(msg);
+          }
+          return kept;
+        }
+
         function pickMedia(accept){
           const input = document.getElementById('media-input');
+          // Once something is picked, only offer the same kind in the gallery
+          if (selectedMediaItems.length) accept = selectedMediaItems[0].type === 'video' ? 'video/*' : 'image/*';
           input.setAttribute('accept', accept);
           input.click();
         }
@@ -1136,11 +1153,13 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const files = Array.from(input.files || []);
           try { input.value = ''; } catch (e) {}
           if (!files.length) return;
-          const newItems = pickedFilesToItems(files);
+          let newItems = pickedFilesToItems(files);
           if (!newItems.length) {
             if (typeof openAppAlertModal === 'function') openAppAlertModal("Couldn't open that photo or video. Please try again.");
             return;
           }
+          newItems = limitToOneMediaKind(newItems);
+          if (!newItems.length) return;
           const startIndex = selectedMediaItems.length;
           selectedMediaItems = selectedMediaItems.concat(newItems);
           syncSelectedMediaMirror();
@@ -1280,7 +1299,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const files = Array.from(input.files || []);
           try { input.value = ''; } catch (e) {}
           if (!files.length) return;
-          const newItems = pickedFilesToItems(files);
+          let newItems = pickedFilesToItems(files);
+          newItems = limitToOneMediaKind(newItems);
           if (!newItems.length) return;
           const startIndex = selectedMediaItems.length;
           selectedMediaItems = selectedMediaItems.concat(newItems);
