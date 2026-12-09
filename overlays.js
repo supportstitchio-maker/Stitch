@@ -1929,6 +1929,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function renderDiscoverList(){
           const list = document.getElementById('discover-people-list');
           if (list) list.innerHTML = discoverPeopleHTML();
+          if (typeof newsPeopleResultsRender === 'function') newsPeopleResultsRender();
         }
 
         function retryLoadDiscoverPeople(){
@@ -2172,8 +2173,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           p.requestSent = true; 
           const list = document.getElementById('discover-people-list');
           if (list) list.innerHTML = discoverPeopleHTML();
+          if (typeof newsPeopleResultsRender === 'function') newsPeopleResultsRender();
           const ok = await sendConnectionRequestTo(id);
-          if (!ok) { p.requestSent = false; if (list) list.innerHTML = discoverPeopleHTML(); }
+          if (!ok) { p.requestSent = false; if (list) list.innerHTML = discoverPeopleHTML(); if (typeof newsPeopleResultsRender === 'function') newsPeopleResultsRender(); }
         }
 
         async function cancelConnectionRequest(id){
@@ -2182,8 +2184,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           p.requestSent = false; 
           const list = document.getElementById('discover-people-list');
           if (list) list.innerHTML = discoverPeopleHTML();
+          if (typeof newsPeopleResultsRender === 'function') newsPeopleResultsRender();
           const ok = await cancelMyConnectionRequestTo(id);
-          if (!ok) { p.requestSent = true; if (list) list.innerHTML = discoverPeopleHTML(); return; }
+          if (!ok) { p.requestSent = true; if (list) list.innerHTML = discoverPeopleHTML(); if (typeof newsPeopleResultsRender === 'function') newsPeopleResultsRender(); return; }
           clearRequestSentLocally(id);
         }
 

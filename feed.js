@@ -127,10 +127,7 @@
           screenEl.innerHTML = `
             <div class="px-5 pb-5" style="padding-top:var(--top-safe-pad);">
               ${pullToRefreshIndicatorHTML()}
-              <div class="fn-search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-                <input type="text" value="${escapeHtml(feedNewsQuery)}" oninput="newsFeedSearch(this.value)" placeholder="Search stories, people, #tags" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
-              </div>
+              <div id="feed-people-results"></div>
               <div class="-mx-5 mb-4 border-b border-gray-100">
                 <div class="flex gap-4 overflow-x-auto no-scrollbar px-5 pb-4" id="story-strip" style="scroll-padding-left:1.25rem;scroll-padding-right:1.25rem;">
                   ${stories.map(storyBubble).join('')}
@@ -152,7 +149,7 @@
             });
           }
           const feedListEl = document.getElementById('feed-list');
-          if (feedListEl) { setupFeedVideoAutoplay(feedListEl); newsFeedApplyFilters(); }
+          if (feedListEl) { setupFeedVideoAutoplay(feedListEl); newsFeedApplyFilters(); newsPeopleResultsRender(); }
           syncFeedImageReadyState(screenEl);
           // Skeleton has fully finished and the real feed is painted -- tabs may be used now.
           unlockBootShell();
@@ -6843,14 +6840,20 @@
             + (first.isVideo ? `<span class="fn-play">${NEWS_PLAY_SVG}</span><span class="fn-dur"></span>` : '')
             + (items.length > 1 ? `<span class="fn-count">${items.length}</span>` : '');
         }
+        const NEWS_EYE_SVG = '<svg viewBox="0 0 24 24" class="fn-ic" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+        function newsViewsHtml(post, big){
+          const svg = big ? NEWS_EYE_SVG.replace('class="fn-ic"', 'class="fn-ic fn-ic-lg"') : NEWS_EYE_SVG;
+          return `<span class="fn-stat text-gray-500" aria-label="Views">${svg}<span id="view-inline-count-${post.id}">${formatCount(post.views || 0)}</span></span>`;
+        }
         function newsStatButtons(post){
           return `
-            <button type="button" id="like-btn-${post.id}" class="like-tap ${post.liked ? 'post-liked' : 'text-gray-500'}" onclick="event.stopPropagation(); toggleLike(${post.id})" aria-label="Like">
-              <span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'w-[14px] h-[14px]')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span>
+            <button type="button" id="like-btn-${post.id}" class="like-tap fn-stat ${post.liked ? 'post-liked' : 'text-gray-500'}" onclick="event.stopPropagation(); toggleLike(${post.id})" aria-label="Like">
+              <span id="like-icon-${post.id}" class="fn-ico">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span>
             </button>
-            <button type="button" class="text-gray-500" onclick="event.stopPropagation(); openComments(${post.id})" aria-label="Comments">
-              <span class="cm-ic-fill">${postLineIcon('comment', 'w-[14px] h-[14px]')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'w-[14px] h-[14px]')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span>
-            </button>`;
+            <button type="button" class="fn-stat text-gray-500" onclick="event.stopPropagation(); openComments(${post.id})" aria-label="Comments">
+              <span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span>
+            </button>
+            ${newsViewsHtml(post, false)}`;
         }
         function newsConnectHtml(post){
           if (!isPostAuthorStranger(post)) return '';
@@ -6936,7 +6939,41 @@
           list.querySelectorAll('.fn-chip').forEach(c => c.classList.toggle('on', c.getAttribute('data-f') === f));
         }
         function newsFeedSetFilter(f){ feedNewsFilter = f || 'all'; newsFeedApplyFilters(); }
-        function newsFeedSearch(v){ feedNewsQuery = v || ''; newsFeedApplyFilters(); }
+        function newsFeedSearch(v){ feedNewsQuery = v || ''; newsFeedApplyFilters(); newsPeopleResultsRender(); }
+        // The one search bar in the top strip: on Home it filters the feed AND lists matching
+        // people (with Connect); on any other tab it opens Discover as before
+        function topSearchFocus(el){
+          if (typeof currentTab !== 'undefined' && currentTab !== 0) {
+            if (el && el.blur) el.blur();
+            openOverlay('discover');
+          } else if (typeof discoverPeopleLoaded !== 'undefined' && !discoverPeopleLoaded && typeof loadDiscoverPeople === 'function') {
+            loadDiscoverPeople();
+          }
+        }
+        function topSearchInput(v){
+          if (typeof currentTab !== 'undefined' && currentTab !== 0) return;
+          newsFeedSearch(v);
+        }
+        function newsPeopleResultsRender(){
+          const box = document.getElementById('feed-people-results');
+          if (!box) return;
+          const q = (feedNewsQuery || '').trim().toLowerCase();
+          const strip = document.getElementById('story-strip');
+          if (strip && strip.parentNode) strip.parentNode.style.display = q ? 'none' : '';
+          if (!q) { box.innerHTML = ''; return; }
+          if (!discoverPeopleLoaded) {
+            box.innerHTML = '<div class="fn-people"><div class="fn-sec"><h3>People</h3></div><div class="fn-people-empty">Looking for people...</div></div>';
+            if (typeof loadDiscoverPeople === 'function') loadDiscoverPeople();
+            return;
+          }
+          const hits = (discoverPeople || []).filter(p =>
+            (p.name || '').toLowerCase().includes(q) ||
+            (p.sub || '').toLowerCase().includes(q) ||
+            (p.username || '').toLowerCase().includes(q.replace(/^@/, ''))
+          ).slice(0, 6);
+          if (!hits.length) { box.innerHTML = ''; return; }
+          box.innerHTML = `<div class="fn-people"><div class="fn-sec"><h3>People</h3></div>${hits.map(p => personCard(p)).join('')}</div>`;
+        }
         function feedNewsSkeletonHTML(){
           const row = `<div class="fn-row fn-sk"><div class="fn-rt"><div class="fn-sk-b" style="width:34%;height:10px;"></div><div class="fn-sk-b" style="width:92%;height:14px;margin-top:10px;"></div><div class="fn-sk-b" style="width:70%;height:14px;margin-top:6px;"></div><div class="fn-sk-b" style="width:46%;height:10px;margin-top:12px;"></div></div><div class="fn-th fn-sk-b"></div></div>`;
           return `<div class="fn-sk"><div class="fn-sk-b" style="height:168px;border-radius:18px;"></div><div class="fn-sk-b" style="width:90%;height:18px;margin-top:14px;"></div><div class="fn-sk-b" style="width:60%;height:18px;margin-top:8px;"></div></div>${row}${row}`;
@@ -7003,10 +7040,11 @@
                 </div>
               </div>
               <div class="sa-bar"><div class="sa-pill">
-                <button type="button" id="like-btn-${post.id}" class="like-tap ${post.liked ? 'post-liked' : 'text-gray-500'}" onclick="toggleLike(${post.id})" aria-label="Like"><span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'w-[20px] h-[20px]')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span></button>
-                <button type="button" class="text-gray-500" onclick="openComments(${post.id})" aria-label="Comments"><span class="cm-ic-fill">${postLineIcon('comment', 'w-[20px] h-[20px]')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'w-[20px] h-[20px]')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span></button>
-                <button type="button" id="repost-btn-${post.id}" class="like-tap ${post.reposted ? 'text-emerald-600' : 'text-gray-500'}" onclick="toggleRepost(${post.id})" aria-label="Repost"><span id="repost-icon-${post.id}">${postLineIcon('repost', 'w-[20px] h-[20px]')}</span></button>
-                <button type="button" class="text-gray-500" onclick="openShare(${post.id})" aria-label="Share">${postLineIcon('send', 'w-[20px] h-[20px]')}</button>
+                <button type="button" id="like-btn-${post.id}" class="like-tap ${post.liked ? 'post-liked' : 'text-gray-500'}" onclick="toggleLike(${post.id})" aria-label="Like"><span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic fn-ic-lg')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span></button>
+                <button type="button" class="text-gray-500" onclick="openComments(${post.id})" aria-label="Comments"><span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic fn-ic-lg')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic fn-ic-lg')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span></button>
+                <button type="button" id="repost-btn-${post.id}" class="like-tap ${post.reposted ? 'text-emerald-600' : 'text-gray-500'}" onclick="toggleRepost(${post.id})" aria-label="Repost"><span id="repost-icon-${post.id}">${postLineIcon('repost', 'fn-ic fn-ic-lg')}</span></button>
+                <button type="button" class="text-gray-500" onclick="openShare(${post.id})" aria-label="Share">${postLineIcon('send', 'fn-ic fn-ic-lg')}</button>
+                ${newsViewsHtml(post, true)}
                 <span class="fn-sp"></span>
                 <button type="button" id="story-save-${post.id}" class="sa-save${post.saved ? ' on' : ''}" onclick="storyToggleSave(${post.id})" aria-label="Save">${saveIcon}</button>
               </div></div>
@@ -7123,6 +7161,7 @@
           if (!post.mine && !viewedThisSession.has(String(id))) {
             post.views = (post.views || 0) + 1;
           }
+          forEachById('view-inline-count-' + id, el => { el.textContent = formatCount(post.views || 0); });
           postViewRemote(id);
         }
 
