@@ -4880,12 +4880,23 @@
         function fetchRemotePostsRaw(){
           const sb = getSupabaseClient();
           if (!sb) return Promise.resolve({ rawData: null, error: null, noClient: true });
-          return sb.from(POSTS_TABLE)
+          const run = () => sb.from(POSTS_TABLE)
             .select('id, data, created_by, created_at')
             .order('created_at', { ascending: false })
             .order('id', { ascending: false })
-            .limit(FEED_FETCH_LIMIT)
-            .then(({ data, error }) => ({ rawData: data, error }))
+            .limit(FEED_FETCH_LIMIT);
+          // This fires early, sometimes before the saved session token is refreshed, and the
+          // server answers 401 (about a third of feed loads in the logs). Refresh the session
+          // and ask once more instead of leaving the feed empty
+          return run()
+            .then(async ({ data, error, status }) => {
+              if (error && (status === 401 || error.code === 'PGRST301' || /jwt/i.test(String(error.message || '')))) {
+                try { await sb.auth.refreshSession(); } catch (e) {}
+                const again = await run();
+                return { rawData: again.data, error: again.error };
+              }
+              return { rawData: data, error };
+            })
             .catch(error => ({ rawData: null, error }));
         }
         // Collapses accidental duplicate rows in the shared posts table
@@ -6985,8 +6996,12 @@
         // The most liked recent post with a picture or video is the one Top story; everything else is the Latest list
         const NEWS_TOP_COUNT = 1;
         function newsPickLeads(posts){
-          const cand = posts.filter(p => !p.uploading && newsMediaItems(p).length);
-          if (!cand.length) return [];
+          const allCand = posts.filter(p => !p.uploading && newsMediaItems(p).length);
+          if (!allCand.length) return [];
+          // Top stories need a real headline, so a picture-only post can't headline the page; if
+          // nothing has a headline yet, fall back to everything so the section is never blank
+          const headed = allCand.filter(p => newsCaptionParts(p).head);
+          const cand = headed.length ? headed : allCand;
           const weekAgo = Date.now() - 7 * 86400000;
           const recent = cand.filter(p => !(Number(p.id) > 0) || Number(p.id) >= weekAgo);
           const pool = recent.length ? recent : cand;
@@ -7010,9 +7025,10 @@
           const dayAgo = Date.now() - 86400000;
           const has = fn => posts.some(p => !p.uploading && fn(p));
           const chips = [['all', 'All']];
-          if (has(p => Number(p.id) > 0 && Number(p.id) >= dayAgo)) chips.push(['today', 'Today']);
-          if (has(p => p.verified)) chips.push(['verified', 'Verified']);
-          if (has(p => (Number(p.comments) || 0) > 0)) chips.push(['discussed', 'Discussed']);
+          // Always shown, even when nothing matches yet (the list then says "No stories match yet")
+          chips.push(['today', 'Today']);
+          chips.push(['verified', 'Verified']);
+          chips.push(['discussed', 'Discussed']);
           if (has(p => ((Number(p.likes) || 0) + (Number(p.comments) || 0) + (Number(p.reposts) || 0)) > 0)) chips.push(['popular', 'Popular']);
           if (has(p => !p.mine && !isPostAuthorStranger(p))) chips.push(['network', 'My network']);
           if (has(p => p.saved)) chips.push(['saved', 'Saved']);
