@@ -365,8 +365,8 @@
     </script>
     <!-- While the splash is showing, load the big stylesheet without blocking the first paint, so the
          splash appears at once. Without a splash it stays blocking, so nothing unstyled ever shows. -->
-    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261208h"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261208h"></noscript>
+    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261209b"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261209b"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -689,6 +689,14 @@
             }
             return { story: story, post: post, postDesk: function () { return post('skd-post'); } };
           })();
+          /* Placeholder for the floating squircle nav, so it doesn't pop in after loading */
+          function navSkeleton() {
+            var box = 'height:62px;box-sizing:border-box;border:1px solid rgba(128,128,128,.18);border-radius:22px;corner-shape:squircle;display:flex;align-items:center;justify-content:space-around;';
+            var dot = '<div class="skel-shimmer" style="width:24px;height:24px;border-radius:8px;"></div>';
+            return '<div aria-hidden="true" style="position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:12px;">' +
+              '<div style="flex:1;padding:0 6px;' + box + '"><div class="skel-shimmer" style="width:92px;height:48px;border-radius:16px;corner-shape:squircle;"></div>' + dot + dot + dot + '</div>' +
+              '<div style="width:62px;' + box + '">' + dot + '</div></div>';
+          }
           function showReturningSkeleton() {
             var el = document.getElementById('auth-transition-loading');
             if (!el) return;
@@ -705,7 +713,7 @@
               el.classList.remove('hidden');
               return;
             }
-            el.innerHTML = '<div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);"><div class="-mx-5 mb-6 border-b border-gray-100"><div class="px-5">' + story + '</div></div><div>' + post + post + '</div></div>';
+            el.innerHTML = '<div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);"><div class="-mx-5 mb-6 border-b border-gray-100"><div class="px-5">' + story + '</div></div><div>' + post + post + '</div></div>' + navSkeleton();
             el.classList.add('skeleton-mode');
             el.classList.remove('hidden');
           }
@@ -1194,7 +1202,7 @@
     </script>
     <script src="vendor-posthog.js?v=1435_8"></script>
     <script src="analytics.js?v=20261113g"></script>
-    <script src="core.js?v=20261208i"></script>
+    <script src="core.js?v=20261209a"></script>
     <script src="feed.js?v=20261208c"></script>
     <script src="chat.js?v=20261205c"></script>
     <script src="study.js?v=20261203a"></script>

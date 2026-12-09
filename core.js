@@ -3396,8 +3396,7 @@
             <div class="ws-tools">${tool}${tool}${tool}</div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px;">${b('34%', 18, 'border-radius:8px;')}${b('44px', 13)}</div>
             <div class="ws-hs" style="overflow:hidden;">
-              <div class="sk ws-sp" style="pointer-events:none;"></div>
-              <div class="sk ws-sp" style="pointer-events:none;"></div>
+              <div class="ws-sp" style="pointer-events:none;">${b('46%', 18)}${b('84%', 11, 'margin-top:10px;')}</div>
             </div>
           </div>`;
         }

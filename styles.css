@@ -7544,7 +7544,9 @@ body.dark-mode #screen{ background:#121212 !important; }
 .sk-ws-cover{ background:var(--ws-bg,#fff) !important; overflow:hidden; }
 body.dark-mode .sk-ws-cover{ background:#121212 !important; }
 .sk-ws-cover .ws-hdr.ws-hdr-s{ background:transparent !important; background-image:none !important; position:relative; }
-.sk-ws-cover .ws-hs .ws-sp{ flex:0 0 150px; height:190px; border-radius:22px; }
+.sk-ws-cover .ws-hs .ws-sp{ flex:0 0 162px; height:130px; }
+/* phones: the real home opens straight on the greeting, with no header row */
+@media (max-width:1099px){ .sk-ws-cover .ws-hdr-home{ display:none !important; } }
 .sk-ws-dock{ position:absolute !important; left:0; right:0; bottom:14px; pointer-events:none; }
 .sk-ws-dock button{ opacity:1; }
 .sk-ws-fab{ position:absolute; right:20px; bottom:88px; width:44px; height:44px; border-radius:16px; }
@@ -12146,11 +12148,13 @@ html body.dark-mode #bottom-nav #nav-2.nav-on{ background:#2c2c2f !important; co
   html body #bottom-nav .nav-pill .nav-on svg, html body #bottom-nav .nav-pill .nav-on .nav-pill-label, html body #bottom-nav #nav-2.nav-on svg{ animation:none !important; }
 }
 
-/* ===== Bottom nav: circular bar, pill and workspace button ===== */
-html body #bottom-nav .nav-pill{ corner-shape:round !important; border-radius:9999px !important; }
-html body #bottom-nav .nav-pill .nav-flat-item{ corner-shape:round !important; border-radius:9999px !important; }
-html body #bottom-nav .nav-pill .nav-slider{ corner-shape:round !important; border-radius:9999px !important; }
-html body #bottom-nav #nav-2{ corner-shape:round !important; border-radius:50% !important; }
+/* ===== Bottom nav: squircle bar, pill and workspace button ===== */
+html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2{ border-radius:22px !important; }
+html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav .nav-pill .nav-slider{ border-radius:16px !important; }
+@supports (corner-shape: squircle){
+  html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2{ corner-shape:squircle !important; border-radius:30px !important; }
+  html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav .nav-pill .nav-slider{ corner-shape:squircle !important; border-radius:23px !important; }
+}
 /* Notifications on phones: title sits top-left with the menu button on the right */
 @media (max-width:1099px){
   html body #overlay .ov-notif-head h1.grad-text{ position:static; transform:none; text-align:left; }
@@ -12204,11 +12208,12 @@ html body .nrow-in .nav-av-c.nav-av-icon svg.nav-gift, html body .nav-av-c.nav-a
 
 /* Notifications: tighter rows separated by faint lines (no cards, no gaps between) */
 html body .notif-list > .space-y-2 > *, html body .notif-list .space-y-2 > * + *{ margin-top:0 !important; margin-bottom:0 !important; }
-html body .notif-list .nrow-swipe{ margin:0 !important; border-radius:0 !important; border-bottom:1px solid rgba(15,23,42,.07) !important; }
+html body .notif-list .nrow-swipe{ margin:0 !important; border-radius:0 !important; border-bottom:1px solid rgba(15,23,42,.12) !important; }
 html body .notif-list .nrow-swipe:last-child{ border-bottom:0 !important; }
-html body .notif-list .nrow-in{ padding:9px 6px !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important; }
+html body .notif-list .nrow-in{ margin:3px 0; padding:6px !important; border-radius:18px !important; box-shadow:none !important; background:transparent !important; }
 html body .notif-list .nrow-in.sel{ background:rgba(65,105,225,.12) !important; }
-html body.dark-mode .notif-list .nrow-swipe{ border-bottom-color:rgba(255,255,255,.08) !important; }
+@supports (corner-shape: squircle){ html body .notif-list .nrow-in{ corner-shape:squircle; border-radius:24px !important; } }
+html body.dark-mode .notif-list .nrow-swipe{ border-bottom-color:rgba(255,255,255,.18) !important; }
 html body.dark-mode .notif-list .nrow-in{ background:transparent !important; }
 html body.dark-mode .notif-list .nrow-in.sel{ background:#1d2740 !important; }
 
@@ -12235,7 +12240,6 @@ html body.dark-mode #bottom-nav .nav-pill .nav-slider, html body.dark-mode #bott
 
 /* ===== True circles (no squircle): send, floating + buttons, round header buttons, play button, Glimpse + ===== */
 html body .ws-send, html body .ws-main, html body .ws-comp .ws-main, html body .ws-main[data-mode], html body .ws-search .ws-send,
-html body .ws-fab, html body .ws-fab.ws-fab, html body .ws-stream-fab, html body #study-fab-btn, html body .sk-ws-fab, html body .sk-ws-deskfab, html body .cx-fab,
 html body .hdr-circ, html body .ph-gear-panel, html body .ph-back-btn, html body .dnav-gear,
 html body .feed-video-playbtn, html body button[title="Add to your glimpse"]{
   corner-shape:round !important; border-radius:50% !important;
@@ -12256,9 +12260,6 @@ html body .gv-circ.gv-circ.gv-circ,
 html body .gv-sendcirc.gv-sendcirc.gv-sendcirc,
 html body .gv-eye.gv-eye.gv-eye,
 html body .gv-reply.gv-reply.gv-reply,
-html body .cx-fab.cx-fab.cx-fab,
-html body .ws-stream-fab.ws-stream-fab.ws-stream-fab,
-html body .ws-fab.ws-fab.ws-fab,
 html body .ws-send.ws-send.ws-send,
 html body .ws-main.ws-main.ws-main,
 html body .ws-main.ws-main.ws-main[data-mode],
@@ -12270,9 +12271,6 @@ html body.dark-mode .gv-circ.gv-circ.gv-circ,
 html body.dark-mode .gv-sendcirc.gv-sendcirc.gv-sendcirc,
 html body.dark-mode .gv-eye.gv-eye.gv-eye,
 html body.dark-mode .gv-reply.gv-reply.gv-reply,
-html body.dark-mode .cx-fab.cx-fab.cx-fab,
-html body.dark-mode .ws-stream-fab.ws-stream-fab.ws-stream-fab,
-html body.dark-mode .ws-fab.ws-fab.ws-fab,
 html body.dark-mode .ws-send.ws-send.ws-send,
 html body.dark-mode .ws-main.ws-main.ws-main,
 html body.dark-mode .ws-main.ws-main.ws-main[data-mode],
@@ -12330,3 +12328,9 @@ html body .ws-seg.ws-seg.ws-seg button:not(#_),
 html body .ar-tabs .ar-tab.ar-tab.ar-tab:not(#_),
 html body .ar-tab.ar-tab.ar-tab:not(#_),
 html body .sp-chip.sp-chip.sp-chip:not(#_){ corner-shape:round !important; border-radius:9999px !important; }
+
+/* ===== Floating + buttons: squircle ===== */
+html body .ws-fab.ws-fab.ws-fab, html body .ws-stream-fab.ws-stream-fab, html body #study-fab-btn, html body .cx-fab.cx-fab, html body .sk-ws-fab, html body .sk-ws-deskfab{ border-radius:16px !important; }
+@supports (corner-shape: squircle){
+  html body .ws-fab.ws-fab.ws-fab, html body .ws-stream-fab.ws-stream-fab, html body #study-fab-btn, html body .cx-fab.cx-fab, html body .sk-ws-fab, html body .sk-ws-deskfab{ corner-shape:squircle !important; border-radius:22px !important; }
+}
