@@ -6578,13 +6578,14 @@
           st.id = 'like-tap-style';
           st.textContent = `
             .like-tap { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .12s ease; }
-            .like-tap:active { opacity: .6; }
-            .like-tap svg { transform-origin: 50% 50%; }
-            @keyframes like-pop { 0% { opacity: .35; } 100% { opacity: 1; } }
-            @keyframes like-unpop { 0% { opacity: .5; } 100% { opacity: 1; } }
-            .like-pop svg { animation: like-pop .3s ease-out; }
-            .like-unpop svg { animation: like-unpop .2s ease-out; }
-            @media (prefers-reduced-motion: reduce) { .like-pop svg, .like-unpop svg { animation: none; } .like-tap:active { opacity: 1; } }
+            .like-tap:active { transform: scale(.86); }
+            .like-tap svg { transform-origin: 50% 75%; }
+            .like-tap.save-tap svg { transform-origin: 50% 50%; }
+            @keyframes like-pop { 0% { transform: scale(1) rotate(0); } 22% { transform: scale(.7) rotate(-10deg); } 55% { transform: scale(1.38) rotate(8deg); } 80% { transform: scale(.94) rotate(-2deg); } 100% { transform: scale(1) rotate(0); } }
+            @keyframes like-unpop { 0% { transform: scale(1); } 35% { transform: scale(.78); } 100% { transform: scale(1); } }
+            .like-pop svg { animation: like-pop .55s cubic-bezier(.2,.8,.3,1.1); }
+            .like-unpop svg { animation: like-unpop .25s ease-out; }
+            @media (prefers-reduced-motion: reduce) { .like-pop svg, .like-unpop svg { animation: none; } .like-tap:active { transform: none; } }
           `;
           document.head.appendChild(st);
         })();
@@ -6881,6 +6882,8 @@
           const flags = [
             (Number(post.id) > 0 && age < 86400000) ? 'today' : '',
             eng > 0 ? 'popular' : '',
+            post.verified ? 'verified' : '',
+            (Number(post.comments) || 0) > 0 ? 'discussed' : '',
             (!post.mine && !isPostAuthorStranger(post)) ? 'network' : '',
             post.saved ? 'saved' : '',
             post.mine ? 'mine' : ''
@@ -7006,8 +7009,10 @@
           // News-style filters. Only the ones that would show something appear, so there are no dead pills.
           const dayAgo = Date.now() - 86400000;
           const has = fn => posts.some(p => !p.uploading && fn(p));
-          const chips = [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos']];
+          const chips = [['all', 'All']];
           if (has(p => Number(p.id) > 0 && Number(p.id) >= dayAgo)) chips.push(['today', 'Today']);
+          if (has(p => p.verified)) chips.push(['verified', 'Verified']);
+          if (has(p => (Number(p.comments) || 0) > 0)) chips.push(['discussed', 'Discussed']);
           if (has(p => ((Number(p.likes) || 0) + (Number(p.comments) || 0) + (Number(p.reposts) || 0)) > 0)) chips.push(['popular', 'Popular']);
           if (has(p => !p.mine && !isPostAuthorStranger(p))) chips.push(['network', 'My network']);
           if (has(p => p.saved)) chips.push(['saved', 'Saved']);
@@ -7045,7 +7050,7 @@
             let ok = true;
             const flags = (el.getAttribute('data-flags') || '').split(' ');
             if (f === 'photo' || f === 'video' || f === 'text') ok = kind === f;
-            else if (f === 'today' || f === 'popular' || f === 'network' || f === 'saved' || f === 'mine') ok = flags.indexOf(f) > -1;
+            else if (f === 'today' || f === 'verified' || f === 'discussed' || f === 'popular' || f === 'network' || f === 'saved' || f === 'mine') ok = flags.indexOf(f) > -1;
             else if (f.indexOf('topic:') === 0) ok = (el.getAttribute('data-topic') || '') === f.slice(6);
             else if (f.indexOf('tag:') === 0) ok = tags.indexOf(f.slice(4)) > -1;
             if (ok && q) ok = (el.getAttribute('data-q') || '').indexOf(q) > -1;
@@ -7116,6 +7121,11 @@
             forEachById('story-save-' + id, btn => {
               btn.classList.toggle('on', !!post.saved);
               btn.innerHTML = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5');
+              // Same pop the like and repost buttons do
+              btn.classList.remove('like-pop', 'like-unpop');
+              void btn.offsetWidth;
+              btn.classList.add(post.saved ? 'like-pop' : 'like-unpop');
+              setTimeout(() => btn.classList.remove('like-pop', 'like-unpop'), 650);
             });
             if (typeof renderSavedItemsOverlay === 'function') renderSavedItemsOverlay();
             if (typeof refreshProfilePostsUI === 'function') refreshProfilePostsUI();
@@ -7205,7 +7215,7 @@
               <span class="fn-sp"></span>
               <button type="button" id="like-btn-${post.id}" class="like-tap sa-nact ${post.liked ? 'post-liked' : ''}" onclick="toggleLike(${post.id})" aria-label="Like"><span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span></button>
               <button type="button" id="repost-btn-${post.id}" class="like-tap sa-nact ${post.reposted ? 'sa-green' : ''}" onclick="toggleRepost(${post.id})" aria-label="Repost"><span id="repost-icon-${post.id}">${postLineIcon('repost', 'fn-ic')}</span></button>
-              <button type="button" id="story-save-${post.id}" class="sa-nact sa-save${post.saved ? ' on' : ''}" onclick="storyToggleSave(${post.id})" aria-label="Save">${saveIcon}</button>
+              <button type="button" id="story-save-${post.id}" class="like-tap save-tap sa-nact sa-save${post.saved ? ' on' : ''}" onclick="storyToggleSave(${post.id})" aria-label="Save">${saveIcon}</button>
             </div>`;
           return `
             <div class="sa-root sa-news" id="story-${post.id}">
@@ -7264,7 +7274,7 @@
                 ${act(`<span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span>`, `openComments(${post.id})`)}
                 ${act(`<span id="repost-icon-${post.id}">${postLineIcon('repost', 'fn-ic')}</span><span id="repost-inline-count-${post.id}">${formatCount(post.reposts || 0)}</span>`, `toggleRepost(${post.id})`, `like-tap ${post.reposted ? 'sf-on-green' : ''}`).replace('<button type="button"', `<button id="repost-btn-${post.id}" type="button"`)}
                 ${act(postLineIcon('send', 'fn-ic'), `openShare(${post.id})`)}
-                ${act(saveIcon, `storyToggleSave(${post.id})`, post.saved ? 'on' : '').replace('<button type="button"', `<button id="story-save-${post.id}" type="button"`)}
+                ${act(saveIcon, `storyToggleSave(${post.id})`, 'like-tap save-tap' + (post.saved ? ' on' : '')).replace('<button type="button"', `<button id="story-save-${post.id}" type="button"`)}
                 ${act(NEWS_DOTS_SVG.replace('<svg', '<svg class="fn-ic"'), `togglePostMenu(${post.id})`)}
               </div>
               <div class="sf-bottom">
@@ -7996,7 +8006,11 @@
             forEachById('like-count-'+id, likeCountEl => { likeCountEl.textContent = post.likes.toLocaleString() + ' likes'; });
             forEachById('like-btn-'+id, btn => {
               const isReelDetail = btn.closest('#video-post-' + id) != null;
-              btn.className = isReelDetail
+              if (btn.classList.contains('fn-stat') || btn.classList.contains('sa-nact') || btn.classList.contains('sf-act')) {
+                // News layout buttons keep their own classes; only the liked state flips
+                btn.classList.toggle('post-liked', !!post.liked);
+                if (btn.classList.contains('fn-stat')) btn.classList.toggle('text-gray-500', !post.liked);
+              } else btn.className = isReelDetail
                 ? `like-tap flex flex-col items-center gap-1 ${post.liked ? `text-[${NAVY}] post-liked` : 'text-white'}`
                 : `like-tap p-1 -ml-1 flex items-center gap-1 ${post.liked ? `text-[${NAVY}] post-liked` : 'text-gray-500'}`;
             });
@@ -8055,7 +8069,9 @@
             });
             forEachById('repost-btn-'+id, btn => {
               const isReelDetail = btn.closest('#video-post-' + id) != null;
-              btn.className = isReelDetail
+              if (btn.classList.contains('sa-nact')) btn.classList.toggle('sa-green', !!post.reposted);
+              else if (btn.classList.contains('sf-act')) btn.classList.toggle('sf-on-green', !!post.reposted);
+              else btn.className = isReelDetail
                 ? `like-tap flex flex-col items-center gap-1 ${post.reposted ? 'text-emerald-600' : 'text-white'}`
                 : `like-tap p-1 flex items-center gap-1 ${post.reposted ? 'text-emerald-600' : 'text-gray-500'}`;
             });

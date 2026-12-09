@@ -12116,7 +12116,7 @@ html body #bottom-nav .nav-float-row{ gap:10px; }
 html body #bottom-nav .nav-pill{ height:58px; }
 
 /* Profile page: back arrow (top left) that returns to Home; phones only, desktop has the side menu */
-.ph-back-btn{ display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; margin-left:-8px; border-radius:50%; background:transparent; border:0; color:#1e90ff; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.ph-back-btn{ display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; margin-left:-8px; border-radius:50%; background:transparent; border:0; color:#1e90ff; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .ph-back-btn:active{ background:rgba(30,144,255,.12); }
 body.dark-mode .ph-back-btn{ color:#ffffff !important; }
 body.dark-mode .ph-back-btn:active{ background:rgba(255,255,255,.12); }

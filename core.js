@@ -1970,7 +1970,7 @@
         }
         function updateNavProfileIcon(){
           const topProf = document.getElementById('topbar-profile-icon');
-          if (topProf) topProf.innerHTML = navProfileIconHTML('w-7 h-7', true);
+          if (topProf) topProf.innerHTML = navProfileIconHTML('w-6 h-6', true);
           const navBtn = document.getElementById('nav-4-icon');
           if (navBtn) navBtn.innerHTML = navProfileIconHTML(undefined, true);
           const dNavBtn = document.getElementById('dnav-4-icon');
@@ -2180,7 +2180,7 @@
       </div>
       <div class="flex items-center gap-4" id="topbar-icons">
         <button onclick="morphPlusIcon('topbar-create-icon');openOverlay('create')" class="hover:text-blue-300"><span id="topbar-create-icon" class="plus-morph-icon">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none"><line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>')}</span></button>
-        <button id="topbar-profile" onclick="tabTap(4)" aria-label="Profile" class="flex items-center" style="margin-left:2px;"><span id="topbar-profile-icon" class="inline-flex">${navProfileIconHTML('w-7 h-7', true)}</span></button>
+        <button id="topbar-profile" onclick="tabTap(4)" aria-label="Profile" class="flex items-center" style="margin-left:2px;"><span id="topbar-profile-icon" class="inline-flex">${navProfileIconHTML('w-6 h-6', true)}</span></button>
       </div>
     </div>
     <div class="max-w-2xl mx-auto px-5 pb-3" id="topbar-search-row">
