@@ -301,6 +301,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           else if (kind === 'create') {
             selectedMediaItems = []; selectedMediaHtml = null; selectedMediaType = null; selectedMediaFile = null; selectedMediaPreviewHtml = null;
             composeTaggedUsers = []; composeCaptionDraft = ''; tagPickerSearchQuery = '';
+            composeResetStory();
             ov.innerHTML = createPostHTML();
             if (!discoverPeopleLoaded) loadDiscoverPeople();
           }
@@ -882,23 +883,228 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         let composeCaptionDraft = '';
         let tagPickerSearchQuery = '';
 
-        function createPostHTML(captionDraft){
-          const hasMedia = selectedMediaItems.length > 0;
+        // ---- Story composer: headline, main word, and a story built from blocks ----
+        // A block is either a paragraph ({t:'p', text}) or a picture / video ({t:'m', item, cap}).
+        // selectedMediaItems stays the list of picked files (the crop editor and camera work on it);
+        // composeBlocks only decides where each one sits among the paragraphs.
+        const COMPOSE_HEADLINE_MAX = 120;
+        const COMPOSE_MAINWORD_MAX = 24;
+        let composeHeadline = '';
+        let composeMainWord = '';
+        let composeBlocks = [];
+        let composeActiveIdx = -1;
+        let composeInsertAfter = null;
+
+        function composeResetStory(){
+          composeHeadline = '';
+          composeMainWord = '';
+          composeBlocks = [{ t: 'p', text: '' }];
+          composeActiveIdx = -1;
+          composeInsertAfter = null;
+        }
+
+        function composeReady(){
+          return composeHeadline.trim().length > 0 && selectedMediaItems.length > 0;
+        }
+
+        // Keeps the block list in step with the picked files: removed files drop out, newly picked
+        // ones land right after the block you were on (or at the end)
+        function composeSyncBlocks(){
+          composeBlocks = composeBlocks.filter(b => b.t !== 'm' || selectedMediaItems.indexOf(b.item) !== -1);
+          const have = new Set(composeBlocks.filter(b => b.t === 'm').map(b => b.item));
+          const fresh = selectedMediaItems.filter(it => !have.has(it));
+          if (fresh.length) {
+            const at = (composeInsertAfter == null || composeInsertAfter >= composeBlocks.length) ? composeBlocks.length : composeInsertAfter + 1;
+            composeBlocks.splice(at, 0, ...fresh.map(it => ({ t: 'm', item: it, cap: '' })));
+            composeActiveIdx = at + fresh.length - 1;
+          }
+          composeInsertAfter = null;
+          if (!composeBlocks.length) composeBlocks.push({ t: 'p', text: '' });
+          if (composeActiveIdx >= composeBlocks.length) composeActiveIdx = composeBlocks.length - 1;
+        }
+
+        const CS_UP_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+        const CS_DOWN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+
+        function composeBlocksHTML(){
+          const paraCount = composeBlocks.filter(b => b.t === 'p').length;
+          const firstPara = composeBlocks.findIndex(b => b.t === 'p');
+          return composeBlocks.map((b, i) => {
+            if (b.t === 'p') {
+              const ph = i === firstPara ? 'Start the story...' : 'Write the next paragraph...';
+              return `
+                <div class="cs-block cs-para-wrap">
+                  <textarea class="cs-para" data-bi="${i}" rows="2" placeholder="${ph}" onfocus="composeFocusBlock(${i}); composeGrowPara(this)" oninput="onComposeBlockInput(this)">${escapeHtml(b.text || '')}</textarea>
+                  ${paraCount > 1 ? `<button type="button" class="cs-para-x" onclick="composeRemoveBlock(${i})" aria-label="Remove paragraph">${IconBold('close','w-2.5 h-2.5')}</button>` : ''}
+                </div>`;
+            }
+            const it = b.item;
+            const idx = selectedMediaItems.indexOf(it);
+            const media = it.type === 'video'
+              ? `<video src="${it.url}" controls playsinline disablePictureInPicture controlsList="nodownload noplaybackrate nofullscreen noremoteplayback" class="cs-media-el"></video>`
+              : `<img src="${it.url}" class="cs-media-el" alt="">`;
+            return `
+              <div class="cs-block cs-media" data-bi="${i}">
+                <div class="cs-media-box">
+                  ${media}
+                  <div class="cs-ctl">
+                    <button type="button" onclick="composeMoveBlock(${i}, -1)" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${CS_UP_SVG}</button>
+                    <button type="button" onclick="composeMoveBlock(${i}, 1)" aria-label="Move down" ${i === composeBlocks.length - 1 ? 'disabled' : ''}>${CS_DOWN_SVG}</button>
+                    <button type="button" onclick="composeRemoveBlock(${i})" aria-label="Remove">${IconBold('close','w-3.5 h-3.5')}</button>
+                  </div>
+                  ${it.type === 'image' ? `<button type="button" class="cs-crop" onclick="event.stopPropagation(); editSelectedPhoto(${idx})">Edit crop</button>` : ''}
+                </div>
+                <input type="text" class="cs-cap" maxlength="140" placeholder="Add a caption" value="${escapeHtml(b.cap || '')}" onfocus="composeFocusBlock(${i})" oninput="composeCapInput(${i}, this.value)">
+              </div>`;
+          }).join('');
+        }
+
+        function createPostHTML(){
+          composeSyncBlocks();
+          const ready = composeReady();
           return `
             ${overlayHeader('New post', '20px', null, 'close')}
-            <div id="create-post-scroll" class="p-5 flex-1 overflow-y-auto no-scrollbar">
-              <div id="media-preview" class="mb-4">${mediaPreviewStripHTML()}</div>
+            <div id="create-post-scroll" class="p-5 flex-1 overflow-y-auto no-scrollbar cs-root">
               <input type="file" id="media-input" accept="image/*,video/*" multiple class="hidden" onchange="handleMediaSelect(event)">
               <input type="file" id="media-camera-input" accept="image/*,video/*" capture="environment" class="hidden" onchange="handleMediaSelect(event)">
-              <div class="relative" style="margin-bottom:14px;">
-                <textarea id="new-post-text" oninput="onComposeTextInput()" onfocus="composeAutoGrow(this)" rows="3" class="w-full p-4 border border-gray-200 rounded-2xl text-base" style="min-height:6rem;padding-bottom:52px;resize:none;overflow:hidden;display:block;background:#fff;" placeholder="Write a caption... Type @ to tag someone">${escapeHtml(captionDraft || '')}</textarea>
-                <div class="post-caption-emoji">${typeof emojiButtonHTML === 'function' ? emojiButtonHTML('new-post-text', 'post-emoji-btn', '') : ''}</div>
+              <div class="cs-lab"><span>Headline</span><span id="cs-hl-count">${composeHeadline.length} / ${COMPOSE_HEADLINE_MAX}</span></div>
+              <textarea id="compose-headline" class="cs-hl" rows="2" maxlength="${COMPOSE_HEADLINE_MAX}" placeholder="Write the headline" onkeydown="if(event.key==='Enter'){event.preventDefault();composeFocusFirstPara();}" oninput="onComposeHeadlineInput(this)">${escapeHtml(composeHeadline)}</textarea>
+              <div class="cs-lab"><span>Main word</span></div>
+              <div class="cs-mw">
+                <input id="compose-mainword" type="text" maxlength="${COMPOSE_MAINWORD_MAX}" placeholder="Campus" value="${escapeHtml(composeMainWord)}" oninput="onComposeMainWordInput(this)" autocomplete="off">
+                <span class="cs-opt">optional</span>
               </div>
-              <button type="button" id="compose-tag-row" onclick="openTagPeoplePicker()" class="w-full text-left" style="display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:13px 16px;box-shadow:0 4px 18px rgba(15,23,42,0.08);border:1px solid rgba(0,0,0,0.04);">${composeTagRowInnerHTML()}</button>
+              <div class="cs-help">Shows above the headline in the feed, like Sport or Politics on a news site.</div>
+              <div class="cs-lab" style="margin-top:18px;"><span>Story</span><span class="cs-lab-r">Photos sit where you add them</span></div>
+              <div id="compose-blocks">${composeBlocksHTML()}</div>
+              <div class="cs-add">
+                <span class="cs-add-l">Add</span>
+                <button type="button" class="cs-pill" onclick="composeAddParagraph()">Paragraph</button>
+                <button type="button" class="cs-pill" onclick="composeAddMedia('image')">Photo</button>
+                <button type="button" class="cs-pill" onclick="composeAddMedia('video')">Video</button>
+              </div>
+              <button type="button" id="compose-tag-row" onclick="openTagPeoplePicker()" class="w-full text-left" style="display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:13px 16px;margin-top:18px;box-shadow:0 4px 18px rgba(15,23,42,0.08);border:1px solid rgba(0,0,0,0.04);">${composeTagRowInnerHTML()}</button>
             </div>
             <div id="create-post-footer" class="px-4 pt-4 border-t flex-shrink-0" style="padding-bottom:max(16px, env(safe-area-inset-bottom, 0px));">
-              <button id="post-submit-btn" onclick="submitPost()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="${postButtonStyle(hasMedia)}transition:transform .12s ease, opacity .15s ease;">Post</button>
+              <button id="post-submit-btn" onclick="submitPost()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="${postButtonStyle(ready)}transition:transform .12s ease, opacity .15s ease;">Post</button>
             </div>`;
+        }
+
+        function composeRefreshPostBtn(){
+          const btn = document.getElementById('post-submit-btn');
+          if (btn && btn.dataset.busy !== '1') btn.setAttribute('style', postButtonStyle(composeReady()) + 'transition:transform .12s ease, opacity .15s ease;');
+        }
+
+        function composeRerenderBlocks(){
+          composeSyncBlocks();
+          const el = document.getElementById('compose-blocks');
+          if (el) {
+            el.innerHTML = composeBlocksHTML();
+            el.querySelectorAll('textarea.cs-para').forEach(composeGrowPara);
+          }
+        }
+
+        function composeGrowPara(ta){
+          if (!ta) return;
+          ta.style.height = 'auto';
+          ta.style.height = Math.max(64, ta.scrollHeight + 2) + 'px';
+        }
+
+        function composeFocusBlock(i){ composeActiveIdx = i; }
+
+        function composeFocusFirstPara(){
+          const ta = document.querySelector('#compose-blocks textarea.cs-para');
+          if (ta) ta.focus();
+        }
+
+        function onComposeHeadlineInput(ta){
+          if (/[\r\n]/.test(ta.value)) ta.value = ta.value.replace(/[\r\n]+/g, ' ');
+          composeHeadline = ta.value;
+          const c = document.getElementById('cs-hl-count');
+          if (c) c.textContent = composeHeadline.length + ' / ' + COMPOSE_HEADLINE_MAX;
+          ta.style.height = 'auto';
+          ta.style.height = Math.max(64, ta.scrollHeight + 2) + 'px';
+          composeRefreshPostBtn();
+        }
+
+        function onComposeMainWordInput(input){
+          composeMainWord = input.value;
+        }
+
+        function onComposeBlockInput(ta){
+          const i = Number(ta.getAttribute('data-bi'));
+          const b = composeBlocks[i];
+          if (!b || b.t !== 'p') return;
+          composeActiveIdx = i;
+          composeGrowPara(ta);
+          const scroller = document.getElementById('create-post-scroll');
+          if (scroller && document.activeElement === ta) {
+            const r = ta.getBoundingClientRect(), sr = scroller.getBoundingClientRect();
+            if (r.bottom > sr.bottom) scroller.scrollTop += (r.bottom - sr.bottom) + 8;
+          }
+          const cursor = ta.selectionStart;
+          const before = ta.value.slice(0, cursor);
+          if (/(^|\s)@$/.test(before)) {
+            ta.value = ta.value.slice(0, cursor - 1) + ta.value.slice(cursor);
+            b.text = ta.value;
+            openTagPeoplePicker('');
+            return;
+          }
+          b.text = ta.value;
+        }
+
+        function composeCapInput(i, val){
+          const b = composeBlocks[i];
+          if (b && b.t === 'm') b.cap = val;
+        }
+
+        function composeAddParagraph(){
+          composeSyncBlocks();
+          const at = (composeActiveIdx >= 0 && composeActiveIdx < composeBlocks.length) ? composeActiveIdx + 1 : composeBlocks.length;
+          const prev = composeBlocks[at - 1];
+          let target = at;
+          if (prev && prev.t === 'p' && !String(prev.text || '').trim()) {
+            target = at - 1;
+          } else {
+            composeBlocks.splice(at, 0, { t: 'p', text: '' });
+          }
+          composeActiveIdx = target;
+          composeRerenderBlocks();
+          const ta = document.querySelector('#compose-blocks textarea[data-bi="' + target + '"]');
+          if (ta) { ta.focus(); try { ta.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+        }
+
+        function composeAddMedia(kind){
+          composeSyncBlocks();
+          if (selectedMediaItems.length && selectedMediaItems[0].type !== kind) {
+            const msg = selectedMediaItems[0].type === 'video'
+              ? 'A post can have videos only or photos only. Photos were not added because this post has videos.'
+              : 'A post can have photos only or videos only. Videos were not added because this post has photos.';
+            if (typeof openAppAlertModal === 'function') openAppAlertModal(msg);
+            return;
+          }
+          composeInsertAfter = (composeActiveIdx >= 0 && composeActiveIdx < composeBlocks.length) ? composeActiveIdx : composeBlocks.length - 1;
+          pickMedia(kind === 'video' ? 'video/*' : 'image/*');
+        }
+
+        function composeMoveBlock(i, dir){
+          const j = i + dir;
+          if (i < 0 || j < 0 || i >= composeBlocks.length || j >= composeBlocks.length) return;
+          const tmp = composeBlocks[i]; composeBlocks[i] = composeBlocks[j]; composeBlocks[j] = tmp;
+          composeActiveIdx = j;
+          composeRerenderBlocks();
+        }
+
+        function composeRemoveBlock(i){
+          const b = composeBlocks[i];
+          if (!b) return;
+          if (b.t === 'm') {
+            const idx = selectedMediaItems.indexOf(b.item);
+            if (idx !== -1) { removeSelectedMediaItem(idx); return; }
+          }
+          composeBlocks.splice(i, 1);
+          composeActiveIdx = Math.min(composeActiveIdx, composeBlocks.length - 1);
+          composeRerenderBlocks();
         }
 
         function mediaPreviewStripHTML(){
@@ -1181,10 +1387,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         function refreshMediaPreviewStrip(){
-          const el = document.getElementById('media-preview');
-          if (el) el.innerHTML = mediaPreviewStripHTML();
-          const btn = document.getElementById('post-submit-btn');
-          if (btn && btn.dataset.busy !== '1') btn.setAttribute('style', postButtonStyle(selectedMediaItems.length > 0) + 'transition:transform .12s ease, opacity .15s ease;');
+          composeRerenderBlocks();
+          composeRefreshPostBtn();
         }
 
         let mediaEditQueue = [];        
@@ -1585,8 +1789,14 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
 
         function insertMentionIntoCaption(username){
           const mention = '@' + username;
-          const needsSpaceBefore = composeCaptionDraft.length && !/\s$/.test(composeCaptionDraft);
-          composeCaptionDraft = composeCaptionDraft + (needsSpaceBefore ? ' ' : '') + mention + ' ';
+          let b = composeBlocks[composeActiveIdx];
+          if (!b || b.t !== 'p') {
+            for (let k = composeBlocks.length - 1; k >= 0; k--) { if (composeBlocks[k].t === 'p') { b = composeBlocks[k]; break; } }
+          }
+          if (!b) { b = { t: 'p', text: '' }; composeBlocks.push(b); }
+          const cur = b.text || '';
+          const needsSpaceBefore = cur.length && !/\s$/.test(cur);
+          b.text = cur + (needsSpaceBefore ? ' ' : '') + mention + ' ';
         }
 
         // The caption box grows with what you type (up to ~45% of the screen, then scrolls)
@@ -1654,6 +1864,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function submitPostCore(){
           if (postSubmitInFlight) return;
           if (!requireCompleteProfile()) return;
+          composeSyncBlocks();
+          const headline = composeHeadline.replace(/\s+/g, ' ').trim();
+          if (!headline) { openAppAlertModal('Add a headline: it is the big line readers see first'); return; }
           if (!selectedMediaItems.length) { openAppAlertModal('Add a photo or video: the feed only shows posts with pictures or videos'); return; }
           // Bail out before touching the network at all when the device is known to be offline
           if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -1661,18 +1874,36 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             return;
           }
           postSubmitInFlight = true;
-          const input = document.getElementById('new-post-text');
-          const text = (input ? input.value : composeCaptionDraft).trim();
+          // The story, in the order it was written: paragraphs and pictures. Pictures are numbered in
+          // that same order, so the story page can put each one back between the right paragraphs.
+          const mainWord = composeMainWord.replace(/\s+/g, ' ').trim();
+          const storyBlocks = [];
+          const orderedMedia = [];
+          composeBlocks.forEach(b => {
+            if (b.t === 'p') {
+              const t = String(b.text || '').trim();
+              if (t) storyBlocks.push({ t: 'p', text: t });
+            } else if (b.item) {
+              storyBlocks.push({ t: 'm', i: orderedMedia.length, cap: String(b.cap || '').trim() });
+              orderedMedia.push(b.item);
+            }
+          });
+          // body keeps the whole story as plain text (headline first) so search, hashtags, previews
+          // and older screens keep working
+          const text = [headline].concat(storyBlocks.filter(b => b.t === 'p').map(b => b.text)).join('\n');
           const finalTaggedUsers = composeTaggedUsers.filter(u => u.username && new RegExp('(^|\\s)@' + u.username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$)', 'i').test(text));
           const ov = document.getElementById('overlay');
           if (ov) ov.innerHTML = postSubmittingOverlayHTML();
-          const mediaFiles = selectedMediaItems.map(it => it.file);
-          const mediaTypes = selectedMediaItems.map(it => it.type);
+          const mediaFiles = orderedMedia.map(it => it.file);
+          const mediaTypes = orderedMedia.map(it => it.type);
           PostsAPI.create({
             meta: 'Kumasi · now',
             tag: mediaTypes.length > 1 ? 'Album' : (mediaTypes[0] === 'video' ? 'Video' : 'Photo'), tagClass: 'bg-green-100 text-green-700',
             body: text,
-            mediaHtml: postMediaCarouselHtml(selectedMediaItems),
+            headline,
+            mainWord,
+            blocks: storyBlocks,
+            mediaHtml: postMediaCarouselHtml(orderedMedia),
             taggedUsers: finalTaggedUsers,
             mediaFiles, mediaTypes,
           }).then((post) => {
@@ -1687,6 +1918,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             composeTaggedUsers = [];
             composeCaptionDraft = '';
             tagPickerSearchQuery = '';
+            composeResetStory();
             closeOverlay();
             // Posting can happen from the Home tab, the Profile tab (its own "+" button), or the
             // desktop side nav on any tab, so currentTab isn't necessarily Home here
@@ -1699,7 +1931,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           }).catch(() => {
             postSubmitInFlight = false;
             const ov2 = document.getElementById('overlay');
-            if (ov2) ov2.innerHTML = createPostHTML(text);
+            if (ov2) ov2.innerHTML = createPostHTML();
             openAppAlertModal('Something went wrong posting. Please try again.');
           });
         }

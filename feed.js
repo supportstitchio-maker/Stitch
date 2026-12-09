@@ -6758,6 +6758,11 @@
         // and the rest of the text, shown only on the story page
         function newsCaptionParts(post){
           const raw = String((post && post.body) || '').replace(/\r/g, '').trim();
+          // Posts written with the headline box: body is "headline, then paragraphs"
+          if (post && typeof post.headline === 'string' && post.headline.trim()) {
+            const nl0 = raw.indexOf('\n');
+            return { head: post.headline.trim(), rest: nl0 > -1 ? raw.slice(nl0 + 1).trim() : '' };
+          }
           if (!raw) return { head: '', rest: '' };
           let first = raw, rest = '';
           const nl = raw.indexOf('\n');
@@ -6781,6 +6786,8 @@
           return postMediaKind(post) === 'video' ? 'video' : 'photo';
         }
         function newsCategory(post){
+          const mw = post && typeof post.mainWord === 'string' ? post.mainWord.trim() : '';
+          if (mw) return mw.charAt(0).toUpperCase() + mw.slice(1);
           const tags = extractHashtags(post && post.body);
           if (tags.length) return tags[0].charAt(0).toUpperCase() + tags[0].slice(1);
           return '';
@@ -6863,7 +6870,17 @@
         function newsDataAttrs(post, lead){
           const tags = extractHashtags(post.body).join(' ');
           const q = escapeHtml(((post.mine ? (profileData.name || post.name) : post.name) || '') + ' ' + (post.body || '') + ' ' + newsCategory(post)).toLowerCase();
-          return `data-fn-post="1" data-kind="${newsKind(post)}" data-tags="${escapeHtml(tags)}" data-q="${q}" ${lead ? 'data-lead="1"' : ''}`;
+          const eng = (Number(post.likes) || 0) + (Number(post.comments) || 0) + (Number(post.reposts) || 0);
+          const age = Date.now() - (Number(post.id) || 0);
+          const topic = (typeof post.mainWord === 'string' ? post.mainWord.trim().toLowerCase() : '').replace(/[^a-z0-9]+/g, '-');
+          const flags = [
+            (Number(post.id) > 0 && age < 86400000) ? 'today' : '',
+            eng > 0 ? 'popular' : '',
+            (!post.mine && !isPostAuthorStranger(post)) ? 'network' : '',
+            post.saved ? 'saved' : '',
+            post.mine ? 'mine' : ''
+          ].filter(Boolean).join(' ');
+          return `data-fn-post="1" data-kind="${newsKind(post)}" data-tags="${escapeHtml(tags)}" data-flags="${flags}" data-topic="${escapeHtml(topic)}" data-q="${q}" ${lead ? 'data-lead="1"' : ''}`;
         }
         function feedNewsRowHTML(post){
           const open = post.uploading ? '' : `onclick="openStoryArticle(${post.id})"`;
@@ -6910,13 +6927,33 @@
           dots.forEach((d, n) => d.classList.toggle('on', n === i));
         }
         function feedNewsSig(posts){
-          return posts.map(p => [p.id, p.uploading ? 1 : 0, (p.body || '').length, (p.mediaHtml || '').length, p.verified ? 1 : 0, p.connectRequestSent ? 1 : 0, isPostAuthorStranger(p) ? 1 : 0].join(':')).join('|');
+          return posts.map(p => [p.id, p.uploading ? 1 : 0, (p.body || '').length, (p.mediaHtml || '').length, p.saved ? 1 : 0, p.verified ? 1 : 0, p.connectRequestSent ? 1 : 0, isPostAuthorStranger(p) ? 1 : 0].join(':')).join('|');
         }
         function feedNewsBodyHTML(posts){
           const leads = newsPickLeads(posts);
           const rest = posts.filter(p => leads.indexOf(p) === -1).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
-          const chips = [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos']]
-            .concat(computeTrendingHashtags(3).map(t => ['tag:' + t.tag, '#' + t.tag]));
+          // News-style filters. Only the ones that would show something appear, so there are no dead pills.
+          const dayAgo = Date.now() - 86400000;
+          const has = fn => posts.some(p => !p.uploading && fn(p));
+          const chips = [['all', 'All']];
+          if (has(p => Number(p.id) > 0 && Number(p.id) >= dayAgo)) chips.push(['today', 'Today']);
+          if (has(p => ((Number(p.likes) || 0) + (Number(p.comments) || 0) + (Number(p.reposts) || 0)) > 0)) chips.push(['popular', 'Popular']);
+          if (has(p => !p.mine && !isPostAuthorStranger(p))) chips.push(['network', 'My network']);
+          if (has(p => p.saved)) chips.push(['saved', 'Saved']);
+          if (has(p => p.mine)) chips.push(['mine', 'My stories']);
+          const topicCounts = new Map();
+          posts.forEach(p => {
+            const w = typeof p.mainWord === 'string' ? p.mainWord.trim() : '';
+            if (!w) return;
+            const key = w.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            const cur = topicCounts.get(key) || { label: w.charAt(0).toUpperCase() + w.slice(1), n: 0 };
+            cur.n++; topicCounts.set(key, cur);
+          });
+          Array.from(topicCounts.entries()).sort((a, b) => b[1].n - a[1].n).slice(0, 3)
+            .forEach(([key, v]) => chips.push(['topic:' + key, v.label]));
+          computeTrendingHashtags(2).forEach(t => chips.push(['tag:' + t.tag, '#' + t.tag]));
+          // If the pill you had picked is gone (say you unsaved your last saved story), go back to All
+          if (!chips.some(c => c[0] === feedNewsFilter) && !/^(photo|video|text)$/.test(feedNewsFilter)) feedNewsFilter = 'all';
           return `
             <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="filter-pill fn-fp${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
             ${leads.length ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top story</h3></div><div class="fn-leadstrip no-scrollbar${leads.length === 1 ? ' fn-single' : ''}" onscroll="newsLeadStripScroll(this)">${leads.map(feedNewsLeadHTML).join('')}</div>${leads.length > 1 ? `<div class="fn-dots-row">${leads.map((l, n) => `<span class="fn-dot${n === 0 ? ' on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
@@ -6934,7 +6971,10 @@
             const kind = el.getAttribute('data-kind');
             const tags = (el.getAttribute('data-tags') || '').split(' ');
             let ok = true;
+            const flags = (el.getAttribute('data-flags') || '').split(' ');
             if (f === 'photo' || f === 'video' || f === 'text') ok = kind === f;
+            else if (f === 'today' || f === 'popular' || f === 'network' || f === 'saved' || f === 'mine') ok = flags.indexOf(f) > -1;
+            else if (f.indexOf('topic:') === 0) ok = (el.getAttribute('data-topic') || '') === f.slice(6);
             else if (f.indexOf('tag:') === 0) ok = tags.indexOf(f.slice(4)) > -1;
             if (ok && q) ok = (el.getAttribute('data-q') || '').indexOf(q) > -1;
             el.classList.toggle('fn-hide', !ok);
@@ -7051,8 +7091,25 @@
           const comments = normalizeComments(post).filter(c => !c.parentKey).slice(-2);
           const paras = String(parts.rest || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
           const body = para => renderPostBodyHtml({ body: para, taggedUsers: post.taggedUsers });
-          const stand = paras.length > 1 ? paras.shift() : '';
-          const hero = hasHero ? `
+          // Posts written as a story keep their paragraphs and pictures in order, like a news article
+          const useBlocks = Array.isArray(post.blocks) && post.blocks.length > 0 && hasHero;
+          const stand = (!useBlocks && paras.length > 1) ? paras.shift() : '';
+          const blocksHtml = useBlocks ? post.blocks.map(b => {
+            if (!b) return '';
+            if (b.t === 'p') return b.text ? `<p class="sa-p">${body(b.text)}</p>` : '';
+            if (b.t === 'm') {
+              const it = media[b.i];
+              if (!it) return '';
+              return `<figure class="sa-fig">
+                <div class="sa-fig-m" onclick="storyHeroTap(${post.id}, ${b.i}, ${it.isVideo ? 'true' : 'false'})">${it.isVideo
+                  ? `<video class="sa-fig-el" src="${it.url}#t=0.1" muted playsinline preload="metadata" disablePictureInPicture tabindex="-1"></video><span class="sa-slide-play">${NEWS_PLAY_SVG}</span>`
+                  : `<img class="sa-fig-el" src="${it.url}" decoding="async" loading="lazy" alt="">`}</div>
+                ${b.cap ? `<figcaption class="sa-cap">${escapeHtml(b.cap)}</figcaption>` : ''}
+              </figure>`;
+            }
+            return '';
+          }).join('') : '';
+          const hero = (hasHero && !useBlocks) ? `
             <div class="sa-hero-wrap">
               <div class="sa-hero no-scrollbar" onscroll="storyHeroScroll(this)">${media.map((it, i) => `<div class="sa-slide" onclick="storyHeroTap(${post.id}, ${i}, ${it.isVideo ? 'true' : 'false'})">${it.isVideo
                 ? `<video class="sa-media sa-video" src="${it.url}#t=0.1" muted playsinline preload="metadata" disablePictureInPicture tabindex="-1"></video><span class="sa-slide-play">${NEWS_PLAY_SVG}</span>`
@@ -7060,12 +7117,10 @@
               ${media.length > 1 ? `<span class="fn-count sa-n" style="top:auto;bottom:12px;right:14px;">1/${media.length}</span>` : ''}
             </div>` : '';
           const saveIcon = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5');
-          const canListen = !!(window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined' && String(post.body || '').trim());
           const acts = `
             <div class="sa-nacts" onclick="event.stopPropagation()">
               <button type="button" class="sa-nact" onclick="openShare(${post.id})" aria-label="Share">${postLineIcon('send', 'fn-ic')}<span>Share</span></button>
               <button type="button" class="sa-nact" onclick="openComments(${post.id})" aria-label="Comment"><span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span>Comment</span></button>
-              ${canListen ? `<button type="button" class="sa-nact sa-listen" onclick="storyListen(${post.id}, this)" aria-label="Listen">${NEWS_LISTEN_SVG.replace('<svg', '<svg class="fn-ic"')}<span class="sa-listen-l">Listen</span></button>` : ''}
               <span class="fn-sp"></span>
               <button type="button" id="like-btn-${post.id}" class="like-tap sa-nact ${post.liked ? 'post-liked' : ''}" onclick="toggleLike(${post.id})" aria-label="Like"><span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span></button>
               <button type="button" id="repost-btn-${post.id}" class="like-tap sa-nact ${post.reposted ? 'sa-green' : ''}" onclick="toggleRepost(${post.id})" aria-label="Repost"><span id="repost-icon-${post.id}">${postLineIcon('repost', 'fn-ic')}</span></button>
@@ -7091,8 +7146,8 @@
                   </div>
                   <div class="sa-date"><span>${storyDateLabel(post)}</span><span class="fn-bar"></span><span>${storyReadMinutes(post)} min read</span></div>
                   ${acts}
-                  ${hero}
-                  ${paras.length ? paras.map(p => `<p class="sa-p">${body(p)}</p>`).join('') : ''}
+                  ${useBlocks ? blocksHtml : hero}
+                  ${!useBlocks && paras.length ? paras.map(p => `<p class="sa-p">${body(p)}</p>`).join('') : ''}
                   ${tags.length ? `<div class="sa-tags">${tags.map(t => `<button type="button" onclick="openHashtagFeed('${t}')">#${escapeHtml(t)}</button>`).join('')}</div>` : ''}
                   <div class="fn-sec sa-csec"><h3>Comments</h3><button type="button" class="fn-link" onclick="openComments(${post.id})" id="comment-count-${post.id}">${post.comments > 0 ? `View all ${post.comments}` : 'Add a comment'}</button></div>
                   ${comments.length ? comments.map(c => `<div class="sa-cm"><div class="sa-cm-t"><b>${escapeHtml(commentDisplayName(c) || '')}</b> ${escapeHtml(c.text || '')}</div></div>`).join('') : `<div class="sa-cm-empty">Be the first to comment.</div>`}
