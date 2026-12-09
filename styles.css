@@ -12345,3 +12345,15 @@ html body .ws-fab.ws-fab.ws-fab, html body .ws-stream-fab.ws-stream-fab, html bo
 html body .skel-story-badge.skel-story-badge{ background:#fff !important; animation:none !important; border:0; box-shadow:0 2px 8px rgba(15,23,42,.14); display:flex; align-items:center; justify-content:center; }
 html body .skel-story-badge.skel-story-badge::after{ content:'+'; font:300 18px/1 system-ui,sans-serif; color:#94a3b8; }
 html.dark-mode body .skel-story-badge.skel-story-badge, html body.dark-mode .skel-story-badge.skel-story-badge{ background:#2c2c2f !important; }
+
+/* ===== Every search bar: fully round ends ===== */
+html body #topbar-search-row > button:not(#_):not(#__),
+html body div:has(> input.bg-transparent[placeholder*="earch" i]):not(#_):not(#__),
+html body label:has(> input.bg-transparent[placeholder*="earch" i]):not(#_):not(#__),
+html body input[placeholder*="earch" i]:not(#_):not(#__),
+html body input[type="search"]:not(#_):not(#__),
+html body .ws-search:not(#_):not(#__),
+html body .nt-search:not(#_):not(#__),
+html body .sp-search:not(#_):not(#__),
+html body .cx-search:not(#_):not(#__),
+html body .skd-rp-search:not(#_):not(#__){ corner-shape:round !important; border-radius:9999px !important; }
