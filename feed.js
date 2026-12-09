@@ -7051,6 +7051,7 @@
 
         // ---- Full-screen story viewer (Instagram reels style): tap the picture/video on the story page ----
         let storyFullPostId = null;
+        let storyFullDirect = false;
         function storyFullCaptionHtml(post){
           const raw = String(post.body || '').trim();
           if (!raw) return '';
@@ -7129,6 +7130,7 @@
           const post = findPost(id);
           if (!ov) return;
           ov.style.background = '';
+          if (storyFullDirect) { storyFullDirect = false; closeOverlay(fromPopState); return; }
           if (post) ov.innerHTML = storyArticleHTML(post); else closeOverlay(fromPopState);
         }
         function openStoryArticle(id){
@@ -7144,7 +7146,6 @@
           ov.style.top = '0';
           ov.style.paddingTop = '';
           ov.style.bottom = '0';
-          ov.innerHTML = storyArticleHTML(post);
           activeReelPostId = null;
           const bottomNavEl = document.getElementById('bottom-nav');
           const classroomNavEl = document.getElementById('classroom-nav');
@@ -7154,6 +7155,14 @@
             post.views = (post.views || 0) + 1;
           }
           postViewRemote(id);
+          // Posts with a picture/video open straight into the full-screen viewer (no article page first)
+          if (newsMediaItems(post).length) {
+            storyFullDirect = true;
+            openStoryFull(id, 0);
+          } else {
+            storyFullDirect = false;
+            ov.innerHTML = storyArticleHTML(post);
+          }
         }
 
         function feedPost(post){
