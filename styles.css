@@ -12655,3 +12655,19 @@ body.dark-mode .sa-stand,body.dark-mode .sa-date,body.dark-mode .sa-by-w,body.da
 body.dark-mode .sa-p{color:#c9d1e0}
 body.dark-mode .sa-nact{color:#f2f5fb}
 @media (min-width:1100px){html body .fn-lead-img{height:300px}html body .sa-hero{height:340px}}
+
+/* ---- News feed v3: the app's own filter pills, real Colmeak weight, the app's own eye icon ---- */
+.fn-chips{gap:8px;padding:0 1.25rem 12px}
+.fn-chips .filter-pill.fn-fp{flex:none;white-space:nowrap;font-family:'Gendy','Montserrat',system-ui,sans-serif;font-weight:600;font-size:13px;padding:10px 15px;border-radius:14px !important}
+@supports (corner-shape: squircle){.fn-chips .filter-pill.fn-fp{corner-shape:squircle;border-radius:20px !important}}
+html body .fn-row .fn-meta{flex-wrap:wrap;row-gap:4px}
+html body .fn-sec h3,html body .fn-sec-latest h3,html body .fn-leadwrap .fn-sec h3{font-family:'Gendy','Montserrat',system-ui,sans-serif !important;font-weight:700 !important;font-size:18px !important;font-synthesis:auto}
+html body .fn-lead-h{font-family:'Gendy','Montserrat',system-ui,sans-serif !important;font-weight:700 !important;font-size:23px !important;line-height:1.22 !important;font-synthesis:auto}
+html body .fn-hl{font-family:'Gendy','Montserrat',system-ui,sans-serif !important;font-weight:600 !important;font-size:16.5px !important;line-height:1.3 !important;font-synthesis:auto}
+html body .sa-h{font-family:'Gendy','Montserrat',system-ui,sans-serif !important;font-weight:700 !important;font-size:27px !important;line-height:1.18 !important;font-synthesis:auto}
+html body .fn-cat-up{font-weight:700}
+html body .fn-name,html body .sa-by-n{font-weight:600}
+html body .sa-stand,html body .sa-p,html body .sa-text,html body .sa-cm-t,html body .sa-cm-empty{font-family:'Gendy','Montserrat',system-ui,sans-serif;font-weight:500}
+html body .sa-p{font-size:16px;line-height:1.65}
+html body .sa-stand{font-size:16px;font-weight:600}
+html body .fn-stat,html body .fn-meta .fn-stat,html body .fn-lead-by .fn-stat{font-weight:500}

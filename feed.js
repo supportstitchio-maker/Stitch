@@ -6841,7 +6841,7 @@
         }
         const NEWS_EYE_SVG = '<svg viewBox="0 0 24 24" class="fn-ic" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         function newsViewsHtml(post, big){
-          const svg = big ? NEWS_EYE_SVG.replace('class="fn-ic"', 'class="fn-ic fn-ic-lg"') : NEWS_EYE_SVG;
+          const svg = Icon('eye', big ? 'fn-ic fn-ic-lg' : 'fn-ic');
           return `<span class="fn-stat text-gray-500" aria-label="Views">${svg}<span id="view-inline-count-${post.id}">${formatCount(post.views || 0)}</span></span>`;
         }
         function newsStatButtons(post){
@@ -6918,7 +6918,7 @@
           const chips = [['all', 'All'], ['photo', 'Photos'], ['video', 'Videos']]
             .concat(computeTrendingHashtags(3).map(t => ['tag:' + t.tag, '#' + t.tag]));
           return `
-            <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="fn-chip${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
+            <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="filter-pill fn-fp${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
             ${leads.length ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top story</h3></div><div class="fn-leadstrip no-scrollbar${leads.length === 1 ? ' fn-single' : ''}" onscroll="newsLeadStripScroll(this)">${leads.map(feedNewsLeadHTML).join('')}</div>${leads.length > 1 ? `<div class="fn-dots-row">${leads.map((l, n) => `<span class="fn-dot${n === 0 ? ' on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
             ${rest.length ? `<div class="fn-sec fn-sec-latest"><h3>Latest</h3></div>` : ''}
             ${rest.map(feedNewsRowHTML).join('')}
@@ -6946,7 +6946,7 @@
           if (lh) lh.style.display = list.querySelectorAll('.fn-row:not(.fn-hide)').length ? '' : 'none';
           const empty = list.querySelector('.fn-empty');
           if (empty) empty.style.display = shown ? 'none' : '';
-          list.querySelectorAll('.fn-chip').forEach(c => c.classList.toggle('on', c.getAttribute('data-f') === f));
+          list.querySelectorAll('.fn-fp').forEach(c => c.classList.toggle('on', c.getAttribute('data-f') === f));
         }
         function newsFeedSetFilter(f){ feedNewsFilter = f || 'all'; newsFeedApplyFilters(); }
         function newsFeedSearch(v){ feedNewsQuery = v || ''; newsFeedApplyFilters(); newsPeopleResultsRender(); }
