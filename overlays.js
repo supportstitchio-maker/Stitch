@@ -2199,7 +2199,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           return `
             ${overlayHeader('Discover', '20px', null, null, { hideOnScroll:true, right:true})}
             <div class="px-5 pt-3 pb-3 flex-shrink-0" style="padding-bottom:calc(0.75rem + 5px);">
-              <input id="discover-search-input" value="${escapeHtml(discoverSearchQuery)}" oninput="onDiscoverSearchInput(this.value)" placeholder="Search by name, school, field..." class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm" autocomplete="off">
+              <input id="discover-search-input" value="${escapeHtml(discoverSearchQuery)}" oninput="onDiscoverSearchInput(this.value)" placeholder="Search people and posts..." class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm" autocomplete="off">
             </div>
             <div class="px-5 pb-5 overflow-y-auto no-scrollbar flex-1">
               <div id="discover-people-list" class="flex flex-col items-center">${discoverPeopleHTML()}</div>
@@ -2228,9 +2228,34 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             p.sub.toLowerCase().includes(q) ||
             (p.username || '').toLowerCase().includes(q.replace(/^@/, ''))
           ) : pool;
-          if (!filtered.length && q) return `<div class="text-center text-gray-400 text-sm py-10">No one found for "${escapeHtml(discoverSearchQuery)}".</div>`;
+          const postsHtml = q ? discoverPostsHTML(q) : '';
+          if (!filtered.length && q) return (postsHtml ? '' : `<div class="text-center text-gray-400 text-sm py-10">Nothing found for "${escapeHtml(discoverSearchQuery)}".</div>`) + postsHtml;
           if (!filtered.length) return `<div class="text-center text-gray-400 text-sm py-10">No one else has signed up yet -- once they do, they'll show up here.</div>`;
-          return filtered.map(p => personCard(p)).join('');
+          return filtered.map(p => personCard(p)).join('') + postsHtml;
+        }
+        // Posts that match the Discover search (same idea as the Home search on phones): headline, author and picture
+        function discoverPostsHTML(q){
+          try {
+            if (typeof feedVisiblePosts !== 'function') return '';
+            const hits = feedVisiblePosts().filter(p => {
+              if (p.uploading) return false;
+              const hay = (((p.mine ? (profileData.name || p.name) : p.name) || '') + ' ' + (p.body || '') + ' ' + (p.mainWord || '')).toLowerCase();
+              return hay.indexOf(q) > -1;
+            }).slice(0, 8);
+            if (!hits.length) return '';
+            const rows = hits.map(p => {
+              const m = (typeof newsMediaItems === 'function') ? newsMediaItems(p)[0] : null;
+              const thumb = m ? (m.isVideo ? `<video src="${m.url}#t=0.1" preload="metadata" muted playsinline tabindex="-1" style="width:100%;height:100%;object-fit:cover;"></video>` : `<img src="${m.url}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.opacity=0">`) : '';
+              const head = (typeof newsHeadline === 'function' ? newsHeadline(p) : '') || escapeHtml(String(p.body || '').slice(0, 80));
+              const who = typeof newsAuthorName === 'function' ? newsAuthorName(p) : escapeHtml(p.name || '');
+              const when = typeof formatPostTimeAgo === 'function' ? formatPostTimeAgo(p) : '';
+              return `<button type="button" onclick="openStoryArticle(${p.id})" class="w-full flex items-center gap-3 text-left" style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
+                <div style="flex:1;min-width:0;"><div class="text-sm font-semibold" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;">${head}</div><div class="text-xs text-gray-400" style="margin-top:3px;">${who}${when ? ' · ' + when : ''}</div></div>
+                ${thumb ? `<div style="width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none;background:#e5e9f2;">${thumb}</div>` : ''}
+              </button>`;
+            }).join('');
+            return `<div class="w-full" style="margin-top:14px;"><div class="font-semibold text-sm" style="margin-bottom:2px;">Posts</div>${rows}</div>`;
+          } catch (e) { return ''; }
         }
 
         let discoverSearchInterestTimer = null;

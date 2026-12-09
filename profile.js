@@ -746,7 +746,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           return `
             <div class="px-5 pb-5">
               <div class="sticky top-0 z-10 bg-white pt-5 pb-3" style="background:var(--panel-bg,#fff);padding-bottom:calc(0.75rem + 5px);">
-                <input id="discover-search-input" value="${escapeHtml(discoverSearchQuery)}" oninput="onDiscoverSearchInput(this.value)" placeholder="Search by name, school, field..." class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm" autocomplete="off">
+                <input id="discover-search-input" value="${escapeHtml(discoverSearchQuery)}" oninput="onDiscoverSearchInput(this.value)" placeholder="Search people and posts..." class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm" autocomplete="off">
               </div>
               <div id="discover-people-list">${discoverPeopleHTML()}</div>
             </div>`;

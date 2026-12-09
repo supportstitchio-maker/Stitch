@@ -988,6 +988,7 @@
       }
       if (sh && sh.classList.contains('classroom-active')) { if (window.wsCloseNotices && wsCloseNotices()) return; wsLeave(); return; }
       if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind) { if (typeof overlayGoBack === 'function') overlayGoBack(); else closeOverlay(); return; }
+      if (document.querySelector('#overlay:not(.hidden) .sa-root')) { if (typeof overlayGoBack === 'function') overlayGoBack(); else closeOverlay(); return; }
       if (typeof switchTab === 'function') switchTab(0);
     } catch(e){}
   };
@@ -995,7 +996,9 @@
     try {
       var sh = document.getElementById('app-shell'); if (!sh) return;
       var ov = (typeof currentOverlayKind !== 'undefined' && !!currentOverlayKind), tab = (typeof currentTab !== 'undefined') ? currentTab : 0;
-      sh.classList.toggle('dnav-has-back', ov || tab !== 0);
+      /* a story/article page is opened straight into #overlay without an overlay kind: it still gets the sidebar Back */
+      var story = !!document.querySelector('#overlay:not(.hidden) .sa-root');
+      sh.classList.toggle('dnav-has-back', ov || story || tab !== 0);
     } catch(e){}
   }
   function wsBackAlign(){

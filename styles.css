@@ -12893,3 +12893,21 @@ html.dark-mode .skel-story-badge::before,body.dark-mode .skel-story-badge::befor
   .skel-story-row{padding-bottom:16px;margin-bottom:0;border-bottom:0}
   .skel-story-label{height:9px;margin:3.5px 0}
 }
+
+/* ======================================================================
+   Story page headline in Montserrat (not bold).
+   Author names in the feed (rows, Top story, desktop Top story) in Gendy.
+   ====================================================================== */
+html body .sa-h.sa-h{font-family:'Montserrat',system-ui,-apple-system,sans-serif !important;font-weight:500 !important;font-synthesis:none;letter-spacing:-.3px !important}
+html body .fn-name.fn-name,
+html body .fn-lead-by.fn-lead-by .fn-name,
+html body .fn-ld-by.fn-ld-by, html body .fn-ld-by.fn-ld-by span,
+html body #story-strip .text-xs{font-family:'Gendy','Montserrat',system-ui,sans-serif !important;font-synthesis:none}
+
+/* Desktop news list: no thick line + day heading ("Tuesday 1 December") between posts; each post already shows its date */
+html body .fn-day.fn-day{display:none !important}
+
+/* Story page (desktop): the sidebar "Back" label does the going back, so the floating arrow at the top of the page is hidden */
+@media (min-width:1100px){
+  html body .sa-top .sa-glass[aria-label="Back"]{display:none !important}
+}
