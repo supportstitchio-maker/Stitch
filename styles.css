@@ -12947,3 +12947,16 @@ body.dark-mode .cs-block.cs-media .cs-cap{border-top-color:#2b2b2b !important}
 /* Admin > Verified users: the wrapper has a search box as a direct child, so the global "thin outline on every search bar" rule boxed the whole area. Only the search box keeps its outline. */
 html body div.admin-vf-wrap:not(#_):not(#__){ border:0 !important; box-shadow:none !important; background:transparent !important; border-radius:0 !important; }
 body.dark-mode div.admin-vf-wrap:not(#_):not(#__){ border:0 !important; }
+
+/* New post: caption focus. The card gets the blue edge, the caption field itself has no ring or box of its own. */
+html body .cs-block.cs-media .cs-cap:not(#_):not(#__):focus,
+html body .cs-block.cs-media .cs-cap:not(#_):not(#__):focus-visible{outline:none !important;box-shadow:none !important;border:0 !important;border-top:1px solid #eef1f6 !important;border-radius:0 !important;background:transparent !important}
+html body .cs-block.cs-media{transition:border-color .15s ease, box-shadow .15s ease}
+html body .cs-block.cs-media:focus-within{border-color:#1e90ff;box-shadow:0 0 0 3px rgba(30,144,255,.12)}
+body.dark-mode .cs-block.cs-media .cs-cap:focus{border-top-color:#2b2b2b !important}
+/* New post: a little slack at the bottom so the page can scroll and the header can tuck away */
+.cs-root::after{content:'';display:block;height:24vh}
+
+/* Search bars: the bar itself carries the outline, so the text field inside it must not draw a second one (Courses, Spaces, Notes, Help). */
+html body :is(.cx-search,.ws-search,.nt-search,.sp-search) input:not(#_):not(#__),
+html body :is(.cx-search,.ws-search,.nt-search,.sp-search) input:not(#_):not(#__):focus{border:0 !important;outline:0 !important;box-shadow:none !important;background:transparent !important;border-radius:0 !important}

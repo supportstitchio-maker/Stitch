@@ -923,7 +923,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         // Live checklist under the story: each line ticks off as the minimum is met
         function composeReqsHTML(){
           const st = composeStats();
-          const row = (ok, text) => `<div class="cs-req${ok ? ' ok' : ''}" style="display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.5;color:${ok ? '#16a34a' : '#6b7280'};"><span aria-hidden="true" style="width:14px;text-align:center;font-weight:700;">${ok ? '&#10003;' : '&#9675;'}</span><span>${text}</span></div>`;
+          const row = (ok, text) => `<div class="cs-req${ok ? ' ok' : ''}" style="display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.5;color:${ok ? '#16a34a' : '#6b7280'};"><span aria-hidden="true" style="width:16px;height:16px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">${ok ? '<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>' : '<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"8\"/></svg>'}</span><span>${text}</span></div>`;
           const hl = st.headline >= COMPOSE_HEADLINE_MIN ? 'Headline is good' : `Headline: ${COMPOSE_HEADLINE_MIN - st.headline} more character${COMPOSE_HEADLINE_MIN - st.headline === 1 ? '' : 's'} (${COMPOSE_HEADLINE_MIN} minimum)`;
           const bd = st.story >= COMPOSE_STORY_MIN ? 'Story has enough text' : `Story: ${COMPOSE_STORY_MIN - st.story} more character${COMPOSE_STORY_MIN - st.story === 1 ? '' : 's'} (${COMPOSE_STORY_MIN} minimum)`;
           const md = st.media >= COMPOSE_MEDIA_MIN ? 'Photo or video added' : 'Add at least one photo or video';
@@ -986,7 +986,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           composeSyncBlocks();
           const ready = composeReady();
           return `
-            ${overlayHeader('New post', '20px', null, null, { deskCrumb: [['Feed', 'overlayGoBack()'], ['New post']] })}
+            ${overlayHeader('New post', '20px', null, null, { hideOnScroll: true, deskCrumb: [['Feed', 'overlayGoBack()'], ['New post']] })}
             <div id="create-post-scroll" class="p-5 flex-1 overflow-y-auto no-scrollbar cs-root">
               <input type="file" id="media-input" accept="image/*,video/*" multiple class="hidden" onchange="handleMediaSelect(event)">
               <input type="file" id="media-camera-input" accept="image/*,video/*" capture="environment" class="hidden" onchange="handleMediaSelect(event)">
