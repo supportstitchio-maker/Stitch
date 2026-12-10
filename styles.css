@@ -13246,10 +13246,37 @@ html body .sa-top-light .sa-glass,
 html body.dark-mode .sa-top-light .sa-glass{color:#1e90ff !important;}
 html body .sa-top-light .sa-glass svg{color:#1e90ff;}
 
-/* Share sheet search bar: no rectangular outline around the pill */
+/* Share sheet search bar: no rectangular outline/box around the pill. The pill (the input itself) gets its own
+   rounded outline instead. Covers the post, meeting and call share sheets. */
 html body input[id^="share-search-"]:not(#_):not(#__),
-html body input[id^="share-search-"]:not(#_):not(#__):focus{
-  border:0 !important; outline:0 !important; border-radius:9999px !important; corner-shape:round;
+html body input#meeting-share-search:not(#_):not(#__),
+html body input#call-share-search:not(#_):not(#__){
+  background-color:#fff !important;
+  border:1.5px solid rgba(10,37,64,.18) !important;
+  border-radius:9999px !important; corner-shape:round;
+  box-shadow:none !important;
+  outline:0 !important; outline-offset:0 !important;
+  -webkit-appearance:none; appearance:none;
+  -webkit-tap-highlight-color:transparent;
+}
+html body input[id^="share-search-"]:not(#_):not(#__):focus,
+html body input[id^="share-search-"]:not(#_):not(#__):focus-visible,
+html body input#meeting-share-search:not(#_):not(#__):focus,
+html body input#call-share-search:not(#_):not(#__):focus{
+  border:1.5px solid #1e90ff !important;
+  border-radius:9999px !important;
+  box-shadow:none !important;
+  outline:0 !important;
+}
+/* nothing around the pill: no ring/box on the wrapper either */
+html body .share-sheet-panel .relative:has(> input[id$="share-search"]),
+html body .share-sheet-panel .relative:has(> input[id^="share-search-"]){
+  outline:0 !important; border:0 !important; box-shadow:none !important; background:transparent !important; border-radius:9999px;
+}
+body.dark-mode input[id^="share-search-"]:not(#_):not(#__),
+body.dark-mode input#meeting-share-search:not(#_):not(#__),
+body.dark-mode input#call-share-search:not(#_):not(#__){
+  background-color:rgba(255,255,255,.06) !important; border-color:rgba(255,255,255,.22) !important;
 }
 
 /* Story page comments: smaller heading, and a new "Join the conversation" bar (blue outlined card with a comment icon) */

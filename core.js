@@ -3781,6 +3781,9 @@ window.addEventListener('online', () => { realOfflineCheck(); });
     if (t.__sheetClosing) { e.stopPropagation(); e.preventDefault(); return; }   // ignore taps mid-slide
     if (t.__sheetPass) { t.__sheetPass = false; return; }                          // the replayed tap: let it through
     if (!looksLikeBackdrop(t)) return;
+    // The comments sheet slides itself down (slowClose below). Letting this generic handler also run made the
+    // sheet slide down, jump back up, then slide down again.
+    if (t.id && t.id.indexOf('comment-sheet-backdrop-') === 0) return;
     var panel = findPanel(t);
     if (!panel) return;
     e.stopPropagation(); e.preventDefault();
@@ -3819,6 +3822,8 @@ window.addEventListener('online', () => { realOfflineCheck(); });
       panel.style.transition = 'transform ' + CLOSE_MS + 'ms ' + EASE;
       void panel.offsetHeight;
       panel.style.transform = 'translateY(100%)';
+      var dim = document.querySelector('[id^="comment-sheet-backdrop-"]');
+      if (dim) { dim.style.animation = 'none'; dim.style.transition = 'background-color ' + CLOSE_MS + 'ms ease'; void dim.offsetHeight; dim.style.backgroundColor = 'rgba(0,0,0,0)'; }
       timer = setTimeout(function(){ timer = null; orig.apply(self, args); }, CLOSE_MS);
     }
     slowClose.__slowClose = true;
