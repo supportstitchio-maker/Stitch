@@ -13527,3 +13527,18 @@ html body.dark-mode #overlay div:has(> .ov-notif-head){ background:#121212 !impo
 @media (min-width:1100px){
   html body.dark-mode #overlay .ov-notif-head, html body.dark-mode #overlay .ov-notif-head[data-hos], html body.dark-mode #overlay div:has(> .ov-notif-head){ background:#222222 !important; background-color:#222222 !important; }
 }
+
+/* ===== Contact info screen: flat top-left / top-right pills + flat cards (matches the rest of the app) =====
+   Back and More pills use the same flat circle as every other page header (--fp-bg, no border, no shadow).
+   Cards lose their shadows and use the same flat grey. To undo, delete this whole block. */
+.cp-float-back, .cp-float-more,
+body.dark-mode .cp-float-back, body.dark-mode .cp-float-more{
+  background:var(--fp-bg,#f1f3f6) !important; border:0 !important; box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+body.dark-mode .cp-float-back, body.dark-mode .cp-float-more{ background:var(--fp-bg,rgba(255,255,255,.08)) !important; }
+.cp-act, .cp-card, .cp-tg{ box-shadow:none !important; }
+.cp-act{ background:#f1f3f6 !important; border-color:transparent !important; }
+body.dark-mode .cp-act, html.dark-mode .cp-act{ background:rgba(255,255,255,.08) !important; border-color:transparent !important; }
+.cp-list.cp-grp{ background:#f1f3f6 !important; box-shadow:none !important; }
+body.dark-mode .cp-list.cp-grp{ background:rgba(255,255,255,.08) !important; }
