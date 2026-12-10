@@ -75,6 +75,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             </div>
             <div class="p-5" id="jobs-content">${jobsContent()}</div>`;
           stickBarsStack(['career-titlebar','career-searchbar','career-filterbar']);
+          setupCareerTitlebarHide();
           if (prevCareerScrollTop) {
             const restoredScreenEl = document.getElementById('screen');
             if (restoredScreenEl) {

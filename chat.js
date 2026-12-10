@@ -5561,7 +5561,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 </div>
               </div>
               <div class="cv-wa-acts flex items-center flex-shrink-0" style="position:relative;">
-                <button onclick="toggleGroupCallMenu(event)" title="Call" aria-label="Call options" class="cv-act cv-act-callgrp">${gradIcon(Icon('phoneOutline','w-5 h-5'))}<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg></button>
+                <button onclick="startCall(activeConvoId,'video')" title="Video call" aria-label="Video call" class="cv-act">${gradIcon(Icon('video','w-6 h-6'))}</button>
+                <button onclick="startCall(activeConvoId,'audio')" title="Voice call" aria-label="Voice call" class="cv-act">${gradIcon(Icon('phoneOutline','w-6 h-6'))}</button>
                 <button onclick="toggleConvoOptionsMenu()" title="More" aria-label="More" class="cv-act">${gradIcon('<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>')}</button>
               </div>
             </div>
@@ -5569,6 +5570,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             <div id="convo-options-menu" class="hidden bg-white convo-sheet" style="position:fixed;left:0;right:0;bottom:0;z-index:30;">
                   <div class="convo-sheet-grabber"></div>
                   <button onclick="closeConvoOptionsMenuThen(() => openConvoProfile())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('user','w-4 h-4')} <span>Contact details</span></button>
+                  <button onclick="closeConvoOptionsMenuThen(() => groupSendCallLink())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('link','w-4 h-4')} <span>Send call link</span></button>
+                  ${(meta && meta.icon === 'users' && !meta.isMeeting) ? `<button onclick="closeConvoOptionsMenuThen(() => groupCallPickPeople())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('users','w-4 h-4')} <span>Call select people</span></button>
+                  <button onclick="closeConvoOptionsMenuThen(() => groupScheduleCall())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('calendar','w-4 h-4')} <span>Schedule call</span></button>` : ''}
                   <button onclick="closeConvoOptionsMenuThen(() => openConvoSearch())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('search','w-4 h-4')} <span>Search in chat</span></button>
                   <button onclick="closeConvoOptionsMenuThen(() => openStarredMessages())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${msgExtraIcon('star',16)} <span>Starred messages</span></button>
                   <button onclick="closeConvoOptionsMenuThen(() => clearConvoChat())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('trash','w-4 h-4')} <span>Clear chat</span></button>

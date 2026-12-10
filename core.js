@@ -2838,9 +2838,11 @@
               const el = document.getElementById(id);
               if (!el) return;
               el.style.top = offset + 'px';
-              offset += el.getBoundingClientRect().height;
+              // a title bar that has slid away only keeps its status-bar strip (safe-area padding)
+              offset += (el.dataset.tbHide === '1') ? (parseFloat(getComputedStyle(el).paddingTop) || 0) : el.getBoundingClientRect().height;
             });
           };
+          window.__stackRun = run;
           run();
           // bar heights change after first paint (late CSS, fonts, split layout), so re-stack
           // or the lower bar sits too far down and covers the first row of the list
@@ -2853,6 +2855,35 @@
               ids.forEach(id => { const el = document.getElementById(id); if (el) window.__stackRO.observe(el); });
             }
           } catch (e) {}
+        }
+
+        // Opportunities tab: the title bar slides away when scrolling down and returns on scroll up;
+        // the search and filter bars slide up to take its place.
+        function setupCareerTitlebarHide(){
+          const sc = document.getElementById('screen');
+          if (!sc || sc._tbHideBound) return;
+          sc._tbHideBound = true;
+          let last = 0;
+          sc.addEventListener('scroll', () => {
+            if (window.innerWidth >= 1100) return;
+            const bar = document.getElementById('career-titlebar');
+            if (!bar) return;
+            const y = Math.max(0, sc.scrollTop), dy = y - last;
+            let hide = null;
+            if (y <= 8) hide = false; else if (dy > 6) hide = true; else if (dy < -6) hide = false;
+            if (hide === null) return;
+            last = y;
+            if ((bar.dataset.tbHide === '1') === hide) return;
+            const pad = parseFloat(getComputedStyle(bar).paddingTop) || 0;
+            bar.dataset.tbHide = hide ? '1' : '0';
+            bar.style.transition = 'transform .22s ease-out';
+            bar.style.transform = hide ? 'translateY(-' + Math.max(0, bar.offsetHeight - pad) + 'px)' : 'translateY(0)';
+            ['career-searchbar', 'career-filterbar'].forEach(id => {
+              const el = document.getElementById(id);
+              if (el) el.style.transition = 'top .22s ease-out';
+            });
+            if (window.__stackRun) window.__stackRun();
+          }, { passive: true });
         }
 
         // Animated Back / Continue bar for step flows. flowBarHTML() draws the bar in the PREVIOUS step's state,

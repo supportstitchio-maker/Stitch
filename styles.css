@@ -13495,3 +13495,17 @@ body.dark-mode .ink-btn{ background:#3a3a3a; }
   }
   html body .cv-wa-acts > .cv-act.cv-act-callgrp:not(#_):not(#__):not(#___):not(#____){ width:52px !important; gap:1px; }
 }
+
+
+/* ---- Chat header: video + voice icons shown directly, WhatsApp sizing (24px icons in 48px touch targets) ---- */
+html body .cv-wa-acts > .cv-act:not(#_):not(#__):not(#___):not(#____),
+html body .cv-wa-acts > .cv-act.cv-act-callgrp:not(#_):not(#__):not(#___):not(#____){ width:48px !important; height:48px !important; }
+html body .cv-wa-acts > .cv-act:last-child:not(#_):not(#__):not(#___):not(#____){ width:40px !important; }
+html body .cv-wa-acts > .cv-act:not(#_):not(#__):not(#___):not(#____):active{ background:rgba(128,128,128,.14) !important; }
+
+
+/* Notifications page header: pinned, slides away on scroll down, back on scroll up (phones) */
+@media (max-width:1099px){
+  #overlay .ov-notif-head[data-hos]{ position:sticky; top:0; z-index:20; background:#f9fafb; }
+  body.dark-mode #overlay .ov-notif-head[data-hos]{ background:#222222; }
+}
