@@ -13380,3 +13380,50 @@ body.dark-mode .sa-cs-bar{background:transparent !important;color:#1e90ff}
 
   html body .hdr-circ:active:not(#_), html body .ws-circ:active:not(#_), html body .admin-hdr-btn:active:not(#_), html body .cv-wa-back:active:not(#_){ transform:scale(.93); }
 }
+
+/* ===== Floating pills for the Profile gear and the Messages / Opportunities menu icons =====
+   Same phone-only pill as the other header icons (.hdr-circ, back arrows): frosted round, thin border, soft shadow. */
+@media (max-width:1099px){
+  html body .ph-gear-panel:not(#_):not(#__),
+  html body #inbox-filter-btn:not(#_):not(#__),
+  html body #career-dashes-btn:not(#_):not(#__){
+    width:42px !important; height:42px !important; min-width:42px; padding:0 !important; margin:0 !important;
+    border-radius:9999px !important;
+    display:inline-flex !important; align-items:center; justify-content:center; flex-shrink:0;
+    background:var(--fp-bg) !important; border:1px solid var(--fp-bd) !important; box-shadow:var(--fp-sh) !important;
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    transition:box-shadow .15s ease, transform .15s ease;
+  }
+  html body .ph-gear-panel:active:not(#_), html body #inbox-filter-btn:active:not(#_), html body #career-dashes-btn:active:not(#_){ transform:scale(.93); }
+  /* the menu icon is 24px; keep it centred inside the pill */
+  html body #inbox-filter-btn:not(#_) svg, html body #career-dashes-btn:not(#_) svg{ flex-shrink:0; }
+}
+
+/* ===== Bottom nav pills: flat (no shadow, no glossy gradient, no glow) =====
+   Keeps the same pill shapes and colours; a 1px inset hairline replaces the shadow so the edge still reads. */
+html body #bottom-nav .nav-pill,
+html body #bottom-nav #nav-2,
+html body #bottom-nav #nav-2.nav-on,
+html body #bottom-nav .nav-pill .nav-slider{
+  background-image:none !important; box-shadow:none !important;
+}
+html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2:not(.nav-on){
+  box-shadow:inset 0 0 0 1px rgba(15,23,42,.08) !important;
+}
+html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-2,
+html body.dark-mode #bottom-nav #nav-2.nav-on, html body.dark-mode #bottom-nav .nav-pill .nav-slider{
+  background-image:none !important; box-shadow:none !important;
+}
+html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-2:not(.nav-on){
+  box-shadow:inset 0 0 0 1px #2a2a2a !important;
+}
+
+/* ===== Search screen chips (Top / People / Posts): same flat look as the other filter pills =====
+   no shadow, thin grey outline, blue outline when selected, same corner shape as the Messages / Opportunities pills */
+html body .ds-chip{
+  box-shadow:none !important; border:1.5px solid rgba(156,163,175,.45) !important;
+  corner-shape:squircle; border-radius:20px !important;
+}
+html body .ds-chip.on{ box-shadow:none !important; border-color:#1e90ff !important; }
+html body.dark-mode .ds-chip{ box-shadow:none !important; border-color:rgba(255,255,255,.18) !important; }
+html body.dark-mode .ds-chip.on{ box-shadow:none !important; border-color:#1e90ff !important; }

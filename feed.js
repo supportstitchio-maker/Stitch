@@ -462,7 +462,7 @@
           return name ? `<span class="sheet-ico" style="display:flex;align-items:center;justify-content:center;width:24px;flex-shrink:0;">${sheetIcon(name)}</span>` : '';
         }
         // Top-right header icons (the drop-down circle, the glimpse dashes) are drawn thinner
-        const MENU_ICON_THIN = { menuDrop: 1.3, menuBars: 1.3 };
+        const MENU_ICON_THIN = { menuDrop: 1.3, menuBars: 1.3, menuSliders: 1.4 };
         function menuIconSvg(type, cls){
           return `<svg viewBox="0 0 24 24" class="${cls || ''}" fill="none" stroke="currentColor" stroke-width="${MENU_ICON_THIN[type] || 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${MENU_ICONS[type]}</svg>`;
         }
