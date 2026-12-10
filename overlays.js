@@ -3433,30 +3433,41 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           downloadQRCard('person-profile-qr-code', `${p.username || 'stitch-profile'}-qr.png`);
         }
 
+        // Loading placeholder for someone else's profile. It is built from the same wrappers and classes as
+        // personProfileHTML() below (desktop breadcrumb, phone back arrow, 80px avatar, name, username, Posts / Network,
+        // bio, Message / Connect buttons, the three tabs, the photo grid), so nothing moves when the real page replaces it.
         function personProfileSkeletonHTML(){
+          const sh = (w, h, extra) => `<div class="skel-shimmer" style="width:${w};height:${h}px;border-radius:6px;flex-shrink:0;${extra || ''}"></div>`;
+          const line = (w, lh, bh) => `<div style="height:${lh}px;display:flex;align-items:center;">${sh(w, bh)}</div>`;
+          const pill = (extra) => `<div class="skel-shimmer" style="flex:1 1 0%;min-width:0;height:42px;border-radius:18px;corner-shape:squircle;${extra || ''}"></div>`;
           return `
-            <div class="px-5 pb-3 flex items-center gap-1 relative" style="padding-top:var(--top-safe-pad);">
-              <button onclick="overlayGoBack()" class="w-10 h-10 flex items-center justify-center">${gradIcon(IconBold('back','w-5 h-5'))}</button>
-              <div class="skel-line skel-shimmer absolute left-1/2 -translate-x-1/2" style="width:110px;height:16px;"></div>
-            </div>
-            <div class="flex-1 overflow-y-auto">
+            <div class="flex-1 overflow-y-auto" aria-hidden="true">
+              <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${sh('64px', 14)}<i>|</i>${sh('110px', 14)}</div></div>
+              <div class="px-5 pb-3 flex items-center gap-1 relative pp-mhdr" style="padding-top:var(--top-safe-pad);">
+                <button onclick="overlayGoBack()" class="w-10 h-10 flex items-center justify-center">${gradIcon(IconBold('back','w-5 h-5'))}</button>
+              </div>
               <div class="p-5">
                 <div class="flex items-center gap-5 mb-4">
-                  <div class="skel-avatar skel-shimmer flex-shrink-0" style="width:80px;height:80px;border-radius:9999px;"></div>
+                  <div class="relative flex-shrink-0"><div class="skel-avatar skel-shimmer" style="width:80px;height:80px;"></div></div>
                   <div class="flex-1">
-                    <div class="skel-line skel-shimmer mb-3" style="width:55%;height:16px;"></div>
+                    ${line('58%', 24, 15)}
+                    <div class="ph-username" style="display:flex;align-items:center;">${sh('42%', 10)}</div>
                     <div class="flex items-start gap-6">
-                      <div class="skel-line skel-shimmer" style="width:44px;height:30px;"></div>
-                      <div class="skel-line skel-shimmer" style="width:56px;height:30px;"></div>
+                      <div>${line('26px', 24, 14)}${line('34px', 17, 9)}</div>
+                      <div>${line('26px', 24, 14)}${line('46px', 17, 9)}</div>
                     </div>
                   </div>
                 </div>
-                <div class="skel-line skel-shimmer mb-2" style="width:90%;"></div>
-                <div class="skel-line skel-shimmer mb-5" style="width:65%;"></div>
-                <div class="skel-line skel-shimmer" style="width:100%;height:40px;border-radius:14px;"></div>
+                <div class="mb-4">${line('94%', 20, 11)}${line('62%', 20, 11)}</div>
+                <div class="flex items-center gap-2 mb-4 relative">${pill()}${pill()}<div class="skel-avatar skel-shimmer" style="width:42px;height:42px;"></div></div>
               </div>
-              <div class="grid grid-cols-3 gap-[2px] px-0">
-                ${Array.from({ length: 6 }).map(() => `<div class="skel-shimmer" style="aspect-ratio:1/1;"></div>`).join('')}
+              <div class="flex border-t border-gray-200">
+                ${[0, 1, 2].map(() => `<div class="flex-1 flex justify-center py-3"><div style="height:20px;display:flex;align-items:center;">${sh('20px', 20, 'border-radius:6px;')}</div></div>`).join('')}
+              </div>
+              <div class="px-5 py-3">
+                <div class="profile-thumb-grid">
+                  ${Array.from({ length: 6 }).map(() => '<div class="aspect-square skel-shimmer"></div>').join('')}
+                </div>
               </div>
             </div>`;
         }

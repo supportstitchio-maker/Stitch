@@ -1,22 +1,20 @@
 // ---- Feed render + pull-to-refresh ----
         // Desktop loading cover: the whole app shell (left menu, feed, right panel) in grey placeholders
-        function skeletonPostDeskHTML(){ return window.stitchSkel.postDesk(); }
         // Desktop loading cover: mirrors the real desktop shell (top strip, labelled left menu, feed resting on
         // the page, right Discover panel) in grey placeholders. The shell pieces come from stitchDeskSkel
         // (index.html) so every desktop skeleton draws the same menu, top strip and panel.
         function desktopShellSkeletonHTML(){
-          return window.stitchDeskSkel.home(skeletonStoryRowHTML(5), skeletonPostDeskHTML() + skeletonPostDeskHTML());
+          return window.stitchDeskSkel.home(skeletonStoryRowHTML(5), window.stitchSkel.feed());
         }
         function isDesktopLayout(){ return !!(window.matchMedia && window.matchMedia('(min-width:1100px)').matches); }
 
+        // Same markup on phone and desktop: the real Home draws one layout and the CSS switches it at 1100px,
+        // so the placeholder does exactly the same (see stitchSkel in index.html).
         function feedSkeletonHTML(){
-          if (isDesktopLayout()) return `<div class="feed-skeleton-marker skd-feed"><div class="skd-main-in">${skeletonStoryRowHTML(5)}<div>${skeletonPostDeskHTML()}${skeletonPostDeskHTML()}</div></div></div>`;
           return `
             <div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);">
-              <div class="-mx-5 mb-4 border-b border-gray-100">
-                <div class="px-5">${skeletonStoryRowHTML(5)}</div>
-              </div>
-              <div class="fn-feed">${feedNewsSkeletonHTML()}</div>
+              ${skeletonStoryRowHTML(5)}
+              ${window.stitchSkel.feed()}
             </div>`;
         }
 
@@ -7170,11 +7168,6 @@
           if (!hits.length) { box.innerHTML = ''; return; }
           box.innerHTML = `<div class="fn-people"><div class="fn-sec"><h3>People</h3></div>${hits.map(p => personCard(p)).join('')}</div>`;
         }
-        function feedNewsSkeletonHTML(){
-          const row = `<div class="fn-row fn-sk"><div class="fn-rt"><div class="fn-sk-b" style="width:34%;height:10px;"></div><div class="fn-sk-b" style="width:92%;height:14px;margin-top:10px;"></div><div class="fn-sk-b" style="width:70%;height:14px;margin-top:6px;"></div><div class="fn-sk-b" style="width:46%;height:10px;margin-top:12px;"></div></div><div class="fn-th fn-sk-b"></div></div>`;
-          return `<div class="fn-sk"><div class="fn-sk-b" style="height:168px;border-radius:18px;"></div><div class="fn-sk-b" style="width:90%;height:18px;margin-top:14px;"></div><div class="fn-sk-b" style="width:60%;height:18px;margin-top:8px;"></div></div>${row}${row}`;
-        }
-
         // ---- Story page (reading a story): media on top, headline, byline, text, comments ----
         function storyToggleSave(id){
           if (blockedWhileShowingCachedFeed()) return;
@@ -7198,7 +7191,7 @@
           const n = el.children.length;
           const badge = el.parentNode && el.parentNode.querySelector('.sa-n');
           if (!badge || !el.clientWidth) return;
-          badge.textContent = (Math.round(el.scrollLeft / el.clientWidth) + 1) + '/' + n;
+          badge.textContent = String(Math.round(el.scrollLeft / el.clientWidth) + 1);
         }
         const NEWS_LISTEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3.5" y="14" width="4" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4" height="6.5" rx="1.6"/></svg>';
         function storyHeroTap(id, i, isVideo, el){
@@ -7286,7 +7279,7 @@
               <div class="sa-hero no-scrollbar" onscroll="storyHeroScroll(this)">${media.map((it, i) => `<div class="sa-slide" onclick="storyHeroTap(${post.id}, ${i}, ${it.isVideo ? 'true' : 'false'}, this)">${it.isVideo
                 ? `<video class="sa-media sa-video" src="${it.url}#t=0.1" muted playsinline preload="metadata" disablePictureInPicture tabindex="-1"></video><span class="sa-slide-play">${NEWS_PLAY_SVG}</span>`
                 : `<img class="sa-media" src="${it.url}" decoding="async">`}</div>`).join('')}</div>
-              ${media.length > 1 ? `<span class="fn-count sa-n" style="top:auto;bottom:12px;right:14px;">1/${media.length}</span>` : ''}
+              ${media.length > 1 ? `<span class="fn-count sa-n">1</span>` : ''}
             </div>` : '';
           const saveIcon = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5');
           const acts = `
@@ -7348,7 +7341,7 @@
             <div class="sf-root" id="story-full-${post.id}">
               <div class="sf-strip no-scrollbar" onscroll="storyFullScroll(this)">${slides}</div>
               <button type="button" class="cp-float-back feed-viewer-back" style="z-index:20;" onclick="event.stopPropagation(); storyFullClose(${post.id})" aria-label="Back">${IconBold('back','w-5 h-5')}</button>
-              ${items.length > 1 ? `<span class="sf-count" id="sf-count">${(startIndex || 0) + 1}/${items.length}</span>` : ''}
+              ${items.length > 1 ? `<span class="sf-count" id="sf-count">${(startIndex || 0) + 1}</span>` : ''}
               <div class="sf-side">
                 ${act(`<span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span>`, `toggleLike(${post.id})`, `like-tap ${post.liked ? 'post-liked' : ''}`).replace('<button type="button"', `<button id="like-btn-${post.id}" type="button"`)}
                 ${act(`<span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span>`, `openComments(${post.id})`)}
@@ -7378,7 +7371,7 @@
           if (!el.clientWidth) return;
           const i = Math.round(el.scrollLeft / el.clientWidth);
           const badge = document.getElementById('sf-count');
-          if (badge) badge.textContent = (i + 1) + '/' + el.children.length;
+          if (badge) badge.textContent = String(i + 1);
           Array.prototype.forEach.call(el.children, (slide, n) => {
             const v = slide.querySelector('video');
             if (!v) return;

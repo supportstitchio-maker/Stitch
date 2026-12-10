@@ -12544,7 +12544,7 @@ body.dark-mode #topbar-search-box input{color:#f3f4f6}
 .sf-pause{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;pointer-events:none}
 .sf-pause svg{width:30px;height:30px}
 .sf-slide.paused .sf-pause{display:flex}
-.sf-count{position:absolute;z-index:20;top:calc(var(--top-safe-pad,20px) + 10px);right:16px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);font-size:12px;font-weight:700}
+.sf-count{position:absolute;z-index:20;top:calc(var(--top-safe-pad,20px) + 10px);right:16px;display:flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:999px;background:rgba(10,20,40,.72);color:#fff;font-size:13px;font-weight:700;line-height:1}
 .sf-side{position:absolute;z-index:20;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);display:flex;flex-direction:column;align-items:center;gap:20px}
 .sf-act{display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.6);background:transparent;min-width:44px}
 .sf-act svg{width:28px;height:28px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
@@ -12570,7 +12570,7 @@ html body .sa-by{margin-top:0}
 html body .sa-h{margin-top:12px;font-family:'Montserrat',system-ui,-apple-system,sans-serif;font-size:15.5px;line-height:1.5;font-weight:500;letter-spacing:0;color:#171717}
 html body .sa-text{margin-top:8px;font-size:14px;line-height:1.55}
 html body .sa-csec{margin-top:18px}
-html body .sa-hero-wrap .sa-n{top:calc(var(--top-safe-pad,20px) + 16px);bottom:auto;right:auto;left:50%;transform:translateX(-50%)}
+html body .sa-hero-wrap .sa-n{top:12px;right:12px;bottom:auto;left:auto;transform:none;display:flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;box-sizing:border-box;border-radius:999px;background:rgba(10,20,40,.72);color:#fff;font-size:13px;font-weight:700;line-height:1;z-index:5;pointer-events:none}
 .sa-acts{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;display:flex;align-items:center;gap:8px}
 .sa-acts-flat{position:static;margin-top:14px}
 .sa-act{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:999px;background:rgba(28,28,30,.78);color:#fff;font-size:13px;font-weight:600;font-family:'Montserrat',system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -13219,3 +13219,24 @@ html body .ds-chip.on{ background:#eef6ff; border-color:#1e90ff; color:#1e90ff; 
 body.dark-mode .ds-chip{ background:#1e1e1e; color:#f2f2f2; box-shadow:0 2px 10px rgba(0,0,0,.5); }
 body.dark-mode .ds-chip.on{ background:rgba(30,144,255,.16); color:#60a5fa; border-color:#1e90ff; box-shadow:0 3px 12px rgba(30,144,255,.22); }
 html body .ds-chips{ padding:6px 0 14px; }
+
+
+/* ===== Home loading skeleton (news layout) =====
+   Built from the real feed classes (fn-feed, fn-chips, fn-sec, fn-lead, fn-row...), so spacing, the phone/desktop
+   switch at 1100px and the column widths come from the same rules as the real Home. Only the fills are grey. */
+.sn .sn-ln{height:1.33em;height:1lh;display:flex;align-items:center}
+.sn .sn-ln > i{display:block;height:.7em;border-radius:6px}
+html body .sn .sn-txt{overflow:visible;-webkit-line-clamp:unset}
+html body .sn .fn-hl.sn-txt,html body .sn .fn-lead-h.sn-txt,html body .sn .fn-ld-h.sn-txt,html body .sn .fn-ld-snip.sn-txt{display:block}
+html body .sn .fn-lead-img.skel-shimmer,html body .sn .fn-th.skel-shimmer,html body .sn .fn-ld-pic.skel-shimmer{background:#e7ebf3}
+html body .sn .fn-lead-by .fn-sp{flex:1}
+body.dark-mode .sn .fn-ld-by i{background:#3a3a3a}
+.sn .fn-row,.sn .fn-lead,.sn .fn-lead-img,.sn .fn-th{cursor:default;pointer-events:none}
+@media (min-width:1100px){
+  /* the desktop shell skeleton: same 20px side padding as the real Home so fn-feed's -1.25rem lines up */
+  .skd-main-in{padding:20px 20px 0 !important;}
+}
+
+/* While the Home skeleton is up (shell is boot-locked) the top-bar profile icon is not drawn at all.
+   visibility keeps the Plus where it will stay, so nothing shifts when the real icon appears. */
+#app-shell.boot-locked #topbar-profile{visibility:hidden !important;}

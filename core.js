@@ -2062,7 +2062,6 @@
         // The Home feed placeholders (stories, posts) are built once in index.html (window.stitchSkel) so the
         // first-paint skeleton and the one shown while the feed loads are the same screen as the real feed.
         function skeletonStoryRowHTML(count){ return window.stitchSkel.story(count); }
-        function skeletonPostHTML(){ return window.stitchSkel.post(); }
 
         // Real feed data isn't ready yet when these first paint (see renderFeed() in feed.js), so
         // this is what shows in #screen until it is

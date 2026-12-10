@@ -672,22 +672,58 @@
           // Post layout mirrors feedPost() in feed.js: small avatar + name/time + menu, full-width 4:5 media,
           // five actions, likes, caption and "view comments". On desktop the media sits inset with straight corners.
           window.stitchSkel = (function () {
-            function ln(w, h, extra) { return '<div class="skel-line skel-shimmer" style="width:' + w + ';height:' + h + 'px;' + (extra || '') + '"></div>'; }
+            function bar(w, h, extra) { return '<div class="skel-shimmer" style="width:' + w + ';height:' + h + 'px;border-radius:6px;flex-shrink:0;' + (extra || '') + '"></div>'; }
+            function dot(s, extra) { return '<div class="skel-avatar skel-shimmer" style="width:' + s + 'px;height:' + s + 'px;' + (extra || '') + '"></div>'; }
+            // One text line: its height is the line height of the real text it stands for (CSS 1lh), so the placeholder
+            // is exactly as tall as the real line at every screen size.
+            function ln(w) { return '<div class="sn-ln"><i class="skel-shimmer" style="width:' + w + ';"></i></div>'; }
+            // Story strip: the same wrapper and 80px bubbles the real Home draws (storyBubble in feed.js).
             function story(n) {
               var s = '', i;
-              for (i = 0; i < (n || 5); i++) s += '<div class="skel-story-wrap"><div class="skel-story-circle"><div class="skel-story skel-avatar skel-shimmer"></div>' + (i === 0 ? '<div class="skel-story-badge skel-avatar skel-shimmer"></div>' : '') + '</div><div class="skel-line skel-shimmer skel-story-label"></div></div>';
-              return '<div class="skel-story-row">' + s + '</div>';
+              for (i = 0; i < (n || 5); i++) {
+                s += '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;width:80px;">' +
+                  '<div style="position:relative;width:80px;height:80px;">' + dot(80) +
+                  (i === 0 ? '<div class="skel-story-badge skel-avatar skel-shimmer" style="top:0;left:0;width:24px;height:24px;"></div>' : '') + '</div>' +
+                  '<div style="height:16px;width:100%;display:flex;align-items:center;justify-content:center;">' + bar('52px', 10) + '</div></div>';
+              }
+              return '<div class="-mx-5 mb-4 border-b border-gray-100" aria-hidden="true"><div style="display:flex;gap:16px;overflow:hidden;padding:0 1.25rem 1rem;">' + s + '</div></div>';
             }
-            function post(cls) {
-              return '<div class="skm-post' + (cls ? ' ' + cls : '') + '">' +
-                '<div class="skm-head"><div class="skel-avatar skel-shimmer" style="width:28px;height:28px;"></div>' +
-                '<div style="flex:1;min-width:0;">' + ln('34%', 12, 'margin-bottom:6px;') + ln('18%', 9) + '</div>' +
-                '<div class="skel-shimmer" style="width:22px;height:14px;border-radius:5px;flex-shrink:0;"></div></div>' +
-                '<div class="skm-media skel-shimmer"></div>' +
-                '<div class="skm-acts">' + ln('34px', 14) + ln('34px', 14) + ln('34px', 14) + ln('18px', 14) + ln('18px', 14) + '</div>' +
-                '<div class="skm-txt">' + ln('26%', 12, 'margin-bottom:9px;') + ln('84%', 11, 'margin-bottom:7px;') + ln('58%', 11, 'margin-bottom:10px;') + ln('36%', 10) + '</div></div>';
+            // The news feed: filter pills, "Top story" (picture card on phones, text + three pictures on desktop),
+            // then the "Latest" list. Built from the real classes (fn-feed, fn-chips, fn-sec, fn-lead, fn-row...) so the spacing,
+            // columns and phone/desktop switch come from the same CSS the real feed uses (feedNewsBodyHTML in feed.js).
+            function row() {
+              return '<div class="fn-row sn-row"><div class="fn-rt">' +
+                '<div class="fn-cat-d" style="height:18px;"><div class="skel-shimmer" style="width:84px;height:11px;border-radius:5px;margin-top:3px;"></div></div>' +
+                '<div class="fn-by" style="min-height:20px;">' + dot(18) + bar('76px', 10) + '<span class="fn-sp"></span>' + bar('16px', 4) + '</div>' +
+                '<div class="fn-hl sn-txt">' + ln('96%') + ln('64%') + '</div>' +
+                '<div class="fn-snip sn-txt">' + ln('100%') + ln('72%') + '</div>' +
+                '<div class="fn-meta" style="min-height:19px;">' + bar('44px', 9) + '<span class="fn-sp"></span>' + bar('26px', 9) + bar('26px', 9) + bar('26px', 9) + '</div>' +
+                '</div><div class="fn-th skel-shimmer"></div></div>';
             }
-            return { story: story, post: post, postDesk: function () { return post('skd-post'); } };
+            function feed() {
+              var pills = '', pw = ['48px', '72px', '82px', '100px', '84px'], i;
+              for (i = 0; i < pw.length; i++) pills += '<div class="skel-shimmer" style="flex:none;width:' + pw[i] + ';height:38px;border-radius:14px;"></div>';
+              var sec = function (w) { return '<div style="height:22px;display:flex;align-items:center;">' + bar(w, 14) + '</div>'; };
+              var lead = '<div class="fn-lead">' +
+                '<div class="fn-lead-d"><div class="fn-ld-txt">' +
+                  '<div style="height:18px;margin-bottom:12px;display:flex;align-items:center;">' + bar('96px', 11) + '</div>' +
+                  '<div class="fn-ld-h sn-txt">' + ln('100%') + ln('90%') + ln('58%') + '</div>' +
+                  '<div class="fn-ld-snip sn-txt">' + ln('100%') + ln('96%') + ln('66%') + '</div>' +
+                  '<div class="fn-ld-by">' + bar('92px', 10) + '<i></i>' + bar('62px', 10) + '</div></div>' +
+                  '<div class="fn-ld-pics fn-n3"><div class="fn-ld-pic skel-shimmer"></div><div class="fn-ld-pic skel-shimmer"></div><div class="fn-ld-pic skel-shimmer"></div></div></div>' +
+                '<div class="fn-cat fn-cat-up" style="display:flex;align-items:center;height:17px;">' + bar('84px', 10) + '</div>' +
+                '<div class="fn-lead-h sn-txt">' + ln('100%') + ln('62%') + '</div>' +
+                '<div class="fn-lead-by">' + dot(20) + bar('88px', 10) + bar('1px', 12) + bar('52px', 10) + '<span class="fn-sp"></span>' + bar('18px', 5) + '</div>' +
+                '<div class="fn-lead-img skel-shimmer"></div>' +
+                '<div class="fn-lead-stats" style="min-height:19px;">' + bar('32px', 12) + bar('32px', 12) + bar('32px', 12) + '</div></div>';
+              return '<div class="fn-feed sn" aria-hidden="true">' +
+                '<div class="fn-chips no-scrollbar" style="overflow:hidden;">' + pills + '</div>' +
+                '<div class="fn-leadwrap"><div class="fn-sec">' + sec('88px') + '</div><div class="fn-leadstrip fn-single">' + lead + '</div></div>' +
+                '<div class="fn-sec fn-sec-latest">' + sec('62px') + '</div>' +
+                '<div class="fn-pagetitle"><div class="skel-shimmer" style="width:104px;height:27px;border-radius:6px;"></div></div>' +
+                row() + row() + row() + row() + '</div>';
+            }
+            return { story: story, feed: feed };
           })();
           /* Placeholder for the floating squircle nav, so it doesn't pop in after loading */
           function navSkeleton() {
@@ -702,18 +738,16 @@
             if (!el) return;
             var S = window.stitchSkel;
             var story = S.story(5);
-            var post = S.post();
             if (window.matchMedia && window.matchMedia('(min-width:1100px)').matches) {
               // Desktop: skeleton of the whole shell (left menu, feed, right panel) so nothing jumps.
               // Built by stitchDeskSkel above; feed.js desktopShellSkeletonHTML() uses the same builder.
               var D = window.stitchDeskSkel;
-              var dpost = S.postDesk();
-              el.innerHTML = D.home(story, dpost + dpost);
+              el.innerHTML = D.home(story, S.feed());
               el.classList.add('skeleton-mode', 'skel-desktop-mode');
               el.classList.remove('hidden');
               return;
             }
-            el.innerHTML = '<div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);"><div class="-mx-5 mb-4 border-b border-gray-100"><div class="px-5">' + story + '</div></div><div>' + post + post + '</div></div>' + navSkeleton();
+            el.innerHTML = '<div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);">' + story + S.feed() + '</div>' + navSkeleton();
             el.classList.add('skeleton-mode');
             el.classList.remove('hidden');
           }
