@@ -12929,3 +12929,10 @@ html body .fn-day.fn-day{display:none !important}
   #app-shell.home-active:has(#top-bar[data-hidden="1"])::after,
   body.dark-mode #app-shell.home-active:has(#top-bar[data-hidden="1"])::after{ display:none !important; content:none !important; }
 }
+
+/* Verified badge: wavy blue seal with a white tick. Deeper blue in dark mode. */
+.verified-badge{display:inline-block;vertical-align:middle;flex-shrink:0;width:16px !important;height:16px !important}
+.verified-badge .vb-seal{fill:#1d8cf8}
+.verified-badge .vb-tick{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+body.dark-mode .verified-badge .vb-seal, html.dark-mode .verified-badge .vb-seal{fill:#1458b8}
+body.dark-mode .verified-badge .vb-tick, html.dark-mode .verified-badge .vb-tick{stroke:#e8f0ff}
