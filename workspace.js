@@ -15,8 +15,8 @@
   /* Back arrow + bell are plain icons: no floating panel behind them */
   .ws-hdr .ws-circ,.ws-fl .ws-circ{width:42px;height:42px;background:transparent;box-shadow:none;margin:0 !important}
   body.dark-mode .ws-hdr .ws-circ,body.dark-mode .ws-fl .ws-circ{background:transparent;box-shadow:none}
-  .ws-hdr.ws-hdr-s{background:linear-gradient(var(--ws-bg) 72%,rgba(255,255,255,0))}
-  body.dark-mode .ws-hdr.ws-hdr-s{background:linear-gradient(var(--ws-bg) 72%,rgba(18,18,18,0))}
+  .ws-hdr.ws-hdr-s{background:var(--ws-bg)}
+  body.dark-mode .ws-hdr.ws-hdr-s{background:var(--ws-bg)}
   .ws-fl{position:sticky;top:0;height:0;z-index:40;overflow:visible;margin:0 -20px}
   .ws-fl-in{position:absolute;left:0;right:0;top:var(--top-safe-pad,20px);padding:0 20px;display:flex;justify-content:space-between;align-items:center;height:42px;pointer-events:none}
   .ws-fl-in .ws-circ{pointer-events:auto}
@@ -3942,14 +3942,14 @@
       '<div class="lv-mid"><button id="ws-orb" class="ws-orb idle" onclick="lvOrb()" aria-label="Live tutor">' + I('mic', 46) + ORB_WAVE + '</button><div id="lv-st" class="ws-talk-st">Paused</div>' +
       '<div id="lv-tutor" class="lv-tutor"></div><div id="lv-you" class="lv-you"></div></div>' +
       '<div id="lv-tr" class="lv-tr" style="display:none"></div>' +
-      '<div class="lv-ft"><div class="lv-btns"><button class="filter-pill" id="lv-mute" onclick="lvMute()">Mute mic</button><button class="filter-pill" onclick="lvTr()">Transcript</button><button class="filter-pill" onclick="lvEnd();wsOpenSub(\'audio\')">' + I('wave', 14) + ' Audio overview</button></div><div class="ws-talk-ft">Just talk. Speak over the tutor to interrupt it.</div></div>';
+      '<div class="lv-ft"><div class="lv-btns"><button class="filter-pill" id="lv-mute" onclick="lvMute()">Mute</button><button class="filter-pill" onclick="lvTr()">Transcript</button><button class="filter-pill" onclick="lvEnd();wsOpenSub(\'audio\')">' + I('wave', 14) + ' Overview</button></div><div class="ws-talk-ft">Just talk. Speak over the tutor to interrupt it.</div></div>';
     document.body.appendChild(d); lvListen(); lvSet('listen', '');
     var hi = list.length ? 'Hi, I am ready. We are working from ' + list[0].name.replace(/\.[a-z0-9]{2,4}$/i, '') + '. What would you like to go through?' : 'Hi, I am ready. What would you like to learn today?';
     LV.hist.push({ r: 'a', t: hi }); lvSpeak(hi);
   };
   window.lvOrb = function(){ if (!LV.on) return; if (LV.muted) { lvMute(); return; } if (LV.st === 'speak') { LV.tok++; sayStop(LV.spk); LV.spk = null; LV.said = ''; lvTutorText(''); lvSet('listen', ''); } };
   window.lvMute = function(){
-    if (!LV.on) return; LV.muted = !LV.muted; var b = $('lv-mute'); if (b) { b.textContent = LV.muted ? 'Unmute' : 'Mute mic'; b.classList.toggle('on', LV.muted); }
+    if (!LV.on) return; LV.muted = !LV.muted; var b = $('lv-mute'); if (b) { b.textContent = LV.muted ? 'Unmute' : 'Mute'; b.classList.toggle('on', LV.muted); }
     if (LV.muted) { var r = LV.rec; LV.rec = null; if (r) { try { r.abort(); } catch(e){} } clearTimeout(LV.timer); LV.pend = ''; LV.interim = ''; if (LV.st === 'listen') lvSet('idle', ''); else lvSet(LV.st); }
     else { lvListen(); if (LV.st === 'idle') lvSet('listen', ''); else lvSet(LV.st); }
   };
@@ -4124,7 +4124,7 @@
     '.lv-mid{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;max-width:34rem;width:100%}',
     '.lv-tutor{font-size:16px;line-height:1.55;max-height:30vh;overflow:auto;min-height:24px}.lv-you{font-size:14px;line-height:1.5;color:var(--ws-sub);min-height:22px;max-height:16vh;overflow:auto}',
     '.lv-tr{width:100%;max-width:640px;flex:1;overflow:auto;margin:14px 0}.lv-trm{border-radius:16px;padding:10px 14px;margin-bottom:8px;background:var(--ws-card);font-size:14.5px;line-height:1.5;max-width:88%}.lv-trm.u{margin-left:auto;background:#eef6ff}body.dark-mode .lv-trm.u{background:rgba(30,144,255,.16)}.lv-trm small{display:block;font-size:11.5px;color:var(--ws-sub);margin-bottom:2px}',
-    '.lv-ft{width:100%;max-width:640px;display:flex;flex-direction:column;align-items:center;gap:12px}.lv-btns{display:flex;gap:10px}',
+    '.lv-ft{width:100%;max-width:640px;display:flex;flex-direction:column;align-items:center;gap:12px}.lv-btns{display:flex;gap:10px;width:100%}.lv-btns .filter-pill{flex:1;justify-content:center;white-space:nowrap;border-radius:22px !important;padding:13px 10px}.lv-top .filter-pill{border-radius:22px !important}@supports (corner-shape:squircle){.lv-btns .filter-pill,.lv-top .filter-pill{corner-shape:squircle;border-radius:30px !important}}.ws-live .ws-wave{gap:7px}.ws-live .ws-wave i{width:3px;border-radius:2px;background:linear-gradient(#6cb8ff,#1e90ff 65%,#4169e1)}',
     '.ws-ov{position:fixed;inset:0;z-index:1500;background:var(--ws-bg);color:var(--ws-ink);display:flex;flex-direction:column}',
     '.ov-hdr{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--top-safe-pad,16px) + 4px) 20px 8px}.ov-hdr .ws-circ{margin-left:-11px}.ov-ht{flex:1;text-align:center;line-height:1.15;min-width:0}.ov-ht b{display:block;font-family:Gendy,Montserrat,sans-serif;font-size:17px;font-weight:700}.ov-ht span{font-size:12px;color:var(--ws-sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ov-sp{width:31px}body:not(.dark-mode) .ov-ht b{color:#1e90ff}.ov-crumb{display:none}',
     '.ov-scroll{flex:1;overflow-y:auto;padding:6px 20px 150px}.ov-col{max-width:820px;margin:0 auto}',
