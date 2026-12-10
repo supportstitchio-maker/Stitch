@@ -370,6 +370,7 @@
           mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
           micOff: '<path d="m2 2 20 20"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/>',
           send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+          share: '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/>',
           trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
           doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
           lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
@@ -6612,7 +6613,8 @@
           const P = {
             comment: '<path d="M6.5 17.5h-1A2.5 2.5 0 0 1 3 15V6a2.5 2.5 0 0 1 2.5-2.5h13A2.5 2.5 0 0 1 21 6v9a2.5 2.5 0 0 1-2.5 2.5H11.2L7.4 20.6"/>',
             repost:  '<path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 11v-1A4 4 0 0 1 7.5 6H20.5"/><path d="M7 21.5 3.5 18 7 14.5"/><path d="M20.5 13v1a4 4 0 0 1-4 4H3.5"/>',
-            send:    '<path d="M21.6 2.4 2.6 8.9l7.9 3.3"/><path d="M21.6 2.4 10.5 12.2"/><path d="M12.7 15.8l1.4 5.2 7.5-18.6"/>'
+            send:    '<path d="M21.6 2.4 2.6 8.9l7.9 3.3"/><path d="M21.6 2.4 10.5 12.2"/><path d="M12.7 15.8l1.4 5.2 7.5-18.6"/>',
+            share:   '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/>'
           };
           return `<svg viewBox="0 0 24 24" class="${cls || 'w-[18px] h-[18px]'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[kind]}</svg>`;
         }
@@ -7284,7 +7286,7 @@
           const saveIcon = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5');
           const acts = `
             <div class="sa-nacts" onclick="event.stopPropagation()">
-              <button type="button" class="sa-nact" onclick="openShare(${post.id})" aria-label="Share">${postLineIcon('send', 'fn-ic')}<span>Share</span></button>
+              <button type="button" class="sa-nact" onclick="openShare(${post.id})" aria-label="Share">${postLineIcon('share', 'fn-ic')}<span>Share</span></button>
               <button type="button" class="sa-nact" onclick="openComments(${post.id})" aria-label="Comment"><span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span>Comment</span></button>
               <span class="fn-sp"></span>
               <button type="button" id="like-btn-${post.id}" class="like-tap sa-nact ${post.liked ? 'post-liked' : ''}" onclick="toggleLike(${post.id})" aria-label="Like"><span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span></button>
@@ -7346,7 +7348,7 @@
                 ${act(`<span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span>`, `toggleLike(${post.id})`, `like-tap ${post.liked ? 'post-liked' : ''}`).replace('<button type="button"', `<button id="like-btn-${post.id}" type="button"`)}
                 ${act(`<span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span>`, `openComments(${post.id})`)}
                 ${act(`<span id="repost-icon-${post.id}">${postLineIcon('repost', 'fn-ic')}</span><span id="repost-inline-count-${post.id}">${formatCount(post.reposts || 0)}</span>`, `toggleRepost(${post.id})`, `like-tap ${post.reposted ? 'sf-on-green' : ''}`).replace('<button type="button"', `<button id="repost-btn-${post.id}" type="button"`)}
-                ${act(postLineIcon('send', 'fn-ic'), `openShare(${post.id})`)}
+                ${act(postLineIcon('share', 'fn-ic'), `openShare(${post.id})`)}
                 ${act(saveIcon, `storyToggleSave(${post.id})`, 'like-tap save-tap' + (post.saved ? ' on' : '')).replace('<button type="button"', `<button id="story-save-${post.id}" type="button"`)}
                 ${act(NEWS_DOTS_SVG.replace('<svg', '<svg class="fn-ic"'), `togglePostMenu(${post.id})`)}
               </div>
@@ -7526,7 +7528,7 @@
                   <span class="text-[12px]" id="repost-inline-count-${post.id}">${formatCount(post.reposts)}</span>
                 </button>
                 <button onclick="openShare(${post.id})" id="share-btn-${post.id}" class="p-1 flex items-center gap-1 text-gray-500">
-                  ${postLineIcon('send')}
+                  ${postLineIcon('share')}
                 </button>
                 <button onclick="toggleSavePost(${post.id})" id="save-btn-${post.id}" class="like-tap save-tap p-1 -mr-1 ${post.saved ? `text-[${ROYAL}]` : 'text-gray-500'}">${Icon(post.saved ? 'bookmark' : 'bookmarkOutline','w-[18px] h-[18px]')}</button>
               </div>

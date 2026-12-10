@@ -13240,3 +13240,8 @@ body.dark-mode .sn .fn-ld-by i{background:#3a3a3a}
 /* While the Home skeleton is up (shell is boot-locked) the top-bar profile icon is not drawn at all.
    visibility keeps the Plus where it will stay, so nothing shifts when the real icon appears. */
 #app-shell.boot-locked #topbar-profile{visibility:hidden !important;}
+
+/* Story page: back arrow and the "..." menu are dodger blue */
+html body .sa-top-light .sa-glass,
+html body.dark-mode .sa-top-light .sa-glass{color:#1e90ff !important;}
+html body .sa-top-light .sa-glass svg{color:#1e90ff;}

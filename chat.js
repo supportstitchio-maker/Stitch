@@ -7594,7 +7594,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             <div id="sg-top" style="position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:6px;padding:${topPad} 8px 18px;background:linear-gradient(rgba(0,0,0,.65),rgba(0,0,0,0));color:#fff;transition:opacity .2s;">
               <button type="button" onclick="closeImageGallery()" aria-label="Back" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50% !important;background:#fff !important;color:#111 !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;flex-shrink:0;">${IconBold('back','w-6 h-6')}</button>
               <div style="flex:1;min-width:0;"><div id="sg-title" style="font-size:16px;font-weight:600;line-height:1.2;"></div><div id="sg-sub" style="font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div></div>
-              <button type="button" onclick="event.stopPropagation();stitchGalleryShare()" aria-label="Share" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50% !important;background:#fff !important;color:#111 !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;flex-shrink:0;">${(typeof postLineIcon === 'function') ? postLineIcon('send') : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>'}</button>
+              <button type="button" onclick="event.stopPropagation();stitchGalleryShare()" aria-label="Share" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50% !important;background:#fff !important;color:#111 !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;flex-shrink:0;">${(typeof postLineIcon === 'function') ? postLineIcon('share') : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>'}</button>
             </div>
                         <div id="sg-scroller" style="flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior:contain;">
               ${items.map((it, i) => `<div data-sg-slide="${i}" style="flex:0 0 100%;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;"><img data-sg-img="${i}" src="${escapeHtml(chatMediaSrc(it.src))}" alt="${escapeHtml(it.name || 'photo')}" draggable="false" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;user-select:none;-webkit-user-select:none;"></div>`).join('')}
@@ -10766,7 +10766,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 </button>
                 <div class="mh-links">
                   <button onclick="copyMeetingLink('${escapeHtml(m.code)}')">${Icon('copy', 'w-4 h-4')}<span>Copy link</span></button>
-                  <button onclick="shareMeetingLink('${escapeHtml(m.code)}', '${escapeHtml(m.title).replace(/'/g, '&#39;')}')">${Icon('send', 'w-4 h-4')}<span>Share</span></button>
+                  <button onclick="shareMeetingLink('${escapeHtml(m.code)}', '${escapeHtml(m.title).replace(/'/g, '&#39;')}')">${Icon('share', 'w-4 h-4')}<span>Share</span></button>
                   ${m.is_admin ? `<button class="red" onclick="confirmEndMeetingFromList('${escapeHtml(m.code)}')">${Icon('phoneHangup', 'w-4 h-4')}<span>${m.state === 'live' ? 'End' : 'Cancel'}</span></button>` : ''}
                 </div>
               </div>`;
@@ -11050,7 +11050,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               <div class="mj-panel">
                 <div class="mj-label">Share this link with people you want in</div>
                 <button onclick="copyMeetingLink('${escapeHtml(m.code)}')" class="mj-link"><span>${escapeHtml(link.replace(/^https?:\/\//, ''))}</span>${Icon('copy','w-5 h-5')}</button>
-                <button onclick="shareMeetingLink('${escapeHtml(m.code)}')" class="mj-share">${Icon('send','w-4 h-4')}<span>Share invite link</span></button>
+                <button onclick="shareMeetingLink('${escapeHtml(m.code)}')" class="mj-share">${Icon('share','w-4 h-4')}<span>Share invite link</span></button>
                 ${meetingDraft && meetingDraft.postToConvo ? `<button onclick="meetingSendToGroup('${escapeHtml(m.code)}')" class="mj-share">${Icon('send','w-4 h-4')}<span>Send to group chat</span></button>` : ''}
                 <button onclick="meetingDoneNav()" class="mj-out">Done</button>
               </div>
