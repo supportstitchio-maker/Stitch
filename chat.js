@@ -4487,12 +4487,14 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           wrap.id = 'convo-call-menu-wrap';
           wrap.className = 'cv-cm-wrap';
           wrap.onclick = closeGroupCallMenu;
+          const _m = (typeof activeConvoMetaSafe === 'function' ? activeConvoMetaSafe(activeConvoId) : (convoMeta[activeConvoId] || {})) || {};
+          const isGroup = _m.icon === 'users' && !_m.isMeeting;
           wrap.innerHTML = `<div class="cv-cm" style="top:${top}px;" onclick="event.stopPropagation()">
             ${row(Icon('phoneOutline','w-5 h-5'), 'Voice call', "closeGroupCallMenu();startCall(activeConvoId,'audio')")}
             ${row(Icon('video','w-5 h-5'), 'Video call', "closeGroupCallMenu();startCall(activeConvoId,'video')")}
-            ${row(svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>'), 'Select people', 'groupCallPickPeople()', true)}
-            ${row(Icon('link','w-5 h-5'), 'Send call link', 'groupSendCallLink()')}
-            ${row(Icon('calendar','w-5 h-5'), 'Schedule call', 'groupScheduleCall()')}
+            ${isGroup ? row(svg('<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><polyline points=\"16 11 18 13 22 9\"/>'), 'Select people', 'groupCallPickPeople()', true) : ''}
+            ${row(Icon('link','w-5 h-5'), 'Send call link', 'groupSendCallLink()', !isGroup)}
+            ${isGroup ? row(Icon('calendar','w-5 h-5'), 'Schedule call', 'groupScheduleCall()') : ''}
           </div>`;
           document.body.appendChild(wrap);
         }
@@ -4563,16 +4565,17 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           closeGroupCallMenu();
           const convoId = activeConvoId;
           const meta = convoMeta[convoId] || {};
+          const isGroupChat = meta.icon === 'users' && !meta.isMeeting;
           const sb = getSupabaseClient();
           if (!sb) { openAppAlertModal("Couldn't create the call link right now. Check your connection and try again."); return; }
           try {
             const { data, error } = await sb.rpc('create_meeting', {
-              p_title: (meta.name || 'Group') + ' call', p_description: null, p_kind: 'live',
+              p_title: isGroupChat ? ((meta.name || 'Group') + ' call') : 'Call', p_description: null, p_kind: 'live',
               p_starts_at: null, p_duration_min: 60, p_admin_ids: [],
             });
             const created = error ? null : normalizeMeeting(data);
             if (!created) { console.warn('create_meeting failed:', error || data); openAppAlertModal("Couldn't create the call link. Please try again."); return; }
-            postTextToConvo(convoId, 'Join our group call: ' + buildMeetingLink(created.code));
+            postTextToConvo(convoId, (isGroupChat ? 'Join our group call: ' : 'Join my call: ') + buildMeetingLink(created.code));
           } catch (e) {
             console.warn('groupSendCallLink threw:', e);
             openAppAlertModal("Couldn't create the call link. Please try again.");
@@ -5558,12 +5561,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 </div>
               </div>
               <div class="cv-wa-acts flex items-center flex-shrink-0" style="position:relative;">
-                ${(meta.icon === 'users' && !meta.isMeeting) ? `
-                <button onclick="toggleGroupCallMenu(event)" title="Call" aria-label="Call options" class="cv-act cv-act-callgrp">${gradIcon(Icon('video','w-5 h-5'))}<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg></button>
-                ` : `
-                <button onclick="startCall('${activeConvoId}','video')" title="Video call" aria-label="Video call" class="cv-act">${gradIcon(Icon('video','w-5 h-5'))}</button>
-                <button onclick="startCall('${activeConvoId}','audio')" title="Voice call" aria-label="Voice call" class="cv-act">${gradIcon(Icon('phoneOutline','w-5 h-5'))}</button>
-                `}
+                <button onclick="toggleGroupCallMenu(event)" title="Call" aria-label="Call options" class="cv-act cv-act-callgrp">${gradIcon(Icon('phoneOutline','w-5 h-5'))}<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg></button>
                 <button onclick="toggleConvoOptionsMenu()" title="More" aria-label="More" class="cv-act">${gradIcon('<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>')}</button>
               </div>
             </div>
