@@ -2319,7 +2319,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             <div class="w-full flex items-center gap-4" style="padding:10px 0;margin-bottom:5px;border-bottom:1px solid rgba(0,0,0,0.08);">
               <button onclick="openPersonProfileFromDiscover('${p.id}')" class="ph-av w-11 h-11 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0">${avatarInner}</button>
               <div class="flex-1 min-w-0 cursor-pointer text-left" onclick="openPersonProfileFromDiscover('${p.id}')">
-                <div class="font-semibold text-sm truncate">${escapeHtml(p.name)}</div>
+                <div class="font-semibold text-sm truncate flex items-center gap-1"><span class="truncate">${escapeHtml(p.name)}</span>${typeof verifiedNameBadge === 'function' ? verifiedNameBadge(p.id) : ''}</div>
                 <div class="text-xs text-gray-500 truncate">${p.username ? escapeHtml(p.username) : ''}${p.username && p.sub ? ' · ' : ''}${escapeHtml(p.sub)}</div>
               </div>
               ${actionHTML}
@@ -2598,6 +2598,10 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               me ? sb.from(CONNECTION_REQUESTS_TABLE).select('to_user,status').eq('from_user', me.id).eq('to_user', userId) : Promise.resolve({ data: [] }),
               me ? sb.from(CONNECTION_REQUESTS_TABLE).select('from_user,status').eq('to_user', me.id).eq('from_user', userId) : Promise.resolve({ data: [] }),
             ]);
+            // Keep the verified list in step with what the server says about this person
+            if (row && typeof row.verified === 'boolean' && typeof verifiedUserIds !== 'undefined') {
+              if (row.verified) verifiedUserIds.add(String(userId)); else verifiedUserIds.delete(String(userId));
+            }
             const existing = (viewedProfile && viewedProfile.id === userId) ? viewedProfile : null;
             const acceptedEitherWay = [...(fromRows || []), ...(toRows || [])].some(r => r.status === 'accepted');
             const details = {
@@ -3142,7 +3146,22 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (p.connected) {
             rows.push({ onclick: "togglePersonProfileMenu(); removeConnectionWithViewedProfile();", icon: 'trash', label: 'Remove', cls: 'text-red-500' });
           }
+          if (typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin() && p.id) {
+            const isV = typeof isUserVerified === 'function' && isUserVerified(p.id);
+            rows.unshift({ onclick: "togglePersonProfileMenu(); adminToggleViewedProfileVerified();", icon: 'check', label: isV ? 'Remove verification' : 'Verify user' });
+          }
           return classMenuSheetHTML('togglePersonProfileMenu', rows);
+        }
+
+        // Admin: verify / un-verify the person whose profile is open, then redraw the profile
+        async function adminToggleViewedProfileVerified(){
+          const p = viewedProfile;
+          if (!p || !p.id) return;
+          const nowVerified = typeof isUserVerified === 'function' && isUserVerified(p.id);
+          if (await adminSetUserVerified(p.id, !nowVerified)) {
+            renderPersonProfile();
+            openAppAlertModal(nowVerified ? 'Verification removed.' : (p.name || 'This user') + ' is now verified.');
+          }
         }
 
         // ---- Share a viewed (other) person's profile as a QR code ----
@@ -3254,7 +3273,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                   <button ${showPhoto ? `onclick="viewProfilePhoto('${escapeForJsAttr(p.photo)}', '${escapeForJsAttr(p.name || 'Stitch member')}')"` : ''} class="w-20 h-20 ${p.avatarBg || 'bg-blue-50'} rounded-full flex items-center justify-center text-gray-600 overflow-hidden">${avatarInner}</button>
                 </div>
                 <div class="flex-1">
-                  <div class="font-bold text-base">${escapeHtml(p.name || 'Stitch member')}${p.pronouns ? ` <span class="font-normal text-gray-400">${escapeHtml(p.pronouns)}</span>` : ''}</div>
+                  <div class="font-bold text-base flex items-center gap-1.5 flex-wrap"><span>${escapeHtml(p.name || 'Stitch member')}</span>${typeof verifiedNameBadge === 'function' ? verifiedNameBadge(p.id) : ''}${p.pronouns ? ` <span class="font-normal text-gray-400">${escapeHtml(p.pronouns)}</span>` : ''}</div>
                   ${p.username ? `<div class="ph-username"><span class="nm-inner">${escapeHtml(p.username)}</span></div>` : '<div class="mb-2"></div>'}
                   <div class="flex items-start gap-6">
                     <div class="text-left"><div class="text-base font-bold">${theirPostsCount}</div><div class="text-[11px] text-gray-500 whitespace-nowrap">Posts</div></div>

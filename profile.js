@@ -259,7 +259,8 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         }
         function profileNameHTML(){
           const n = profileShownName();
-          return (n ? escapeHtml(n) : profileNamePlaceholderHTML('9rem')) + ` <span class="font-normal text-gray-400">${profileData.pronouns || ''}</span>`;
+          const vb = (typeof _myVerified !== 'undefined' && _myVerified && typeof verifiedBadge === 'function') ? `<span style="display:inline-flex;vertical-align:-2px;margin-left:4px;">${verifiedBadge()}</span>` : '';
+          return (n ? escapeHtml(n) : profileNamePlaceholderHTML('9rem')) + vb + ` <span class="font-normal text-gray-400">${profileData.pronouns || ''}</span>`;
         }
 
         // Keeps trying (quietly, with a short backoff) until the profile has real data, and again

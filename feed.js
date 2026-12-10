@@ -4987,6 +4987,7 @@
             // the server) while the person is sitting on some other tab entirely, or while
             if (postsWereRemoved && typeof invalidateFeedAndProfileCaches === 'function') invalidateFeedAndProfileCaches();
             if (postsWereRemoved && typeof queueSaveUserState === 'function') queueSaveUserState();
+            await refreshVerifiedUsers();
             const knownIds = new Set(feedPosts.map(p => String(p.id)));
             // FIX: row.id comes straight off the Supabase row (often a number/bigint), while knownIds
             // is built from String(p.id)
@@ -6486,8 +6487,53 @@
           });
         }
 
+        // ---- Verified users (badge granted by an admin; see verified-users.sql) ----
+        let verifiedUserIds = new Set();
+        let verifiedUsersLoadedAt = 0;
+        let _myVerified = false;
+        function isUserVerified(id){ return !!id && verifiedUserIds.has(String(id)); }
+        function postIsVerified(post){
+          if (!post) return false;
+          return !!((post.authorId && isUserVerified(post.authorId)) || (post.mine && _myVerified));
+        }
+        // Loads the (small) list of verified accounts. Never throws: if the column isn't there yet
+        // nobody is verified and nothing else is affected. Returns true when the list changed.
+        async function refreshVerifiedUsers(force){
+          try {
+            if (!force && Date.now() - verifiedUsersLoadedAt < 30000) return false;
+            const sb = getSupabaseClient();
+            if (!sb) return false;
+            const { data, error } = await sb.from(PUBLIC_PROFILES_TABLE).select('user_id').eq('verified', true).limit(2000);
+            if (error) return false;
+            const next = new Set((data || []).map(r => String(r.user_id)));
+            let me = null;
+            try { me = await getCachedAuthUser(); } catch (e) {}
+            _myVerified = !!(me && next.has(String(me.id)));
+            const changed = next.size !== verifiedUserIds.size || Array.from(next).some(x => !verifiedUserIds.has(x));
+            verifiedUserIds = next;
+            verifiedUsersLoadedAt = Date.now();
+            return changed;
+          } catch (e) { return false; }
+        }
+        function verifiedNameBadge(userId){ return isUserVerified(userId) ? verifiedBadge() : ''; }
+        // Admin only: the database function refuses anyone else
+        async function adminSetUserVerified(userId, verified){
+          if (typeof isCurrentUserAdmin !== 'function' || !isCurrentUserAdmin()) return false;
+          const sb = getSupabaseClient();
+          if (!sb || !userId) return false;
+          const { data, error } = await sb.rpc('admin_set_verified', { p_user_id: userId, p_verified: !!verified });
+          if (error || data === false) {
+            const missing = error && /admin_set_verified|verified/i.test(error.message || '');
+            openAppAlertModal(missing ? 'Verification isn\u2019t set up on the database yet. Run verified-users.sql in Supabase first.' : 'Couldn\u2019t update verification. Please try again.');
+            return false;
+          }
+          await refreshVerifiedUsers(true);
+          try { if (typeof patchFeedInPlace === 'function' && typeof currentTab !== 'undefined' && currentTab === 0) patchFeedInPlace(); } catch (e) {}
+          return true;
+        }
+
         function verifiedBadge(){
-          return `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 flex-shrink-0" fill="${ROYAL}"><path fill-rule="evenodd" d="M12 2.25c-.71 0-1.35.36-1.76.93a2.08 2.08 0 00-2.53.7 2.08 2.08 0 00-.98 2.33 2.08 2.08 0 00-1.65 1.95 2.08 2.08 0 00-.7 2.53 2.08 2.08 0 00.93 2.31c-.02.15-.03.3-.03.45 0 1.02.7 1.87 1.65 2.1.06.99.75 1.83 1.72 2.05.16.9.85 1.62 1.76 1.8.28.85 1.08 1.47 2.03 1.47s1.75-.62 2.03-1.47c.91-.18 1.6-.9 1.76-1.8.97-.22 1.66-1.06 1.72-2.05.95-.23 1.65-1.08 1.65-2.1 0-.15-.01-.3-.03-.45.55-.42.93-1.08.93-1.83s-.38-1.41-.93-1.83c.03-.15.03-.3.03-.45a2.08 2.08 0 00-1.65-1.95 2.08 2.08 0 00-.98-2.33 2.08 2.08 0 00-2.53-.7A2.08 2.08 0 0012 2.25zm3.7 8.1l-4.2 4.2a.75.75 0 01-1.06 0l-2.1-2.1a.75.75 0 111.06-1.06l1.57 1.57 3.67-3.67a.75.75 0 111.06 1.06z" clip-rule="evenodd"/></svg>`;
+          return `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 flex-shrink-0 verified-badge" role="img" aria-label="Verified" fill="${ROYAL}"><title>Verified</title><path fill-rule="evenodd" d="M12 2.25c-.71 0-1.35.36-1.76.93a2.08 2.08 0 00-2.53.7 2.08 2.08 0 00-.98 2.33 2.08 2.08 0 00-1.65 1.95 2.08 2.08 0 00-.7 2.53 2.08 2.08 0 00.93 2.31c-.02.15-.03.3-.03.45 0 1.02.7 1.87 1.65 2.1.06.99.75 1.83 1.72 2.05.16.9.85 1.62 1.76 1.8.28.85 1.08 1.47 2.03 1.47s1.75-.62 2.03-1.47c.91-.18 1.6-.9 1.76-1.8.97-.22 1.66-1.06 1.72-2.05.95-.23 1.65-1.08 1.65-2.1 0-.15-.01-.3-.03-.45.55-.42.93-1.08.93-1.83s-.38-1.41-.93-1.83c.03-.15.03-.3.03-.45a2.08 2.08 0 00-1.65-1.95 2.08 2.08 0 00-.98-2.33 2.08 2.08 0 00-2.53-.7A2.08 2.08 0 0012 2.25zm3.7 8.1l-4.2 4.2a.75.75 0 01-1.06 0l-2.1-2.1a.75.75 0 111.06-1.06l1.57 1.57 3.67-3.67a.75.75 0 111.06 1.06z" clip-rule="evenodd"/></svg>`;
         }
 
         function formatPostTimeAgo(post){
@@ -6652,7 +6698,7 @@
                 <div class="flex-1 min-w-0 cursor-pointer" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">
                   <div class="flex items-center gap-1">
                     <span class="${nameCls}">${escapeHtml(post.mine ? (profileData.name || post.name) : post.name) || 'Stitch member'}</span>
-                    ${post.verified ? verifiedBadge() : ''}
+                    ${postIsVerified(post) ? verifiedBadge() : ''}
                   </div>
                   <div class="${timeCls}">${formatPostTimeAgo(post)}</div>
                 </div>
@@ -6893,7 +6939,7 @@
           const flags = [
             (Number(post.id) > 0 && age < 86400000) ? 'today' : '',
             eng > 0 ? 'popular' : '',
-            post.verified ? 'verified' : '',
+            postIsVerified(post) ? 'verified' : '',
             (Number(post.comments) || 0) > 0 ? 'discussed' : '',
             (!post.mine && !isPostAuthorStranger(post)) ? 'network' : '',
             post.saved ? 'saved' : '',
@@ -6946,7 +6992,7 @@
             <article id="post-${post.id}" class="fn-row" ${newsDataAttrs(post, false)} data-day="${newsDayKey(post)}" ${open}>
               <div class="fn-rt">
                 ${newsCategory(post) ? `<div class="fn-cat-d">${escapeHtml(newsCategory(post))}</div>` : ''}
-                <div class="fn-by">${newsAvatarHtml(post, 18)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
+                <div class="fn-by">${newsAvatarHtml(post, 18)}<span class="fn-name">${newsAuthorName(post)}</span>${postIsVerified(post) ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
                 ${newsHeadline(post) ? `<h3 class="fn-hl">${newsHeadline(post)}</h3>` : ''}
                 ${newsSnippet(post) ? `<p class="fn-snip">${newsSnippet(post)}</p>` : ''}
                 <div class="fn-meta">${newsCategory(post) ? `<span class="fn-cat">${escapeHtml(newsCategory(post))}</span><span>·</span>` : ''}<span>${post.uploading ? 'Posting…' : formatPostTimeAgo(post)}</span><span class="fn-sp"></span>${newsStatButtons(post)}</div>
@@ -6986,7 +7032,7 @@
               ${newsLeadDeskHTML(post)}
               ${cat ? `<div class="fn-cat fn-cat-up">${escapeHtml(cat)}</div>` : ''}
               ${newsHeadline(post) ? `<h2 class="fn-lead-h">${newsHeadline(post)}</h2>` : ''}
-              <div class="fn-lead-by">${newsAvatarHtml(post, 20)}<span class="fn-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-bar"></span><span class="fn-when">${formatPostTimeAgo(post)}</span><span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
+              <div class="fn-lead-by">${newsAvatarHtml(post, 20)}<span class="fn-name">${newsAuthorName(post)}</span>${postIsVerified(post) ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-bar"></span><span class="fn-when">${formatPostTimeAgo(post)}</span><span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
               <div class="fn-lead-img">${newsThumbInner(post)}</div>
               <div class="fn-lead-stats">${newsStatButtons(post)}</div>
             </article>`;
@@ -7016,7 +7062,7 @@
           dots.forEach((d, n) => d.classList.toggle('on', n === i));
         }
         function feedNewsSig(posts){
-          return posts.map(p => [p.id, p.uploading ? 1 : 0, (p.body || '').length, (p.mediaHtml || '').length, p.saved ? 1 : 0, p.verified ? 1 : 0, p.connectRequestSent ? 1 : 0, isPostAuthorStranger(p) ? 1 : 0].join(':')).join('|');
+          return posts.map(p => [p.id, p.uploading ? 1 : 0, (p.body || '').length, (p.mediaHtml || '').length, p.saved ? 1 : 0, postIsVerified(p) ? 1 : 0, p.connectRequestSent ? 1 : 0, isPostAuthorStranger(p) ? 1 : 0].join(':')).join('|');
         }
         function feedNewsBodyHTML(posts){
           const leads = newsPickLeads(posts);
@@ -7249,7 +7295,7 @@
                   <div class="sa-by" onclick="openPersonProfileForPost(${post.id})">
                     <span class="sa-by-w">By</span>
                     ${newsAvatarHtml(post, 28)}
-                    <div class="sa-by-n">${newsAuthorName(post)}${post.verified ? verifiedBadge() : ''}</div>
+                    <div class="sa-by-n">${newsAuthorName(post)}${postIsVerified(post) ? verifiedBadge() : ''}</div>
                     <span class="fn-sp"></span>${newsConnectHtml(post)}
                   </div>
                   <div class="sa-date"><span><span class="sa-pub">Published </span>${storyDateLabel(post)}</span><span class="fn-bar"></span><span>${storyReadMinutes(post)} min read</span></div>
@@ -7294,7 +7340,7 @@
                 ${act(NEWS_DOTS_SVG.replace('<svg', '<svg class="fn-ic"'), `togglePostMenu(${post.id})`)}
               </div>
               <div class="sf-bottom">
-                <div class="sf-by" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">${newsAvatarHtml(post, 34)}<span class="sf-name">${newsAuthorName(post)}</span>${post.verified ? verifiedBadge() : ''}</div>
+                <div class="sf-by" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">${newsAvatarHtml(post, 34)}<span class="sf-name">${newsAuthorName(post)}</span>${postIsVerified(post) ? verifiedBadge() : ''}</div>
                 ${storyFullCaptionHtml(post)}
               </div>
               <button type="button" class="sf-cbar" onclick="event.stopPropagation(); openComments(${post.id})">Add comment…</button>

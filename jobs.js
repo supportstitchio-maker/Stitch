@@ -9273,6 +9273,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           adminPillCenterNext = true;
           refreshAdminDashboardDom();
           if (tab === 'mydashboard') dashboardLoadTab();
+          if (tab === 'verified') adminVerifyLoad(adminVerifyQuery);
           if (tab === 'overview') { if (!adminHistoryLoaded && !adminHistoryLoading) loadAdminHistoryData(); if (typeof loadAdminCreatorData === 'function' && !adminCreatorData.loaded && !adminCreatorData.loading) loadAdminCreatorData(); }
           if (['approved','declined','frozen','blocked','log'].includes(tab) && !adminHistoryLoaded && !adminHistoryLoading) loadAdminHistoryData();
           if (typeof CREATOR_ADMIN_TABS !== 'undefined' && CREATOR_ADMIN_TABS.includes(tab) && !adminCreatorData.loaded && !adminCreatorData.loading) loadAdminCreatorData();
@@ -9702,7 +9703,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const declinedCount = adminReviewedApplications.filter(x => x.poster_status === 'denied').length;
           const frozenCount = adminReviewedApplications.filter(x => x.poster_status === 'frozen').length;
           const blockedCount = adminReviewedApplications.filter(x => x.poster_status === 'blocked').length;
-          const tabs = [['applications', `Pending${adminPosterApplications.length ? ` (${adminPosterApplications.length})` : ''}`], ['approved', `Approved${adminHistoryLoaded ? ` (${approvedCount})` : ''}`], ['declined', `Declined${adminHistoryLoaded ? ` (${declinedCount})` : ''}`], ['frozen', `Frozen${adminHistoryLoaded ? ` (${frozenCount})` : ''}`], ['blocked', `Blocked${adminHistoryLoaded ? ` (${blockedCount})` : ''}`], ['reports', `Reports${adminOpenReports.length ? ` (${adminOpenReports.length})` : ''}`], ['log', 'Report log']].concat(typeof creatorAdminTabs === 'function' ? creatorAdminTabs() : []);
+          const tabs = [['applications', `Pending${adminPosterApplications.length ? ` (${adminPosterApplications.length})` : ''}`], ['approved', `Approved${adminHistoryLoaded ? ` (${approvedCount})` : ''}`], ['declined', `Declined${adminHistoryLoaded ? ` (${declinedCount})` : ''}`], ['frozen', `Frozen${adminHistoryLoaded ? ` (${frozenCount})` : ''}`], ['blocked', `Blocked${adminHistoryLoaded ? ` (${blockedCount})` : ''}`], ['reports', `Reports${adminOpenReports.length ? ` (${adminOpenReports.length})` : ''}`], ['log', 'Report log'], ['verified', 'Verified users']].concat(typeof creatorAdminTabs === 'function' ? creatorAdminTabs() : []);
           tabs.unshift(['mydashboard', 'My Dashboard']);
           tabs.unshift(['overview', 'Overview']);
           return tabs;
@@ -9890,10 +9891,92 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             </div>`;
         }
 
+
+        // ---- Admin: verify users (badge beside their name). Needs verified-users.sql on the database. ----
+        let adminVerifyQuery = '';
+        let adminVerifyRows = [];
+        let adminVerifyLoading = false;
+        let adminVerifySeq = 0;
+        let adminVerifyTimer = null;
+        function adminVerifiedShellHTML(){
+          return `
+            <div class="max-w-2xl mx-auto w-full" style="padding-top:6px;">
+              <div class="text-xs text-gray-400 mb-3">Verified users get a badge beside their name across Stitch and show under the Verified filter in the feed.</div>
+              <input id="admin-verify-search" type="text" value="${escapeHtml(adminVerifyQuery)}" oninput="adminVerifySearchInput(this.value)" placeholder="Search by name or username" autocomplete="off" class="w-full bg-gray-100 border border-gray-300 rounded-2xl px-4 py-3 text-sm mb-3">
+              <div id="admin-verify-results">${adminVerifyResultsHTML()}</div>
+            </div>`;
+        }
+        function adminVerifyResultsHTML(){
+          if (adminVerifyLoading && !adminVerifyRows.length) return '<div class="text-center text-gray-400 text-sm py-8">Loading…</div>';
+          if (!adminVerifyRows.length) return `<div class="text-center text-gray-400 text-sm py-8">${adminVerifyQuery ? 'No one found.' : 'No verified users yet. Search for someone to verify them.'}</div>`;
+          const head = adminVerifyQuery ? '' : '<div class="text-[11px] font-bold uppercase tracking-wide text-gray-400 mb-1">Verified</div>';
+          return head + adminVerifyRows.map(r => {
+            const on = !!r.verified;
+            const photo = r.photo ? `<img src="${escapeHtml(r.photo)}" class="w-full h-full object-cover" onerror="this.style.display='none'">` : Icon('user', 'w-5 h-5');
+            return `
+              <div class="flex items-center gap-3" style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
+                <div class="w-11 h-11 rounded-full bg-blue-50 flex items-center justify-center overflow-hidden flex-shrink-0 text-gray-500">${photo}</div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-semibold text-sm truncate flex items-center gap-1"><span class="truncate">${escapeHtml(r.name || r.username || 'Stitch member')}</span>${on ? verifiedBadge() : ''}</div>
+                  <div class="text-xs text-gray-500 truncate">${r.username ? '@' + escapeHtml(String(r.username).replace(/^@/, '')) : ''}</div>
+                </div>
+                <button onclick="adminVerifyToggle('${escapeHtml(String(r.user_id))}')" class="text-xs font-semibold px-4 py-2 flex-shrink-0" style="border-radius:9999px !important;${on ? 'background:#f3f4f6;color:#4b5563;' : `background:${ROYAL};color:#fff;`}">${on ? 'Remove' : 'Verify'}</button>
+              </div>`;
+          }).join('');
+        }
+        function adminVerifyRender(){
+          const el = document.getElementById('admin-verify-results');
+          if (el) el.innerHTML = adminVerifyResultsHTML();
+        }
+        function adminVerifySearchInput(v){
+          adminVerifyQuery = String(v || '').trim();
+          clearTimeout(adminVerifyTimer);
+          adminVerifyTimer = setTimeout(() => adminVerifyLoad(adminVerifyQuery), 250);
+        }
+        async function adminVerifyLoad(q){
+          const sb = getSupabaseClient();
+          if (!sb || !isCurrentUserAdmin()) return;
+          const seq = ++adminVerifySeq;
+          adminVerifyLoading = true;
+          adminVerifyRender();
+          try {
+            let query = sb.from('public_profiles').select('user_id, name, username, photo, verified').or('deleted.is.null,deleted.eq.false');
+            if (q) {
+              const safe = q.replace(/^@/, '').replace(/[%,()*\\]/g, ' ').trim();
+              if (safe) query = query.or(`name.ilike.%${safe}%,username.ilike.%${safe}%`);
+            } else {
+              query = query.eq('verified', true);
+            }
+            const { data, error } = await query.order('name', { ascending: true }).limit(30);
+            if (seq !== adminVerifySeq) return;
+            if (error) {
+              adminVerifyRows = [];
+              adminVerifyLoading = false;
+              const el = document.getElementById('admin-verify-results');
+              if (el) el.innerHTML = '<div class="text-center text-gray-400 text-sm py-8">Couldn’t load users. Run verified-users.sql in Supabase first, then try again.</div>';
+              return;
+            }
+            adminVerifyRows = data || [];
+          } catch (e) { adminVerifyRows = []; }
+          adminVerifyLoading = false;
+          adminVerifyRender();
+        }
+        async function adminVerifyToggle(userId){
+          const row = adminVerifyRows.find(r => String(r.user_id) === String(userId));
+          if (!row) return;
+          const next = !row.verified;
+          if (await adminSetUserVerified(userId, next)) {
+            row.verified = next;
+            if (!adminVerifyQuery && !next) adminVerifyRows = adminVerifyRows.filter(r => r !== row);
+            adminVerifyRender();
+          }
+        }
+
         function adminBodyHTML(){
           const tab0 = adminDashboardTab;
           if (tab0 === 'overview') return adminOverviewHTML();
           if (tab0 === 'mydashboard') return myDashboardInlineHTML();
+          if (tab0 === 'verified') return adminVerifiedShellHTML();
           if (typeof CREATOR_ADMIN_TABS !== 'undefined' && CREATOR_ADMIN_TABS.includes(tab0)) return adminBodyCoreHTML();
           let charts = '';
           try { charts = adminPosterChartsHTML(tab0); } catch (e) { charts = ''; }
