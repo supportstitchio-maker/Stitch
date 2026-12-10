@@ -13245,3 +13245,19 @@ body.dark-mode .sn .fn-ld-by i{background:#3a3a3a}
 html body .sa-top-light .sa-glass,
 html body.dark-mode .sa-top-light .sa-glass{color:#1e90ff !important;}
 html body .sa-top-light .sa-glass svg{color:#1e90ff;}
+
+/* Share sheet search bar: no rectangular outline around the pill */
+html body input[id^="share-search-"]:not(#_):not(#__),
+html body input[id^="share-search-"]:not(#_):not(#__):focus{
+  border:0 !important; outline:0 !important; border-radius:9999px !important; corner-shape:round;
+}
+
+/* Story page comments: smaller heading, and a new "Join the conversation" bar (blue outlined card with a comment icon) */
+html body .sa-cs-h h3.sa-cs-h3, html body .sa-cs-h h3{font-size:16px !important;letter-spacing:0 !important}
+html body .sa-cs-n{font-size:11px;padding:2px 8px}
+html body .sa-cs-bar{background:transparent !important;border:1.5px solid #1e90ff;border-radius:14px;corner-shape:squircle;padding:8px 12px 8px 8px;gap:10px;color:#1e90ff;font-size:13.5px}
+html body .sa-cs-av{width:28px;height:28px}
+html body .sa-cs-ph{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .sa-cs-go{display:inline-flex;flex:none;color:#1e90ff}
+html body .sa-cs-go svg{width:20px;height:20px}
+body.dark-mode .sa-cs-bar{background:transparent !important;color:#1e90ff}

@@ -7244,7 +7244,7 @@
           return `
             <section class="sa-cs" id="story-comments-${post.id}">
               <div class="sa-cs-h"><h3>Comments</h3>${total > 0 ? `<span class="sa-cs-n">${total}</span>` : ''}</div>
-              <button type="button" class="sa-cs-bar" onclick="openComments(${post.id})">${av(myPhoto)}<span>Join the conversation&hellip;</span></button>
+              <button type="button" class="sa-cs-bar" onclick="openComments(${post.id})">${av(myPhoto)}<span class="sa-cs-ph">Join the conversation&hellip;</span><span class="sa-cs-go">${postLineIcon('comment', 'fn-ic')}</span></button>
               ${items ? `<div class="sa-cs-list">${items}</div>` : `<div class="sa-cs-empty">No comments yet. Be the first to share your view.</div>`}
               ${total > comments.length ? `<button type="button" class="sa-cs-all" id="comment-count-${post.id}" onclick="openComments(${post.id})">View all ${total} comments</button>` : ''}
             </section>`;
