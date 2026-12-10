@@ -118,7 +118,7 @@
   .ws-srcs .filter-pill{color:#1e90ff !important;border:1.5px solid #1e90ff !important;background:transparent !important}
   .ws-srcs .filter-pill svg{color:#1e90ff;stroke:#1e90ff}
   /* Sheet buttons: the app's blues (dodger blue to royal blue), squircle corners */
-  #ws-sheet .ws-cta,#ws-sheet .ws-btn,body.dark-mode #ws-sheet .ws-cta,body.dark-mode #ws-sheet .ws-btn{background:linear-gradient(135deg,#1e90ff 0%,#4169e1 100%) !important;color:#ffffff !important;box-shadow:0 4px 14px rgba(65,105,225,.35)}
+  #ws-sheet .ws-cta,#ws-sheet .ws-btn{background:#111111 !important;color:#ffffff !important;box-shadow:none !important}body.dark-mode #ws-sheet .ws-cta,body.dark-mode #ws-sheet .ws-btn{background:#3a3a3a !important;color:#ffffff !important;box-shadow:none !important}
   @supports (corner-shape:squircle){#ws-sheet .ws-btn,#ws-sheet .ws-cta{corner-shape:squircle;border-radius:999px}}
   .ws-hdr-sub{margin:-6px 0 12px;text-align:left;font-size:11px;line-height:1.2}
   .ws-dot{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#ef4444}
@@ -2588,7 +2588,7 @@
     var l = matList(); if (!l.length) return '';
     return l.map(function(s){
       var m = matsOf(s), b = T.mats[s.id] || {}, n = m ? (kind === 'cards' ? (m.flashcards || []).length : (m.questions || []).length) : 0, p = pal({ name: s.name });
-      var right = b.busy ? '<div class="ws-dots"><span></span><span></span><span></span></div>' : (n ? '<button class="ws-btn" style="padding:8px 18px;font-size:13px" onclick="' + (kind === 'cards' ? 'wsStudyDeck' : 'wsStartTest') + '(\'' + s.id + '\')">' + (kind === 'cards' ? 'Study' : 'Start') + '</button>' : (b.err ? '<button class="filter-pill on" onclick="wsMore(\'' + s.id + '\')">Retry</button>' : '<button class="filter-pill on" onclick="wsMore(\'' + s.id + '\')">Make</button>'));
+      var right = b.busy ? '<div class="ws-dots"><span></span><span></span><span></span></div>' : (n ? '<button class="ws-btn ws-btn-ghost" style="padding:8px 18px;font-size:13px" onclick="' + (kind === 'cards' ? 'wsStudyDeck' : 'wsStartTest') + '(\'' + s.id + '\')">' + (kind === 'cards' ? 'Study' : 'Start') + '</button>' : (b.err ? '<button class="filter-pill on" onclick="wsMore(\'' + s.id + '\')">Retry</button>' : '<button class="filter-pill on" onclick="wsMore(\'' + s.id + '\')">Make</button>'));
       return '<div class="ws-row" style="cursor:default"><span class="ws-ft" style="background:' + p.a + '">' + ftInner((s.ext || 'doc').toUpperCase().slice(0, 3)) + '</span><div style="flex:1;min-width:0"><b style="display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + E(nm(s)) + '</b><small style="color:var(--ws-sub);font-size:12px">' +
         (b.busy ? 'Writing ' + (kind === 'cards' ? 'cards' : 'questions') + ' from this source\u2026' : (n ? n + (kind === 'cards' ? ' cards' : ' questions') : (b.err ? E(b.err) : 'Nothing made yet'))) + '</small></div>' + right + '</div>';
     }).join('');
@@ -2659,11 +2659,11 @@
   .qz-pill.on{background:#1e90ff;border-color:#1e90ff;color:#fff}
   @supports (corner-shape:squircle){.qz-pill{corner-shape:squircle;border-radius:28px}}
   .qz-more{margin-top:14px}
-  .qz-cta{width:100%;height:50px;border:0;background:#1e90ff;color:#fff;font-family:'Gendy','Montserrat',sans-serif;font-weight:700;font-size:16px;border-radius:25px;cursor:pointer}
+  .qz-cta{width:100%;height:50px;border:0;background:#111111;color:#fff;font-family:'Gendy','Montserrat',sans-serif;font-weight:700;font-size:16px;border-radius:25px;cursor:pointer}
   .qz-cta:disabled{opacity:.5;cursor:default}
   @supports (corner-shape:squircle){.qz-cta{corner-shape:squircle;border-radius:36px}}
   .qz-sticky{position:sticky;bottom:12px;z-index:5;margin-top:18px}
-  .qz-sticky .qz-cta{box-shadow:0 8px 22px rgba(30,144,255,.35)}
+  .qz-sticky .qz-cta{box-shadow:none}body.dark-mode .qz-cta{background:#3a3a3a}
   .qz-desk{display:none}
   .qz-side{margin-top:18px}
   @media (min-width:1100px){

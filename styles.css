@@ -13318,8 +13318,8 @@ body.dark-mode .sa-cs-bar{background:transparent !important;color:#1e90ff}
    the right (bell + messages, feed plus + profile, chat call/video/more) they share one long pill with
    thin dividers. Titles stay plain text. Phones and tablets only (the desktop layout is untouched). */
 @media (max-width:1099px){
-  :root{ --fp-bg:rgba(255,255,255,.82); --fp-bd:rgba(10,37,64,.06); --fp-sh:0 4px 16px rgba(10,37,64,.14); --fp-div:rgba(10,37,64,.12); }
-  body.dark-mode{ --fp-bg:rgba(255,255,255,.08); --fp-bd:rgba(255,255,255,.10); --fp-sh:none; --fp-div:rgba(255,255,255,.16); }
+  :root{ --fp-bg:#f1f3f6; --fp-bd:transparent; --fp-sh:none; --fp-div:rgba(10,37,64,.12); }
+  body.dark-mode{ --fp-bg:rgba(255,255,255,.08); --fp-bd:transparent; --fp-sh:none; --fp-div:rgba(255,255,255,.16); }
 
   /* One round pill per icon */
   html body .hdr-circ:not(#_):not(#__),
@@ -13422,8 +13422,45 @@ html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-
    no shadow, thin grey outline, blue outline when selected, same corner shape as the Messages / Opportunities pills */
 html body .ds-chip{
   box-shadow:none !important; border:1.5px solid rgba(156,163,175,.45) !important;
-  corner-shape:squircle; border-radius:20px !important;
+  corner-shape:squircle; border-radius:9999px !important;
 }
 html body .ds-chip.on{ box-shadow:none !important; border-color:#1e90ff !important; }
 html body.dark-mode .ds-chip{ box-shadow:none !important; border-color:rgba(255,255,255,.18) !important; }
 html body.dark-mode .ds-chip.on{ box-shadow:none !important; border-color:#1e90ff !important; }
+
+/* ===== Phone header pills: completely flat (no shadow, no border, no blur), like the Claude app ===== */
+@media (max-width:1099px){
+  html body .hdr-circ:not(#_):not(#__),
+  html body button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.cp-float-back):not(.cv-pill):not(.no-circ):not(.ws-circ):not(#_):not(#__),
+  html body .ws-hdr > .ws-circ:not(#_):not(#__), html body .ov-hdr > .ws-circ:not(#_):not(#__),
+  html body .ws-fl .ws-circ:not(#_):not(#__), html body .wiz-back:not(#_):not(#__),
+  html body .cv-wa-back:not(#_):not(#__), html body .admin-hdr-btn:not(#_):not(#__),
+  html body .ws-hdr-r:not(#_):not(#__), html body #topbar-icons:not(#_):not(#__), html body .cv-wa-acts:not(#_):not(#__),
+  html body .ph-gear-panel:not(#_):not(#__), html body #inbox-filter-btn:not(#_):not(#__), html body #career-dashes-btn:not(#_):not(#__){
+    box-shadow:none !important; border:0 !important;
+    -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  }
+  html body .hdr-circ:hover:not(#_), html body .ai-header-pill:hover, html body .ai-header-pill-group:hover{ box-shadow:none !important; }
+}
+
+/* ===== Black vs blue rule =====
+   Blue = brand, selected, active (nav, chips, Continue pills).
+   Black = the one main action on calm, task-style screens: flashcards, quizzes, bottom-sheet confirm buttons.
+   Secondary buttons on those screens are outlined. Grey (#3a3a3a) in dark mode, like the other black buttons. */
+html body .sheet-pill.sheet-pill-go{ background:#111111 !important; color:#fff !important; box-shadow:none; }
+html body .sheet-pill.sheet-pill-go:active{ background:#000 !important; box-shadow:none; }
+@media (hover:hover){ html body .sheet-pill.sheet-pill-go:hover{ background:#262626 !important; } }
+html body.dark-mode .sheet-pill.sheet-pill-go{ background:#3a3a3a !important; color:#fff !important; }
+html body.dark-mode .sheet-pill.sheet-pill-go:active{ background:#2a2a2a !important; }
+
+.ink-btn{ background:#111111; color:#fff; box-shadow:none; transition:transform .12s ease, background-color .12s ease; }
+.ink-btn:active{ transform:scale(.98); background:#000; }
+body.dark-mode .ink-btn{ background:#3a3a3a; }
+
+/* Per-deck / per-quiz "Study" and "Start" buttons: outlined, so only the big button is solid black */
+@media (max-width:1099px){
+  html body .ws-btn.ws-btn-ghost{ background:transparent !important; color:#111111 !important; border:1.5px solid #111111 !important; box-shadow:none !important; }
+  html body .ws-btn.ws-btn-ghost:active{ background:rgba(17,17,17,.06) !important; }
+  html body.dark-mode .ws-btn.ws-btn-ghost{ background:transparent !important; color:#f2f2f2 !important; border-color:rgba(255,255,255,.4) !important; }
+  html body.dark-mode .ws-btn.ws-btn-ghost:active{ background:rgba(255,255,255,.08) !important; }
+}

@@ -3507,7 +3507,7 @@ try {
               </div>`).join('')}
             ${submitted
               ? `<div class="text-center font-bold text-gray-700 mb-4">Score: ${score}/${questions.length}</div>`
-              : `<button onclick="submitCourseQuiz()" class="w-full flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm text-white mb-4" style="background:rgba(30,144,255,0.85);">Submit</button>`}
+              : `<button onclick="submitCourseQuiz()" class="ink-btn w-full flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm text-white mb-4">Submit</button>`}
             ${courseQuizSubmissionHTML(item)}`;
         }
 
@@ -12149,7 +12149,7 @@ try {
                     </div>
                   </div>`).join('')}
               </div>
-              <button onclick="submitClassworkQuiz('${w.id}')" class="w-full text-white font-semibold py-3 rounded-2xl" style="background:rgba(30,144,255,0.55);">Submit Quiz</button>
+              <button onclick="submitClassworkQuiz('${w.id}')" class="ink-btn w-full text-white font-semibold py-3 rounded-2xl">Submit Quiz</button>
             `;
           }
           const sub = myQuizSub;
