@@ -12943,3 +12943,7 @@ html body .cs-block.cs-media .cs-media-box{border-radius:0 !important}
 html body .cs-block.cs-media .cs-cap{display:block;width:100%;margin:0;padding:11px 14px;border:0 !important;border-top:1px solid #eef1f6 !important;border-radius:0;background:transparent;outline:none;box-shadow:none}
 body.dark-mode .cs-block.cs-media{background:#1e1e1e;border-color:#2b2b2b;box-shadow:none}
 body.dark-mode .cs-block.cs-media .cs-cap{border-top-color:#2b2b2b !important}
+
+/* Admin > Verified users: the wrapper has a search box as a direct child, so the global "thin outline on every search bar" rule boxed the whole area. Only the search box keeps its outline. */
+html body div.admin-vf-wrap:not(#_):not(#__){ border:0 !important; box-shadow:none !important; background:transparent !important; border-radius:0 !important; }
+body.dark-mode div.admin-vf-wrap:not(#_):not(#__){ border:0 !important; }

@@ -3349,7 +3349,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
               <div class="max-w-2xl mx-auto w-full flex flex-col flex-1">
                 ${pills}
                 ${body}
-                ${dashboardAnalyticsHTML()}
+                ${(dashboardTab === 'overview' || tabs.length === 1) ? dashboardAnalyticsHTML() : ''}
               </div>
             </div>`;
         }
@@ -9256,8 +9256,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             adminPillsRefresh(adminPillCenterNext); adminPillCenterNext = false;
             const cs = document.getElementById('admin-chart-slot');
             if (cs) {
-              if (adminDashboardTab === 'mydashboard' || adminDashboardTab === 'overview') cs.innerHTML = '';
-              else { const jl = allJobs(), up = jl.filter(j => j.createdByRole === 'user').length; cs.innerHTML = adminListingsChartHTML(jl.length, up, jl.length - up); }
+              cs.innerHTML = '';   // the Live listings chart lives on Overview only
             }
             return;
           }
@@ -9898,7 +9897,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         let adminVerifyTimer = null;
         function adminVerifiedShellHTML(){
           return `
-            <div class="max-w-2xl mx-auto w-full" style="padding-top:6px;border:0;outline:0;box-shadow:none;background:transparent;">
+            <div class="max-w-2xl mx-auto w-full admin-vf-wrap" style="padding-top:6px;">
               <div class="text-xs text-gray-400 mb-3">Verified users get a badge beside their name across Stitch and show under the Verified filter in the feed.</div>
               <input id="admin-verify-search" type="text" value="${escapeHtml(adminVerifyQuery)}" oninput="adminVerifySearchInput(this.value)" placeholder="Search by name or username" autocomplete="off" class="w-full bg-gray-100 border border-gray-300 rounded-2xl px-4 py-3 text-sm mb-3">
               <div id="admin-verify-results" style="border:0;outline:0;box-shadow:none;background:transparent;">${adminVerifyResultsHTML()}</div>
@@ -10058,7 +10057,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             <div class="seg-bar seg-soft mb-5">
               ${tabs.map(([k, label]) => `<button onclick="setAdminMyDashTab('${k}')" class="seg-btn ${dashboardTab === k ? 'on' : ''}">${label}</button>`).join('')}
             </div>` : '';
-          return `<div class="max-w-2xl mx-auto w-full flex flex-col" style="padding-top:6px;">${pills}${body}${dashboardAnalyticsHTML()}</div>`;
+          return `<div class="max-w-2xl mx-auto w-full flex flex-col" style="padding-top:6px;">${pills}${body}${(dashboardTab === 'overview' || tabs.length === 1) ? dashboardAnalyticsHTML() : ''}</div>`;
         }
         function setAdminMyDashTab(k){
           dashboardTab = k;
@@ -10153,7 +10152,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <div id="admin-pills" class="pill-bleed flex gap-2 overflow-x-auto no-scrollbar pb-1" style="margin-top:4px;">${adminPillsHTML()}</div>
             </div>
             <div id="admin-scroll" class="flex-1 overflow-y-auto px-5" style="padding-bottom:50px;">
-              <div id="admin-chart-slot" style="margin-top:14px;">${(adminDashboardTab === 'mydashboard' || adminDashboardTab === 'overview') ? '' : adminListingsChartHTML(allJobsList.length, userPostedCount, adminPostedCount)}</div>
+              <div id="admin-chart-slot" style="margin-top:14px;"></div>
               <div id="admin-tab-body">${adminBodyHTML()}</div>
             </div>
             <div id="admin-menu-slot">${adminMenuOpen ? adminMenuHTML() : ''}</div>
