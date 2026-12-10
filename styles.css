@@ -13527,25 +13527,3 @@ html body.dark-mode #overlay div:has(> .ov-notif-head){ background:#121212 !impo
 @media (min-width:1100px){
   html body.dark-mode #overlay .ov-notif-head, html body.dark-mode #overlay .ov-notif-head[data-hos], html body.dark-mode #overlay div:has(> .ov-notif-head){ background:#222222 !important; background-color:#222222 !important; }
 }
-
-/* ===== Phones, light mode only: soft lavender-blue page background (#eaedf6) on every page =====
-   Colour only. No layout, spacing or component changes. Desktop (700px+) and dark mode are untouched.
-   Covers the main app (all tabs), the header, the bottom nav and full-page overlays (Inbox, Notifications, Discover...).
-   White cards, sheets and pop-ups stay white on purpose. To remove it, delete this whole block. */
-@media (max-width:699px){
-  html:not(.dark-mode), html:not(.dark-mode) body:not(.dark-mode){ background:#eaedf6 !important; }
-  /* header icon circles / pills (--fp-bg is their shared background): white instead of light grey */
-  body:not(.dark-mode){ --fp-bg:#ffffff; }
-  body:not(.dark-mode) #app-shell,
-  body:not(.dark-mode) #overlay{ background:linear-gradient(180deg,#eef0f9 0%,#eaedf6 100%); }
-  body:not(.dark-mode) #app-shell #screen,
-  body:not(.dark-mode) #app-shell #top-bar,
-  body:not(.dark-mode) #app-shell.home-active #top-bar{ background:transparent !important; }
-  body:not(.dark-mode) #overlay .sticky.bg-white,
-  body:not(.dark-mode) #screen .sticky.bg-white{ background-color:#eaedf6 !important; }
-  body:not(.dark-mode) #topbar-search-box{ background:#ffffff !important; }
-  body:not(.dark-mode) #bottom-nav{ background:#eaedf6 !important; border-top:0 !important; box-shadow:0 -1px 0 rgba(120,135,200,.12); }
-  body:not(.dark-mode) #app-shell .border-gray-100,
-  body:not(.dark-mode) #overlay .border-gray-100{ border-color:#dde1f0 !important; }
-  body:not(.dark-mode) #app-shell.home-active:has(#top-bar[data-hidden="1"])::after{ background:rgba(234,237,246,.7); }
-}
