@@ -2298,7 +2298,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           } else if (p.requestSent) {
             action = `<button type="button" onclick="event.stopPropagation();cancelConnectionRequest('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-600" style="border-radius:9999px !important;corner-shape:round;">Cancel Request</button>`;
           } else {
-            action = `<button type="button" onclick="event.stopPropagation();connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};border-radius:9999px !important;corner-shape:round;">Connect</button>`;
+            action = `<button type="button" onclick="event.stopPropagation();connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(30,144,255,0.08);color:#1e90ff;border:1.5px solid #1e90ff;border-radius:9999px !important;corner-shape:round;">Connect</button>`;
           }
           const handle = p.username ? escapeHtml(String(p.username).startsWith('@') ? p.username : '@' + p.username) : '';
           return `
@@ -2374,7 +2374,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function dsBodyHTML(){
           const q = (discoverSearchQuery || '').trim().toLowerCase();
           if (!discoverPeopleLoaded) return `<div class="ds-empty">Loading people...</div>`;
-          if (discoverLoadError) return `<div class="ds-empty">Couldn't load people right now.<br>Check your connection and try again.<div><button type="button" class="text-xs font-semibold px-4 py-2 rounded-full" style="margin-top:12px;background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};" onclick="retryLoadDiscoverPeople()">Retry</button></div></div>`;
+          if (discoverLoadError) return `<div class="ds-empty">Couldn't load people right now.<br>Check your connection and try again.<div><button type="button" class="text-xs font-semibold px-4 py-2 rounded-full" style="margin-top:12px;background:rgba(30,144,255,0.08);color:#1e90ff;border:1.5px solid #1e90ff;" onclick="retryLoadDiscoverPeople()">Retry</button></div></div>`;
           if (!q) {
             const sugg = discoverPeople.filter(p => !p.connected).slice(0, 8);
             return dsRecentHTML() + (sugg.length ? dsSecHead('People you may know') + sugg.map(dsPersonRow).join('') : `<div class="ds-empty">No one else has signed up yet. Once they do, they'll show up here.</div>`);
@@ -2469,7 +2469,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             return `
               <div class="text-center text-gray-400 text-sm py-10">
                 Couldn't load people right now.<br>Check your connection and try again.
-                <div class="mt-3"><button onclick="retryLoadDiscoverPeople()" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};">Retry</button></div>
+                <div class="mt-3"><button onclick="retryLoadDiscoverPeople()" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(30,144,255,0.08);color:#1e90ff;border:1.5px solid #1e90ff;">Retry</button></div>
               </div>`;
           }
           const q = discoverSearchQuery.trim().toLowerCase();
@@ -2534,7 +2534,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           } else if (p.requestSent) {
             actionHTML = `<button onclick="cancelConnectionRequest('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-600" style="border-radius:9999px !important;corner-shape:round;">Cancel Request</button>`;
           } else {
-            actionHTML = `<button onclick="connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};border-radius:9999px !important;corner-shape:round;">Connect</button>`;
+            actionHTML = `<button onclick="connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(30,144,255,0.08);color:#1e90ff;border:1.5px solid #1e90ff;border-radius:9999px !important;corner-shape:round;">Connect</button>`;
           }
           return `
             <div class="w-full flex items-center gap-4" style="padding:10px 0;margin-bottom:5px;border-bottom:1px solid rgba(0,0,0,0.08);">

@@ -13204,3 +13204,18 @@ html body .ds-fieldrow .ds-field{ max-width:100%; box-sizing:border-box; }
 
 /* Search section headings ("People you may know", "Recent") in the app font */
 html body .ds-sec b{ font-family:'Gendy','Montserrat',system-ui,sans-serif; font-weight:500; font-size:18px; letter-spacing:0; }
+
+/* Search screen colours: the app's white and Dodger blue, no navy or blue-black */
+html body .ds-head, html body .ds-head:not(#_){ background:#fff !important; }
+body.dark-mode .ds-head, body.dark-mode .ds-head:not(#_){ background:#121212 !important; }
+html body .ds-back:not(#_):not(#__):not(#___){ color:var(--dodger,#1e90ff) !important; }
+body.dark-mode .ds-back:not(#_):not(#__):not(#___){ color:var(--dodger,#1e90ff) !important; }
+html body .ds-lead, html body .ds-cancel, html body .ds-field input.ds-input{ color:#1f2937; }
+html body .ds-sec b, html body .ds-name, html body .ds-post-t b{ color:#1f2937; }
+body.dark-mode .ds-lead, body.dark-mode .ds-sec b, body.dark-mode .ds-name, body.dark-mode .ds-post-t b, body.dark-mode .ds-field input.ds-input{ color:#f3f4f6; }
+/* Top / People / Posts match the feed's pills (All / Today / Verified) */
+html body .ds-chip{ background:#fff; color:#1f2937; border:1.5px solid transparent; box-shadow:0 2px 10px rgba(15,23,42,.10); font-family:'Gendy','Montserrat',system-ui,sans-serif; font-weight:600; font-size:13px; height:auto; padding:10px 15px; line-height:1.2; }
+html body .ds-chip.on{ background:#eef6ff; border-color:#1e90ff; color:#1e90ff; box-shadow:0 3px 12px rgba(30,144,255,.22); }
+body.dark-mode .ds-chip{ background:#1e1e1e; color:#f2f2f2; box-shadow:0 2px 10px rgba(0,0,0,.5); }
+body.dark-mode .ds-chip.on{ background:rgba(30,144,255,.16); color:#60a5fa; border-color:#1e90ff; box-shadow:0 3px 12px rgba(30,144,255,.22); }
+html body .ds-chips{ padding:6px 0 14px; }
