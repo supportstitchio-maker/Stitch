@@ -13058,3 +13058,90 @@ html body #bottom-nav #nav-2{ border-radius:50% !important; }
 html body #bottom-nav .nav-pill-label, html body #bottom-nav .nav-pill .nav-on .nav-pill-label{ display:none !important; }
 html body #bottom-nav .nav-pill .nav-flat-item{ width:48px; min-width:48px !important; padding:0 !important; }
 /* the round highlight that slides between icons keeps the existing blue circle, white icon and spring bounce (see "bouncy sliding pill" above) */
+
+/* ===== Search redesign: round field, Top / People / Posts chips, Recent list =====
+   Used by the phone search screen and the desktop Discover panel. Class names are all ds-*; the doubled
+   selectors beat the older "thin outline on every search bar" rules above. */
+html body .ds-head{ background:var(--ds-bg,#f8fafc); }
+html body .ds-fieldrow{ display:flex; align-items:center; gap:10px; padding:calc(env(safe-area-inset-top,0px) + 14px) 20px 10px; }
+html body .ds-fieldrow.ds-panel{ padding:20px 0 12px; }
+html body .ds-sticky{ position:sticky; top:0; z-index:5; }
+html body .ds-back{ flex:none; width:36px; height:44px; margin-left:-6px; display:flex; align-items:center; justify-content:center; color:#0f172a; background:transparent; border:0; border-radius:0; box-shadow:none; }
+html body div.ds-field.ds-field{ flex:1; min-width:0; height:46px; display:flex; align-items:center; gap:10px; padding:0 8px 0 16px; border-radius:999px; background:#fff !important; border:1.5px solid #d6dce8 !important; box-shadow:none !important; color:#64748b; transition:border-color .15s ease, box-shadow .15s ease; }
+html body div.ds-field.ds-field:focus-within{ border-color:var(--dodger,#1e90ff) !important; box-shadow:0 0 0 4px rgba(30,144,255,.14) !important; }
+html body .ds-lead{ flex:none; display:flex; color:#0f172a; }
+html body .ds-field input.ds-input{ flex:1; min-width:0; height:100%; border:0 !important; outline:0 !important; background:transparent !important; box-shadow:none !important; border-radius:0 !important; padding:0 !important; font-size:16px; color:#0f172a; caret-color:var(--dodger,#1e90ff); }
+html body .ds-field input.ds-input::placeholder{ color:#94a3b8; }
+html body .ds-clear{ flex:none; width:30px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:50%; border:0; background:transparent; color:#64748b; }
+html body .ds-clear:hover{ background:#eef1f6; }
+html body .ds-send{ flex:none; width:46px; height:46px; display:flex; align-items:center; justify-content:center; border-radius:50%; border:0; background:var(--dodger,#1e90ff); color:#fff; box-shadow:0 6px 16px rgba(30,144,255,.28); }
+html body .ds-send:active{ transform:scale(.95); }
+
+html body .ds-chips{ display:flex; gap:8px; padding:4px 0 10px; overflow-x:auto; scrollbar-width:none; }
+html body .ds-chips::-webkit-scrollbar{ display:none; }
+html body .ds-chip{ flex:none; height:34px; padding:0 16px; border-radius:999px; border:0; background:#eaeef5; color:#475569; font-size:14px; font-weight:600; transition:background .15s ease, color .15s ease; }
+html body .ds-chip.on{ background:var(--navy,#0a2540); color:#fff; }
+
+html body .ds-sec{ display:flex; align-items:center; justify-content:space-between; margin:16px 0 2px; }
+html body .ds-sec b{ font-size:17px; font-weight:700; color:#0f172a; }
+html body .ds-sec button{ border:0; background:transparent; padding:4px 0; font-size:14px; font-weight:600; color:var(--dodger,#1e90ff); }
+
+html body .ds-row{ display:flex; align-items:center; gap:12px; min-height:60px; padding:8px 8px; margin:0 -8px; border-radius:16px; cursor:pointer; transition:background .12s ease; }
+@media (hover:hover){ html body .ds-row:hover{ background:rgba(15,23,42,.04); } }
+html body .ds-main{ flex:1; min-width:0; text-align:left; }
+html body .ds-name{ display:flex; align-items:center; gap:4px; font-size:15.5px; font-weight:600; color:#0f172a; line-height:1.25; }
+html body .ds-name > span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body .ds-sub{ margin-top:1px; font-size:13px; line-height:1.3; color:#94a3b8; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+html body .ds-ic{ flex:none; width:44px; height:44px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:#eaeef5; color:#475569; }
+html body .ds-go, html body .ds-x{ flex:none; width:30px; height:30px; display:flex; align-items:center; justify-content:center; border:0; background:transparent; border-radius:50%; color:#94a3b8; }
+html body .ds-x:hover{ background:#eaeef5; color:#475569; }
+html body .ds-av{ position:relative; flex:none; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; overflow:hidden; font-weight:700; letter-spacing:.2px; }
+html body .ds-av img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+html body .ds-btn{ flex:none; height:36px; padding:0 16px; display:inline-flex; align-items:center; border-radius:999px !important; border:0; background:var(--dodger,#1e90ff); color:#fff; font-size:14px; font-weight:700; }
+html body .ds-btn:active{ transform:scale(.96); }
+html body .ds-btn-soft{ background:#eaeef5; color:#475569; }
+html body .ds-btn-off{ background:transparent; color:#94a3b8; font-weight:600; padding:0 4px; }
+
+html body .ds-post{ width:100%; display:flex; align-items:center; gap:12px; padding:10px 8px; margin:0 -8px; width:calc(100% + 16px); border:0; background:transparent; border-radius:16px; text-align:left; }
+@media (hover:hover){ html body .ds-post:hover{ background:rgba(15,23,42,.04); } }
+html body .ds-post-t{ flex:1; min-width:0; display:block; }
+html body .ds-post-t b{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; font-size:15px; font-weight:600; color:#0f172a; line-height:1.3; }
+html body .ds-post-t small{ display:block; margin-top:3px; font-size:12.5px; color:#94a3b8; }
+html body .ds-post-img{ flex:none; width:56px; height:56px; border-radius:12px; overflow:hidden; background:#e5e9f2; }
+html body .ds-post-img img, html body .ds-post-img video{ width:100%; height:100%; object-fit:cover; }
+html body .ds-empty{ padding:44px 12px; text-align:center; font-size:14px; line-height:1.5; color:#94a3b8; }
+html body .ds-empty small{ font-size:13px; }
+
+/* Desktop top strip: same round field, "/" key hint, blue ring while typing */
+@media (min-width:1100px){
+  html body #dtop .dtop-search{ height:44px; padding:0 12px 0 16px; background:#fff; color:#64748b; border:1.5px solid #d6dce8 !important; box-shadow:none !important; transition:border-color .15s ease, box-shadow .15s ease; }
+  html body #dtop .dtop-search:focus-within{ border-color:var(--dodger,#1e90ff) !important; box-shadow:0 0 0 4px rgba(30,144,255,.14) !important; color:#0f172a; }
+  html body #dtop .dtop-search input{ border:0 !important; outline:0 !important; background:transparent !important; box-shadow:none !important; border-radius:0 !important; padding:0 !important; height:100%; }
+  html body #dtop .dtop-kbd{ flex:none; min-width:24px; height:24px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; border:1px solid #d6dce8; background:#f4f6fa; color:#64748b; font:600 12px/1 inherit; }
+  html body #dtop .dtop-search:focus-within .dtop-kbd{ display:none; }
+}
+@media (max-width:1099px){ #dtop-search{ display:none !important; } }
+
+/* Phone: the home pill matches the new field (round, soft, no heavy outline) */
+html body #topbar-search-box{ height:46px; padding-top:0 !important; padding-bottom:0 !important; background:#eef1f6 !important; border:1.5px solid transparent !important; color:#64748b; font-size:15px; }
+html body #topbar-search-box svg{ color:#0f172a; }
+
+/* Dark mode */
+body.dark-mode .ds-head{ --ds-bg:#121212; }
+body.dark-mode div.ds-field.ds-field, body.dark-mode #dtop .dtop-search{ background:#1f1f1f !important; border-color:#3a3a3a !important; color:#9ca3af; }
+body.dark-mode div.ds-field.ds-field:focus-within, body.dark-mode #dtop .dtop-search:focus-within{ border-color:var(--dodger,#1e90ff) !important; }
+body.dark-mode .ds-back, body.dark-mode .ds-lead, body.dark-mode .ds-sec b, body.dark-mode .ds-name, body.dark-mode .ds-post-t b, body.dark-mode .ds-field input.ds-input{ color:#f3f4f6; }
+body.dark-mode .ds-chip{ background:#2a2a2a; color:#cbd5e1; }
+body.dark-mode .ds-chip.on{ background:#f3f4f6; color:#0a2540; }
+body.dark-mode .ds-ic, body.dark-mode .ds-btn-soft{ background:#2a2a2a; color:#cbd5e1; }
+body.dark-mode .ds-clear:hover, body.dark-mode .ds-x:hover{ background:#2a2a2a; }
+body.dark-mode .ds-row:hover, body.dark-mode .ds-post:hover{ background:rgba(255,255,255,.06); }
+body.dark-mode #dtop .dtop-kbd{ background:#2a2a2a; border-color:#3a3a3a; color:#9ca3af; }
+body.dark-mode #topbar-search-box{ background:#1f1f1f !important; }
+body.dark-mode #topbar-search-box svg{ color:#e5e7eb; }
+
+/* Phone search screen: no back arrow. The field is pinned at the very top, edge to edge, and only the results scroll under it */
+html body .ds-head{ position:sticky; top:0; z-index:6; background:var(--ds-bg,#f8fafc); }
+html body .ds-fieldrow:not(.ds-panel){ padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px; gap:12px; }
+html body .ds-cancel{ flex:none; border:0; background:transparent; padding:6px 0; font-size:15px; font-weight:600; color:#0f172a; }
+body.dark-mode .ds-cancel{ color:#f3f4f6; }

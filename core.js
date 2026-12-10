@@ -1958,6 +1958,15 @@
         function dtopSearchFocus(){
           if (typeof rightPanelMode !== 'undefined' && rightPanelMode !== 'discover' && typeof openRightPanel === 'function') openRightPanel('discover', false);
         }
+        // Press / anywhere (outside a text field) to jump to the top search
+        document.addEventListener('keydown', function(e){
+          if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+          const t = e.target, tag = t && t.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+          const inp = document.getElementById('dtop-search-input');
+          if (!inp || !inp.offsetParent) return;
+          e.preventDefault(); inp.focus();
+        });
         function dtopSearchInput(v){
           if (typeof rightPanelMode === 'undefined' || rightPanelMode !== 'discover') dtopSearchFocus();
           if (typeof onDiscoverSearchInput === 'function') onDiscoverSearchInput(v);
@@ -2145,6 +2154,11 @@
        background (no bar). Hidden on phones, which keep #top-bar. -->
   <div id="dtop">
     <img id="dtop-logo" class="dtop-logo" src="${STITCH_WORDMARK_GRADIENT}" data-logo-light="${STITCH_WORDMARK_GRADIENT}" alt="Stitch" onclick="homeTabTap()">
+    <div class="dtop-search" id="dtop-search" onclick="document.getElementById('dtop-search-input').focus()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="dtop-search-input" type="text" class="bg-transparent" placeholder="Search people, posts, school, field..." autocomplete="off" spellcheck="false" onfocus="dtopSearchFocus()" oninput="dtopSearchInput(this.value)" aria-label="Search">
+      <kbd class="dtop-kbd" aria-hidden="true">/</kbd>
+    </div>
     <div class="dtop-spacer"></div>
     <button type="button" id="dtop-bell" class="dtop-bell" onclick="dtopOpenFromHere('notifications', function(){ openRightPanel('profile');openOverlay('notifications'); })" title="Notifications" aria-label="Notifications">${Icon('bellOutline','w-5 h-5')}${unreadNotifCount() ? `<span id="dtop-bell-badge">${unreadNotifCount()}</span>` : ''}</button>
     <button type="button" id="dtop-new" class="dtop-new" onclick="dtopOpenFromHere('create', function(){ spinDeskPlus();openOverlay('create'); })"><span id="dtop-new-icon" class="plus-morph-icon is-plus" style="display:inline-flex;">${IconBold('plus','w-4 h-4')}</span><span>New</span></button>

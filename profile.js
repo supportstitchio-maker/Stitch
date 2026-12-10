@@ -744,12 +744,11 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         }
 
         function rightPanelDiscoverHTML(){
+          dsRecentExpanded = false;
           return `
             <div class="px-5 pb-5">
-              <div class="sticky top-0 z-10 bg-white pt-5 pb-3" style="background:var(--panel-bg,#fff);padding-bottom:calc(0.75rem + 5px);">
-                <input id="discover-search-input" value="${escapeHtml(discoverSearchQuery)}" oninput="onDiscoverSearchInput(this.value)" placeholder="Search people and posts..." class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm" autocomplete="off">
-              </div>
-              <div id="discover-people-list">${discoverPeopleHTML()}</div>
+              <div class="ds-sticky" style="background:var(--panel-bg,#fff);">${dsFieldHTML({ panel: true })}</div>
+              <div id="discover-people-list" data-ds="1">${dsBodyHTML()}</div>
             </div>`;
         }
 

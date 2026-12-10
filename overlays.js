@@ -297,7 +297,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             ov.style.top = '0';
           }
 
-          if (kind === 'discover') { discoverSearchQuery = ''; ov.innerHTML = discoverHTML(); if (!discoverPeopleLoaded) loadDiscoverPeople(); else renderDiscoverList(); }
+          if (kind === 'discover') { discoverSearchQuery = ''; ov.innerHTML = discoverHTML(); if (!discoverPeopleLoaded) loadDiscoverPeople(); else renderDiscoverList(); if (window.innerWidth < 1100) setTimeout(() => { const i = document.getElementById('discover-search-input'); if (i) i.focus(); }, 60); }
           else if (kind === 'create') {
             selectedMediaItems = []; selectedMediaHtml = null; selectedMediaType = null; selectedMediaFile = null; selectedMediaPreviewHtml = null;
             composeTaggedUsers = []; composeCaptionDraft = ''; tagPickerSearchQuery = '';
@@ -2217,7 +2217,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
 
         function renderDiscoverList(){
           const list = document.getElementById('discover-people-list');
-          if (list) list.innerHTML = discoverPeopleHTML();
+          if (list) list.innerHTML = list.hasAttribute('data-ds') ? dsBodyHTML() : discoverPeopleHTML();
           if (typeof newsPeopleResultsRender === 'function') newsPeopleResultsRender();
         }
 
@@ -2227,14 +2227,229 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           loadDiscoverPeople();
         }
 
-        function discoverHTML(){
+        // ================= Search redesign (phone search screen + desktop Discover panel) =================
+        // One round search field, Top / People / Posts chips, live suggestions and a Recent list.
+        // The data (discoverPeople, feedVisiblePosts) and every action (connect, open profile, open story)
+        // are the existing ones; only the look and the Recent list are new.
+        let discoverSearchTab = 'top';
+        let dsRecentExpanded = false;
+        let dsSuggList = [];
+        const DS_RECENT_KEY = 'stitch_recent_searches_v1';
+        const DS_RECENT_SHOWN = 5;
+        const DS_ICONS = {
+          search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+          back: '<path d="M15 18l-6-6 6-6"/>',
+          close: '<path d="M6 6l12 12M18 6L6 18"/>',
+          clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+          arrow: '<path d="M7 17L17 7M9 7h8v8"/>',
+          send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>'
+        };
+        function dsIcon(n, size){
+          const z = size || 18;
+          return `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DS_ICONS[n] || ''}</svg>`;
+        }
+        function dsRecents(){
+          try { const r = JSON.parse(localStorage.getItem(DS_RECENT_KEY) || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; }
+        }
+        function dsSaveRecents(list){
+          try { localStorage.setItem(DS_RECENT_KEY, JSON.stringify(list.slice(0, 20))); } catch (e) {}
+        }
+        function dsAddRecent(entry){
+          if (!entry) return;
+          const key = entry.t === 'p' ? 'p:' + entry.id : 'q:' + String(entry.q || '').toLowerCase();
+          const list = dsRecents().filter(r => (r.t === 'p' ? 'p:' + r.id : 'q:' + String(r.q || '').toLowerCase()) !== key);
+          list.unshift(entry);
+          dsSaveRecents(list);
+        }
+        function dsRemoveRecent(i){
+          const list = dsRecents(); list.splice(i, 1); dsSaveRecents(list); dsRefresh();
+        }
+        function dsRecentAction(){
+          const n = dsRecents().length;
+          if (n > DS_RECENT_SHOWN && !dsRecentExpanded) { dsRecentExpanded = true; dsRefresh(); return; }
+          dsSaveRecents([]); dsRecentExpanded = false; dsRefresh();
+        }
+        function dsUseRecent(i){
+          const r = dsRecents()[i];
+          if (!r) return;
+          if (r.t === 'p') { openPersonProfileFromDiscover(r.id); return; }
+          dsSetQuery(r.q, true);
+        }
+        function dsInitials(name){
+          const parts = String(name || '').replace(/^@/, '').trim().split(/\s+/).filter(Boolean);
+          const s = parts.length >= 2 ? parts[0].charAt(0) + parts[parts.length - 1].charAt(0) : (parts[0] || 'S').slice(0, 2);
+          return s.toUpperCase();
+        }
+        // Soft tint + deep text per person, stable for the same name, used when there is no photo
+        function dsTint(seed){
+          const tints = [['#fde7cf', '#b45309'], ['#d9f3e6', '#15803d'], ['#e4dbf7', '#6d28d9'], ['#d9e6fb', '#1d4ed8'], ['#fbdde6', '#be185d'], ['#d6f0f3', '#0e7490']];
+          let h = 0; const s = String(seed || '');
+          for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+          return tints[h % tints.length];
+        }
+        function dsAvatar(p, size){
+          const z = size || 44;
+          const photoOk = p.photo && (typeof photoIsReady !== 'function' || photoIsReady(p.photo));
+          const [bg, fg] = dsTint(p.name || p.username);
+          const ini = escapeHtml(dsInitials(p.name || p.username));
+          return `<span class="ds-av" style="width:${z}px;height:${z}px;background:${bg};color:${fg};font-size:${Math.round(z * 0.34)}px;">${photoOk ? `<img src="${escapeHtml(p.photo)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="ds-av-ini">${ini}</span></span>`;
+        }
+        function dsPersonRow(p){
+          let action;
+          if (p.connected) action = `<span class="ds-btn ds-btn-off">Connected</span>`;
+          else if (p.requestSent) action = `<button type="button" class="ds-btn ds-btn-soft" onclick="event.stopPropagation();cancelConnectionRequest('${p.id}')">Requested</button>`;
+          else action = `<button type="button" class="ds-btn" onclick="event.stopPropagation();connectToDiscoverPerson('${p.id}')">Connect</button>`;
+          const handle = p.username ? escapeHtml(String(p.username).startsWith('@') ? p.username : '@' + p.username) : '';
           return `
-            ${overlayHeader('Discover', '20px', null, null, { hideOnScroll:true, right:true})}
-            <div class="px-5 pt-3 pb-3 flex-shrink-0" style="padding-bottom:calc(0.75rem + 5px);">
-              <input id="discover-search-input" value="${escapeHtml(discoverSearchQuery)}" oninput="onDiscoverSearchInput(this.value)" placeholder="Search people and posts..." class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm" autocomplete="off">
+            <div class="ds-row" onclick="dsOpenPerson('${p.id}')">
+              ${dsAvatar(p)}
+              <div class="ds-main">
+                <div class="ds-name"><span>${escapeHtml(p.name)}</span>${typeof verifiedNameBadge === 'function' ? verifiedNameBadge(p.id) : ''}</div>
+                <div class="ds-sub">${handle}${handle && p.sub ? ' · ' : ''}${escapeHtml(p.sub || '')}</div>
+              </div>
+              ${action}
+            </div>`;
+        }
+        function dsOpenPerson(id){
+          const p = discoverPeople.find(x => x.id === id);
+          if (p) dsAddRecent({ t: 'p', id: p.id, name: p.name, username: p.username || '', photo: p.photo || null });
+          openPersonProfileFromDiscover(id);
+        }
+        function dsPostRows(q, max){
+          try {
+            if (typeof feedVisiblePosts !== 'function') return '';
+            const hits = feedVisiblePosts().filter(p => {
+              if (p.uploading) return false;
+              const hay = (((p.mine ? (profileData.name || p.name) : p.name) || '') + ' ' + (p.body || '') + ' ' + (p.mainWord || '')).toLowerCase();
+              return hay.indexOf(q) > -1;
+            }).slice(0, max);
+            return hits.map(p => {
+              const m = (typeof newsMediaItems === 'function') ? newsMediaItems(p)[0] : null;
+              const thumb = m ? (m.isVideo ? `<video src="${m.url}#t=0.1" preload="metadata" muted playsinline tabindex="-1"></video>` : `<img src="${m.url}" loading="lazy" decoding="async" alt="" onerror="this.style.opacity=0">`) : '';
+              const head = (typeof newsHeadline === 'function' ? newsHeadline(p) : '') || escapeHtml(String(p.body || '').slice(0, 80));
+              const who = typeof newsAuthorName === 'function' ? newsAuthorName(p) : escapeHtml(p.name || '');
+              const when = typeof formatPostTimeAgo === 'function' ? formatPostTimeAgo(p) : '';
+              return `<button type="button" class="ds-post" onclick="dsOpenPost(${p.id})">
+                <span class="ds-post-t"><b>${head}</b><small>${who}${when ? ' · ' + when : ''}</small></span>
+                ${thumb ? `<span class="ds-post-img">${thumb}</span>` : ''}
+              </button>`;
+            }).join('');
+          } catch (e) { return ''; }
+        }
+        function dsOpenPost(id){
+          dsAddRecent({ t: 'q', q: (discoverSearchQuery || '').trim() });
+          openStoryArticle(id);
+        }
+        // Up to two "did you mean" lines built from words people and posts already use
+        function dsSuggestions(q){
+          const out = []; const seen = new Set([q]);
+          const add = w => { w = String(w || '').toLowerCase().replace(/[^\p{L}\p{N}' -]/gu, '').trim(); if (w.length > 1 && !seen.has(w) && w.startsWith(q)) { seen.add(w); out.push(w); } };
+          discoverPeople.forEach(p => { String(p.name || '').split(/\s+/).forEach(add); });
+          try { if (typeof feedVisiblePosts === 'function') feedVisiblePosts().slice(0, 80).forEach(p => String(p.mainWord || '').split(/\s+/).forEach(add)); } catch (e) {}
+          return out.slice(0, 2);
+        }
+        function dsChipsHTML(){
+          const tabs = [['top', 'Top'], ['people', 'People'], ['posts', 'Posts']];
+          return `<div class="ds-chips">${tabs.map(t => `<button type="button" class="ds-chip${discoverSearchTab === t[0] ? ' on' : ''}" onclick="dsSetTab('${t[0]}')">${t[1]}</button>`).join('')}</div>`;
+        }
+        function dsSecHead(title, actionLabel, actionFn){
+          return `<div class="ds-sec"><b>${title}</b>${actionLabel ? `<button type="button" onclick="${actionFn}">${actionLabel}</button>` : ''}</div>`;
+        }
+        function dsRecentHTML(){
+          const all = dsRecents();
+          if (!all.length) return '';
+          const shown = dsRecentExpanded ? all : all.slice(0, DS_RECENT_SHOWN);
+          const label = (all.length > DS_RECENT_SHOWN && !dsRecentExpanded) ? 'See all' : 'Clear all';
+          const rows = shown.map((r, i) => {
+            const x = `<button type="button" class="ds-x" aria-label="Remove" onclick="event.stopPropagation();dsRemoveRecent(${i})">${dsIcon('close', 16)}</button>`;
+            if (r.t === 'p') {
+              return `<div class="ds-row ds-row-recent" onclick="dsUseRecent(${i})">${dsAvatar(r)}<div class="ds-main"><div class="ds-name"><span>${escapeHtml(r.name)}</span></div>${r.username ? `<div class="ds-sub">${escapeHtml(String(r.username).startsWith('@') ? r.username : '@' + r.username)}</div>` : ''}</div>${x}</div>`;
+            }
+            return `<div class="ds-row ds-row-recent" onclick="dsUseRecent(${i})"><span class="ds-ic">${dsIcon('clock', 19)}</span><div class="ds-main"><div class="ds-name"><span>${escapeHtml(r.q)}</span></div></div>${x}</div>`;
+          }).join('');
+          return dsSecHead('Recent', label, 'dsRecentAction()') + rows;
+        }
+        // Everything under the search field. Empty field: Recent, then people you may know. Typing: chips + results.
+        function dsBodyHTML(){
+          const q = (discoverSearchQuery || '').trim().toLowerCase();
+          if (!discoverPeopleLoaded) return `<div class="ds-empty">Loading people...</div>`;
+          if (discoverLoadError) return `<div class="ds-empty">Couldn't load people right now.<br>Check your connection and try again.<div><button type="button" class="ds-btn" style="margin-top:12px" onclick="retryLoadDiscoverPeople()">Retry</button></div></div>`;
+          if (!q) {
+            const sugg = discoverPeople.filter(p => !p.connected).slice(0, 8);
+            return dsRecentHTML() + (sugg.length ? dsSecHead('People you may know') + sugg.map(dsPersonRow).join('') : `<div class="ds-empty">No one else has signed up yet. Once they do, they'll show up here.</div>`);
+          }
+          const people = discoverPeople.filter(p =>
+            (p.name || '').toLowerCase().includes(q) ||
+            (p.sub || '').toLowerCase().includes(q) ||
+            (p.username || '').toLowerCase().includes(q.replace(/^@/, '')));
+          const tab = discoverSearchTab;
+          let html = dsChipsHTML();
+          if (tab === 'people') {
+            html += people.length ? people.map(dsPersonRow).join('') : '';
+          } else if (tab === 'posts') {
+            html += dsPostRows(q, 20);
+          } else {
+            dsSuggList = dsSuggestions(q);
+            const sg = dsSuggList.map((w, i) => `<div class="ds-row ds-row-sugg" onclick="dsPickSugg(${i})"><span class="ds-ic">${dsIcon('search', 18)}</span><div class="ds-main"><div class="ds-name"><span>${escapeHtml(w)}</span></div></div><span class="ds-go">${dsIcon('arrow', 15)}</span></div>`).join('');
+            const postsAll = dsPostRows(q, 4);
+            const postCount = (postsAll.match(/<button/g) || []).length;
+            html += sg;
+            if (people.length) html += dsSecHead('People', people.length > 3 ? 'See all' : '', "dsSetTab('people')") + people.slice(0, 3).map(dsPersonRow).join('');
+            if (postCount) html += dsSecHead('Posts', postCount > 3 ? 'See all' : '', "dsSetTab('posts')") + dsPostRows(q, 3);
+          }
+          const hasAny = tab === 'people' ? people.length : (tab === 'posts' ? dsPostRows(q, 1) : (people.length || dsPostRows(q, 1) || dsSuggList.length));
+          if (!hasAny) html += `<div class="ds-empty">Nothing found for "${escapeHtml(discoverSearchQuery)}".<br><small>Try a name, a school or a field.</small></div>`;
+          return html;
+        }
+        // The field itself: back arrow (phone), round input, clear, send
+        function dsFieldHTML(opts){
+          opts = opts || {};
+          const has = !!(discoverSearchQuery || '').length;
+          return `
+            <div class="ds-fieldrow${opts.panel ? ' ds-panel' : ''}">
+              <div class="ds-field ds-field">
+                <span class="ds-lead">${dsIcon('search', 19)}</span>
+                <input id="discover-search-input" class="ds-input bg-transparent" type="text" enterkeyhint="search" inputmode="search" value="${escapeHtml(discoverSearchQuery)}" oninput="onDiscoverSearchInput(this.value)" onkeydown="dsKey(event)" placeholder="Search people, posts, school, field..." autocomplete="off" autocapitalize="off" spellcheck="false">
+                <button type="button" class="ds-clear" id="ds-clear" aria-label="Clear" style="${has ? '' : 'display:none;'}" onclick="dsSetQuery('', false, true)">${dsIcon('close', 16)}</button>
+              </div>
+              ${opts.back ? `<button type="button" class="ds-cancel" onclick="overlayGoBack()">Cancel</button>` : ''}
+            </div>`;
+        }
+        function dsRefresh(){
+          document.querySelectorAll('#discover-people-list[data-ds]').forEach(el => { el.innerHTML = dsBodyHTML(); });
+          const has = !!(discoverSearchQuery || '').length;
+          const c = document.getElementById('ds-clear'); if (c) c.style.display = has ? '' : 'none';
+          const s = document.getElementById('ds-send'); if (s) s.style.display = has ? '' : 'none';
+        }
+        function dsPickSugg(i){ if (dsSuggList[i]) dsSetQuery(dsSuggList[i], true); }
+        function dsSetTab(t){ discoverSearchTab = t; dsRefresh(); }
+        function dsSetQuery(q, commit, focus){
+          const inp = document.getElementById('discover-search-input');
+          if (inp) inp.value = q;
+          const top = document.querySelector('.dtop-search input'); if (top && top.value !== q) top.value = q;
+          if (!q) discoverSearchTab = 'top';
+          onDiscoverSearchInput(q);
+          if (commit) dsAddRecent({ t: 'q', q });
+          if (focus && inp) inp.focus();
+        }
+        function dsCommit(){
+          const q = (discoverSearchQuery || '').trim();
+          if (q) dsAddRecent({ t: 'q', q });
+          const inp = document.getElementById('discover-search-input'); if (inp) inp.blur();
+        }
+        function dsKey(e){ if (e && e.key === 'Enter') { e.preventDefault(); dsCommit(); } }
+        // ================= end search redesign =================
+
+        function discoverHTML(){
+          dsRecentExpanded = false; discoverSearchTab = 'top';
+          return `
+            <div class="flex-shrink-0 w-full ds-head">
+              <div class="max-w-2xl mx-auto">${dsFieldHTML({ back: true })}</div>
             </div>
-            <div class="px-5 pb-5 overflow-y-auto no-scrollbar flex-1">
-              <div id="discover-people-list" class="flex flex-col items-center">${discoverPeopleHTML()}</div>
+            <div class="ds-scroll overflow-y-auto no-scrollbar flex-1">
+              <div class="max-w-2xl mx-auto px-5 pb-8">
+                <div id="discover-people-list" data-ds="1">${dsBodyHTML()}</div>
+              </div>
             </div>`;
         }
 
@@ -2294,7 +2509,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function onDiscoverSearchInput(val){
           discoverSearchQuery = val;
           const list = document.getElementById('discover-people-list');
-          if (list) list.innerHTML = discoverPeopleHTML();
+          if (list) list.innerHTML = list.hasAttribute('data-ds') ? dsBodyHTML() : discoverPeopleHTML();
+          { const tp = document.getElementById('dtop-search-input'); if (tp && tp.value !== val) tp.value = val; }
+          { const c = document.getElementById('ds-clear'); if (c) c.style.display = val ? '' : 'none'; const sn = document.getElementById('ds-send'); if (sn) sn.style.display = val ? '' : 'none'; }
           // Debounced so we record what the person actually searched for (a pause in typing), not
           // every half-typed keystroke, as a signal for which "Suggested for you" videos are
           if (discoverSearchInterestTimer) clearTimeout(discoverSearchInterestTimer);
