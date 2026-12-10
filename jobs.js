@@ -10165,7 +10165,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                   <button type="button" onclick="adminExitToSettings()" aria-label="Back to Settings" class="admin-drawer-back flex items-center flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
                   <div class="admin-drawer-title">Admin</div>
                 </div>
-                </div>
                 <nav id="admin-drawer-list" class="admin-drawer-list no-scrollbar">${adminPillsHTML()}</nav>
               </aside>
               <div class="admin-main flex-1 relative overflow-hidden flex flex-col">
