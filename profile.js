@@ -2283,7 +2283,8 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
           bars:'<path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/>',
           ban:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
-          card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>'
+          card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+          dash:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'
         };
         function stgOutline(name, size){
           size = size || 22;
@@ -2363,6 +2364,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
                 ${stgProRowHTML()}
                 ${stgRow('bars', 'Activity', 'Posts, likes', "openOverlayFrom('profileMenu','profileAnalytics')")}
                 ${stgRow('ban', 'Blocked', nBlocked ? String(nBlocked) : 'None', "openOverlay('blockedAccounts')")}
+                ${(typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin()) ? stgRow('dash', 'Admin Dashboard', '', "openAdminDashboard()") : stgRow('dash', 'Dashboard', '', "openPosterDashboard()")}
               `)}
               ${(typeof payLoad === 'function' && typeof setTimeout === 'function') ? (setTimeout(function(){ payLoad().then(function(){ if (typeof stgRefreshProRow === 'function') stgRefreshProRow(); }).catch(function(){}); }, 0), '') : ''}
               ${stgGroup('Preferences', `

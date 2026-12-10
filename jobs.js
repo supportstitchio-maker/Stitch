@@ -192,8 +192,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             ${careerMenuRowHTML("closeCareerMenuThen(() => jobsSubTab('saved'))", 'bookmarkOutline', 'Saved')}
             ${CAREER_MATCH_ENABLED ? careerMenuRowHTML("closeCareerMenuThen(() => openCareerStartForm())", 'file', 'Match with CV') : ''}
             ${careerMenuPostItemHTML()}
-            ${careerMenuPaidItemHTML()}
-            ${careerMenuDashItemHTML()}`;
+            ${careerMenuPaidItemHTML()}`;
         }
 
         function careerMenuDropdownHTML(){
@@ -269,7 +268,6 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
                 ${CAREER_MATCH_ENABLED ? careerMenuTileHTML("openCareerStartForm()", 'file', 'Match with CV', 'Find opportunities that fit your CV') : ''}
                 ${careerMenuPostTileHTML()}
                 ${careerMenuPaidTileHTML()}
-                ${(typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin()) ? careerMenuTileHTML("openAdminDashboard()", 'settings', 'Admin Dashboard', 'Review posters, listings and reports') : careerMenuTileHTML("openPosterDashboard()", 'chart', 'Dashboard', 'Your listings, wallet and receipts')}
                 ${careerMenuTileHTML("openOverlayFrom('careerMenu','careerAnalytics')", 'trending', 'Analytics', 'See how your career activity is doing')}
               </div>
             </div>
@@ -9900,10 +9898,10 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         let adminVerifyTimer = null;
         function adminVerifiedShellHTML(){
           return `
-            <div class="max-w-2xl mx-auto w-full" style="padding-top:6px;">
+            <div class="max-w-2xl mx-auto w-full" style="padding-top:6px;border:0;outline:0;box-shadow:none;background:transparent;">
               <div class="text-xs text-gray-400 mb-3">Verified users get a badge beside their name across Stitch and show under the Verified filter in the feed.</div>
               <input id="admin-verify-search" type="text" value="${escapeHtml(adminVerifyQuery)}" oninput="adminVerifySearchInput(this.value)" placeholder="Search by name or username" autocomplete="off" class="w-full bg-gray-100 border border-gray-300 rounded-2xl px-4 py-3 text-sm mb-3">
-              <div id="admin-verify-results">${adminVerifyResultsHTML()}</div>
+              <div id="admin-verify-results" style="border:0;outline:0;box-shadow:none;background:transparent;">${adminVerifyResultsHTML()}</div>
             </div>`;
         }
         function adminVerifyResultsHTML(){
@@ -9920,7 +9918,9 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                   <div class="font-semibold text-sm truncate flex items-center gap-1"><span class="truncate">${escapeHtml(r.name || r.username || 'Stitch member')}</span>${on ? verifiedBadge() : ''}</div>
                   <div class="text-xs text-gray-500 truncate">${r.username ? '@' + escapeHtml(String(r.username).replace(/^@/, '')) : ''}</div>
                 </div>
-                <button onclick="adminVerifyToggle('${escapeHtml(String(r.user_id))}')" class="text-xs font-semibold px-4 py-2 flex-shrink-0" style="border-radius:9999px !important;${on ? 'background:#f3f4f6;color:#4b5563;' : `background:${ROYAL};color:#fff;`}">${on ? 'Remove' : 'Verify'}</button>
+                <button onclick="adminVerifyToggle('${escapeHtml(String(r.user_id))}')" role="switch" aria-checked="${on}" aria-label="${on ? 'Remove verification' : 'Verify'}" class="relative flex-shrink-0" style="width:44px;height:26px;border-radius:9999px;border:1px solid ${on ? 'transparent' : '#d1d5db'};background:${on ? `linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%)` : '#e5e7eb'};transition:background .15s ease;">
+                  <span data-sw="${on ? 1 : 0}" data-swx="18" style="position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:9999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.35);transform:translateX(${on ? '18px' : '0'});transition:transform .5s cubic-bezier(.34,1.56,.64,1);"></span>
+                </button>
               </div>`;
           }).join('');
         }
@@ -9963,13 +9963,16 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
         async function adminVerifyToggle(userId){
           const row = adminVerifyRows.find(r => String(r.user_id) === String(userId));
-          if (!row) return;
+          if (!row || row._busy) return;
           const next = !row.verified;
-          if (await adminSetUserVerified(userId, next)) {
-            row.verified = next;
-            if (!adminVerifyQuery && !next) adminVerifyRows = adminVerifyRows.filter(r => r !== row);
-            adminVerifyRender();
-          }
+          row._busy = true;
+          row.verified = next;            // flip the switch straight away
+          adminVerifyRender();
+          let ok = false;
+          try { ok = await adminSetUserVerified(userId, next); } catch (e) { ok = false; }
+          row._busy = false;
+          if (!ok) row.verified = !next;  // couldn't save: put it back
+          adminVerifyRender();            // a just-unverified row stays in the list until the next search
         }
 
         function adminBodyHTML(){
