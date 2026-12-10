@@ -10035,11 +10035,8 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <div class="text-[11px] font-bold uppercase tracking-wide text-gray-400" style="margin:2px 0 6px;">Needs you</div>
               <div style="${card}padding:2px 16px;margin-bottom:14px;">${rows}</div>` : `
               <div style="${card}padding:16px;margin:4px 0 14px;">
-                <div class="flex items-center gap-3">
-                  <div class="flex items-center justify-center flex-shrink-0" style="width:40px;height:40px;border-radius:9999px;background:rgba(10,37,64,0.08);color:#0A2540;">${Icon('check','w-5 h-5')}</div>
-                  <div><div class="text-sm font-bold text-gray-800">All caught up</div><div class="text-xs text-gray-400">Nothing needs you right now</div></div>
-                </div>
-                <div class="text-xs text-gray-400" style="margin-top:12px;line-height:1.7;">${queue.map(q => q[1] + ' ' + q[0]).join(' &middot; ')}</div>
+                <div style="text-align:center;"><div class="text-sm font-bold text-gray-800">All caught up</div><div class="text-xs text-gray-400">Nothing needs you right now</div></div>
+                <div class="text-xs text-gray-400" style="margin-top:12px;line-height:1.7;text-align:center;">${queue.map(q => q[1] + ' ' + q[0]).join(' &middot; ')}</div>
               </div>`}
             <div style="${card}display:flex;padding:16px 6px;margin-bottom:14px;">${[['Posters', approved === null ? '…' : String(approved)], ['Courses', String(allCourses.length)], ['Live', String(jl.length)], ['Fees', fees === null ? '…' : dashMoney(fees)]].map(([k, v]) => `<div style="flex:1;min-width:0;text-align:center;"><div style="font-size:20px;font-weight:800;line-height:1.2;" class="text-gray-900">${v}</div><div class="text-[10px] font-bold uppercase tracking-wide text-gray-400" style="margin-top:2px;">${k}</div></div>`).join('')}</div>
             ${adminListingsChartHTML(jl.length, up, jl.length - up)}`;

@@ -2238,7 +2238,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         const DS_RECENT_SHOWN = 5;
         const DS_ICONS = {
           search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
-          back: '<path d="M15 18l-6-6 6-6"/>',
+          back: '<path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4"/>',
           close: '<path d="M6 6l12 12M18 6L6 18"/>',
           clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
           arrow: '<path d="M7 17L17 7M9 7h8v8"/>',
