@@ -11420,10 +11420,17 @@ body.dark-mode #auth-gate.has-sky.auth-verify-mode{background:#bfe3f8 !important
 @media (max-width:699px){
   /* Get Started on phones: the logo stays at the top (the shared top-left mark), not above "Welcome" */
   #auth-gate:has(#auth-panel-login.active) .auth-login-brand{display:none !important;}
-  #auth-gate:has(#auth-panel-login.active) > .auth-brand-mark{display:block;}
+  #auth-gate:has(#auth-panel-login.active) > .auth-brand-mark{
+    display:block;
+    left:50% !important;
+    transform:translateX(-50%);
+    top:calc(env(safe-area-inset-top,0px) + 64px);
+    width:132px;height:54px;
+    -webkit-mask-position:center;mask-position:center;
+  }
 }
 
-/* Continue with Google: while the sign-in is starting, blur the button and show a spinner */
+/* Continue with Google: while the sign-in is starting, the button is blurred (no spinner) */
 #auth-gate .auth-google-cta.is-loading{
   pointer-events:none;
   cursor:default;
@@ -11434,18 +11441,7 @@ body.dark-mode #auth-gate.has-sky.auth-verify-mode{background:#bfe3f8 !important
   opacity:.55;
   transition:filter .2s ease, opacity .2s ease;
 }
-#auth-gate .auth-google-cta.is-loading::after{
-  content:"";
-  position:absolute;
-  top:50%;left:50%;
-  width:22px;height:22px;
-  margin:-11px 0 0 -11px;
-  border-radius:50%;
-  border:2.5px solid rgba(30,144,255,.25);
-  border-top-color:#1e90ff;
-  animation:authGoogleSpin .7s linear infinite;
-}
-@keyframes authGoogleSpin{to{transform:rotate(360deg);}}
+
 #auth-gate .auth-google-cta{position:relative;}
 
 
@@ -13310,9 +13306,9 @@ html body .sa-cs-go{display:inline-flex;flex:none;color:#1e90ff}
 html body .sa-cs-go svg{width:20px;height:20px}
 body.dark-mode .sa-cs-bar{background:transparent !important;color:#1e90ff}
 
-/* Phone, "Continue with email" step: no logo and no "Enter your email" heading/hint, just the email box + Continue */
+/* Phone, "Continue with email" step: no logo and no "Enter your email" heading; the 6-digit code line stays */
 @media (max-width:699px){
   html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) .auth-login-brand,
   html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) > .auth-brand-mark,
-  html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) #auth-panel-login .auth-m-entry-hint{display:none !important;}
+  html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) #auth-panel-login .auth-m-entry-hint b{display:none !important;}
 }
