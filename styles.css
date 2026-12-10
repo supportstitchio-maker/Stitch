@@ -13527,3 +13527,23 @@ html body.dark-mode #overlay div:has(> .ov-notif-head){ background:#121212 !impo
 @media (min-width:1100px){
   html body.dark-mode #overlay .ov-notif-head, html body.dark-mode #overlay .ov-notif-head[data-hos], html body.dark-mode #overlay div:has(> .ov-notif-head){ background:#222222 !important; background-color:#222222 !important; }
 }
+
+/* ===== Phones, light mode only: soft sky-blue gradient behind the top of every page =====
+   Background colour only. No layout, spacing or component changes. Desktop (700px+) and dark mode are untouched.
+   Covers the main app (all tabs) and full-page overlays (Inbox, Notifications, Discover...).
+   To remove it, delete this whole block. */
+@media (max-width:699px){
+  body:not(.dark-mode) #app-shell,
+  body:not(.dark-mode) #overlay{
+    background-image:
+      radial-gradient(70% 90px at 88% 38px, rgba(255,255,255,.55), rgba(255,255,255,0) 100%),
+      linear-gradient(180deg,rgba(134,196,255,.42) 0%,rgba(170,214,255,.30) 22%,rgba(207,231,255,.18) 46%,rgba(236,245,255,.07) 70%,rgba(255,255,255,0) 100%);
+    background-repeat:no-repeat;
+    background-position:top center;
+    background-size:100% 520px;
+  }
+  body:not(.dark-mode) #app-shell #screen,
+  body:not(.dark-mode) #app-shell #top-bar,
+  body:not(.dark-mode) #app-shell.home-active #top-bar{ background:transparent !important; }
+  body:not(.dark-mode) #app-shell.home-active:has(#top-bar[data-hidden="1"])::after{ background:rgba(134,196,255,.35); }
+}
