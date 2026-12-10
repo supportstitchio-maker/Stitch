@@ -12148,13 +12148,6 @@ html body.dark-mode #bottom-nav #nav-2.nav-on{ background:#2c2c2f !important; co
   html body #bottom-nav .nav-pill .nav-on svg, html body #bottom-nav .nav-pill .nav-on .nav-pill-label, html body #bottom-nav #nav-2.nav-on svg{ animation:none !important; }
 }
 
-/* ===== Bottom nav: squircle bar, pill and workspace button ===== */
-html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2{ border-radius:22px !important; }
-html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav .nav-pill .nav-slider{ border-radius:16px !important; }
-@supports (corner-shape: squircle){
-  html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2{ corner-shape:squircle !important; border-radius:30px !important; }
-  html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav .nav-pill .nav-slider{ corner-shape:squircle !important; border-radius:23px !important; }
-}
 /* Notifications on phones: title sits top-left with the menu button on the right */
 @media (max-width:1099px){
   html body #overlay .ov-notif-head h1.grad-text{ position:static; transform:none; text-align:left; }
@@ -13004,63 +12997,64 @@ html body .sa-cs-h h3{font-family:'Gendy','Montserrat',system-ui,sans-serif !imp
 /* Dark mode: section titles and names stay dodger blue (no navy) */
 html body.dark-mode .fn-sec h3, html body.dark-mode .sa-cs-h h3, html body.dark-mode .sa-by-n, html body.dark-mode .sa-cs-top b, html body.dark-mode .sa-cm-t b, html body.dark-mode .fn-name{color:#1e90ff}
 
-/* ===== Admin dashboard: push-over drawer (replaces the section pills) ===== */
-/* Colours follow the app: white drawer, active row styled like .filter-pill.on,
-   Gendy for the title, the app's body font for the rows, #121212 / #1e1e1e in dark mode */
+/* ===== Admin dashboard: side panel (opens from the menu button at the top left) ===== */
 .admin-push{ background:#ffffff; }
 body.dark-mode .admin-push{ background:#121212; }
-.admin-drawer{
-  position:absolute; top:0; bottom:0; left:0; width:min(74%,290px);
-  display:flex; flex-direction:column; z-index:1;
-  padding:calc(var(--top-safe-pad) + 20px) 0 18px;
-  opacity:0; transform:translateX(-18px); visibility:hidden;
-  transition:opacity .3s ease, transform .42s cubic-bezier(.22,.68,0,1);
-}
-.admin-push.is-open .admin-drawer{ opacity:1; transform:none; visibility:visible; }
-.admin-drawer-head{ padding:0 24px 14px; flex-shrink:0; display:flex; align-items:center; gap:16px; }
-.admin-drawer-title{ font-family:'Gendy','Montserrat',sans-serif; font-size:18px; line-height:1.75rem; font-weight:600; color:#1e90ff; }
-.admin-drawer-list{ flex:1; overflow-y:auto; padding:4px 0 12px; display:flex; flex-direction:column; }
-/* Plain rows separated by thin lines; the open section is shown by blue bold text and a thin blue bar on the left */
-.admin-drawer-item{
-  position:relative; display:flex; align-items:center; gap:12px; width:100%; text-align:left;
-  padding:15px 24px; border:0; border-bottom:1px solid #e5e7eb; background:transparent; border-radius:0;
-  font-family:inherit; color:#1f2937; font-size:13px; font-weight:600;
-  -webkit-tap-highlight-color:transparent; transition:color .15s ease, background .15s ease;
-}
-.admin-drawer-item:first-child{ border-top:1px solid #e5e7eb; }
-.admin-drawer-item:active{ background:#f3f4f6; }
-.admin-drawer-txt{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.admin-drawer-count{ flex-shrink:0; font-size:12px; font-weight:600; color:#9ca3af; }
-.admin-drawer-item.on{ color:#1e90ff; font-weight:700; }
-.admin-drawer-item.on::before{ content:''; position:absolute; left:0; top:12px; bottom:12px; width:3px; border-radius:0 3px 3px 0; background:#1e90ff; }
-.admin-drawer-item.on .admin-drawer-count{ color:#1e90ff; }
-body.dark-mode .admin-drawer-title{ color:#1e90ff; }
-body.dark-mode .admin-drawer-item{ color:#f2f2f2; border-bottom-color:#3a3a3a; }
-body.dark-mode .admin-drawer-item:first-child{ border-top-color:#3a3a3a; }
-body.dark-mode .admin-drawer-item:active{ background:rgba(255,255,255,.06); }
-body.dark-mode .admin-drawer-item.on{ color:#60a5fa; }
-body.dark-mode .admin-drawer-item.on .admin-drawer-count{ color:#60a5fa; }
-body.dark-mode .admin-drawer-count{ color:#9ca3af; }
-
-.admin-main{
-  position:relative; z-index:2; background:#f9fafb;
-  transform-origin:left center;
-  transition:transform .42s cubic-bezier(.22,.68,0,1), border-radius .42s cubic-bezier(.22,.68,0,1), box-shadow .42s ease;
-  will-change:transform;
-}
+.admin-main{ position:relative; z-index:1; background:#f9fafb; }
 body.dark-mode .admin-main{ background:#222222; }
-.admin-push.is-open .admin-main{
-  transform:translateX(min(74%,290px)) scale(.9);
-  border-radius:28px;
-  box-shadow:-10px 0 40px rgba(10,37,64,.22), 0 0 0 1px rgba(10,37,64,.06);
+.admin-hdr-btn{ display:flex; align-items:center; justify-content:center; width:38px; height:38px; flex-shrink:0; border:0; border-radius:12px; background:transparent; color:#1e90ff; -webkit-tap-highlight-color:transparent; }
+.admin-hdr-btn:active{ background:rgba(30,144,255,.1); }
+body.dark-mode .admin-hdr-btn{ color:#60a5fa; }
+.admin-scrim{ position:absolute; inset:0; z-index:20; background:rgba(10,37,64,.4); opacity:0; visibility:hidden; transition:opacity .25s ease, visibility .25s; }
+.admin-push.is-open .admin-scrim{ opacity:1; visibility:visible; }
+.admin-drawer{
+  position:absolute; top:0; bottom:0; left:0; width:min(82%,320px); z-index:21;
+  display:flex; flex-direction:column; background:#ffffff;
+  padding-top:calc(var(--top-safe-pad, 0px) + 12px);
+  transform:translateX(-102%); visibility:hidden;
+  transition:transform .3s cubic-bezier(.22,.68,0,1), visibility .3s;
+  box-shadow:12px 0 40px rgba(10,37,64,.22);
 }
-.admin-main-scrim{ position:absolute; inset:0; z-index:60; display:none; background:transparent; }
-.admin-push.is-open .admin-main-scrim{ display:block; }
-
+.admin-push.is-open .admin-drawer{ transform:none; visibility:visible; }
+body.dark-mode .admin-drawer{ background:#121212; box-shadow:12px 0 40px rgba(0,0,0,.5); }
+.admin-drawer-head{ display:flex; align-items:center; gap:8px; padding:6px 14px 10px; flex-shrink:0; }
+.admin-drawer-title{ flex:1; font-family:'Gendy','Montserrat',sans-serif; font-size:20px; font-weight:600; color:#1e90ff; }
+.admin-drawer-x{ color:#6b7280; }
+body.dark-mode .admin-drawer-x{ color:#9ca3af; }
+.admin-drawer-list{ flex:1; overflow-y:auto; padding:0 12px 24px; }
+.admin-drawer-grp{ font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#9ca3af; margin:16px 10px 6px; }
+.admin-drawer-item{
+  position:relative; display:flex; align-items:center; gap:12px; width:100%; height:44px; padding:0 10px;
+  border:0; border-radius:14px; background:transparent; text-align:left;
+  font-family:inherit; font-size:14.5px; font-weight:600; color:#1f2937; -webkit-tap-highlight-color:transparent;
+}
+.admin-drawer-item:active{ background:#f3f4f6; }
+.admin-drawer-ic{ display:flex; flex-shrink:0; color:#64748b; }
+.admin-drawer-txt{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.admin-drawer-count{ flex-shrink:0; min-width:24px; height:22px; padding:0 8px; border-radius:9px; background:#eceff3; color:#6b7280; font-size:12px; font-weight:700; line-height:22px; text-align:center; }
+.admin-drawer-item.on{ background:#e0efff; color:#1e90ff; font-weight:700; }
+.admin-drawer-item.on .admin-drawer-ic{ color:#1e90ff; }
+.admin-drawer-item.on::before{ content:''; position:absolute; left:-12px; top:10px; bottom:10px; width:4px; border-radius:0 4px 4px 0; background:#1e90ff; }
+body.dark-mode .admin-drawer-item{ color:#f2f2f2; }
+body.dark-mode .admin-drawer-item:active{ background:rgba(255,255,255,.06); }
+body.dark-mode .admin-drawer-ic{ color:#9ca3af; }
+body.dark-mode .admin-drawer-count{ background:#2c2c2c; color:#b0b4ba; }
+body.dark-mode .admin-drawer-item.on{ background:rgba(30,144,255,.16); color:#60a5fa; }
+body.dark-mode .admin-drawer-item.on .admin-drawer-ic{ color:#60a5fa; }
 .admin-cur-section{ font-size:12px; font-weight:600; color:#6b7280; }
 body.dark-mode .admin-cur-section{ color:#9ca3af; }
 .ov-dcrumb-hdr .admin-menu-btn{ margin-left:auto; width:36px; height:36px; border:0; background:transparent; border-radius:12px; }
 .ov-dcrumb-hdr .admin-cur-section{ font-size:inherit; font-weight:500; }
 @media (prefers-reduced-motion: reduce){
-  .admin-main, .admin-drawer, .admin-drawer-item{ transition:none; }
+  .admin-drawer, .admin-scrim{ transition:none; }
 }
+
+/* ===== Bottom nav: fully round bar, icons only ===== */
+html body #bottom-nav .nav-pill, html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav .nav-pill .nav-slider, html body #bottom-nav #nav-2{ corner-shape:round !important; }
+html body #bottom-nav .nav-pill{ border-radius:9999px !important; }
+html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav .nav-pill .nav-slider{ border-radius:9999px !important; }
+html body #bottom-nav #nav-2{ border-radius:50% !important; }
+/* no names under or beside the icons; every tab is the same round 48px target so nothing resizes when you switch */
+html body #bottom-nav .nav-pill-label, html body #bottom-nav .nav-pill .nav-on .nav-pill-label{ display:none !important; }
+html body #bottom-nav .nav-pill .nav-flat-item{ width:48px; min-width:48px !important; padding:0 !important; }
+/* the round highlight that slides between icons keeps the existing blue circle, white icon and spring bounce (see "bouncy sliding pill" above) */

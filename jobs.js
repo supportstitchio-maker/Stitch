@@ -10064,7 +10064,37 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           refreshAdminDashboardDom();
           dashboardLoadTab();
         }
-        // Section list for the push-over drawer (replaces the old scrollable pill row)
+        // ---- Admin section menu: a side panel opened from the button at the top left ----
+        const ADMIN_NAV_ICONS = {
+          grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+          user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>',
+          brief: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/>',
+          check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+          x: '<path d="M6 6l12 12M18 6L6 18"/>',
+          clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+          ban: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+          flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+          book: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5M8 8h7"/>',
+          log: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+          users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18.5 14.7c2 .7 3 2.2 3 5.3"/>',
+          wallet: '<path d="M4 7a2 2 0 012-2h12v4"/><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="16.5" cy="13.5" r="1.2"/>',
+          card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/>',
+          coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.6-.8-1.4-1.2-2.5-1.2-1.4 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2-.5-2.5-1.3M12 6v2M12 16v2"/>',
+          xcircle: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+          verified: '<path d="M12 3l2.4 1.7 2.9-.1 1 2.7 2.3 1.8-.9 2.8.9 2.8-2.3 1.8-1 2.7-2.9-.1L12 21l-2.4-1.7-2.9.1-1-2.7-2.3-1.8.9-2.8-.9-2.8 2.3-1.8 1-2.7 2.9.1z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>',
+          shield: '<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+          back: '<path d="M15 18l-6-6 6-6"/>',
+          menu: '<path d="M4 7h16M4 12h10M4 17h16"/>'
+        };
+        const adminSvg = (name, size) => `<svg viewBox="0 0 24 24" width="${size || 20}" height="${size || 20}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ADMIN_NAV_ICONS[name]}</svg>`;
+        const ADMIN_NAV_GROUPS = [
+          { label: 'Overview', tabs: [['overview', 'grid'], ['mydashboard', 'user']] },
+          { label: 'Posters', tabs: [['applications', 'brief'], ['approved', 'check'], ['declined', 'x'], ['frozen', 'clock'], ['blocked', 'ban']] },
+          { label: 'Reports', tabs: [['reports', 'flag'], ['classreports', 'book'], ['log', 'log']] },
+          { label: 'Creators and money', tabs: [['creators', 'users'], ['payouts', 'wallet'], ['payments', 'card'], ['money', 'coin'], ['cancellations', 'xcircle']] },
+          { label: 'More', tabs: [['verified', 'verified'], ['audit', 'shield']] }
+        ];
+
         function adminDrawerLabelParts(label){
           const m = String(label).match(/^(.*?)\s*\((\d+)\)$/);
           return m ? { text: m[1], count: m[2] } : { text: String(label), count: '' };
@@ -10073,14 +10103,20 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const hit = adminDashboardTabs().find(([key]) => key === adminDashboardTab);
           return hit ? adminDrawerLabelParts(hit[1]).text : '';
         }
+        // The rows inside the side panel: grouped, with an icon each and a grey count pill
         function adminPillsHTML(){
-          return adminDashboardTabs().map(([key, label]) => {
-            const on = adminDashboardTab === key;
-            const parts = adminDrawerLabelParts(label);
-            return `<button type="button" onclick="adminMenuPick('${key}')" ${on ? 'data-drawer-active="1" aria-current="page"' : ''} class="admin-drawer-item ${on ? 'on' : ''}"><span class="admin-drawer-txt">${parts.text}</span>${parts.count ? `<span class="admin-drawer-count">${parts.count}</span>` : ''}</button>`;
+          const byKey = {};
+          adminDashboardTabs().forEach(([k, l]) => { byKey[k] = adminDrawerLabelParts(l); });
+          return ADMIN_NAV_GROUPS.map(g => {
+            const rows = g.tabs.filter(([k]) => byKey[k]).map(([k, icon]) => {
+              const on = adminDashboardTab === k;
+              const parts = byKey[k];
+              return `<button type="button" onclick="adminMenuPick('${k}')" ${on ? 'data-drawer-active="1" aria-current="page"' : ''} class="admin-drawer-item ${on ? 'on' : ''}"><span class="admin-drawer-ic">${adminSvg(icon, 20)}</span><span class="admin-drawer-txt">${parts.text}</span>${parts.count ? `<span class="admin-drawer-count">${parts.count}</span>` : ''}</button>`;
+            }).join('');
+            return rows ? `<div class="admin-drawer-grp">${g.label}</div>${rows}` : '';
           }).join('');
         }
-        // Keeps the drawer list and the "current section" label in the header in sync after a tab change
+        // Keeps the side panel list and the section title in the header in sync after a change
         function adminPillsRefresh(){
           const list = document.getElementById('admin-drawer-list');
           if (list) { const keep = list.scrollTop; list.innerHTML = adminPillsHTML(); list.scrollTop = keep; }
@@ -10088,21 +10124,26 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           ['admin-cur-section', 'admin-cur-section-m'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = label; });
         }
 
-        // Same centred header as every other page, plus a + on the right that opens "Post an
-        // update"
+        // Phones: back arrow, menu button (opens the side panel) and the section name only.
+        // Desktop keeps the breadcrumb header with the menu button on the right.
         function adminDashboardHeaderHTML(){
-          // Desktop: the same breadcrumb header every other page uses (Opportunities | section name).
-          // Phones keep the back arrow + title row (hidden on desktop by .admin-mhdr).
           const crumb = `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="closeOverlay()">Opportunities</button><i>|</i><b id="admin-cur-section">${adminCurrentSectionLabel()}</b></div><button type="button" onclick="openAdminMenu()" aria-label="Open sections menu" class="admin-menu-btn flex items-center justify-center flex-shrink-0">${gradIcon(IconBold('dashes','w-5 h-5'))}</button></div>`;
           return `${crumb}
             <div class="flex-shrink-0 w-full admin-mhdr" style="padding-top:20px;">
-              <div class="max-w-2xl mx-auto px-5 pb-3 flex items-center gap-4">
-                <button onclick="openAdminMenu()" aria-label="Open sections menu" class="flex items-center flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
+              <div class="max-w-2xl mx-auto px-5 pb-3 flex items-center gap-3">
+                <button type="button" onclick="adminBack()" aria-label="Back" class="admin-hdr-btn">${adminSvg('back', 22)}</button>
+                <button type="button" onclick="openAdminMenu()" aria-label="Open sections menu" class="admin-hdr-btn">${adminSvg('menu', 22)}</button>
                 <div id="admin-cur-section-m" class="font-semibold text-lg font-display grad-text">${adminCurrentSectionLabel()}</div>
               </div>
             </div>`;
         }
-        // Back arrow inside the drawer: leave the dashboard and land on the Settings page
+        // Back arrow in the header: from a section go to the admin Overview page; from Overview go to Settings
+        function adminBack(){
+          if (adminMenuOpen) { adminSetDrawer(false); return; }
+          if (adminDashboardTab !== 'overview') { switchAdminDashboardTab('overview'); return; }
+          adminExitToSettings();
+        }
+        // Back arrow inside the side panel: leave the dashboard and land on the Settings page
         function adminExitToSettings(){
           adminMenuOpen = false;
           overlayReturnTo = 'profileMenu';
@@ -10120,24 +10161,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           adminSetDrawer(false);
           if (key === 'mydashboard') { openDashboardFromAdmin(); return; }
           switchAdminDashboardTab(key);
-        }
-        // Swipe right from the left edge opens the drawer; swipe left (or tap the pushed page) closes it
-        let adminPushTouchStart = null;
-        function adminPushTouch(e, phase){
-          const t = (e.changedTouches && e.changedTouches[0]) || null;
-          if (!t) return;
-          if (phase === 'start') {
-            const w = document.getElementById('admin-push');
-            const left = w ? w.getBoundingClientRect().left : 0;
-            adminPushTouchStart = { x: t.clientX, y: t.clientY, edge: (t.clientX - left) <= 28 };
-            return;
-          }
-          const st = adminPushTouchStart; adminPushTouchStart = null;
-          if (!st) return;
-          const dx = t.clientX - st.x, dy = t.clientY - st.y;
-          if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-          if (!adminMenuOpen && dx > 0 && st.edge) adminSetDrawer(true);
-          else if (adminMenuOpen && dx < 0) adminSetDrawer(false);
         }
 
         // Live listings split (users vs admins): donut with the total in the middle, plus a bar per count
@@ -10159,14 +10182,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const userPostedCount = allJobsList.filter(j => j.createdByRole === 'user').length;
           const adminPostedCount = allJobsList.length - userPostedCount;
           return `
-            <div id="admin-push" class="admin-push flex-1 relative overflow-hidden flex flex-col ${adminMenuOpen ? 'is-open' : ''}" ontouchstart="adminPushTouch(event,'start')" ontouchend="adminPushTouch(event,'end')">
-              <aside class="admin-drawer" aria-label="Admin sections">
-                <div class="admin-drawer-head">
-                  <button type="button" onclick="adminExitToSettings()" aria-label="Back to Settings" class="admin-drawer-back flex items-center flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
-                  <div class="admin-drawer-title">Admin</div>
-                </div>
-                <nav id="admin-drawer-list" class="admin-drawer-list no-scrollbar">${adminPillsHTML()}</nav>
-              </aside>
+            <div id="admin-push" class="admin-push flex-1 relative overflow-hidden flex flex-col ${adminMenuOpen ? 'is-open' : ''}">
               <div class="admin-main flex-1 relative overflow-hidden flex flex-col">
                 <div class="flex-shrink-0 px-5" style="position:relative;z-index:2;">
                   <div style="margin:0 -1.25rem;">${adminDashboardHeaderHTML()}</div>
@@ -10175,8 +10191,16 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                   <div id="admin-chart-slot" style="margin-top:14px;"></div>
                   <div id="admin-tab-body">${adminBodyHTML()}</div>
                 </div>
-                <div class="admin-main-scrim" onclick="closeAdminMenu()" aria-hidden="true"></div>
               </div>
+              <div class="admin-scrim" onclick="closeAdminMenu()" aria-hidden="true"></div>
+              <aside class="admin-drawer" aria-label="Admin sections">
+                <div class="admin-drawer-head">
+                  <button type="button" onclick="adminExitToSettings()" aria-label="Back to Settings" class="admin-hdr-btn">${adminSvg('back', 22)}</button>
+                  <div class="admin-drawer-title">Admin</div>
+                  <button type="button" onclick="closeAdminMenu()" aria-label="Close menu" class="admin-hdr-btn admin-drawer-x">${adminSvg('x', 20)}</button>
+                </div>
+                <nav id="admin-drawer-list" class="admin-drawer-list no-scrollbar">${adminPillsHTML()}</nav>
+              </aside>
             </div>`;
         }
 
