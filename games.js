@@ -3072,15 +3072,29 @@ let userPoints = 0;
             document.body.style.backgroundColor = '#121212';
           } catch (e) {}
         }
-        async function authContinueWithGoogle(){
-          await authAwaitPendingDiscard();
-          authDarkBarsBeforeRedirect();
-          const sb = getSupabaseClient();
-          if (!sb) {
-            openAppAlertModal('Sign-in is not available right now. Please try again in a moment.');
-            return;
-          }
+        function authSetGoogleLoading(on){
           try {
+            document.querySelectorAll('#auth-gate .auth-google-cta').forEach(function(b){
+              b.classList.toggle('is-loading', !!on);
+              b.disabled = !!on;
+              b.setAttribute('aria-busy', on ? 'true' : 'false');
+            });
+          } catch (e) {}
+        }
+        // coming back with the browser Back button (page restored from cache) must not leave the button stuck loading
+        window.addEventListener('pageshow', function(){ authSetGoogleLoading(false); });
+        async function authContinueWithGoogle(){
+          if (document.querySelector('#auth-gate .auth-google-cta.is-loading')) return;
+          authSetGoogleLoading(true);
+          try {
+            await authAwaitPendingDiscard();
+            authDarkBarsBeforeRedirect();
+            const sb = getSupabaseClient();
+            if (!sb) {
+              authSetGoogleLoading(false);
+              openAppAlertModal('Sign-in is not available right now. Please try again in a moment.');
+              return;
+            }
             const { error } = await sb.auth.signInWithOAuth({
               provider: 'google',
               options: {
@@ -3090,8 +3104,13 @@ let userPoints = 0;
                 scopes: 'email profile'
               }
             });
-            if (error) openAppAlertModal(error.message || 'Could not start Google sign-in.');
+            if (error) {
+              authSetGoogleLoading(false);
+              openAppAlertModal(error.message || 'Could not start Google sign-in.');
+            }
+            // on success the browser is redirecting to Google: keep the spinner until the page unloads
           } catch (e) {
+            authSetGoogleLoading(false);
             openAppAlertModal("Couldn't start Google sign-in. Please try again in a moment.");
           }
         }

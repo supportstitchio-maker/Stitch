@@ -11418,14 +11418,35 @@ body.dark-mode #auth-gate.has-sky.auth-verify-mode{background:#bfe3f8 !important
 /* Phone, Get Started: the logo sits centred right above the "Welcome" label instead of the top-left corner */
 #auth-gate .auth-login-brand{display:none;}
 @media (max-width:699px){
-  #auth-gate:has(#auth-panel-login.active) > .auth-brand-mark{display:none;}
-  #auth-gate:has(#auth-panel-login.active) .auth-login-brand{
-    display:block;width:132px;height:54px;margin:0 auto 30px;
-    background:linear-gradient(135deg,#1e90ff 0%,#4169e1 100%);
-    -webkit-mask:url('assets/stitch-wordmark.png') center / contain no-repeat;
-    mask:url('assets/stitch-wordmark.png') center / contain no-repeat;
-  }
+  /* Get Started on phones: the logo stays at the top (the shared top-left mark), not above "Welcome" */
+  #auth-gate:has(#auth-panel-login.active) .auth-login-brand{display:none !important;}
+  #auth-gate:has(#auth-panel-login.active) > .auth-brand-mark{display:block;}
 }
+
+/* Continue with Google: while the sign-in is starting, blur the button and show a spinner */
+#auth-gate .auth-google-cta.is-loading{
+  pointer-events:none;
+  cursor:default;
+}
+#auth-gate .auth-google-cta.is-loading > svg,
+#auth-gate .auth-google-cta.is-loading > .auth-google-label{
+  filter:blur(3px);
+  opacity:.55;
+  transition:filter .2s ease, opacity .2s ease;
+}
+#auth-gate .auth-google-cta.is-loading::after{
+  content:"";
+  position:absolute;
+  top:50%;left:50%;
+  width:22px;height:22px;
+  margin:-11px 0 0 -11px;
+  border-radius:50%;
+  border:2.5px solid rgba(30,144,255,.25);
+  border-top-color:#1e90ff;
+  animation:authGoogleSpin .7s linear infinite;
+}
+@keyframes authGoogleSpin{to{transform:rotate(360deg);}}
+#auth-gate .auth-google-cta{position:relative;}
 
 
 /* ===== Mock test page: uses the shared page header (breadcrumb on desktop, back arrow + title on phone).
@@ -13288,3 +13309,10 @@ html body .sa-cs-ph{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-o
 html body .sa-cs-go{display:inline-flex;flex:none;color:#1e90ff}
 html body .sa-cs-go svg{width:20px;height:20px}
 body.dark-mode .sa-cs-bar{background:transparent !important;color:#1e90ff}
+
+/* Phone, "Continue with email" step: no logo and no "Enter your email" heading/hint, just the email box + Continue */
+@media (max-width:699px){
+  html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) .auth-login-brand,
+  html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) > .auth-brand-mark,
+  html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) #auth-panel-login .auth-m-entry-hint{display:none !important;}
+}
