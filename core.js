@@ -4570,6 +4570,8 @@ window.haptic = function(ms){ try { if (navigator.vibrate && !window.matchMedia(
       running = spring(y, s.h, v, reduce ? 0.12 : 0.3, function(x){ s.panel.style.transform = 'translateY(' + x + 'px)'; fadeBd(s, x); }, function(){
         running = null; s.bd.__sheetPass = true; s.bd.click(); s.bd.__sheetPass = false;
         setTimeout(function(){
+          // the comments sheet animates itself away: putting it back here made it flash up again
+          if (s.panel.id && s.panel.id.indexOf('comment-sheet-panel-') === 0) return;
           if (s.panel.isConnected) settlePanel(s);
           if (s.bd.isConnected) { if (s.savedBd == null) s.bd.removeAttribute('style'); else s.bd.setAttribute('style', s.savedBd); }
         }, 80);

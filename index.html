@@ -727,11 +727,12 @@
           })();
           /* Placeholder for the floating squircle nav, so it doesn't pop in after loading */
           function navSkeleton() {
-            var box = 'height:62px;box-sizing:border-box;border:1px solid rgba(128,128,128,.18);border-radius:22px;corner-shape:squircle;display:flex;align-items:center;justify-content:space-around;';
-            var dot = '<div class="skel-shimmer" style="width:24px;height:24px;border-radius:8px;"></div>';
-            return '<div aria-hidden="true" style="position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:12px;">' +
-              '<div style="flex:1;padding:0 6px;' + box + '"><div class="skel-shimmer" style="width:92px;height:48px;border-radius:16px;corner-shape:squircle;"></div>' + dot + dot + dot + '</div>' +
-              '<div style="width:62px;' + box + '">' + dot + '</div></div>';
+            // Same shape as the real nav: a round-ended pill (60px, 5px inside padding) and a separate 60px circle
+            var box = 'height:60px;box-sizing:border-box;border:1px solid rgba(128,128,128,.18);border-radius:9999px;display:flex;align-items:center;justify-content:space-around;';
+            var dot = '<div class="skel-shimmer" style="width:24px;height:24px;border-radius:50%;"></div>';
+            return '<div aria-hidden="true" style="position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;gap:12px;">' +
+              '<div style="flex:1;padding:0 5px;' + box + '"><div class="skel-shimmer" style="width:92px;height:48px;border-radius:9999px;"></div>' + dot + dot + dot + '</div>' +
+              '<div style="width:60px;' + box + 'justify-content:center;">' + dot + '</div></div>';
           }
           function showReturningSkeleton() {
             var el = document.getElementById('auth-transition-loading');

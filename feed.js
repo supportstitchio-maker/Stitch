@@ -8176,8 +8176,10 @@
           }
         }
 
+        let commentSheetBlockUntil = 0; // a tap that dismissed the sheet must not fall through and re-open it
         function openComments(id){
           if (blockedWhileShowingCachedFeed()) return;
+          if (Date.now() < commentSheetBlockUntil) return;
           if (commentUI.replyTo && String(commentUI.replyTo.postId) !== String(id)) commentUI.replyTo = null;
           const post = findPost(id);
           if (!post) return;
@@ -8222,6 +8224,7 @@
         }
 
         function closeCommentSheet(fromPopState){
+          commentSheetBlockUntil = Date.now() + 600;
           if (commentSheetResizeObs) { commentSheetResizeObs.disconnect(); commentSheetResizeObs = null; }
           commentUI.replyTo = null;
           if (typeof popModalBackHandler === 'function') popModalBackHandler(fromPopState);
@@ -8238,7 +8241,9 @@
               const dim = root.querySelector('[id^="comment-sheet-backdrop-"]');
               if (panel) { panel.style.transition = 'none'; panel.style.animation = 'csDown .2s ease-in both'; }
               if (dim) dim.style.animation = 'csFadeOut .2s ease both';
-              setTimeout(() => { if (root.parentNode) root.remove(); }, 190);
+              root.style.pointerEvents = 'auto';
+              if (dim) dim.removeAttribute('onclick');
+              setTimeout(() => { if (root.parentNode) root.remove(); }, 260);
             }
           } else {
             closeOverlay(fromPopState);

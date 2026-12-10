@@ -9898,7 +9898,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         function adminVerifiedShellHTML(){
           return `
             <div class="max-w-2xl mx-auto w-full admin-vf-wrap" style="padding-top:6px;">
-              <div class="text-xs text-gray-400 mb-3">Verified users get a badge beside their name across Stitch and show under the Verified filter in the feed.</div>
+              <div class="text-xs text-gray-400 mb-3" style="text-align:center;">Verified users get a badge beside their name across Stitch and show under the Verified filter in the feed.</div>
               <input id="admin-verify-search" type="text" value="${escapeHtml(adminVerifyQuery)}" oninput="adminVerifySearchInput(this.value)" placeholder="Search by name or username" autocomplete="off" class="w-full bg-gray-100 border border-gray-300 rounded-2xl px-4 py-3 text-sm mb-3">
               <div id="admin-verify-results" style="border:0;outline:0;box-shadow:none;background:transparent;">${adminVerifyResultsHTML()}</div>
             </div>`;
@@ -10192,7 +10192,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <div class="admin-scrim" onclick="closeAdminMenu()" aria-hidden="true"></div>
               <aside class="admin-drawer" aria-label="Admin sections">
                 <div class="admin-drawer-head">
-                  <button type="button" onclick="adminExitToSettings()" aria-label="Back to Settings" class="admin-hdr-btn">${adminSvg('back', 22)}</button>
                   <div class="admin-drawer-title">Admin</div>
                   <button type="button" onclick="closeAdminMenu()" aria-label="Close menu" class="admin-hdr-btn admin-drawer-x">${adminSvg('x', 20)}</button>
                 </div>
