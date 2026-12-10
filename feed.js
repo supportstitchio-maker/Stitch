@@ -1440,9 +1440,9 @@
           const segments = items.map((it, i) => `<div class="gv-seg"><div id="story-fill-${i}" style="width:${i < idx ? '100%' : '0%'};"></div></div>`).join('');
           // A text-only glimpse carries its own background (item.bgStyle, chosen at compose time)
           const isLightGlimpse = !item.mediaUrl && item.bgStyle && item.bgStyle.indexOf('#ffffff') !== -1;
-          const fg = isLightGlimpse ? '#0a2540' : '#ffffff';
+          const fg = isLightGlimpse ? '#0a0a0a' : '#ffffff';
           const track = isLightGlimpse ? 'rgba(10,37,64,0.2)' : 'rgba(255,255,255,0.3)';
-          const pill = isLightGlimpse ? 'rgba(10,37,64,0.88)' : '#1b2429';
+          const pill = isLightGlimpse ? 'rgba(0,0,0,0.88)' : '#111111';
           const bgIconWrap = isLightGlimpse ? 'rgba(10,37,64,0.10)' : 'rgba(255,255,255,0.2)';
           // A text glimpse with no bgStyle at all (an older/odd row missing that field) used to fall
           // all the way back to plain black
@@ -2820,9 +2820,9 @@
         function myGlimpseViewerHTML(g){
           const viewUrl = glimpseDisplayUrl(g);
           const isLightGlimpse = !viewUrl && g.bgStyle && g.bgStyle.indexOf('#ffffff') !== -1;
-          const fg = isLightGlimpse ? '#0a2540' : '#ffffff';
+          const fg = isLightGlimpse ? '#0a0a0a' : '#ffffff';
           const track = isLightGlimpse ? 'rgba(10,37,64,0.2)' : 'rgba(255,255,255,0.3)';
-          const pill = isLightGlimpse ? 'rgba(10,37,64,0.88)' : '#1b2429';
+          const pill = isLightGlimpse ? 'rgba(0,0,0,0.88)' : '#111111';
           // Same fallback as storyViewerHTML: never fall through to plain black with nothing to look
           // at when a text glimpse is missing its bgStyle
           const noBgFallback = `linear-gradient(135deg, ${NAVY}, ${ROYAL})`;
@@ -3057,7 +3057,7 @@
         function glimpseComposeHTML(){
           const bg = glimpseComposeBg();
           const isLight = bg === '#ffffff';
-          const fg = isLight ? '#0a2540' : '#ffffff';
+          const fg = isLight ? '#0a0a0a' : '#ffffff';
           const btnBg = isLight ? 'rgba(10,37,64,0.10)' : 'rgba(255,255,255,0.18)';
           const placeholderColor = isLight ? 'rgba(10,37,64,0.45)' : 'rgba(255,255,255,0.6)';
           const hasText = glimpseComposeText.trim().length > 0;
@@ -3496,7 +3496,7 @@
           addMyGlimpse({
             caption,
             icon:'camera',
-            bgStyle:'background:linear-gradient(135deg,#374151,#111827)',
+            bgStyle:'background:linear-gradient(135deg,#262626,#000000)',
             mediaUrl: glimpseMediaPreviewUrl,
             mediaType: glimpseMediaPreviewType,
             mediaFile: glimpseMediaFile,
@@ -8163,6 +8163,7 @@
         }
 
         let commentSheetReturnHTML = null;
+        let commentSheetUnderlay = false; // true while the comments sheet sits over a page that was already open
 
         let commentSheetResume = { url: null, time: 0, muted: false };
         // Starts the video shown behind the comments sheet so people can keep watching while they
@@ -8185,35 +8186,29 @@
           if (commentUI.replyTo && String(commentUI.replyTo.postId) !== String(id)) commentUI.replyTo = null;
           const post = findPost(id);
           if (!post) return;
-          // Remember where this post's video was up to, so the copy behind the comments sheet
-          // carries on from the same moment instead of sitting black/paused
-          commentSheetResume = { url: null, time: 0, muted: false };
-          const resumeMedia = extractPostMedia(post);
-          if (resumeMedia && resumeMedia.type === 'video') {
-            commentSheetResume.url = resumeMedia.url;
-            document.querySelectorAll('video').forEach(v => {
-              if ((v.getAttribute('src') || v.currentSrc) === resumeMedia.url && v.currentTime > commentSheetResume.time) {
-                commentSheetResume.time = v.currentTime;
-                commentSheetResume.muted = v.muted;
-              }
-            });
-          }
+          // The sheet slides up over whatever is already on screen (story page, feed, reel...) and that
+          // page stays exactly as it was underneath: no copy of the post's video is brought into it
           if (typeof pauseAllOverlayMedia === 'function') pauseAllOverlayMedia();
           const ov = document.getElementById('overlay');
-          // Same "remember what was underneath" pattern as the Share sheet (see
-          // openShare/closeShareSheet below): lets closing this sheet return to whatever overlay --
-          commentSheetReturnHTML = (!ov.classList.contains('hidden')) ? ov.innerHTML : null;
-          ov.classList.remove('hidden');
-          ov.style.top = '0';
-          ov.style.paddingTop = '';
-          ov.style.bottom = '0';
-          ov.style.background = '#000';
-          const cmBottomNav = document.getElementById('bottom-nav');
-          const cmClassroomNav = document.getElementById('classroom-nav');
-          if (cmBottomNav) cmBottomNav.style.display = 'none';
-          if (cmClassroomNav) cmClassroomNav.style.display = 'none';
-          ov.innerHTML = commentSheetWrapperHTML(post);
-          commentSheetWatchPanel(post.id);
+          const stale = ov.querySelector('[id^="comment-sheet-root-"]');
+          if (stale) stale.remove();
+          commentSheetReturnHTML = null;
+          commentSheetUnderlay = !ov.classList.contains('hidden');
+          if (commentSheetUnderlay) {
+            ov.insertAdjacentHTML('beforeend', commentSheetWrapperHTML(post));
+          } else {
+            // Nothing was open (comments tapped straight from the feed): keep the feed visible behind the sheet
+            ov.classList.remove('hidden');
+            ov.style.top = '0';
+            ov.style.paddingTop = '';
+            ov.style.bottom = '0';
+            ov.style.background = 'transparent';
+            const cmBottomNav = document.getElementById('bottom-nav');
+            const cmClassroomNav = document.getElementById('classroom-nav');
+            if (cmBottomNav) cmBottomNav.style.display = 'none';
+            if (cmClassroomNav) cmClassroomNav.style.display = 'none';
+            ov.innerHTML = commentSheetWrapperHTML(post);
+          }
           if (typeof pushModalBackHandler === 'function') pushModalBackHandler(fromPopState => closeCommentSheet(fromPopState));
         }
 
@@ -8236,15 +8231,19 @@
           commentUI.replyTo = null;
           if (typeof popModalBackHandler === 'function') popModalBackHandler(fromPopState);
           const ov = document.getElementById('overlay');
-          const returnHTML = commentSheetReturnHTML;
+          const underlay = commentSheetUnderlay;
+          commentSheetUnderlay = false;
           commentSheetReturnHTML = null;
           ov.style.background = '';
-          if (returnHTML !== null) {
-            if (typeof pauseAllOverlayMedia === 'function') pauseAllOverlayMedia();
-            ov.innerHTML = returnHTML;
-            if (currentOverlayKind === 'postFeed' && typeof setupFeedVideoAutoplay === 'function') {
-              const pfl = document.getElementById('post-feed-list');
-              if (pfl) setupFeedVideoAutoplay(pfl);
+          if (underlay) {
+            // The page underneath was never touched: just slide the sheet back down and drop it
+            const root = ov.querySelector('[id^="comment-sheet-root-"]');
+            if (root) {
+              const panel = root.querySelector('[id^="comment-sheet-panel-"]');
+              const dim = root.querySelector('[id^="comment-sheet-backdrop-"]');
+              if (panel) { panel.style.transition = 'none'; panel.style.animation = 'csDown .2s ease-in both'; }
+              if (dim) dim.style.animation = 'csFadeOut .2s ease both';
+              setTimeout(() => { if (root.parentNode) root.remove(); }, 190);
             }
           } else {
             closeOverlay(fromPopState);
@@ -8260,14 +8259,10 @@
         const COMMENT_SHEET_PEEK_VH = 16;
 
         function commentSheetWrapperHTML(post){
-          const media = extractPostMedia(post);
           return `
-            <div class="relative w-full h-full bg-black overflow-hidden" id="comment-sheet-root-${post.id}">
-              <div id="comment-sheet-media-${post.id}" class="absolute left-0 right-0 top-0" style="bottom:${COMMENT_SHEET_DEFAULT_VH}vh;" onclick="closeCommentSheet()">
-                ${framedMediaLayerHtml(media, media && media.type === 'video' ? 'playsinline webkit-playsinline loop disablePictureInPicture onloadedmetadata="commentSheetStartVideo(this)"' : '', false)}
-              </div>
-              <button id="comment-sheet-back-${post.id}" onclick="event.stopPropagation(); closeCommentSheet()" class="absolute z-20 flex items-center justify-center rounded-full" style="top:calc(env(safe-area-inset-top, 12px) + 12px);left:14px;width:2.25rem;height:2.25rem;background:rgba(0,0,0,0.35);transition:opacity .2s ease;">${IconBold('back','w-5 h-5 text-white')}</button>
-              <div id="comment-sheet-panel-${post.id}" class="absolute left-0 right-0 bottom-0 bg-white flex flex-col" style="height:${COMMENT_SHEET_DEFAULT_VH}vh;border-radius:22px 22px 0 0;overflow:hidden;transition:height .22s ease, border-radius .22s ease, padding-top .22s ease;">
+            <div class="relative w-full h-full" id="comment-sheet-root-${post.id}" style="position:absolute;left:0;right:0;top:0;bottom:0;z-index:60;overflow:hidden;">
+              <div id="comment-sheet-backdrop-${post.id}" onclick="closeCommentSheet()" style="position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.42);animation:csFade .22s ease both;"></div>
+              <div id="comment-sheet-panel-${post.id}" class="absolute left-0 right-0 bottom-0 bg-white flex flex-col" style="height:${COMMENT_SHEET_DEFAULT_VH}vh;border-radius:22px 22px 0 0;overflow:hidden;animation:csUp .26s cubic-bezier(.2,.8,.2,1) backwards;transition:height .22s ease, border-radius .22s ease, padding-top .22s ease;box-shadow:0 -8px 30px rgba(0,0,0,.18);">
                 ${commentSheetPanelInnerHTML(post)}
               </div>
             </div>`;
@@ -8569,6 +8564,7 @@
           // Leave the comments sheet cleanly first (drop its saved state and back-handler), then
           // open the profile once the browser has finished stepping its history back
           commentSheetReturnHTML = null;
+          commentSheetUnderlay = false;
           ov.style.background = '';
           let opened = false;
           const go = () => { if (opened) return; opened = true; window.removeEventListener('popstate', go); openPersonProfile(userId, fallback); };
