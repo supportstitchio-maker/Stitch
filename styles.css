@@ -13145,3 +13145,38 @@ html body .ds-head{ position:sticky; top:0; z-index:6; background:var(--ds-bg,#f
 html body .ds-fieldrow:not(.ds-panel){ padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px; gap:12px; }
 html body .ds-cancel{ flex:none; border:0; background:transparent; padding:6px 0; font-size:15px; font-weight:600; color:#0f172a; }
 body.dark-mode .ds-cancel{ color:#f3f4f6; }
+
+/* Search screen v3: back arrow on the left, send on the right, one clean pill (no inner shape), app-style avatars */
+html body .ds-cancel{ display:none !important; }
+html body .ds-fieldrow:not(.ds-panel){ gap:6px; padding-left:8px; padding-right:12px; }
+html body .ds-back{ display:flex !important; width:40px; height:44px; margin-left:0; color:#0f172a; }
+body.dark-mode .ds-back{ color:#f3f4f6; }
+html body .ds-send{ width:44px; height:44px; background:transparent !important; box-shadow:none !important; color:var(--dodger,#1e90ff); }
+html body .ds-inwrap{ flex:1; min-width:0; display:block; height:100%; }
+html body .ds-field .ds-input.ds-input:not(#_):not(#__):not(#___){ width:100%; height:100%; border:0 !important; outline:0 !important; background:transparent !important; box-shadow:none !important; border-radius:0 !important; corner-shape:round; padding:0 !important; -webkit-appearance:none; appearance:none; }
+html body div.ds-field.ds-field:not(#_):not(#__){ corner-shape:round !important; border-radius:9999px !important; }
+html body .ds-av.ph-av{ flex:none; }
+html body .ds-av.ph-av > svg{ width:20px; height:20px; }
+
+/* Phones: back arrows line up with the page margin.
+   The arrow lives in a 42px round tap target, so its drawn glyph sat ~12px inside the 20px page margin
+   (the bell on the right already pulls itself out by 11px). The target is pulled out by the same amount on
+   the left; the equal margin-right keeps titles and progress bars exactly where they were. */
+@media (max-width:1099px){
+  html body .ws-hdr .ws-back:not(#_):not(#__),
+  html body button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.cp-float-back):not(.cv-pill):not(.no-circ):not(.ws-circ):not(#_),
+  html body .wiz-back:not(#_):not(#__){
+    margin-left:-12px !important; margin-right:12px !important;
+  }
+}
+
+/* ===== Admin dashboard (phone): app black everywhere, header same colour as the page,
+   back arrow top-left, menu top-right and the side panel opens from the right ===== */
+body.dark-mode .admin-push, html body.dark-mode .admin-main, html body.dark-mode .admin-mhdr{ background:#121212 !important; }
+html body .admin-mhdr{ background:transparent; }
+html body.dark-mode .admin-mhdr{ background:#121212 !important; }
+html body .admin-mhdr .admin-hdr-back:not(#_):not(#__){ margin-left:-13px !important; margin-right:0 !important; }
+html body .admin-mhdr .admin-hdr-menu:not(#_):not(#__){ margin-left:0 !important; margin-right:-11px !important; }
+.admin-drawer{ left:auto; right:0; transform:translateX(102%); box-shadow:-12px 0 40px rgba(10,37,64,.22); }
+.admin-push.is-open .admin-drawer{ transform:none; }
+body.dark-mode .admin-drawer{ box-shadow:-12px 0 40px rgba(0,0,0,.5); }

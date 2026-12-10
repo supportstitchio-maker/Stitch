@@ -2289,16 +2289,17 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
         function dsAvatar(p, size){
           const z = size || 44;
-          const photoOk = p.photo && (typeof photoIsReady !== 'function' || photoIsReady(p.photo));
-          const [bg, fg] = dsTint(p.name || p.username);
-          const ini = escapeHtml(dsInitials(p.name || p.username));
-          return `<span class="ds-av" style="width:${z}px;height:${z}px;background:${bg};color:${fg};font-size:${Math.round(z * 0.34)}px;">${photoOk ? `<img src="${escapeHtml(p.photo)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="ds-av-ini">${ini}</span></span>`;
+          return `<span class="ph-av ds-av" style="width:${z}px;height:${z}px;">${avatarMediaHTML(p.photo, p.icon || 'user', 'w-5 h-5')}</span>`;
         }
         function dsPersonRow(p){
           let action;
-          if (p.connected) action = `<span class="ds-btn ds-btn-off">Connected</span>`;
-          else if (p.requestSent) action = `<button type="button" class="ds-btn ds-btn-soft" onclick="event.stopPropagation();cancelConnectionRequest('${p.id}')">Requested</button>`;
-          else action = `<button type="button" class="ds-btn" onclick="event.stopPropagation();connectToDiscoverPerson('${p.id}')">Connect</button>`;
+          if (p.connected) {
+            action = `<span class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-400" style="border-radius:9999px !important;corner-shape:round;">Connected</span>`;
+          } else if (p.requestSent) {
+            action = `<button type="button" onclick="event.stopPropagation();cancelConnectionRequest('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-600" style="border-radius:9999px !important;corner-shape:round;">Cancel Request</button>`;
+          } else {
+            action = `<button type="button" onclick="event.stopPropagation();connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};border-radius:9999px !important;corner-shape:round;">Connect</button>`;
+          }
           const handle = p.username ? escapeHtml(String(p.username).startsWith('@') ? p.username : '@' + p.username) : '';
           return `
             <div class="ds-row" onclick="dsOpenPerson('${p.id}')">
@@ -2373,7 +2374,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function dsBodyHTML(){
           const q = (discoverSearchQuery || '').trim().toLowerCase();
           if (!discoverPeopleLoaded) return `<div class="ds-empty">Loading people...</div>`;
-          if (discoverLoadError) return `<div class="ds-empty">Couldn't load people right now.<br>Check your connection and try again.<div><button type="button" class="ds-btn" style="margin-top:12px" onclick="retryLoadDiscoverPeople()">Retry</button></div></div>`;
+          if (discoverLoadError) return `<div class="ds-empty">Couldn't load people right now.<br>Check your connection and try again.<div><button type="button" class="text-xs font-semibold px-4 py-2 rounded-full" style="margin-top:12px;background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};" onclick="retryLoadDiscoverPeople()">Retry</button></div></div>`;
           if (!q) {
             const sugg = discoverPeople.filter(p => !p.connected).slice(0, 8);
             return dsRecentHTML() + (sugg.length ? dsSecHead('People you may know') + sugg.map(dsPersonRow).join('') : `<div class="ds-empty">No one else has signed up yet. Once they do, they'll show up here.</div>`);
@@ -2405,14 +2406,16 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function dsFieldHTML(opts){
           opts = opts || {};
           const has = !!(discoverSearchQuery || '').length;
+          const phone = !!opts.back;
           return `
             <div class="ds-fieldrow${opts.panel ? ' ds-panel' : ''}">
+              ${phone ? `<button type="button" class="ds-back" aria-label="Back" onclick="overlayGoBack()">${dsIcon('back', 24)}</button>` : ''}
               <div class="ds-field ds-field">
-                <span class="ds-lead">${dsIcon('search', 19)}</span>
-                <input id="discover-search-input" class="ds-input bg-transparent" type="text" enterkeyhint="search" inputmode="search" value="${escapeHtml(discoverSearchQuery)}" oninput="onDiscoverSearchInput(this.value)" onkeydown="dsKey(event)" placeholder="Search people, posts, school, field..." autocomplete="off" autocapitalize="off" spellcheck="false">
+                <span class="ds-lead" id="ds-lead" data-hide="${phone ? 1 : 0}" style="${phone && has ? 'display:none;' : ''}">${dsIcon('search', 19)}</span>
+                <span class="ds-inwrap"><input id="discover-search-input" class="ds-input bg-transparent" type="text" enterkeyhint="search" inputmode="search" value="${escapeHtml(discoverSearchQuery)}" oninput="onDiscoverSearchInput(this.value)" onkeydown="dsKey(event)" placeholder="Search people, posts, school, field..." autocomplete="off" autocapitalize="off" spellcheck="false"></span>
                 <button type="button" class="ds-clear" id="ds-clear" aria-label="Clear" style="${has ? '' : 'display:none;'}" onclick="dsSetQuery('', false, true)">${dsIcon('close', 16)}</button>
               </div>
-              ${opts.back ? `<button type="button" class="ds-cancel" onclick="overlayGoBack()">Cancel</button>` : ''}
+              ${phone ? `<button type="button" class="ds-send" id="ds-send" aria-label="Search" style="${has ? '' : 'display:none;'}" onclick="dsCommit()">${dsIcon('send', 24)}</button>` : ''}
             </div>`;
         }
         function dsRefresh(){
@@ -2420,6 +2423,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const has = !!(discoverSearchQuery || '').length;
           const c = document.getElementById('ds-clear'); if (c) c.style.display = has ? '' : 'none';
           const s = document.getElementById('ds-send'); if (s) s.style.display = has ? '' : 'none';
+          const l = document.getElementById('ds-lead'); if (l && l.getAttribute('data-hide') === '1') l.style.display = has ? 'none' : '';
         }
         function dsPickSugg(i){ if (dsSuggList[i]) dsSetQuery(dsSuggList[i], true); }
         function dsSetTab(t){ discoverSearchTab = t; dsRefresh(); }
@@ -2511,7 +2515,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const list = document.getElementById('discover-people-list');
           if (list) list.innerHTML = list.hasAttribute('data-ds') ? dsBodyHTML() : discoverPeopleHTML();
           { const tp = document.getElementById('dtop-search-input'); if (tp && tp.value !== val) tp.value = val; }
-          { const c = document.getElementById('ds-clear'); if (c) c.style.display = val ? '' : 'none'; const sn = document.getElementById('ds-send'); if (sn) sn.style.display = val ? '' : 'none'; }
+          { const c = document.getElementById('ds-clear'); if (c) c.style.display = val ? '' : 'none'; const sn = document.getElementById('ds-send'); if (sn) sn.style.display = val ? '' : 'none'; const ld = document.getElementById('ds-lead'); if (ld && ld.getAttribute('data-hide') === '1') ld.style.display = val ? 'none' : ''; }
           // Debounced so we record what the person actually searched for (a pause in typing), not
           // every half-typed keystroke, as a signal for which "Suggested for you" videos are
           if (discoverSearchInterestTimer) clearTimeout(discoverSearchInterestTimer);

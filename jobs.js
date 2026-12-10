@@ -10083,7 +10083,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           xcircle: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
           verified: '<path d="M12 3l2.4 1.7 2.9-.1 1 2.7 2.3 1.8-.9 2.8.9 2.8-2.3 1.8-1 2.7-2.9-.1L12 21l-2.4-1.7-2.9.1-1-2.7-2.3-1.8.9-2.8-.9-2.8 2.3-1.8 1-2.7 2.9.1z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>',
           shield: '<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-          back: '<path d="M15 18l-6-6 6-6"/>',
+          back: '<path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4"/>',
           menu: '<path d="M4 7h16M4 12h10M4 17h16"/>'
         };
         const adminSvg = (name, size) => `<svg viewBox="0 0 24 24" width="${size || 20}" height="${size || 20}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ADMIN_NAV_ICONS[name]}</svg>`;
@@ -10131,9 +10131,9 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `${crumb}
             <div class="flex-shrink-0 w-full admin-mhdr" style="padding-top:20px;">
               <div class="max-w-2xl mx-auto px-5 pb-3 flex items-center gap-3">
-                <button type="button" onclick="adminBack()" aria-label="Back" class="admin-hdr-btn">${adminSvg('back', 22)}</button>
-                <button type="button" onclick="openAdminMenu()" aria-label="Open sections menu" class="admin-hdr-btn">${adminSvg('menu', 22)}</button>
-                <div id="admin-cur-section-m" class="font-semibold text-lg font-display grad-text">${adminCurrentSectionLabel()}</div>
+                <button type="button" onclick="adminBack()" aria-label="Back" class="admin-hdr-btn admin-hdr-back">${adminSvg('back', 22)}</button>
+                <div id="admin-cur-section-m" class="font-semibold text-lg font-display grad-text" style="flex:1;min-width:0;">${adminCurrentSectionLabel()}</div>
+                <button type="button" onclick="openAdminMenu()" aria-label="Open sections menu" class="admin-hdr-btn admin-hdr-menu">${adminSvg('menu', 22)}</button>
               </div>
             </div>`;
         }
