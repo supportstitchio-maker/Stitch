@@ -5561,8 +5561,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 </div>
               </div>
               <div class="cv-wa-acts flex items-center flex-shrink-0" style="position:relative;">
-                <button onclick="startCall(activeConvoId,'video')" title="Video call" aria-label="Video call" class="cv-act">${gradIcon(Icon('video','w-6 h-6'))}</button>
-                <button onclick="startCall(activeConvoId,'audio')" title="Voice call" aria-label="Voice call" class="cv-act">${gradIcon(Icon('phoneOutline','w-6 h-6'))}</button>
+                <button onclick="startCall(activeConvoId,'video')" title="Video call" aria-label="Video call" class="cv-act">${gradIcon(Icon('video','w-5 h-5'))}</button>
+                <button onclick="startCall(activeConvoId,'audio')" title="Voice call" aria-label="Voice call" class="cv-act">${gradIcon(Icon('phoneOutline','w-5 h-5'))}</button>
                 <button onclick="toggleConvoOptionsMenu()" title="More" aria-label="More" class="cv-act">${gradIcon('<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>')}</button>
               </div>
             </div>

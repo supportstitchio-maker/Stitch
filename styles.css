@@ -13509,3 +13509,21 @@ html body .cv-wa-acts > .cv-act:not(#_):not(#__):not(#___):not(#____):active{ ba
   #overlay .ov-notif-head[data-hos]{ position:sticky; top:0; z-index:20; background:#f9fafb; }
   body.dark-mode #overlay .ov-notif-head[data-hos]{ background:#222222; }
 }
+
+
+/* ---- Chat header: thin-line video + voice icons, same size as the three dots, tighter spacing ---- */
+html body .cv-wa-acts > .cv-act:not(#_):not(#__):not(#___):not(#____):not(#_____){ width:36px !important; height:44px !important; }
+html body .cv-wa-acts > .cv-act:last-child:not(#_):not(#__):not(#___):not(#____):not(#_____){ width:32px !important; }
+html body .cv-wa-acts > .cv-act:nth-child(-n+2) svg{ width:20px !important; height:20px !important; }
+html body .cv-wa-acts > .cv-act:nth-child(-n+2) svg *{ stroke-width:1.2 !important; }
+
+/* ---- Notifications header: same background as the main page (no grey band) ---- */
+html body:not(.dark-mode) #overlay .ov-notif-head,
+html body:not(.dark-mode) #overlay .ov-notif-head[data-hos],
+html body:not(.dark-mode) #overlay div:has(> .ov-notif-head){ background:#ffffff !important; background-color:#ffffff !important; }
+html body.dark-mode #overlay .ov-notif-head,
+html body.dark-mode #overlay .ov-notif-head[data-hos],
+html body.dark-mode #overlay div:has(> .ov-notif-head){ background:#121212 !important; background-color:#121212 !important; }
+@media (min-width:1100px){
+  html body.dark-mode #overlay .ov-notif-head, html body.dark-mode #overlay .ov-notif-head[data-hos], html body.dark-mode #overlay div:has(> .ov-notif-head){ background:#222222 !important; background-color:#222222 !important; }
+}
