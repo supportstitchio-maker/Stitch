@@ -7201,28 +7201,20 @@
           badge.textContent = (Math.round(el.scrollLeft / el.clientWidth) + 1) + '/' + n;
         }
         const NEWS_LISTEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0116 0v3"/><rect x="3.5" y="14" width="4" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4" height="6.5" rx="1.6"/></svg>';
-        let storyListenId = null;
-        function storyListenStop(){
-          try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
-          storyListenId = null;
-          document.querySelectorAll('.sa-listen').forEach(b => { b.classList.remove('on'); const l = b.querySelector('.sa-listen-l'); if (l) l.textContent = 'Listen'; });
-        }
-        function storyListen(id, btn){
-          if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
-          if (storyListenId === String(id)) { storyListenStop(); return; }
-          storyListenStop();
-          const post = findPost(id);
-          if (!post) return;
-          const text = String(post.body || '').replace(/(^|\s)#[A-Za-z0-9_]+/g, ' ').replace(/\s+/g, ' ').trim();
-          if (!text) return;
-          const u = new SpeechSynthesisUtterance(text);
-          u.onend = u.onerror = () => { if (storyListenId === String(id)) storyListenStop(); };
-          storyListenId = String(id);
-          if (btn) { btn.classList.add('on'); const l = btn.querySelector('.sa-listen-l'); if (l) l.textContent = 'Stop'; }
-          try { window.speechSynthesis.speak(u); } catch (e) { storyListenStop(); }
-        }
-        function storyHeroTap(id, i, isVideo){
-          if (isVideo) openStoryReel(id); else openStoryFull(id, i);
+        function storyHeroTap(id, i, isVideo, el){
+          if (!isVideo || !el) return;
+          const v = el.querySelector('video');
+          if (!v) return;
+          const badge = el.querySelector('.sa-slide-play');
+          if (v.paused) {
+            v.muted = false;
+            const pr = v.play();
+            if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); });
+            if (badge) badge.style.display = 'none';
+          } else {
+            v.pause();
+            if (badge) badge.style.display = '';
+          }
         }
         function storyReadMinutes(post){
           const words = String(post.body || '').trim().split(/\s+/).filter(Boolean).length;
@@ -7234,12 +7226,40 @@
           if (!d || isNaN(d.getTime())) return formatPostTimeAgo(post);
           return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
         }
+        // News-style comment block under a story: count, a "Join the conversation" bar, the latest comments laid out like a
+        // news site's reader comments, and a link to the full thread
+        function storyCommentsSectionHTML(post, comments){
+          const total = Number(post.comments) || 0;
+          const me = (typeof profileData !== 'undefined' && profileData) ? profileData : {};
+          const myPhoto = (typeof photoIsReady === 'function' ? photoIsReady(me.photo) : !!me.photo) ? me.photo : null;
+          const av = (photo, cls) => `<span class="sa-cs-av${cls ? ' ' + cls : ''}">${photo ? `<img src="${photo}" alt="" onerror="this.remove()">` : Icon('user', 'w-4 h-4')}</span>`;
+          const items = comments.map(c => {
+            const isMine = c.name === 'You' || (me.name && c.name === me.name);
+            const photo = c.photo || (isMine ? myPhoto : null);
+            const when = commentDateLabel(c.createdAt);
+            return `
+              <div class="sa-cs-it">
+                ${av(photo)}
+                <div class="sa-cs-main">
+                  <div class="sa-cs-top"><b>${escapeHtml(commentDisplayName(c) || '')}</b>${when ? `<span class="sa-cs-when">${when}</span>` : ''}</div>
+                  <div class="sa-cs-t">${commentTextHTML(c.text, post)}</div>
+                </div>
+              </div>`;
+          }).join('');
+          return `
+            <section class="sa-cs" id="story-comments-${post.id}">
+              <div class="sa-cs-h"><h3>Comments</h3>${total > 0 ? `<span class="sa-cs-n">${total}</span>` : ''}</div>
+              <button type="button" class="sa-cs-bar" onclick="openComments(${post.id})">${av(myPhoto)}<span>Join the conversation&hellip;</span></button>
+              ${items ? `<div class="sa-cs-list">${items}</div>` : `<div class="sa-cs-empty">No comments yet. Be the first to share your view.</div>`}
+              ${total > comments.length ? `<button type="button" class="sa-cs-all" id="comment-count-${post.id}" onclick="openComments(${post.id})">View all ${total} comments</button>` : ''}
+            </section>`;
+        }
         function storyArticleHTML(post){
           const parts = newsCaptionParts(post);
           const media = newsMediaItems(post);
           const hasHero = media.length > 0;
           const tags = extractHashtags(post.body);
-          const comments = normalizeComments(post).filter(c => !c.parentKey).slice(-2);
+          const comments = normalizeComments(post).filter(c => !c.parentKey).slice(-3);
           const paras = String(parts.rest || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
           const body = para => renderPostBodyHtml({ body: para, taggedUsers: post.taggedUsers });
           // Posts written as a story keep their paragraphs and pictures in order, like a news article
@@ -7253,7 +7273,7 @@
               const it = media[b.i];
               if (!it) return '';
               return `<figure class="sa-fig">
-                <div class="sa-fig-m" onclick="storyHeroTap(${post.id}, ${b.i}, ${it.isVideo ? 'true' : 'false'})">${it.isVideo
+                <div class="sa-fig-m" onclick="storyHeroTap(${post.id}, ${b.i}, ${it.isVideo ? 'true' : 'false'}, this)">${it.isVideo
                   ? `<video class="sa-fig-el" src="${it.url}#t=0.1" muted playsinline preload="metadata" disablePictureInPicture tabindex="-1"></video><span class="sa-slide-play">${NEWS_PLAY_SVG}</span>`
                   : `<img class="sa-fig-el" src="${it.url}" decoding="async" loading="lazy" alt="">`}</div>
                 ${b.cap ? `<figcaption class="sa-cap">${escapeHtml(b.cap)}</figcaption>` : ''}
@@ -7263,7 +7283,7 @@
           }).join('') : '';
           const hero = (hasHero && !useBlocks) ? `
             <div class="sa-hero-wrap">
-              <div class="sa-hero no-scrollbar" onscroll="storyHeroScroll(this)">${media.map((it, i) => `<div class="sa-slide" onclick="storyHeroTap(${post.id}, ${i}, ${it.isVideo ? 'true' : 'false'})">${it.isVideo
+              <div class="sa-hero no-scrollbar" onscroll="storyHeroScroll(this)">${media.map((it, i) => `<div class="sa-slide" onclick="storyHeroTap(${post.id}, ${i}, ${it.isVideo ? 'true' : 'false'}, this)">${it.isVideo
                 ? `<video class="sa-media sa-video" src="${it.url}#t=0.1" muted playsinline preload="metadata" disablePictureInPicture tabindex="-1"></video><span class="sa-slide-play">${NEWS_PLAY_SVG}</span>`
                 : `<img class="sa-media" src="${it.url}" decoding="async">`}</div>`).join('')}</div>
               ${media.length > 1 ? `<span class="fn-count sa-n" style="top:auto;bottom:12px;right:14px;">1/${media.length}</span>` : ''}
@@ -7273,7 +7293,6 @@
             <div class="sa-nacts" onclick="event.stopPropagation()">
               <button type="button" class="sa-nact" onclick="openShare(${post.id})" aria-label="Share">${postLineIcon('send', 'fn-ic')}<span>Share</span></button>
               <button type="button" class="sa-nact" onclick="openComments(${post.id})" aria-label="Comment"><span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span>Comment</span></button>
-              <button type="button" class="sa-nact sa-listen sa-desk-only" onclick="storyListen(${post.id}, this)" aria-label="Listen"><span class="sa-listen-ic">${NEWS_LISTEN_SVG}</span><span class="sa-listen-l">Listen</span></button>
               <span class="fn-sp"></span>
               <button type="button" id="like-btn-${post.id}" class="like-tap sa-nact ${post.liked ? 'post-liked' : ''}" onclick="toggleLike(${post.id})" aria-label="Like"><span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span></button>
               <button type="button" id="repost-btn-${post.id}" class="like-tap sa-nact ${post.reposted ? 'sa-green' : ''}" onclick="toggleRepost(${post.id})" aria-label="Repost"><span id="repost-icon-${post.id}">${postLineIcon('repost', 'fn-ic')}</span></button>
@@ -7304,8 +7323,7 @@
                   ${useBlocks ? blocksHtml : hero}
                   ${!useBlocks && paras.length ? paras.map((p, i) => `<p class="sa-p${i === 0 ? ' sa-lead' : ''}">${body(p)}</p>`).join('') : ''}
                   ${tags.length ? `<div class="sa-tags">${tags.map(t => `<button type="button" onclick="openHashtagFeed('${t}')">#${escapeHtml(t)}</button>`).join('')}</div>` : ''}
-                  <div class="fn-sec sa-csec"><h3>Comments</h3><button type="button" class="fn-link" onclick="openComments(${post.id})" id="comment-count-${post.id}">${post.comments > 0 ? `View all ${post.comments}` : 'Add a comment'}</button></div>
-                  ${comments.length ? comments.map(c => `<div class="sa-cm"><div class="sa-cm-t"><b>${escapeHtml(commentDisplayName(c) || '')}</b> ${escapeHtml(c.text || '')}</div></div>`).join('') : `<div class="sa-cm-empty">Be the first to comment.</div>`}
+                  ${storyCommentsSectionHTML(post, comments)}
                 </div>
               </div>
             </div>`;
