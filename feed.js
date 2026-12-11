@@ -6816,6 +6816,60 @@
         // ======================================================================
         let feedNewsFilter = 'all';
         let feedNewsQuery = '';
+        let feedNewsSub = '';
+
+        // ---- What a post is: News, Academic writing, Research, Articles, Study tips, Student life ----
+        // Chosen by the writer when posting; the feed pills filter by it. Academic writing, Research and
+        // Articles are divided further (Essay, Report, Research paper, Opinion...).
+        const POST_TYPES = [
+          { key: 'news', label: 'News', pill: 'News', hint: 'Campus and student news, announcements, events', subs: [] },
+          { key: 'academic', label: 'Academic writing', pill: 'Academic', hint: 'Essays, reports, assignments and coursework', subs: [
+            ['essay', 'Essay'], ['report', 'Report'], ['assignment', 'Assignment'], ['case', 'Case study'], ['review', 'Literature review'], ['thesis', 'Thesis'], ['notes', 'Study notes']
+          ] },
+          { key: 'research', label: 'Research', pill: 'Research', hint: 'Papers, findings, data and proposals', subs: [
+            ['paper', 'Research paper'], ['findings', 'Findings & data'], ['proposal', 'Proposal'], ['survey', 'Survey']
+          ] },
+          { key: 'article', label: 'Article', pill: 'Articles', hint: 'Opinion pieces, features and explainers', subs: [
+            ['opinion', 'Opinion'], ['feature', 'Feature'], ['explainer', 'Explainer'], ['interview', 'Interview']
+          ] },
+          { key: 'tips', label: 'Study tips', pill: 'Study tips', hint: 'How to study, revise and get ahead', subs: [] },
+          { key: 'life', label: 'Student life', pill: 'Student life', hint: 'Life on and around campus', subs: [] }
+        ];
+        function postTypeDef(key){ return POST_TYPES.find(t => t.key === key) || null; }
+        function postTypeLabel(post){
+          const def = post && postTypeDef(post.postType);
+          if (!def) return '';
+          const sub = post.postSub && def.subs.find(s => s[0] === post.postSub);
+          return sub ? sub[1] : def.label;
+        }
+        // A light check of what the writing looks like, so the picker can suggest a type. The writer always decides.
+        function suggestPostType(text){
+          const t = ' ' + String(text || '').toLowerCase() + ' ';
+          const rules = [
+            ['academic', 'essay',    ['essay', 'thesis statement', 'in conclusion', 'this essay', 'argue that']],
+            ['academic', 'report',   ['lab report', 'report on', 'assignment report']],
+            ['academic', 'assignment', ['assignment', 'coursework', 'homework', 'term paper']],
+            ['academic', 'case',     ['case study']],
+            ['academic', 'review',   ['literature review', 'review of the literature']],
+            ['academic', 'notes',    ['lecture notes', 'study notes', 'class notes', 'summary of chapter']],
+            ['research', 'paper',    ['research paper', 'abstract', 'methodology', 'hypothesis', 'literature']],
+            ['research', 'findings', ['findings', 'results show', 'data shows', 'respondents', 'regression']],
+            ['research', 'proposal', ['research proposal', 'proposal']],
+            ['research', 'survey',   ['survey', 'questionnaire']],
+            ['article',  'opinion',  ['in my opinion', 'i believe', 'opinion', 'we should']],
+            ['article',  'explainer',['explained', 'what is ', 'how does', 'why ']],
+            ['article',  'interview',['interview', 'we sat down with']],
+            ['tips',     '',         ['study tips', 'tips for', 'how to study', 'revision', 'exam tips', 'how to pass']],
+            ['news',     '',         ['announce', 'announcement', 'breaking', 'notice', 'election', 'happening on campus', 'event on', 'registration opens', 'deadline']],
+            ['life',     '',         ['hostel', 'campus life', 'roommate', 'fresher', 'canteen', 'weekend']]
+          ];
+          let best = null, bestScore = 0;
+          rules.forEach(r => {
+            const n = r[2].reduce((a, w) => a + (t.indexOf(w) > -1 ? 1 : 0), 0);
+            if (n > bestScore) { bestScore = n; best = r; }
+          });
+          return best ? { type: best[0], sub: best[1] } : null;
+        }
 
         // Splits a caption into a headline (first line / first sentence, hashtags removed)
         // and the rest of the text, shown only on the story page
@@ -6849,6 +6903,8 @@
           return postMediaKind(post) === 'video' ? 'video' : 'photo';
         }
         function newsCategory(post){
+          const ptl = postTypeLabel(post);
+          if (ptl) return ptl;
           const mw = post && typeof post.mainWord === 'string' ? post.mainWord.trim() : '';
           if (mw) return mw.charAt(0).toUpperCase() + mw.slice(1);
           const tags = extractHashtags(post && post.body);
@@ -6945,7 +7001,7 @@
             post.saved ? 'saved' : '',
             post.mine ? 'mine' : ''
           ].filter(Boolean).join(' ');
-          return `data-fn-post="1" data-kind="${newsKind(post)}" data-tags="${escapeHtml(tags)}" data-flags="${flags}" data-topic="${escapeHtml(topic)}" data-q="${q}" ${lead ? 'data-lead="1"' : ''}`;
+          return `data-fn-post="1" data-kind="${newsKind(post)}" data-type="${escapeHtml(post.postType || '')}" data-sub="${escapeHtml(post.postSub || '')}" data-tags="${escapeHtml(tags)}" data-flags="${flags}" data-topic="${escapeHtml(topic)}" data-q="${q}" ${lead ? 'data-lead="1"' : ''}`;
         }
         // ---- Desktop news layout helpers (time column, snippet, day headings). Hidden on phones by CSS. ----
         function newsClock(post){
@@ -7062,7 +7118,7 @@
           dots.forEach((d, n) => d.classList.toggle('on', n === i));
         }
         function feedNewsSig(posts){
-          return posts.map(p => [p.id, p.uploading ? 1 : 0, (p.body || '').length, (p.mediaHtml || '').length, p.saved ? 1 : 0, postIsVerified(p) ? 1 : 0, p.connectRequestSent ? 1 : 0, isPostAuthorStranger(p) ? 1 : 0].join(':')).join('|');
+          return posts.map(p => [p.id, p.postType || '', p.postSub || '', p.uploading ? 1 : 0, (p.body || '').length, (p.mediaHtml || '').length, p.saved ? 1 : 0, postIsVerified(p) ? 1 : 0, p.connectRequestSent ? 1 : 0, isPostAuthorStranger(p) ? 1 : 0].join(':')).join('|');
         }
         function feedNewsBodyHTML(posts){
           const leads = newsPickLeads(posts);
@@ -7073,6 +7129,8 @@
           const chips = [['all', 'All']];
           // Always shown, even when nothing matches yet (the list then says "No stories match yet")
           chips.push(['today', 'Today']);
+          // What the post is: News, Academic, Research... (always shown, like Today)
+          POST_TYPES.forEach(t => chips.push(['type:' + t.key, t.pill]));
           chips.push(['verified', 'Verified']);
           chips.push(['discussed', 'Discussed']);
           if (has(p => ((Number(p.likes) || 0) + (Number(p.comments) || 0) + (Number(p.reposts) || 0)) > 0)) chips.push(['popular', 'Popular']);
@@ -7094,6 +7152,7 @@
           if (!chips.some(c => c[0] === feedNewsFilter) && !/^(photo|video|text)$/.test(feedNewsFilter)) feedNewsFilter = 'all';
           return `
             <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="filter-pill fn-fp${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
+            <div class="fn-chips fn-subchips no-scrollbar" id="fn-subchips" style="display:none;"></div>
             ${leads.length ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top story</h3></div><div class="fn-leadstrip no-scrollbar${leads.length === 1 ? ' fn-single' : ''}" onscroll="newsLeadStripScroll(this)">${leads.map(feedNewsLeadHTML).join('')}</div>${leads.length > 1 ? `<div class="fn-dots-row">${leads.map((l, n) => `<span class="fn-dot${n === 0 ? ' on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
             ${rest.length ? `<div class="fn-sec fn-sec-latest"><h3>Latest</h3></div>` : ''}
             ${rest.length ? `<h2 class="fn-pagetitle">Latest</h2>` : ''}
@@ -7113,6 +7172,10 @@
             const flags = (el.getAttribute('data-flags') || '').split(' ');
             if (f === 'photo' || f === 'video' || f === 'text') ok = kind === f;
             else if (f === 'today' || f === 'verified' || f === 'discussed' || f === 'popular' || f === 'network' || f === 'saved' || f === 'mine') ok = flags.indexOf(f) > -1;
+            else if (f.indexOf('type:') === 0) {
+              ok = (el.getAttribute('data-type') || '') === f.slice(5);
+              if (ok && feedNewsSub) ok = (el.getAttribute('data-sub') || '') === feedNewsSub;
+            }
             else if (f.indexOf('topic:') === 0) ok = (el.getAttribute('data-topic') || '') === f.slice(6);
             else if (f.indexOf('tag:') === 0) ok = tags.indexOf(f.slice(4)) > -1;
             if (ok && q) ok = (el.getAttribute('data-q') || '').indexOf(q) > -1;
@@ -7132,9 +7195,22 @@
           if (lh) lh.style.display = list.querySelectorAll('.fn-row:not(.fn-hide)').length ? '' : 'none';
           const empty = list.querySelector('.fn-empty');
           if (empty) empty.style.display = shown ? 'none' : '';
-          list.querySelectorAll('.fn-fp').forEach(c => c.classList.toggle('on', c.getAttribute('data-f') === f));
+          list.querySelectorAll('.fn-fp:not(.fn-sub)').forEach(c => c.classList.toggle('on', c.getAttribute('data-f') === f));
+          // Second row of pills under Academic / Research / Articles: Essay, Report, Research paper, Opinion...
+          const subRow = list.querySelector('#fn-subchips');
+          if (subRow) {
+            const def = f.indexOf('type:') === 0 ? postTypeDef(f.slice(5)) : null;
+            if (def && def.subs.length) {
+              subRow.style.display = '';
+              subRow.innerHTML = [['', 'All ' + def.pill.toLowerCase()]].concat(def.subs).map(c => `<button type="button" class="filter-pill fn-fp fn-sub${feedNewsSub === c[0] ? ' on' : ''}" onclick="newsFeedSetSub('${c[0]}')">${escapeHtml(c[1])}</button>`).join('');
+            } else {
+              subRow.style.display = 'none';
+              subRow.innerHTML = '';
+            }
+          }
         }
-        function newsFeedSetFilter(f){ feedNewsFilter = f || 'all'; newsFeedApplyFilters(); }
+        function newsFeedSetFilter(f){ if ((f || 'all') !== feedNewsFilter) feedNewsSub = ''; feedNewsFilter = f || 'all'; newsFeedApplyFilters(); }
+        function newsFeedSetSub(sub){ feedNewsSub = sub || ''; newsFeedApplyFilters(); }
         function newsFeedSearch(v){ feedNewsQuery = v || ''; newsFeedApplyFilters(); newsPeopleResultsRender(); }
         // The one search bar in the top strip: on Home it filters the feed AND lists matching
         // people (with Connect); on any other tab it opens Discover as before

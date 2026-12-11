@@ -2738,7 +2738,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               const { error } = await sb.storage.from(CHAT_MEDIA_BUCKET).upload(path, blob, { contentType: f.type || 'application/octet-stream' });
               if (error) { console.warn('Attachment upload failed:', error.message); continue; }
               const { data } = sb.storage.from(CHAT_MEDIA_BUCKET).getPublicUrl(path);
-              if (data && data.publicUrl) uploaded.push({ url: data.publicUrl, name: f.name, type: f.type });
+              if (data && data.publicUrl) uploaded.push({ url: data.publicUrl, name: f.name, type: f.type, size: blob.size || 0 });
             } catch (err) { console.warn('Attachment upload threw an error:', err); }
           }
           return uploaded;
@@ -4995,10 +4995,23 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function renderConvoProfile(){
-          if (typeof rightPanelMode !== 'undefined' && rightPanelMode === 'contact') { renderRightPanelBody(); return; }
+          // Re-drawing the page (e.g. after a toggle) must not throw the person back to the top:
+          // keep the scroll position and skip the slide-in animation when the page is already open
+          const sc = document.getElementById('convo-profile-scroll');
+          const panelBody = document.getElementById('desktop-right-panel-body');
+          const top = sc ? sc.scrollTop : 0, panelTop = panelBody ? panelBody.scrollTop : 0;
+          if (typeof rightPanelMode !== 'undefined' && rightPanelMode === 'contact') {
+            if (sc) window.__cpNoRise = true;
+            renderRightPanelBody();
+            const pb = document.getElementById('desktop-right-panel-body'); if (pb) pb.scrollTop = panelTop;
+            const n2 = document.getElementById('convo-profile-scroll'); if (n2) n2.scrollTop = top;
+            return;
+          }
           collabProfileOverlayOpen = true;
+          if (sc) window.__cpNoRise = true;
           const ov = document.getElementById('overlay');
           if (ov) ov.innerHTML = convoProfileHTML();
+          const n = document.getElementById('convo-profile-scroll'); if (n) n.scrollTop = top;
           ensureConvoContactDetails();
         }
 
@@ -7077,7 +7090,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
           const text = msg.text || '';
           const attachments = Array.isArray(msg.attachments)
-            ? msg.attachments.map(a => ({ name: a.name, type: a.type, url: a.url, dataUrl: a.dataUrl }))
+            ? msg.attachments.map(a => ({ name: a.name, type: a.type, url: a.url, dataUrl: a.dataUrl, size: a.size || 0 }))
             : [];
           // A voice note's local echo can still be sitting on a "data:" URI while it's uploading
           const voice = (msg.voice && msg.voice.src && !String(msg.voice.src).startsWith('data:')) ? msg.voice : null;
@@ -7795,27 +7808,71 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           return 'convoDoc' + Math.abs(h);
         }
 
-        // Small round badge for the state icon, tinted to match the bubble it sits in.
-        function convoDocIconHTML(state, mine){
+        // ---- File bubbles, WhatsApp style ----
+        // Received file not downloaded yet: a download circle. While it downloads: a spinning ring around the
+        // (still) download arrow. Once it is on the phone: the file-type badge (PDF, DOC...). Files you sent
+        // yourself show the file-type badge straight away. Under the name: size and type, e.g. "1.0 MB • PDF".
+        function convoDocExt(name){
+          const m = /\.([A-Za-z0-9]{1,6})$/.exec(String(name || ''));
+          return m ? m[1].toLowerCase() : '';
+        }
+        function convoFormatBytes(n){
+          n = Number(n) || 0;
+          if (!n) return '';
+          if (n < 1024) return n + ' B';
+          if (n < 1024 * 1024) return Math.max(1, Math.round(n / 1024)) + ' KB';
+          const mb = n / (1024 * 1024);
+          return (mb >= 100 ? Math.round(mb) : mb.toFixed(1)) + ' MB';
+        }
+        function convoDocMetaText(name, size){
+          const ext = convoDocExt(name);
+          const parts = [];
+          const sz = convoFormatBytes(size);
+          if (sz) parts.push(sz);
+          if (ext) parts.push(ext.toUpperCase());
+          return parts.join(' \u2022 ');
+        }
+        function convoDocTypeBadgeHTML(name){
+          const ext = convoDocExt(name);
+          const map = {
+            pdf: ['#e5383b', 'PDF'], doc: ['#2b6cb0', 'DOC'], docx: ['#2b6cb0', 'DOC'],
+            xls: ['#1f9d55', 'XLS'], xlsx: ['#1f9d55', 'XLS'], csv: ['#1f9d55', 'CSV'],
+            ppt: ['#e8731a', 'PPT'], pptx: ['#e8731a', 'PPT'], txt: ['#6b7280', 'TXT'], zip: ['#7c3aed', 'ZIP']
+          };
+          const t = map[ext] || ['#6b7280', (ext || 'FILE').slice(0, 4).toUpperCase()];
+          return `<div style="width:30px;height:36px;border-radius:6px;background:${t[0]};color:#fff;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;font-size:9px;font-weight:800;letter-spacing:.2px;line-height:1;font-family:'Montserrat',system-ui,sans-serif;">${t[1]}</div>`;
+        }
+        // A ring that spins around an icon that stays still (the icon itself never rotates)
+        function convoDocSpinnerHTML(innerHTML, tint){
+          return `<div style="position:relative;width:100%;height:100%;border-radius:9999px;display:flex;align-items:center;justify-content:center;background:${tint.bg};color:${tint.fg};">`
+            + `<svg viewBox="0 0 40 40" style="position:absolute;left:0;top:0;width:100%;height:100%;animation:classroom-spin 0.9s linear infinite;" aria-hidden="true">`
+            + `<circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2.5"/>`
+            + `<path d="M20 2a18 18 0 0 1 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`
+            + innerHTML + `</div>`;
+        }
+
+        function convoDocIconHTML(state, mine, name){
           const badge = (inner, tint) => `<div class="w-full h-full rounded-full flex items-center justify-center" style="background:${tint.bg};color:${tint.fg};">${inner}</div>`;
           const soft = mine ? { bg: 'rgba(255,255,255,0.22)', fg: '#fff' } : { bg: 'rgba(30,144,255,0.12)', fg: ROYAL };
           const softError = mine ? { bg: 'rgba(255,255,255,0.22)', fg: '#fff' } : { bg: 'rgba(239,68,68,0.12)', fg: '#ef4444' };
           if (state && (state.status === 'downloading' || state.status === 'opening')) {
-            // Spins in place until the download/open resolves
-            return badge(`<span class="inline-flex" style="animation:classroom-spin 0.9s linear infinite;">${Icon('download','w-3.5 h-3.5')}</span>`, soft);
+            // The ring spins; the arrow in the middle stays still
+            return convoDocSpinnerHTML(Icon('download','w-4 h-4'), soft);
           }
-          if (state && state.status === 'done') return badge(Icon('file','w-3.5 h-3.5'), soft);
           if (state && state.status === 'error') return badge(Icon('close','w-3.5 h-3.5'), softError);
-          return badge(Icon('download','w-3.5 h-3.5'), soft);
+          // On the phone already (downloaded, or sent by you): show what kind of file it is
+          if ((state && state.status === 'done') || mine) return `<div class="w-full h-full flex items-center justify-center">${convoDocTypeBadgeHTML(name)}</div>`;
+          return badge(Icon('download','w-4 h-4'), soft);
         }
 
-        function convoDocCaptionText(url, state){
-          if (state && state.status === 'downloading') return 'Downloading…';
-          if (state && state.status === 'opening') return 'Opening…';
+        function convoDocCaptionText(url, state, name, size){
+          if (state && state.status === 'downloading') {
+            const pct = state.progress > 0 && state.progress < 1 ? Math.round(state.progress * 100) : 0;
+            return pct ? ('Downloading\u2026 ' + pct + '%') : 'Downloading\u2026';
+          }
+          if (state && state.status === 'opening') return 'Opening\u2026';
           if (state && state.status === 'error') return 'Failed, tap to retry';
-          // Already downloaded earlier
-          if (state && state.status === 'done') return 'Tap to open';
-          return '';
+          return convoDocMetaText(name, size);
         }
 
         function convoUpdateDocChipDOM(url){
@@ -7823,32 +7880,39 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const state = convoDocDownloadState[url] || { status: 'idle' };
           const iconEl = document.getElementById(id + '-icon');
           const capEl = document.getElementById(id + '-caption');
-          if (iconEl) iconEl.innerHTML = convoDocIconHTML(state, iconEl.dataset.mine === '1');
-          if (capEl) capEl.textContent = convoDocCaptionText(url, state);
+          if (iconEl) iconEl.innerHTML = convoDocIconHTML(state, iconEl.dataset.mine === '1', iconEl.dataset.name || '');
+          if (capEl) capEl.textContent = convoDocCaptionText(url, state, capEl.dataset.name || '', Number(capEl.dataset.size) || 0);
         }
 
         function convoFileAttachmentsHTML(files, mine){
           if (!files || !files.length) return '';
+          const nameStyle = 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;line-height:1.3;';
           return `
             <div class="flex flex-col gap-1.5 mb-1.5">
               ${files.map(f => {
+                const fsize = Number(f.size) || (f.file && f.file.size) || 0;
                 if (!f.url) {
+                  // Still sending: a ring spins around the file-type badge (like WhatsApp's upload progress)
                   const softUploading = mine ? { bg: 'rgba(255,255,255,0.22)', fg: '#fff' } : { bg: 'rgba(30,144,255,0.12)', fg: ROYAL };
                   return `
                     <div class="flex items-center gap-2.5 ${mine ? 'bg-white/15' : 'bg-black/5'} rounded-xl px-2.5 py-1.5">
-                      <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style="background:${softUploading.bg};color:${softUploading.fg};">${Icon(convoFileIcon(f.type),'w-3.5 h-3.5')}</div><span class="text-xs truncate">${escapeHtml(f.name)}</span>
+                      <div class="w-10 h-10 flex items-center justify-center flex-shrink-0">${convoDocSpinnerHTML(`<span style="position:relative;display:flex;">${Icon(convoFileIcon(f.type),'w-3.5 h-3.5')}</span>`, softUploading)}</div>
+                      <div class="flex flex-col items-start text-left flex-1 min-w-0">
+                        <span class="text-xs" style="${nameStyle}">${escapeHtml(f.name)}</span>
+                        <div class="text-[10px] ${mine ? 'text-white/60' : 'text-gray-400'} mt-0.5 truncate w-full">${escapeHtml(['Sending\u2026', convoFormatBytes(fsize)].filter(Boolean).join(' \u2022 '))}</div>
+                      </div>
                     </div>`;
                 }
                 const id = convoDocChipId(f.url);
                 const state = convoDocDownloadState[f.url] || { status: 'idle' };
-                // The circle is now the only download control (tap it to fetch/open the raw file);
+                // The circle is the download control (tap it to fetch/open the raw file);
                 // the filename/caption area opens Stitch's own in-app viewer for previewable types.
                 return `
                   <div class="flex items-center gap-2 ${mine ? 'bg-white/15' : 'bg-black/5'} rounded-xl px-2.5 py-1.5">
-                    <button type="button" id="${id}-icon" data-mine="${mine ? '1' : '0'}" onclick="event.stopPropagation(); convoDownloadDocument('${encUriArg(f.url)}','${encUriArg(f.name || '')}')" class="w-10 h-10 flex items-center justify-center flex-shrink-0" aria-label="Download">${convoDocIconHTML(state, mine)}</button>
+                    <button type="button" id="${id}-icon" data-mine="${mine ? '1' : '0'}" data-name="${escapeHtml(f.name || '')}" onclick="event.stopPropagation(); convoDownloadDocument('${encUriArg(f.url)}','${encUriArg(f.name || '')}')" class="w-10 h-10 flex items-center justify-center flex-shrink-0" aria-label="Download">${convoDocIconHTML(state, mine, f.name || '')}</button>
                     <button type="button" id="${id}" onclick="openConvoDocViewer('${encUriArg(f.url)}','${encUriArg(f.name || '')}')" class="flex flex-col items-start text-left flex-1 min-w-0">
-                      <span class="text-xs truncate block w-full">${escapeHtml(f.name)}</span>
-                      <div id="${id}-caption" class="text-[10px] ${mine ? 'text-white/60' : 'text-gray-400'} mt-0.5 truncate w-full">${convoDocCaptionText(f.url, state)}</div>
+                      <span class="text-xs block w-full" style="${nameStyle}">${escapeHtml(f.name)}</span>
+                      <div id="${id}-caption" data-name="${escapeHtml(f.name || '')}" data-size="${fsize}" class="text-[10px] ${mine ? 'text-white/60' : 'text-gray-400'} mt-0.5 truncate w-full">${escapeHtml(convoDocCaptionText(f.url, state, f.name || '', fsize))}</div>
                     </button>
                   </div>`;
               }).join('')}
@@ -8412,7 +8476,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               <div class="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 flex-shrink-0" style="padding-top:calc(env(safe-area-inset-top, 0px) + 12px);">
                 <button onclick="closeConvoDocViewer()" aria-label="Back to chat" class="w-10 h-10 flex items-center justify-center flex-shrink-0 -ml-2">${IconBold ? IconBold('back','w-6 h-6') : Icon('back','w-5 h-5')}</button>
                 <span class="flex-1 min-w-0 font-semibold text-[14px] truncate">${escapeHtml(s.name)}</span>
-                <button onclick="convoDownloadDocument('${encUriArg(s.url)}','${encUriArg(s.name)}')" class="w-8 h-8 flex items-center justify-center flex-shrink-0 text-gray-500" aria-label="Download">${Icon('download','w-4 h-4')}</button>
+                <button onclick="convoDownloadDocument('${encUriArg(s.url)}','${encUriArg(s.name)}')" class="hdr-circ w-10 h-10 flex items-center justify-center flex-shrink-0" aria-label="Download">${Icon('download','w-6 h-6')}</button>
               </div>
               ${body}
             </div>`;
@@ -8650,7 +8714,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (convoReply) { convoReply = null; convoShowReply(); }
           const attachmentsForUpload = pendingConvoAttachments;
           // Keep `file` on the locally-echoed attachment (not just dataUrl) so non-image attachments
-          const attachments = attachmentsForUpload.map(f => ({ name: f.name, type: f.type, dataUrl: f.dataUrl, file: f.file }));
+          const attachments = attachmentsForUpload.map(f => ({ name: f.name, type: f.type, dataUrl: f.dataUrl, file: f.file, size: (f.file && f.file.size) || f.size || 0 }));
           if (!text && !attachments.length) return;
           if (!activeConvoId) return;
           convoStoppedTypingNow();

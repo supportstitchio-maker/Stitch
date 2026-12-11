@@ -13012,7 +13012,7 @@ body.dark-mode .sa-cs-all{border-top-color:#2b2b2b}
 html body .sa-cs-h h3{font-family:'Gendy','Montserrat',system-ui,sans-serif !important;font-weight:400 !important;font-size:22px;letter-spacing:.01em}
 
 /* Dark mode: section titles and names stay dodger blue (no navy) */
-html body.dark-mode .fn-sec h3, html body.dark-mode .sa-cs-h h3, html body.dark-mode .sa-by-n, html body.dark-mode .sa-cs-top b, html body.dark-mode .sa-cm-t b, html body.dark-mode .fn-name{color:#1e90ff}
+html body.dark-mode .sa-cs-h h3, html body.dark-mode .sa-by-n, html body.dark-mode .sa-cs-top b, html body.dark-mode .sa-cm-t b{color:#1e90ff}
 
 /* ===== Admin dashboard: side panel (opens from the menu button at the top left) ===== */
 .admin-push{ background:#ffffff; }
@@ -13542,3 +13542,114 @@ body.dark-mode .cp-float-back, body.dark-mode .cp-float-more{ background:var(--f
 body.dark-mode .cp-act, html.dark-mode .cp-act{ background:rgba(255,255,255,.08) !important; border-color:transparent !important; }
 .cp-list.cp-grp{ background:#f1f3f6 !important; box-shadow:none !important; }
 body.dark-mode .cp-list.cp-grp{ background:rgba(255,255,255,.08) !important; }
+
+/* ======================================================================
+   Feed: Top story / Latest headings, author names and Connect pills are white in dark mode
+   (they were dodger blue). The Top story Connect pill now matches the Latest ones:
+   same padding, size and weight (".fn-lead-by button" used to strip its right padding
+   and ".fn-lead-by *" made its text thin).
+   ====================================================================== */
+html body.dark-mode .fn-sec.fn-sec h3,
+html body.dark-mode .fn-sec-latest h3,
+html body.dark-mode .fn-name.fn-name,
+html body.dark-mode .fn-lead-by.fn-lead-by .fn-name{color:#ffffff !important}
+html body.dark-mode .fn-connect:not(.fn-connect-sent),
+html body.dark-mode .fn-lead-by .fn-connect:not(.fn-connect-sent){color:#ffffff !important;border-color:#ffffff !important;background:rgba(255,255,255,.08) !important}
+
+html body .fn-lead-by .fn-connect,
+html body .fn-lead-by.fn-lead-by .fn-connect{
+  display:inline-block;
+  margin:0;
+  padding:2px 10px !important;
+  font-family:'Gendy','Montserrat',system-ui,sans-serif !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  line-height:normal;
+  border-width:1.5px;
+}
+
+/* ======================================================================
+   Dark mode: page-header back arrows, header icons and titles are white (were dodger blue).
+   Covers the Search page, the Admin dashboard pages (Overview and every other section)
+   and the other pages that use the same round back-arrow / header-icon pattern.
+   ====================================================================== */
+html body.dark-mode .ds-back:not(#_):not(#__):not(#___),
+html body.dark-mode .admin-hdr-btn:not(#_):not(#__),
+html body.dark-mode .admin-mhdr .admin-hdr-btn:not(#_):not(#__),
+html body.dark-mode .wiz-back:not(#_):not(#__),
+html body.dark-mode .cv-wa-back:not(#_):not(#__),
+html body.dark-mode .hdr-circ:not(#_):not(#__),
+html body.dark-mode button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.cp-float-back):not(.cv-pill):not(.no-circ):not(.ws-circ):not(#_):not(#__){
+  color:#ffffff !important;
+}
+html body.dark-mode .ds-back svg, html body.dark-mode .admin-hdr-btn svg, html body.dark-mode .wiz-back svg,
+html body.dark-mode .cv-wa-back svg, html body.dark-mode .hdr-circ svg,
+html body.dark-mode button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.cp-float-back):not(.cv-pill):not(.no-circ):not(.ws-circ) svg{
+  color:#ffffff !important;
+}
+html body.dark-mode .ds-back svg [stroke]:not([stroke="none"]), html body.dark-mode .admin-hdr-btn svg [stroke]:not([stroke="none"]),
+html body.dark-mode .wiz-back svg [stroke]:not([stroke="none"]), html body.dark-mode .cv-wa-back svg [stroke]:not([stroke="none"]),
+html body.dark-mode .hdr-circ svg [stroke]:not([stroke="none"]){ stroke:#ffffff !important; }
+
+/* Admin page title ("Overview" and the other sections): white and centred between the back and menu buttons */
+html body.dark-mode .admin-mhdr #admin-cur-section-m,
+html body.dark-mode .admin-mhdr .grad-text{
+  color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; background:none !important;
+}
+html body .admin-mhdr #admin-cur-section-m{ text-align:center; }
+/* equal space on both sides so the title sits in the true centre (the back button used to carry an extra 12px) */
+html body .admin-mhdr .admin-hdr-back:not(#_):not(#__){ margin-left:0 !important; margin-right:0 !important; }
+html body .admin-mhdr .admin-hdr-menu:not(#_):not(#__){ margin-left:0 !important; margin-right:0 !important; }
+
+/* Desktop: the sidebar "Back" label does the going back, so the round back arrow in the middle of the chat header is hidden */
+@media (min-width:1100px){
+  html body #app-shell.dnav-has-back .cv-wa-back:not(#_):not(#__){ display:none !important; }
+}
+
+/* File viewer (opened from a chat): the page area now scrolls up and down.
+   Its flex column had no min-height:0, so the pages grew past the screen and were cut off instead of scrolling. */
+#convo-doc-viewer{ overflow:hidden; height:100%; max-height:100dvh; }
+#convo-doc-viewer > .flex-1{ min-height:0 !important; }
+#convo-doc-viewer .doc-viewer-scroll{
+  overflow-y:auto !important; overflow-x:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+  touch-action:pan-x pan-y pinch-zoom;
+}
+/* header: file name gets the remaining room and ends in "..." when it is too long; the Back and Download pills stay the same size */
+#convo-doc-viewer > div:first-child > span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#convo-doc-viewer .hdr-circ svg, #convo-doc-viewer button[aria-label="Back to chat"] svg{ width:24px; height:24px; }
+
+/* "Almost there" (set up your profile): no Stitch logo at the top of this step */
+html body #auth-gate:has(#auth-panel-complete-profile.active) > .auth-brand-mark{ display:none !important; }
+
+/* ======================================================================
+   Desktop live lecture: same page header and side margins as the other Workspace pages.
+   Header = the breadcrumb bar (class | Live session), margins = 40px each side inside the 1160px centred column.
+   ====================================================================== */
+@media (min-width:1100px){
+  #lecture-call-screen.lc-desk{ --lc-side:max(40px, calc((100% - 1160px) / 2 + 40px)); }
+  html body #overlay #lecture-call-screen.lc-desk > .ws-hdr.ws-hdr-s{
+    margin:0 0 18px 0 !important;
+    padding:calc(var(--top-safe-pad) + 6px) var(--lc-side) 12px var(--lc-side) !important;
+    box-sizing:content-box !important; min-height:42px !important; height:42px !important;
+    border-bottom:1px solid var(--ws-line, #e6ebf2);
+    position:relative !important; flex-shrink:0;
+  }
+  #lecture-call-screen.lc-desk > .ws-hdr .cu-status{ font-size:13px; font-weight:600; color:var(--ws-sub, #6b7a90); }
+  #lecture-call-screen.lc-desk > .flex-1{ padding-left:var(--lc-side); padding-right:var(--lc-side); box-sizing:border-box; }
+  #lecture-call-screen.lc-desk > #lecture-controls-bar{ padding-left:var(--lc-side) !important; padding-right:var(--lc-side) !important; box-sizing:border-box; }
+  body.dark-mode #lecture-call-screen.lc-desk > .ws-hdr .cu-status{ color:#9aa4b2; }
+  body.dark-mode html body #overlay #lecture-call-screen.lc-desk > .ws-hdr.ws-hdr-s{ border-bottom-color:rgba(255,255,255,.08); }
+}
+
+/* ======================================================================
+   Post types: the "What are you posting?" picker in the composer, and the second row of feed pills
+   ====================================================================== */
+.cs-types{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
+.cs-pill.cs-type{padding:9px 15px;font-size:13.5px}
+.cs-pill.cs-type.on{background:#1e90ff;border-color:#1e90ff;color:#fff}
+body.dark-mode .cs-pill.cs-type.on{background:#1e90ff;border-color:#1e90ff;color:#fff}
+.cs-suggest{margin-top:10px;padding:8px 14px;border:1px dashed #1e90ff;border-radius:999px;background:rgba(30,144,255,.08);color:#1e90ff;font-family:'Gendy','Montserrat',system-ui,sans-serif;font-size:13px;font-weight:600}
+body.dark-mode .cs-suggest{color:#5cb0ff;border-color:#5cb0ff;background:rgba(92,176,255,.1)}
+/* second pill row (Essay, Report, Research paper, Opinion...) sits tight under the main pills */
+.fn-chips.fn-subchips{padding-top:0;margin-top:-4px}
+.fn-chips.fn-subchips .filter-pill.fn-fp.fn-sub{font-size:12.5px;padding:8px 13px}

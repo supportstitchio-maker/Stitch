@@ -10662,23 +10662,28 @@ try {
           const isDesktopLecture = window.innerWidth >= 1100;
           const peerCountTop = Object.keys(lecturePresence || {}).length + 1;
           return `
-            <div id="lecture-call-screen" class="cu-screen" style="padding-top:var(--top-safe-pad);">
+            <div id="lecture-call-screen" class="cu-screen${isDesktopLecture ? ' lc-desk' : ''}" style="padding-top:var(--top-safe-pad);">
               <span class="cw-page" aria-hidden="true" style="display:none;"></span>
               <input type="file" id="lecture-slide-input" accept=".pdf,.pptx" class="hidden" onchange="handleLectureSlideFile(event)">
               <input type="file" id="lecture-doc-input" accept=".pdf" class="hidden" onchange="handleLectureDocAttach(event)">
               <input type="file" id="lecture-media-input" accept="image/*,video/*" class="hidden" onchange="handleLectureMediaAttach(event)">
-              <div class="cu-top">
+              ${isDesktopLecture ? (() => {
+                // Desktop: the same breadcrumb page header as every other Workspace page (class name | page), with the live timer on the right
+                const backFn = (isWhiteboard && isTeacher) ? 'toggleLectureWhiteboard()' : 'minimizeLecture()';
+                const clsName = escapeHtml(String((cls && cls.name) || 'Space'));
+                const pageName = view === 'whiteboard' ? 'Whiteboard' : (view === 'slides' ? escapeHtml(String(lectureSlides ? lectureSlides.fileName : 'Present')) : 'Live session');
+                return `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="${backFn}">${clsName}</button><i>|</i><b>${pageName}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;"><span id="lecture-call-timer">${formatCallTime(liveLectureState.seconds)}</span> \u00b7 Live</div></div>`;
+              })() : `<div class="cu-top">
                 <button onclick="${(isWhiteboard && isTeacher) ? 'toggleLectureWhiteboard()' : 'minimizeLecture()'}" title="Back" class="cu-glass">${IconBold('back','w-5 h-5')}</button>
                 <div class="cu-title">
                   <div class="cu-title-name">${escapeHtml(headerLabel)}</div>
                   <div class="cu-status"><span id="lecture-call-timer">${formatCallTime(liveLectureState.seconds)}</span> · Live</div>
                 </div>
-                ${!isDesktopLecture ? `
                 <button onclick="openLecturePeopleSheet()" title="People" aria-label="People" class="cu-glass">
                   ${Icon('users','w-5 h-5')}
                   <span class="cu-count">${peerCountTop}</span>
-                </button>` : `<div style="width:42px;height:42px;flex-shrink:0;"></div>`}
-              </div>
+                </button>
+              </div>`}
               <div class="flex-1 flex flex-col min-h-0 relative">
                 <div id="lecture-stage-content" class="flex-1 flex flex-col min-h-0 w-full">${stageHTML}</div>
                 <div id="lecture-reactions-float" class="absolute flex flex-col items-end gap-1 z-10" style="bottom:10px;right:10px;pointer-events:none;">${lectureReactionsFloatHTML()}</div>

@@ -1958,14 +1958,16 @@
         function dtopSearchFocus(){
           if (typeof rightPanelMode !== 'undefined' && rightPanelMode !== 'discover' && typeof openRightPanel === 'function') openRightPanel('discover', false);
         }
-        // Press / anywhere (outside a text field) to jump to the top search
+        // Press / anywhere (outside a text field) to jump to the Discover panel search
         document.addEventListener('keydown', function(e){
           if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
           const t = e.target, tag = t && t.tagName;
           if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
-          const inp = document.getElementById('dtop-search-input');
-          if (!inp || !inp.offsetParent) return;
-          e.preventDefault(); inp.focus();
+          if (!(window.innerWidth >= 1100)) return;
+          e.preventDefault();
+          const focusIt = function(){ const i = document.getElementById('discover-search-input'); if (i && i.offsetParent) i.focus(); };
+          if (typeof rightPanelMode !== 'undefined' && rightPanelMode !== 'discover' && typeof openRightPanel === 'function') { openRightPanel('discover', false); setTimeout(focusIt, 120); }
+          else focusIt();
         });
         function dtopSearchInput(v){
           if (typeof rightPanelMode === 'undefined' || rightPanelMode !== 'discover') dtopSearchFocus();
@@ -2153,11 +2155,6 @@
        background (no bar). Hidden on phones, which keep #top-bar. -->
   <div id="dtop">
     <img id="dtop-logo" class="dtop-logo" src="${STITCH_WORDMARK_GRADIENT}" data-logo-light="${STITCH_WORDMARK_GRADIENT}" alt="Stitch" onclick="homeTabTap()">
-    <div class="dtop-search" id="dtop-search" onclick="document.getElementById('dtop-search-input').focus()">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="dtop-search-input" type="text" class="bg-transparent" placeholder="Search people, posts, school, field..." autocomplete="off" spellcheck="false" onfocus="dtopSearchFocus()" oninput="dtopSearchInput(this.value)" aria-label="Search">
-      <kbd class="dtop-kbd" aria-hidden="true">/</kbd>
-    </div>
     <div class="dtop-spacer"></div>
     <button type="button" id="dtop-bell" class="dtop-bell" onclick="dtopOpenFromHere('notifications', function(){ openRightPanel('profile');openOverlay('notifications'); })" title="Notifications" aria-label="Notifications">${Icon('bellOutline','w-5 h-5')}${unreadNotifCount() ? `<span id="dtop-bell-badge">${unreadNotifCount()}</span>` : ''}</button>
     <button type="button" id="dtop-new" class="dtop-new" onclick="dtopOpenFromHere('create', function(){ spinDeskPlus();openOverlay('create'); })"><span id="dtop-new-icon" class="plus-morph-icon is-plus" style="display:inline-flex;">${IconBold('plus','w-4 h-4')}</span><span>New</span></button>
@@ -2988,7 +2985,7 @@
             document.body.classList.toggle('notif-nav-float', notifOn);
             [0, 1, 2, 3].forEach(i => {
               const el = document.getElementById('nav-' + i);
-              if (el) el.classList.toggle('nav-on', !notifOn && typeof currentTab !== 'undefined' && currentTab === i);
+              if (el) el.classList.toggle('nav-on', !notifOn && (currentOverlayKind === 'conversation' ? i === 3 : (typeof currentTab !== 'undefined' && currentTab === i)));
             });
           } catch (e) {}
           const map = {
@@ -3013,12 +3010,16 @@
             if (el) el.classList.toggle('dnav-active', id === want);
           });
           // Notifications is not part of Profile: while it is open, no main tab (Your profile included) shows as selected
-          if (want || currentOverlayKind === 'notifications') {
+          // A chat that is open always counts as Messaging, wherever it was opened from (notification, profile, a link...)
+          const inChat = currentOverlayKind === 'conversation';
+          if (want || currentOverlayKind === 'notifications' || inChat) {
             if (!window.__dnavSaved) {
               window.__dnavSaved = [0, 1, 2, 3, 4].map(i => 'dnav-' + i).filter(id => { const e = document.getElementById(id); return e && e.classList.contains('dnav-active'); });
             }
             [0, 1, 2, 3, 4].forEach(i => { const e = document.getElementById('dnav-' + i); if (e) e.classList.remove('dnav-active'); });
+            if (inChat) { const m = document.getElementById('dnav-3'); if (m) m.classList.add('dnav-active'); }
           } else if (window.__dnavSaved) {
+            [0, 1, 2, 3, 4].forEach(i => { const e = document.getElementById('dnav-' + i); if (e) e.classList.remove('dnav-active'); });
             window.__dnavSaved.forEach(id => { const e = document.getElementById(id); if (e) e.classList.add('dnav-active'); });
             window.__dnavSaved = null;
           }
@@ -4101,6 +4102,16 @@ window.addEventListener('online', () => { realOfflineCheck(); });
     if (top + h > vh - 12) top = Math.max(12, r.top - h - 8);
     el.style.setProperty('left', left + 'px', 'important');
     el.style.setProperty('top', top + 'px', 'important');
+    // Inside the chat overlay (it is shifted with a CSS transform) "fixed" is measured from the overlay, not the window,
+    // which pushed the menu to the right, under the side panel. Measure where it really landed and correct for it.
+    try {
+      var got = el.getBoundingClientRect();
+      var dx = got.left - left, dy = got.top - top;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        el.style.setProperty('left', (left - dx) + 'px', 'important');
+        el.style.setProperty('top', (top - dy) + 'px', 'important');
+      }
+    } catch (e) {}
   }
   function scrimOf(el){
     var p = el.previousElementSibling;
