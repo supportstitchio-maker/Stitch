@@ -13762,3 +13762,13 @@ html body .lc-slide-arrow:not(#_):not(#__){
 html body.dark-mode .lc-slide-arrow:not(#_):not(#__){
   background:#1e1e1e !important; color:#f2f2f2 !important; box-shadow:0 1px 6px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.05) !important;
 }
+
+/* Top-right icons on Profile (settings gear) and Messages / Opportunities (three-dash menu): same white panel and soft shadow as the back arrow */
+@media (max-width:1099px){
+  html body .ph-gear-panel:not(#_):not(#__),
+  html body #inbox-filter-btn:not(#_):not(#__),
+  html body #career-dashes-btn:not(#_):not(#__){
+    background-color:var(--fp-bg) !important; box-shadow:var(--fp-sh) !important; border:0 !important;
+    -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  }
+}
