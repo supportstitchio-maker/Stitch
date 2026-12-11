@@ -13773,14 +13773,16 @@ html body.dark-mode .lc-slide-arrow:not(#_):not(#__){
 html body .app-toast{ z-index:2147483000 !important; }
 html body #delete-confirm-toast, html body #delete-confirm-toast.app-toast{ z-index:2147483100 !important; }
 
-/* Study tools (phones): content fades out softly behind the composer and the three nav buttons as it scrolls to the bottom, with room to scroll clear of them */
+/* Study tools (phones): content fades out softly behind the composer and the three nav buttons as it scrolls to the bottom, with room to scroll clear of them.
+   The fade lives inside the dock's own layer (under its buttons) and the composer is lifted above it, so neither is covered. */
 @media (max-width:1099px){
-  body:has(.ws-dock)::after{
-    content:""; position:fixed; left:0; right:0; bottom:0; z-index:23; pointer-events:none;
-    height:calc(env(safe-area-inset-bottom, 0px) + 120px);
-    background:linear-gradient(to top, var(--pg-bg, var(--ws-bg, #fff)) 0%, var(--pg-bg, var(--ws-bg, #fff)) 45%, transparent 100%);
+  .ws-dock::before{
+    content:""; position:fixed; left:0; right:0; bottom:calc(-14px - env(safe-area-inset-bottom, 0px)); z-index:-1; pointer-events:none;
+    height:calc(env(safe-area-inset-bottom, 0px) + 134px);
+    background:linear-gradient(to top, var(--ws-fade-bg, #fff) 0%, var(--ws-fade-bg, #fff) 45%, transparent 100%);
   }
-  body:has(.ws-dock):has(.ws-comp)::after{ height:calc(env(safe-area-inset-bottom, 0px) + 205px); }
-  body.dark-mode:has(.ws-dock)::after{ --pg-bg:#121212; }
+  body:has(.ws-comp) .ws-dock::before{ height:calc(env(safe-area-inset-bottom, 0px) + 219px); }
+  body.dark-mode .ws-dock{ --ws-fade-bg:#121212; }
+  .ws-comp{ z-index:26 !important; }
   .ws-page:not(.ws-chatpg){ padding-bottom:150px; }
 }
