@@ -13729,8 +13729,8 @@ body.dark-mode .cv-chip-x{ background:#e5e7eb; color:#111; }
 /* ===== Phone header icons: white panel with a soft shadow (back arrow, top-right icons) =====
    Replaces the flat grey pills: the panel now lifts off the page just enough to tell it apart from the background. */
 @media (max-width:1099px){
-  :root{ --fp-bg:#ffffff; --fp-sh:0 1px 6px rgba(15,23,42,.12), 0 0 0 1px rgba(15,23,42,.04); }
-  body.dark-mode{ --fp-bg:#1e1e1e; --fp-sh:0 1px 6px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.05); }
+  :root{ --fp-bg:#ffffff; --fp-sh:0 2px 10px rgba(15,23,42,.10); }
+  body.dark-mode{ --fp-bg:#1e1e1e; --fp-sh:0 2px 10px rgba(0,0,0,.5); }
   html body .hdr-circ:not(#_):not(#__),
   html body button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.cp-float-back):not(.cv-pill):not(.no-circ):not(.ws-circ):not(#_):not(#__),
   html body .ws-hdr > .ws-circ:not(#_):not(#__), html body .ov-hdr > .ws-circ:not(#_):not(#__),
@@ -13752,11 +13752,11 @@ body.dark-mode .cv-chip-x{ background:#e5e7eb; color:#111; }
 /* Live lecture: the previous / next slide arrows use the same white panel and soft shadow as the header icons */
 html body .lc-slide-arrow:not(#_):not(#__){
   width:40px !important; height:40px !important; min-width:40px; margin:0 !important; padding:0 !important; border:0 !important; border-radius:9999px !important;
-  background:#ffffff !important; color:#1f2937 !important; box-shadow:0 1px 6px rgba(15,23,42,.12), 0 0 0 1px rgba(15,23,42,.04) !important;
+  background:#ffffff !important; color:#1f2937 !important; box-shadow:0 2px 10px rgba(15,23,42,.10) !important;
   display:inline-flex !important; align-items:center; justify-content:center; flex-shrink:0;
 }
 html body.dark-mode .lc-slide-arrow:not(#_):not(#__){
-  background:#1e1e1e !important; color:#f2f2f2 !important; box-shadow:0 1px 6px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.05) !important;
+  background:#1e1e1e !important; color:#f2f2f2 !important; box-shadow:0 2px 10px rgba(0,0,0,.5) !important;
 }
 
 /* Top-right icons on Profile (settings gear) and Messages / Opportunities (three-dash menu): same white panel and soft shadow as the back arrow */
@@ -13786,3 +13786,19 @@ html body #delete-confirm-toast, html body #delete-confirm-toast.app-toast{ z-in
   .ws-comp{ z-index:26 !important; }
   .ws-page:not(.ws-chatpg){ padding-bottom:150px; }
 }
+
+/* ===== Squircle everywhere: pills, tabs, small chips, search bars and type boxes =====
+   They were already set to squircle, but a radius of 999px makes a squircle look like a plain capsule.
+   A smaller radius lets the continuous squircle corner show. Browsers without corner-shape get a soft rounded rectangle. */
+html body :is(
+  .filter-pill.filter-pill.filter-pill, .cs-pill.cs-pill.cs-pill, .flow-pill.flow-pill.flow-pill, .auth-intent-chip.auth-intent-chip.auth-intent-chip,
+  [data-people-tab][data-people-tab][data-people-tab], .ws-tabs.ws-tabs button, .ws-seg.ws-seg button, .ws-chips.ws-chips button,
+  .pill-bleed.pill-bleed .filter-pill, #overlay .ws-tabs button, .cs-mw.cs-mw.cs-mw
+){ border-radius:16px !important; corner-shape:squircle; }
+
+html body :is(
+  .ws-search.ws-search.ws-search, .nt-search.nt-search.nt-search, .sp-search.sp-search.sp-search,
+  div:has(> input.bg-transparent[placeholder*="earch" i]), .convo-composer-pill.convo-composer-pill
+){ border-radius:20px !important; corner-shape:squircle; }
+
+html body :is(.ws-comp.ws-comp.ws-comp){ border-radius:24px !important; corner-shape:squircle; }
