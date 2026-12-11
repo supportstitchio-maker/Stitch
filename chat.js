@@ -6173,8 +6173,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               : '';
             const bubbleHTML = glimpseReplies.length ? convoGlimpseBubbleHTML(glimpseReplies, m, mine, convoFileAttachmentsHTML(files, mine)) : hasBubbleContent ? (
               mine
-                ? `<div class="cv-bub text-white px-4 py-2.5 text-sm" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;display:flow-root;">${convoFileAttachmentsHTML(files, mine)}${convoTextHTML(m.text, mine)}${inMeta}</div>`
-                : `<div class="cv-bub bg-gray-100 px-4 py-2.5 text-sm text-gray-700" style="border-radius:20px 20px 20px 0;display:flow-root;">${convoFileAttachmentsHTML(files, mine)}${convoTextHTML(m.text, mine)}${inMeta}</div>`
+                ? `<div class="cv-bub text-white text-sm" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
+                : `<div class="cv-bub bg-gray-100 text-sm text-gray-700" style="border-radius:20px 20px 20px 0;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
             ) : '';
             const sharedPostsHTML = convoSharedPostAttachmentsHTML(sharedPosts, mine) + convoSharedChallengeAttachmentsHTML(sharedChallenges, mine) ;
             const imagesHTML = convoImageAttachmentsHTML(images);
@@ -7846,7 +7846,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             ppt: ['#e8731a', 'PPT'], pptx: ['#e8731a', 'PPT'], txt: ['#6b7280', 'TXT'], zip: ['#7c3aed', 'ZIP']
           };
           const t = map[ext] || ['#6b7280', (ext || 'FILE').slice(0, 4).toUpperCase()];
-          return `<div style="width:30px;height:36px;border-radius:6px;background:${t[0]};color:#fff;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;font-size:9px;font-weight:800;letter-spacing:.2px;line-height:1;font-family:'Montserrat',system-ui,sans-serif;">${t[1]}</div>`;
+          // Workspace style: one plain icon (no colours) with the file type written small beneath it
+          return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:currentColor;opacity:.9;"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H8a2 2 0 00-2 2v14a2 2 0 002 2h8a2 2 0 002-2V7z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></svg><em style="font-style:normal;font-size:9px;font-weight:700;letter-spacing:.05em;line-height:1;text-transform:uppercase;">${t[1]}</em></div>`;
         }
         // A ring that spins around an icon that stays still (the icon itself never rotates)
         function convoDocSpinnerHTML(innerHTML, tint){
@@ -7894,15 +7895,15 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (!files || !files.length) return '';
           const nameStyle = 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;line-height:1.3;';
           return `
-            <div class="flex flex-col gap-1.5 mb-1.5">
+            <div class="flex flex-col gap-1.5">
               ${files.map(f => {
                 const fsize = Number(f.size) || (f.file && f.file.size) || 0;
                 if (!f.url) {
                   // Still sending: a ring spins around the file-type badge (like WhatsApp's upload progress)
                   const softUploading = mine ? { bg: 'rgba(255,255,255,0.22)', fg: '#fff' } : { bg: 'rgba(30,144,255,0.12)', fg: ROYAL };
                   return `
-                    <div class="flex items-center gap-2.5 ${mine ? 'bg-white/15' : 'bg-black/5'} rounded-xl px-2.5 py-1.5">
-                      <div class="w-10 h-10 flex items-center justify-center flex-shrink-0">${convoDocSpinnerHTML(`<span style="position:relative;display:flex;">${Icon(convoFileIcon(f.type),'w-3.5 h-3.5')}</span>`, softUploading)}</div>
+                    <div class="flex items-center gap-2.5" style="background:${mine ? 'rgba(0,0,0,.16)' : 'rgba(0,0,0,.06)'};border-radius:15px;padding:10px 12px 9px 10px;">
+                      <div class="flex items-center justify-center flex-shrink-0" style="width:46px;height:46px;">${convoDocSpinnerHTML(`<span style="position:relative;display:flex;">${Icon(convoFileIcon(f.type),'w-3.5 h-3.5')}</span>`, softUploading)}</div>
                       <div class="flex flex-col items-start text-left flex-1 min-w-0">
                         <span class="text-xs" style="${nameStyle}">${escapeHtml(f.name)}</span>
                         <div class="text-[10px] ${mine ? 'text-white/60' : 'text-gray-400'} mt-0.5 truncate w-full">${escapeHtml(['Sending\u2026', convoFormatBytes(fsize)].filter(Boolean).join(' \u2022 '))}</div>
@@ -7914,8 +7915,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 // The circle is the download control (tap it to fetch/open the raw file);
                 // the filename/caption area opens Stitch's own in-app viewer for previewable types.
                 return `
-                  <div class="flex items-center gap-2 ${mine ? 'bg-white/15' : 'bg-black/5'} rounded-xl px-2.5 py-1.5">
-                    <button type="button" id="${id}-icon" data-mine="${mine ? '1' : '0'}" data-name="${escapeHtml(f.name || '')}" onclick="event.stopPropagation(); convoDownloadDocument('${encUriArg(f.url)}','${encUriArg(f.name || '')}')" class="w-10 h-10 flex items-center justify-center flex-shrink-0" aria-label="Download">${convoDocIconHTML(state, mine, f.name || '')}</button>
+                  <div class="flex items-center gap-2.5" style="background:${mine ? 'rgba(0,0,0,.16)' : 'rgba(0,0,0,.06)'};border-radius:15px;padding:10px 12px 9px 10px;">
+                    <button type="button" id="${id}-icon" data-mine="${mine ? '1' : '0'}" data-name="${escapeHtml(f.name || '')}" onclick="event.stopPropagation(); convoDownloadDocument('${encUriArg(f.url)}','${encUriArg(f.name || '')}')" class="flex items-center justify-center flex-shrink-0" style="width:46px;height:46px;" aria-label="Download">${convoDocIconHTML(state, mine, f.name || '')}</button>
                     <button type="button" id="${id}" onclick="openConvoDocViewer('${encUriArg(f.url)}','${encUriArg(f.name || '')}')" class="flex flex-col items-start text-left flex-1 min-w-0">
                       <span class="text-xs block w-full" style="${nameStyle}">${escapeHtml(f.name)}</span>
                       <div id="${id}-caption" data-name="${escapeHtml(f.name || '')}" data-size="${fsize}" class="text-[10px] ${mine ? 'text-white/60' : 'text-gray-400'} mt-0.5 truncate w-full">${escapeHtml(convoDocCaptionText(f.url, state, f.name || '', fsize))}</div>
