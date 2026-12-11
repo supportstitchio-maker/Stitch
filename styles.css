@@ -13627,6 +13627,8 @@ html body #auth-gate:has(#auth-panel-complete-profile.active) > .auth-brand-mark
    ====================================================================== */
 @media (min-width:1100px){
   #lecture-call-screen.lc-desk{ --lc-side:max(40px, calc((100% - 1160px) / 2 + 40px)); }
+  /* The header already adds the top safe padding itself; the screen's own inline padding doubled it and pushed the header below the other pages' headers */
+  html body #overlay #lecture-call-screen.lc-desk{ padding-top:0 !important; }
   html body #overlay #lecture-call-screen.lc-desk > .ws-hdr.ws-hdr-s{
     margin:0 0 18px 0 !important;
     padding:calc(var(--top-safe-pad) + 6px) var(--lc-side) 12px var(--lc-side) !important;
@@ -13653,3 +13655,110 @@ body.dark-mode .cs-suggest{color:#5cb0ff;border-color:#5cb0ff;background:rgba(92
 /* second pill row (Essay, Report, Research paper, Opinion...) sits tight under the main pills */
 .fn-chips.fn-subchips{padding-top:0;margin-top:-4px}
 .fn-chips.fn-subchips .filter-pill.fn-fp.fn-sub{font-size:12.5px;padding:8px 13px}
+
+/* ======================================================================
+   Chat composer: attached file chips (grey chip, file-type badge, name, corner x)
+   ====================================================================== */
+.cv-chips{ display:flex; flex-wrap:wrap; gap:10px; padding:12px 16px 4px; }
+.cv-chip{ position:relative; display:flex; align-items:center; gap:10px; max-width:100%; padding:7px; background:#f2f2f2; border-radius:16px; }
+.cv-chip-badge{ min-width:42px; height:42px; padding:0 8px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#d9d9d9; color:#3d3d3d; font-size:14px; font-weight:500; text-transform:lowercase; flex-shrink:0; }
+.cv-chip-name{ font-size:14px; color:#555; padding-right:10px; max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cv-thumb{ position:relative; width:56px; height:56px; border-radius:14px; flex-shrink:0; }
+.cv-thumb img{ width:100%; height:100%; object-fit:cover; border-radius:14px; display:block; }
+.cv-chip-x{ position:absolute; top:-7px; right:-7px; width:22px; height:22px; border-radius:50%; background:#111; color:#fff; display:flex; align-items:center; justify-content:center; border:0; padding:0; }
+body.dark-mode .cv-chip{ background:#1e1e22; }
+body.dark-mode .cv-chip-badge{ background:#34343a; color:#d4d4d8; }
+body.dark-mode .cv-chip-name{ color:#a1a1aa; }
+body.dark-mode .cv-chip-x{ background:#e5e7eb; color:#111; }
+
+/* ======================================================================
+   Desktop toasts and notifications (1100px and wider): their own design, phones keep the top notice.
+   Toasts = bottom-right cards; message / activity notifications = top-right cards with actions.
+   ====================================================================== */
+#desk-toast-stack, #desk-notif-stack{ display:none; }
+@media (min-width:1100px){
+  #desk-toast-stack{ display:flex; position:fixed; right:28px; bottom:28px; z-index:12000; flex-direction:column; gap:10px; align-items:flex-end; pointer-events:none; }
+  #desk-notif-stack{ display:flex; position:fixed; right:28px; top:68px; z-index:12001; flex-direction:column; gap:10px; pointer-events:none; }
+  html body .app-toast.toast-desk{
+    position:relative !important; left:auto !important; top:auto !important; right:auto !important; bottom:auto !important; transform:none !important; margin:0 !important;
+    width:360px !important; max-width:360px !important; min-width:0 !important; display:flex !important; align-items:flex-start; gap:12px;
+    padding:14px 36px 14px 14px !important; border-radius:14px !important; background:#fff !important; border:1px solid #e3e8ef !important;
+    box-shadow:0 14px 36px rgba(15,23,42,.16) !important; overflow:hidden; pointer-events:auto; cursor:pointer;
+    animation:deskToastIn .22s ease-out both !important;
+  }
+  .toast-desk .dt-icon{ width:32px; height:32px; border-radius:50%; background:#eef2f7; color:#334155; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .toast-desk .dt-text{ min-width:0; flex:1; text-align:left; }
+  .toast-desk .dt-title{ font-size:14px; font-weight:600; line-height:1.3; color:#0f172a; text-align:left; }
+  .toast-desk .dt-body{ font-size:13px; line-height:1.4; color:#6b7280; margin-top:2px; text-align:left; overflow-wrap:anywhere; }
+  .toast-desk .dt-title:only-child{ font-weight:500; }
+  .toast-desk .dt-x{ position:absolute; top:10px; right:10px; width:22px; height:22px; border:0; background:transparent; color:#9ca3af; display:flex; align-items:center; justify-content:center; border-radius:50%; opacity:0; transition:opacity .15s ease, background .15s ease; padding:0; }
+  .toast-desk:hover .dt-x{ opacity:1; }
+  .toast-desk .dt-x:hover{ background:#f1f3f6; color:#374151; }
+  .toast-desk .dt-bar{ position:absolute; left:0; bottom:0; height:3px; width:100%; background:#1e90ff; opacity:.85; transform-origin:left; animation:deskBar var(--dt-dur,6s) linear forwards; }
+  .toast-desk:hover .dt-bar{ animation-play-state:paused; }
+  @keyframes deskToastIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+  @keyframes deskBar{ from{ transform:scaleX(1); } to{ transform:scaleX(0); } }
+  body.dark-mode .app-toast.toast-desk{ background:#1a1a1d !important; border-color:#2b2b30 !important; box-shadow:0 14px 36px rgba(0,0,0,.55) !important; }
+  body.dark-mode .toast-desk .dt-icon{ background:#2a2a30; color:#d4d4d8; }
+  body.dark-mode .toast-desk .dt-title{ color:#f3f4f6; }
+  body.dark-mode .toast-desk .dt-body{ color:#9ca3af; }
+  body.dark-mode .toast-desk .dt-x:hover{ background:#2a2a30; color:#e5e7eb; }
+
+  /* the old centred message banner is replaced by the card on desktop */
+  .dn-card{ position:relative; width:380px; padding:14px; background:#fff; border:1px solid #e3e8ef; border-radius:16px; box-shadow:0 18px 44px rgba(15,23,42,.18); overflow:hidden; pointer-events:auto; cursor:pointer; animation:deskNotifIn .24s ease-out both; }
+  .dn-card.dn-out{ opacity:0; transform:translateX(12px); transition:opacity .16s ease, transform .16s ease; }
+  .dn-row{ display:flex; gap:12px; align-items:flex-start; }
+  .dn-av{ flex-shrink:0; }
+  .dn-main{ min-width:0; flex:1; padding-right:14px; }
+  .dn-top{ display:flex; justify-content:space-between; gap:8px; }
+  .dn-name{ font-size:14px; font-weight:600; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dn-time{ font-size:12px; color:#9ca3af; flex-shrink:0; }
+  .dn-msg{ font-size:13.5px; line-height:1.4; color:#4b5563; margin-top:3px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+  .dn-btns{ display:flex; gap:8px; margin-top:12px; padding-left:54px; }
+  .dn-b1,.dn-b2{ height:32px; padding:0 16px; border:0; border-radius:999px; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; }
+  .dn-b1{ background:#0f172a; color:#fff; }
+  .dn-b2{ background:#f1f3f6; color:#374151; }
+  .dn-x{ position:absolute; top:10px; right:10px; width:22px; height:22px; border:0; background:transparent; color:#9ca3af; display:flex; align-items:center; justify-content:center; border-radius:50%; opacity:0; transition:opacity .15s ease; padding:0; z-index:2; }
+  .dn-card:hover .dn-x{ opacity:1; }
+  .dn-bar{ position:absolute; left:0; bottom:0; height:3px; width:100%; background:#1e90ff; opacity:.85; transform-origin:left; animation:deskBar 7s linear forwards; }
+  .dn-card:hover .dn-bar{ animation-play-state:paused; }
+  @keyframes deskNotifIn{ from{ opacity:0; transform:translateX(16px); } to{ opacity:1; transform:none; } }
+  body.dark-mode .dn-card{ background:#1a1a1d; border-color:#2b2b30; box-shadow:0 18px 44px rgba(0,0,0,.6); }
+  body.dark-mode .dn-name{ color:#f3f4f6; }
+  body.dark-mode .dn-msg{ color:#a1a1aa; }
+  body.dark-mode .dn-b1{ background:#e5e7eb; color:#0f172a; }
+  body.dark-mode .dn-b2{ background:#2a2a30; color:#d4d4d8; }
+}
+
+/* ===== Phone header icons: white panel with a soft shadow (back arrow, top-right icons) =====
+   Replaces the flat grey pills: the panel now lifts off the page just enough to tell it apart from the background. */
+@media (max-width:1099px){
+  :root{ --fp-bg:#ffffff; --fp-sh:0 1px 6px rgba(15,23,42,.12), 0 0 0 1px rgba(15,23,42,.04); }
+  body.dark-mode{ --fp-bg:#1e1e1e; --fp-sh:0 1px 6px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.05); }
+  html body .hdr-circ:not(#_):not(#__),
+  html body button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.cp-float-back):not(.cv-pill):not(.no-circ):not(.ws-circ):not(#_):not(#__),
+  html body .ws-hdr > .ws-circ:not(#_):not(#__), html body .ov-hdr > .ws-circ:not(#_):not(#__),
+  html body .ws-fl .ws-circ:not(#_):not(#__), html body .wiz-back:not(#_):not(#__),
+  html body .cv-wa-back:not(#_):not(#__), html body .admin-hdr-btn:not(#_):not(#__),
+  html body .ws-hdr-r:not(#_):not(#__), html body #topbar-icons:not(#_):not(#__), html body .cv-wa-acts:not(#_):not(#__){
+    background-color:var(--fp-bg) !important; box-shadow:var(--fp-sh) !important;
+  }
+  /* icons inside a shared pill stay transparent so the pill reads as one white panel */
+  html body .ws-hdr-r > .ws-circ:not(#_):not(#__), html body #topbar-icons > button:not(#_):not(#__), html body .cv-wa-acts > .cv-act:not(#_):not(#__){ box-shadow:none !important; background-color:transparent !important; }
+  html body .ws-hdr-r > * + *:not(#_):not(#__), html body #topbar-icons > * + *:not(#_):not(#__), html body .cv-wa-acts > * + *:not(#_):not(#__){
+    background:linear-gradient(rgba(10,37,64,.10),rgba(10,37,64,.10)) left center / 1px 20px no-repeat !important;
+  }
+  body.dark-mode .ws-hdr-r > * + *, body.dark-mode #topbar-icons > * + *, body.dark-mode .cv-wa-acts > * + *{
+    background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) left center / 1px 20px no-repeat !important;
+  }
+}
+
+/* Live lecture: the previous / next slide arrows use the same white panel and soft shadow as the header icons */
+html body .lc-slide-arrow:not(#_):not(#__){
+  width:40px !important; height:40px !important; min-width:40px; margin:0 !important; padding:0 !important; border:0 !important; border-radius:9999px !important;
+  background:#ffffff !important; color:#1f2937 !important; box-shadow:0 1px 6px rgba(15,23,42,.12), 0 0 0 1px rgba(15,23,42,.04) !important;
+  display:inline-flex !important; align-items:center; justify-content:center; flex-shrink:0;
+}
+html body.dark-mode .lc-slide-arrow:not(#_):not(#__){
+  background:#1e1e1e !important; color:#f2f2f2 !important; box-shadow:0 1px 6px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.05) !important;
+}

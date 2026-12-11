@@ -1,4 +1,4 @@
-// ---- Feed render + pull-to-refresh ----
+// ---- Feed render + tap-to-refresh ----
         // Desktop loading cover: the whole app shell (left menu, feed, right panel) in grey placeholders
         // Desktop loading cover: mirrors the real desktop shell (top strip, labelled left menu, feed resting on
         // the page, right Discover panel) in grey placeholders. The shell pieces come from stitchDeskSkel
@@ -206,118 +206,11 @@
           }, 150);
         }
 
-        let ptrPulling = false;
-        let ptrMouseActive = false;
-        let ptrStartY = 0;
-        let ptrDistance = 0;
-        let ptrWheelAccum = 0;
-        let ptrWheelResetTimer = null;
-        const PTR_DEADZONE = 12;
-        const PTR_TRIGGER_DISTANCE = 64;
-        const PTR_MAX_DISTANCE = 96;
-
-        function setupPullToRefresh(screenEl){
-          if (!screenEl) return;
-          screenEl.addEventListener('touchstart', (e) => {
-            if (typeof currentTab === 'undefined' || currentTab !== 0) return;
-            if (homeFeedRefreshing || screenEl.scrollTop > 0) { ptrPulling = false; return; }
-            ptrPulling = true;
-            ptrStartY = e.touches[0].clientY;
-            ptrDistance = 0;
-          }, { passive: true });
-
-          screenEl.addEventListener('touchmove', (e) => {
-            if (!ptrPulling) return;
-            if (currentTab !== 0 || screenEl.scrollTop > 0) {
-              ptrPulling = false;
-              setPullIndicatorHeight(0, true);
-              return;
-            }
-            const rawDy = e.touches[0].clientY - ptrStartY;
-            if (rawDy <= PTR_DEADZONE) { ptrDistance = 0; setPullIndicatorHeight(0, false); return; }
-            const dy = rawDy - PTR_DEADZONE;
-            ptrDistance = Math.min(PTR_MAX_DISTANCE, dy * 0.5);
-            setPullIndicatorHeight(ptrDistance, false);
-          }, { passive: true });
-
-          screenEl.addEventListener('touchend', () => {
-            if (!ptrPulling) return;
-            ptrPulling = false;
-            if (ptrDistance >= PTR_TRIGGER_DISTANCE) {
-              startHomeFeedRefresh();
-            } else {
-              setPullIndicatorHeight(0, true);
-            }
-            ptrDistance = 0;
-          }, { passive: true });
-
-          // Desktop (mouse) support: mirrors the touch handlers above so click-and-drag with a mouse
-          // also triggers pull-to-refresh, since desktop browsers don't fire touch events
-          screenEl.addEventListener('mousedown', (e) => {
-            if (window.innerWidth >= 1100) return; // desktop view: refresh only via the feed icon
-            if (typeof currentTab === 'undefined' || currentTab !== 0) return;
-            if (homeFeedRefreshing || screenEl.scrollTop > 0) { ptrPulling = false; return; }
-            ptrMouseActive = true;
-            ptrPulling = true;
-            ptrStartY = e.clientY;
-            ptrDistance = 0;
-          });
-
-          window.addEventListener('mousemove', (e) => {
-            if (!ptrMouseActive || !ptrPulling) return;
-            if (typeof currentTab === 'undefined' || currentTab !== 0 || screenEl.scrollTop > 0) {
-              ptrPulling = false;
-              setPullIndicatorHeight(0, true);
-              return;
-            }
-            const rawDy = e.clientY - ptrStartY;
-            if (rawDy <= PTR_DEADZONE) { ptrDistance = 0; setPullIndicatorHeight(0, false); return; }
-            const dy = rawDy - PTR_DEADZONE;
-            ptrDistance = Math.min(PTR_MAX_DISTANCE, dy * 0.5);
-            setPullIndicatorHeight(ptrDistance, false);
-          });
-
-          window.addEventListener('mouseup', () => {
-            if (!ptrMouseActive) return;
-            ptrMouseActive = false;
-            if (!ptrPulling) return;
-            ptrPulling = false;
-            if (ptrDistance >= PTR_TRIGGER_DISTANCE) {
-              startHomeFeedRefresh();
-            } else {
-              setPullIndicatorHeight(0, true);
-            }
-            ptrDistance = 0;
-          });
-
-          // Desktop trackpad/scroll-wheel support: most desktop users scroll with a wheel rather
-          // than click-and-drag, so mirror the same gesture there
-          screenEl.addEventListener('wheel', (e) => {
-            if (window.innerWidth >= 1100) return; // desktop view: scrolling up never refreshes the feed
-            if (typeof currentTab === 'undefined' || currentTab !== 0 || homeFeedRefreshing) return;
-            if (screenEl.scrollTop > 0) {
-              if (ptrWheelAccum > 0) { ptrWheelAccum = 0; setPullIndicatorHeight(0, true); }
-              return;
-            }
-            if (e.deltaY < 0) {
-              ptrWheelAccum = Math.min(PTR_MAX_DISTANCE, ptrWheelAccum + (-e.deltaY) * 0.6);
-              setPullIndicatorHeight(ptrWheelAccum, false);
-              clearTimeout(ptrWheelResetTimer);
-              ptrWheelResetTimer = setTimeout(() => {
-                if (ptrWheelAccum >= PTR_TRIGGER_DISTANCE) {
-                  startHomeFeedRefresh();
-                } else {
-                  setPullIndicatorHeight(0, true);
-                }
-                ptrWheelAccum = 0;
-              }, 220);
-            } else if (e.deltaY > 0 && ptrWheelAccum > 0) {
-              clearTimeout(ptrWheelResetTimer);
-              ptrWheelAccum = 0;
-              setPullIndicatorHeight(0, true);
-            }
-          }, { passive: true });
-        }
+        // Pull-to-refresh gestures (touch drag, mouse drag, wheel) were removed on purpose: the feed now
+        // refreshes only when the Feed icon in the nav bar is tapped while already on the feed (homeTabTap in
+        // core.js), when the person comes back after being away (feedAutoRefreshIfStale below), or when the feed reloads.
+        // setupPullToRefresh stays as an empty function so core.js can still call it safely.
+        function setupPullToRefresh(screenEl){ /* no pull gestures */ }
 
         function setPullIndicatorHeight(px, animated){
           const el = document.getElementById('ptr-indicator');
@@ -7130,8 +7023,8 @@
           // Always shown, even when nothing matches yet (the list then says "No stories match yet")
           chips.push(['today', 'Today']);
           // What the post is: News, Academic, Research... (always shown, like Today)
-          POST_TYPES.forEach(t => chips.push(['type:' + t.key, t.pill]));
-          chips.push(['verified', 'Verified']);
+          // Study tips and Student life are not shown as pills (posts can still be written with those types)
+          POST_TYPES.filter(t => t.key !== 'tips' && t.key !== 'life').forEach(t => chips.push(['type:' + t.key, t.pill]));
           chips.push(['discussed', 'Discussed']);
           if (has(p => ((Number(p.likes) || 0) + (Number(p.comments) || 0) + (Number(p.reposts) || 0)) > 0)) chips.push(['popular', 'Popular']);
           if (has(p => !p.mine && !isPostAuthorStranger(p))) chips.push(['network', 'My network']);

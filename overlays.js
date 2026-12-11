@@ -4429,6 +4429,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             }
             if (document.visibilityState === 'hidden') return;
           } catch (e) {}
+          // Desktop: a card in the top-right corner (stacked, up to 3) with Reply / Mark as read; phones keep the top banner below
+          if (window.innerWidth >= 1100) { try { if (showDeskNotifCard(n)) return; } catch (e) {} }
           const old = document.getElementById('notif-banner');
           if (old) old.remove();
           const el = document.createElement('div');
@@ -4444,6 +4446,34 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (typeof enableSwipeDismiss === 'function') enableSwipeDismiss(el, () => el.remove());
           setTimeout(() => { if (el.isConnected) el.remove(); }, 6500);
           notifHydratePhotos([n]);
+        }
+        function showDeskNotifCard(n){
+          let st = document.getElementById('desk-notif-stack');
+          if (!st) { st = document.createElement('div'); st.id = 'desk-notif-stack'; document.body.appendChild(st); }
+          const isChat = !!n.convoId;
+          const el = document.createElement('div');
+          el.className = 'dn-card';
+          el.innerHTML =
+            '<button type="button" class="dn-x" aria-label="Close"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+            '<div class="dn-row"><div class="dn-av">' + notifAvatar2(n) + '</div><div class="dn-main"><div class="dn-top"><div class="dn-name">' + escapeHtml(n.name || 'Stitch') + '</div><div class="dn-time">now</div></div>' +
+            '<div class="dn-msg">' + escapeHtml(String(notifPreviewText(n) || '').slice(0, 140)) + '</div></div></div>' +
+            '<div class="dn-btns"><button type="button" class="dn-b1">' + (isChat ? 'Reply' : 'Open') + '</button>' + (n.id != null ? '<button type="button" class="dn-b2">Mark as read</button>' : '') + '</div>' +
+            '<div class="dn-bar"></div>';
+          const close = () => { if (el.isConnected) { el.classList.add('dn-out'); setTimeout(() => el.remove(), 160); } };
+          el.querySelector('.dn-x').addEventListener('click', (e) => { e.stopPropagation(); close(); });
+          el.querySelector('.dn-b1').addEventListener('click', (e) => { e.stopPropagation(); el.remove(); notifBannerTap(n.id); });
+          const mr = el.querySelector('.dn-b2');
+          if (mr) mr.addEventListener('click', (e) => {
+            e.stopPropagation();
+            try { const x = notifData.find(q => q.id === n.id); if (x) { x.read = true; queueSaveUserState(); refreshNotifBadge(); } } catch (err) {}
+            close();
+          });
+          el.addEventListener('click', () => { el.remove(); notifBannerTap(n.id); });
+          st.appendChild(el);
+          while (st.children.length > 3) st.firstElementChild.remove();
+          setTimeout(close, 7000);
+          notifHydratePhotos([n]);
+          return true;
         }
         function notifBannerTap(id){
           const n = notifData.find(x => x.id === id);

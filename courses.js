@@ -10614,9 +10614,9 @@ try {
                   <canvas id="lecture-slide-canvas" class="max-w-full max-h-full bg-white rounded-lg shadow"></canvas>
                 </div>
                 <div class="flex items-center justify-center gap-4 pb-2 flex-shrink-0">
-                  ${lectureIsTeacher() ? `<button onclick="lectureSlideNav(-1)" title="Previous" class="w-9 h-9 rounded-full cu-soft-btn flex items-center justify-center">${IconBold('back','w-4 h-4')}</button>` : ''}
+                  ${lectureIsTeacher() ? `<button onclick="lectureSlideNav(-1)" title="Previous" class="w-9 h-9 rounded-full cu-soft-btn no-circ lc-slide-arrow flex items-center justify-center">${IconBold('back','w-4 h-4')}</button>` : ''}
                   <div class="text-sm font-semibold text-white">Slide ${lectureSlides.current} / ${lectureSlides.total}</div>
-                  ${lectureIsTeacher() ? `<button onclick="lectureSlideNav(1)" title="Next" class="w-9 h-9 rounded-full cu-soft-btn flex items-center justify-center">${Icon('arrowRight','w-4 h-4')}</button>` : ''}
+                  ${lectureIsTeacher() ? `<button onclick="lectureSlideNav(1)" title="Next" class="w-9 h-9 rounded-full cu-soft-btn no-circ lc-slide-arrow flex items-center justify-center">${Icon('arrowRight','w-4 h-4')}</button>` : ''}
                 </div>
               </div>`;
           }
@@ -10634,9 +10634,9 @@ try {
             <div class="flex-1 flex flex-col min-h-0">
               ${stage}
               <div class="flex items-center justify-center gap-4 pb-2 flex-shrink-0">
-                ${lectureIsTeacher() ? `<button onclick="lectureSlideNav(-1)" title="Previous" class="w-9 h-9 rounded-full cu-soft-btn flex items-center justify-center">${IconBold('back','w-4 h-4')}</button>` : ''}
+                ${lectureIsTeacher() ? `<button onclick="lectureSlideNav(-1)" title="Previous" class="w-9 h-9 rounded-full cu-soft-btn no-circ lc-slide-arrow flex items-center justify-center">${IconBold('back','w-4 h-4')}</button>` : ''}
                 <div class="text-sm font-semibold text-white">Slide ${lectureSlides.current + 1} / ${lectureSlides.slides.length}</div>
-                ${lectureIsTeacher() ? `<button onclick="lectureSlideNav(1)" title="Next" class="w-9 h-9 rounded-full cu-soft-btn flex items-center justify-center">${Icon('arrowRight','w-4 h-4')}</button>` : ''}
+                ${lectureIsTeacher() ? `<button onclick="lectureSlideNav(1)" title="Next" class="w-9 h-9 rounded-full cu-soft-btn no-circ lc-slide-arrow flex items-center justify-center">${Icon('arrowRight','w-4 h-4')}</button>` : ''}
               </div>
             </div>`;
         }
@@ -13262,6 +13262,7 @@ try {
           const toastKey = (title || '') + '|' + (body || '');
           if (Array.from(document.querySelectorAll('.app-toast')).some(o => o.isConnected && o.dataset.toastKey === toastKey)) return;
           el.dataset.toastKey = toastKey;
+          el.dataset.deskToast = '1'; el.dataset.tTitle = title || ''; el.dataset.tBody = body || ''; el.dataset.tDur = '7';
           el.style.cssText = 'top:calc(env(safe-area-inset-top, 12px) + 12px); width:max-content; min-width:min(220px, calc(100% - 32px)); max-width:min(480px, calc(100% - 32px)); box-shadow:0 10px 30px rgba(0,0,0,.18);';
           el.innerHTML = `
             <div class="min-w-0 flex-1" style="text-align:left;">

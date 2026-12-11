@@ -5645,24 +5645,30 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           return 'file';
         }
 
+        // File chip shown above the message box once a file is picked: grey chip, file-type badge (zip, pdf...),
+        // file name, small x in the corner to remove. Photos show as a square thumbnail.
         function convoAttachStripHTML(){
           if (!pendingConvoAttachments.length) return '';
+          const xBtn = (i) => `<button type="button" class="cv-chip-x" onclick="removeConvoAttachment(${i})" aria-label="Remove file">${Icon('close','w-3 h-3')}</button>`;
           return `
-            <div class="px-4 pt-3 flex gap-2 flex-wrap">
+            <div class="cv-chips">
               ${pendingConvoAttachments.map((f,i) => {
                 const isImg = f.type && f.type.startsWith('image/');
                 if (isImg && f.dataUrl) {
                   return `
-                    <div class="relative flex-shrink-0" style="width:52px;height:52px;">
-                      <img src="${escapeHtml(safeChatUrl(String(f.dataUrl || '')))}" class="w-full h-full object-cover rounded-xl">
-                      <button onclick="removeConvoAttachment(${i})" class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-gray-800 text-white rounded-full flex items-center justify-center">${Icon('close','w-3 h-3')}</button>
+                    <div class="cv-thumb">
+                      <img src="${escapeHtml(safeChatUrl(String(f.dataUrl || '')))}" alt="">
+                      ${xBtn(i)}
                     </div>`;
                 }
+                const nm = String(f.name || 'file');
+                const m = nm.match(/\.([A-Za-z0-9]{1,5})$/);
+                const ext = (m ? m[1] : (f.type && f.type.startsWith('image/') ? 'img' : 'file')).toLowerCase();
                 return `
-                  <div class="flex items-center gap-1.5 bg-gray-100 rounded-full pl-1 pr-2 py-1 text-xs text-gray-700">
-                    <div class="w-6 h-6 bg-white rounded-full flex items-center justify-center text-[${NAVY}] flex-shrink-0">${Icon(convoFileIcon(f.type),'w-3.5 h-3.5')}</div>
-                    <span class="max-w-[120px] truncate">${escapeHtml(f.name)}</span>
-                    <button onclick="removeConvoAttachment(${i})" class="text-gray-400 flex-shrink-0">${Icon('close','w-3 h-3')}</button>
+                  <div class="cv-chip">
+                    <span class="cv-chip-badge">${escapeHtml(ext)}</span>
+                    <span class="cv-chip-name">${escapeHtml(nm)}</span>
+                    ${xBtn(i)}
                   </div>`;
               }).join('')}
             </div>`;

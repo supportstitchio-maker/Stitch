@@ -2468,21 +2468,63 @@ let userPoints = 0;
           });
           mo.observe(document.body, { childList: true });
         }
+        // Desktop-only look for plain notices (link copied, post published...): a card in the bottom-right corner
+        // with a status icon, title, message, a close x and a timer bar. Phones keep the centred top notice.
+        function deskToastStack(){
+          let st = document.getElementById('desk-toast-stack');
+          if (!st) { st = document.createElement('div'); st.id = 'desk-toast-stack'; document.body.appendChild(st); }
+          return st;
+        }
+        function deskToastBuild(el){
+          if (el.classList.contains('toast-desk')) return;
+          const title = el.dataset.tTitle || '', body = el.dataset.tBody || '';
+          const good = /copied|published|posted|saved|sent|done|updated|added|joined|enrolled|created|deleted|removed/i.test(title + ' ' + body);
+          const icon = good
+            ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.4"/></svg>';
+          el.classList.add('toast-desk');
+          el.dataset.origStyle = el.getAttribute('style') || '';
+          el.dataset.origHtml = el.innerHTML;
+          el.removeAttribute('style');
+          el.style.setProperty('--dt-dur', (el.dataset.tDur || '6') + 's');
+          el.innerHTML =
+            '<div class="dt-icon">' + icon + '</div>' +
+            '<div class="dt-text">' + (title ? '<div class="dt-title">' + escapeHtml(title) + '</div>' : '') +
+            (body ? '<div class="dt-body">' + escapeHtml(body) + '</div>' : '') + '</div>' +
+            '<button type="button" class="dt-x" aria-label="Close"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+            '<div class="dt-bar"></div>';
+          deskToastStack().appendChild(el);
+          // keep the newest few
+          const all = deskToastStack().querySelectorAll('.toast-desk');
+          if (all.length > 3) { try { all[0].remove(); } catch (e) {} }
+        }
+        function deskToastRestore(el){
+          if (!el.classList.contains('toast-desk')) return;
+          el.classList.remove('toast-desk');
+          el.innerHTML = el.dataset.origHtml || '';
+          el.setAttribute('style', el.dataset.origStyle || '');
+          document.body.appendChild(el);
+        }
         function placeToastInContent(el){
           if (!el) return;
           // Several top notices at once stack neatly instead of sitting on top of each other
           try {
             el.classList.add('app-toast');
             let off = 0;
-            document.querySelectorAll('.app-toast').forEach(o => { if (o !== el && o.isConnected) off = Math.max(off, o.getBoundingClientRect().bottom); });
+            document.querySelectorAll('.app-toast:not(.toast-desk)').forEach(o => { if (o !== el && o.isConnected) off = Math.max(off, o.getBoundingClientRect().bottom); });
             if (off > 0) el.style.top = Math.round(off + 8) + 'px';
           } catch (e) {}
           const place = () => {
             if (!el.isConnected) { window.removeEventListener('resize', place); if (el.__toastRO) { try { el.__toastRO.disconnect(); } catch (e) {} } return; }
-            if (window.innerWidth < 1100) { el.classList.remove('toast-center'); el.style.marginTop = ''; el.style.left = ''; el.style.width = 'max-content'; el.style.maxWidth = 'calc(100% - 56px)'; return; }   // phones: small panel, centred
+            if (window.innerWidth < 1100) { try { deskToastRestore(el); } catch (e) {} el.classList.remove('toast-center'); el.style.marginTop = ''; el.style.left = ''; el.style.width = 'max-content'; el.style.maxWidth = 'calc(100% - 56px)'; return; }   // phones: small panel, centred
             // Desktop: a notice that only informs (nothing to tap or answer) sits at the top of the content area, no dimming.
             // A notice that carries an action or a choice sits in the middle with the page dimmed behind it like any dialog.
             const infoOnly = !el.querySelector('button, a, input, textarea, select, [onclick]') && !/confirm/i.test(el.id || '');
+            if (infoOnly && el.dataset.deskToast === '1') {
+              el.classList.remove('toast-center');
+              try { deskToastBuild(el); } catch (e) {}
+              return;
+            }
             if (infoOnly) {
               el.classList.remove('toast-center');
               el.style.marginTop = '';
@@ -2491,7 +2533,7 @@ let userPoints = 0;
               try { toastScrimShow(); } catch (e) {}
               try {
                 let before = 0, seen = false;
-                document.querySelectorAll('.app-toast').forEach(o => { if (o === el) seen = true; else if (!seen && o.isConnected) before++; });
+                document.querySelectorAll('.app-toast:not(.toast-desk)').forEach(o => { if (o === el) seen = true; else if (!seen && o.isConnected) before++; });
                 el.style.marginTop = before ? (before * 84) + 'px' : '';
               } catch (e) {}
             }
@@ -2525,6 +2567,7 @@ let userPoints = 0;
           const toastKey = (title || '') + '|' + (message || '');
           if (Array.from(document.querySelectorAll('.app-toast')).some(o => o.isConnected && o.dataset.toastKey === toastKey)) return;
           el.dataset.toastKey = toastKey;
+          el.dataset.deskToast = '1'; el.dataset.tTitle = title || ''; el.dataset.tBody = message || ''; el.dataset.tDur = '6';
           el.style.cssText = 'top:calc(env(safe-area-inset-top, 12px) + 12px); width:max-content; min-width:min(220px, calc(100% - 32px)); max-width:min(480px, calc(100% - 32px)); box-shadow:0 10px 30px rgba(0,0,0,.18);';
           const hasTitle = !!(title && title.trim());
           el.innerHTML = `
