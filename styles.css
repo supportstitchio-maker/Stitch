@@ -13802,3 +13802,18 @@ html body :is(
 ){ border-radius:20px !important; corner-shape:squircle; }
 
 html body :is(.ws-comp.ws-comp.ws-comp){ border-radius:24px !important; corner-shape:squircle; }
+
+/* ===== Squircle pills and search bars (final, wins over the older "true capsule" rules) =====
+   Messages, Opportunities, Notifications, Feed, Select network, Search and share sheets: older rules forced
+   a full capsule (radius 9999px, corner-shape: round) with ID-strength selectors. These beat them. */
+html body :is(
+  .filter-pill, .ds-chip, .pay-tab, .tag-chip, .sp-chip, .auth-intent-chip,
+  .fn-chips .filter-pill, #career-tabs-scroller .filter-pill, #inbox-filterbar .filter-pill, .nfilter .filter-pill, .nfilter button,
+  .cs-pill, .cs-mw, [data-people-tab]
+):not(#_):not(#__):not(#___){ corner-shape:squircle !important; border-radius:16px !important; }
+
+html body :is(
+  #topbar-search-box, .jb-pill, #inbox-searchbar > button, #inbox-searchbar > div, .cx-search, .skd-rp-search,
+  .ws-search, .nt-search, .sp-search, .ds-field, div:has(> input.bg-transparent[placeholder*="earch" i]),
+  input[id^="share-search-"], input#meeting-share-search, input#call-share-search
+):not(#_):not(#__):not(#___){ corner-shape:squircle !important; border-radius:20px !important; }
