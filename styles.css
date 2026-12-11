@@ -5009,7 +5009,7 @@ html.dnav-collapsed #desktop-nav .dnav-theme{ margin:0; }
 }
 
 /* Top notices (new message, link copied, reminders): one steady look, slide in from the top, stacked when several */
-.app-toast{ border-radius:18px !important; border:1px solid #e6ecf5; box-shadow:0 12px 32px rgba(15,23,42,.16) !important; animation:appToastIn .22s ease-out both; text-align:left; z-index:80 !important; }
+.app-toast{ border-radius:18px !important; border:1px solid #e6ecf5; box-shadow:0 12px 32px rgba(15,23,42,.16) !important; animation:appToastIn .22s ease-out both; text-align:left; z-index:2147483000 !important; }
 @keyframes appToastIn{ from{ opacity:0; transform:translateX(-50%) translateY(-14px); } to{ opacity:1; transform:translateX(-50%) translateY(0); } }
 body.dark-mode .app-toast{ background:#1e1e1e !important; border-color:#2b2b2b; box-shadow:0 12px 32px rgba(0,0,0,.55) !important; }
 body.dark-mode .app-toast .text-gray-500{ color:#a1a1aa !important; }
@@ -9177,12 +9177,12 @@ body.dark-mode .hg-label{ color:#7d8696; }
 /* ===== Chat: squircle date pills + "N unread messages" pill ===== */
 .cv-date-pill, .cv-new-pill{
   display:inline-block; font-size:12px; font-weight:600; line-height:1; letter-spacing:.01em;
-  padding:9px 16px; border-radius:14px; text-align:center;
+  padding:11px 18px; border-radius:16px; text-align:center;
 }
 .cv-new-pill{ background:#e8efff; color:#2f5bd8; }
 body.dark-mode .cv-new-pill{ background:rgba(59,130,246,.18); color:#9db8ff; }
 @supports (corner-shape: squircle){
-  .cv-date-pill.cv-date-pill, .cv-new-pill.cv-new-pill{ corner-shape:squircle; border-radius:22px; }
+  html body .cv-date-pill.cv-date-pill, html body .cv-new-pill.cv-new-pill{ corner-shape:squircle !important; border-radius:20px !important; }
 }
 
 /* ===== Dark mode: no white strip / flash around the keyboard ===== */
@@ -12291,8 +12291,6 @@ html body.dark-mode #glimpse-compose-send{ corner-shape:round !important; border
 html body .cx-badge.cx-badge.cx-badge,
 html body .cx-tag.cx-tag.cx-tag,
 html body .cx-pill.cx-pill.cx-pill,
-html body .cv-date-pill.cv-date-pill.cv-date-pill,
-html body .cv-new-pill.cv-new-pill.cv-new-pill,
 html body .ws-code.ws-code.ws-code,
 html body .ws-hero .ws-code.ws-code.ws-code,
 html body .ws-cc .bd.bd.bd,
@@ -12306,8 +12304,6 @@ html body .tag-chip.tag-chip.tag-chip,
 html body.dark-mode .cx-badge.cx-badge.cx-badge,
 html body.dark-mode .cx-tag.cx-tag.cx-tag,
 html body.dark-mode .cx-pill.cx-pill.cx-pill,
-html body.dark-mode .cv-date-pill.cv-date-pill.cv-date-pill,
-html body.dark-mode .cv-new-pill.cv-new-pill.cv-new-pill,
 html body.dark-mode .ws-code.ws-code.ws-code,
 html body.dark-mode .ws-hero .ws-code.ws-code.ws-code,
 html body.dark-mode .ws-cc .bd.bd.bd,
@@ -13771,4 +13767,20 @@ html body.dark-mode .lc-slide-arrow:not(#_):not(#__){
     background-color:var(--fp-bg) !important; box-shadow:var(--fp-sh) !important; border:0 !important;
     -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
   }
+}
+
+/* Notices (and the delete confirmation) always sit above panels, sheets and their dimmed backdrops so they can be tapped without closing the panel */
+html body .app-toast{ z-index:2147483000 !important; }
+html body #delete-confirm-toast, html body #delete-confirm-toast.app-toast{ z-index:2147483100 !important; }
+
+/* Study tools (phones): content fades out softly behind the composer and the three nav buttons as it scrolls to the bottom, with room to scroll clear of them */
+@media (max-width:1099px){
+  body:has(.ws-dock)::after{
+    content:""; position:fixed; left:0; right:0; bottom:0; z-index:23; pointer-events:none;
+    height:calc(env(safe-area-inset-bottom, 0px) + 120px);
+    background:linear-gradient(to top, var(--pg-bg, var(--ws-bg, #fff)) 0%, var(--pg-bg, var(--ws-bg, #fff)) 45%, transparent 100%);
+  }
+  body:has(.ws-dock):has(.ws-comp)::after{ height:calc(env(safe-area-inset-bottom, 0px) + 205px); }
+  body.dark-mode:has(.ws-dock)::after{ --pg-bg:#121212; }
+  .ws-page:not(.ws-chatpg){ padding-bottom:150px; }
 }
