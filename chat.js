@@ -1255,7 +1255,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const gradientBg = `background:rgba(10,37,64,0.5);`;
           // Same header as the other pages: back arrow + title on phones, the "Messaging | Select network" breadcrumb bar on desktop; search icon on the right
           const header = `
-            <div class="nm-head relative flex-shrink-0 border-b border-gray-100">
+            <div class="nm-head relative flex-shrink-0">
               ${overlayHeader('Select network', '20px', 'closeOverlay()', null, { hideOnScroll: true, deskCrumb: [['Messaging', 'closeOverlay()'], ['Select network']] })}
             </div>`;
           return `

@@ -13817,3 +13817,11 @@ html body :is(
   .ws-search, .nt-search, .sp-search, .ds-field, div:has(> input.bg-transparent[placeholder*="earch" i]),
   input[id^="share-search-"], input#meeting-share-search, input#call-share-search
 ):not(#_):not(#__):not(#___){ corner-shape:squircle !important; border-radius:20px !important; }
+
+/* Small connect pills in the feed: squircle too */
+html body .fn-connect:not(#_):not(#__){ border-radius:9px !important; corner-shape:squircle; }
+
+/* Select network: no line under the header, and the search bar uses the same grey as the other search bars */
+html body .nm-head:not(#_), html body .nm-head > *:not(#_), html body .nm-head .ws-hdr:not(#_), html body .nm-head .ov-hdr:not(#_){ border-bottom:0 !important; box-shadow:none !important; }
+html body .nm-searchbar > div:not(#_):not(#__){ background-color:#f3f4f6 !important; border:1px solid #d9dee7 !important; box-shadow:none !important; }
+html body.dark-mode .nm-searchbar > div:not(#_):not(#__){ background-color:#2a2a2a !important; border-color:#3a3a3a !important; }

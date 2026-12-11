@@ -6573,7 +6573,7 @@
           const timeCls = 'text-[11px] text-gray-500 truncate';
           const dotsCls = 'w-7 h-7 flex items-center justify-center text-gray-400 flex-shrink-0';
           const connectCls = 'text-[11px] font-semibold px-3 py-1 rounded-full flex-shrink-0';
-          const connectStyle = `background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};`;
+          const connectStyle = `background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};border-radius:9px !important;corner-shape:squircle;`;
           const rowCls = 'px-4 py-2 flex gap-2.5 items-center relative';
           const backBtn = feedHeaderShowBack
             ? `<button type="button" onclick="event.stopPropagation(); postDetailBack()" aria-label="Back" class="post-detail-back flex-shrink-0 flex items-center justify-center" style="width:28px;height:28px;margin-left:-6px;">${IconBold('back','w-5 h-5')}</button>`
@@ -6599,7 +6599,7 @@
                   <button onclick="event.stopPropagation(); connectWithPoster(${post.id})" class="${connectCls}" style="${connectStyle}">Connect</button>
                 ` : ''}
                 ${showRequestSent ? `
-                  <button onclick="event.stopPropagation(); cancelConnectWithPoster(${post.id})" class="text-[11px] font-semibold px-3 py-1 rounded-full flex-shrink-0 bg-gray-100 text-gray-600">Cancel Request</button>
+                  <button onclick="event.stopPropagation(); cancelConnectWithPoster(${post.id})" class="text-[11px] font-semibold px-3 py-1 rounded-full flex-shrink-0 bg-gray-100 text-gray-600" style="border-radius:9px !important;corner-shape:squircle;">Cancel Request</button>
                 ` : ''}
                 <button onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu" class="w-8 h-8 flex items-center justify-center flex-shrink-0">${gradIcon(Icon('menuBars','w-6 h-6'))}</button>
                 ${postMenuDropdownHtml(post)}

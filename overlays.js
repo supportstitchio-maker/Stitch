@@ -2360,11 +2360,11 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function dsPersonRow(p){
           let action;
           if (p.connected) {
-            action = `<span class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-400" style="border-radius:9999px !important;corner-shape:round;">Connected</span>`;
+            action = `<span class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-400" style="border-radius:14px !important;corner-shape:squircle;">Connected</span>`;
           } else if (p.requestSent) {
-            action = `<button type="button" onclick="event.stopPropagation();cancelConnectionRequest('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-600" style="border-radius:9999px !important;corner-shape:round;">Cancel Request</button>`;
+            action = `<button type="button" onclick="event.stopPropagation();cancelConnectionRequest('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-600" style="border-radius:14px !important;corner-shape:squircle;">Cancel Request</button>`;
           } else {
-            action = `<button type="button" onclick="event.stopPropagation();connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(30,144,255,0.08);color:#1e90ff;border:1.5px solid #1e90ff;border-radius:9999px !important;corner-shape:round;">Connect</button>`;
+            action = `<button type="button" onclick="event.stopPropagation();connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(30,144,255,0.08);color:#1e90ff;border:1.5px solid #1e90ff;border-radius:14px !important;corner-shape:squircle;">Connect</button>`;
           }
           const handle = p.username ? escapeHtml(String(p.username).startsWith('@') ? p.username : '@' + p.username) : '';
           return `
@@ -2596,11 +2596,11 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const avatarInner = avatarMediaHTML(p.photo, p.icon || 'user', 'w-5 h-5');
           let actionHTML;
           if (p.connected) {
-            actionHTML = `<span class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-400" style="border-radius:9999px !important;corner-shape:round;">Connected</span>`;
+            actionHTML = `<span class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-400" style="border-radius:14px !important;corner-shape:squircle;">Connected</span>`;
           } else if (p.requestSent) {
-            actionHTML = `<button onclick="cancelConnectionRequest('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-600" style="border-radius:9999px !important;corner-shape:round;">Cancel Request</button>`;
+            actionHTML = `<button onclick="cancelConnectionRequest('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-600" style="border-radius:14px !important;corner-shape:squircle;">Cancel Request</button>`;
           } else {
-            actionHTML = `<button onclick="connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(30,144,255,0.08);color:#1e90ff;border:1.5px solid #1e90ff;border-radius:9999px !important;corner-shape:round;">Connect</button>`;
+            actionHTML = `<button onclick="connectToDiscoverPerson('${p.id}')" class="text-xs font-semibold px-4 py-2 rounded-full" style="background:rgba(30,144,255,0.08);color:#1e90ff;border:1.5px solid #1e90ff;border-radius:14px !important;corner-shape:squircle;">Connect</button>`;
           }
           return `
             <div class="w-full flex items-center gap-4" style="padding:10px 0;margin-bottom:5px;border-bottom:1px solid rgba(0,0,0,0.08);">
@@ -3077,11 +3077,11 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function personNetworkRow(m){
           let actionHTML;
           if (m.connected) {
-            actionHTML = `<span class="text-[11px] font-semibold px-3 py-1 rounded-full flex-shrink-0 bg-gray-100 text-gray-400">Connected</span>`;
+            actionHTML = `<span class="text-[11px] font-semibold px-3 py-1 rounded-full flex-shrink-0 bg-gray-100 text-gray-400" style="border-radius:9px !important;corner-shape:squircle;">Connected</span>`;
           } else if (m.requestSent) {
-            actionHTML = `<button onclick="event.stopPropagation(); cancelConnectionRequestFromNetwork('${m.id}')" class="text-[11px] font-semibold px-3 py-1 rounded-full flex-shrink-0 bg-gray-100 text-gray-600">Cancel Request</button>`;
+            actionHTML = `<button onclick="event.stopPropagation(); cancelConnectionRequestFromNetwork('${m.id}')" class="text-[11px] font-semibold px-3 py-1 rounded-full flex-shrink-0 bg-gray-100 text-gray-600" style="border-radius:9px !important;corner-shape:squircle;">Cancel Request</button>`;
           } else {
-            actionHTML = `<button onclick="event.stopPropagation(); connectWithNetworkMember('${m.id}')" class="text-[11px] font-semibold px-3 py-1 rounded-full flex-shrink-0" style="background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};">Connect</button>`;
+            actionHTML = `<button onclick="event.stopPropagation(); connectWithNetworkMember('${m.id}')" class="text-[11px] font-semibold px-3 py-1 rounded-full flex-shrink-0" style="border-radius:9px !important;corner-shape:squircle;background:rgba(10,37,64,0.08);color:${NAVY};border:1.5px solid ${NAVY};">Connect</button>`;
           }
           return `
             <div onclick="openPersonProfile('${m.id}', {name:'${escapeForJsAttr(m.name)}', photo:${m.photo ? `'${escapeForJsAttr(m.photo)}'` : 'null'}, icon:'${m.icon}', avatarBg:'${m.avatarBg}'})" role="button" class="w-full flex items-center gap-3 py-3 text-left cursor-pointer">
