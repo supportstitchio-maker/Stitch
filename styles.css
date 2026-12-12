@@ -11204,7 +11204,7 @@ html body.dark-mode .ws-hero.ws-hero{
   box-shadow:0 14px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06) !important;
 }
 html body.dark-mode .act-fx.act-fx{
-  background:#1e1e1e !important; background-image:none !important;
+  background:transparent !important; background-color:transparent !important; background-image:none !important;
   border:0 !important; box-shadow:none !important;
 }
 
