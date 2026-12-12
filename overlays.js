@@ -1535,6 +1535,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               <div class="pe-top" style="padding-top:var(--top-safe-pad);">
                 <button type="button" onclick="skipMediaEdit()" aria-label="Skip editing" class="pe-icon-btn">${IconBold('close','w-5 h-5')}</button>
                 <div class="pe-title">${title}</div>
+                <div class="pe-crumb"><button type="button" onclick="mediaEditQueue = []; closeOverlay()">Feed</button><i>|</i><button type="button" onclick="skipMediaEdit()">New post</button><i>|</i><b>${item.isVideo ? title.replace('photo', 'video').replace('Photo', 'Video') : title}</b></div>
                 <button type="button" onclick="doneMediaEdit()" class="pe-done">Done</button>
               </div>
               <div class="pe-stage">

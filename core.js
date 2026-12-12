@@ -963,7 +963,7 @@
           if (!post) return false;
           if (post.authorId && contentInterestAuthorIds.includes(post.authorId)) return true;
           if (!contentInterestTerms.length) return false;
-          const tags = (typeof extractHashtags === 'function') ? extractHashtags(post.body) : [];
+          const tags = (typeof postHashtags === 'function') ? postHashtags(post) : ((typeof extractHashtags === 'function') ? extractHashtags(post.body) : []);
           if (tags.some(tag => contentInterestTerms.includes(tag))) return true;
           const body = (post.body || '').toLowerCase();
           return contentInterestTerms.some(term => body.indexOf(term) !== -1);

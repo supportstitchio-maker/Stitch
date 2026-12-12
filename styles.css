@@ -14015,3 +14015,66 @@ html body .app-toast.toast-desk .dt-icon{display:none !important;}
   html body.dark-mode #overlay .pe-btn:hover{ background:rgba(255,255,255,.14) !important; }
   html body.dark-mode #overlay .pe-btn-danger{ background:transparent !important; color:#ff6b70 !important; box-shadow:inset 0 0 0 1.5px rgba(255,90,95,.35); }
 }
+
+/* News feed: the like button under the Top story picture turns blue when liked, same as the list rows */
+html body .fn-lead-stats .post-liked,
+html body .fn-lead-stats .post-liked span,
+html body.dark-mode .fn-lead-stats .post-liked,
+html body.dark-mode .fn-lead-stats .post-liked span{color:#1e90ff !important}
+
+
+/* ===== Photo / video editor (desktop), round 2 =====
+   - header shows the page trail like the other desktop pages: Feed | New post | Edit photo (no X button)
+   - Done is a squircle
+   - pills: plain dodger blue in light mode, the nav bar's active-pill blue in dark mode */
+.pe-crumb{display:none}
+@media (min-width:1100px){
+  html body #overlay .pe-icon-btn, html body #overlay .pe-title{display:none !important}
+  html body #overlay .pe-crumb{
+    display:flex; align-items:center; gap:10px; flex:1; min-width:0; order:1; font-size:14.5px; font-weight:500;
+  }
+  html body #overlay .pe-crumb button{ border:0; background:none; padding:6px 0; color:var(--ws-sub,#6b7a90); font:inherit; white-space:nowrap; cursor:pointer; }
+  html body #overlay .pe-crumb button:hover{ color:var(--ws-ink,#111); }
+  html body #overlay .pe-crumb i{ font-style:normal; color:#b6c0cf; }
+  html body #overlay .pe-crumb b{ color:var(--ws-ink,#111); font-weight:600; white-space:nowrap; }
+  html body.dark-mode #overlay .pe-crumb button{ color:#9ca3af; }
+  html body.dark-mode #overlay .pe-crumb button:hover, html body.dark-mode #overlay .pe-crumb b{ color:#f2f2f2; }
+
+  html body #overlay .pe-done{
+    order:3; border-radius:16px; corner-shape:squircle; background:#1e90ff; box-shadow:none;
+  }
+  html body #overlay .pe-done:hover{ filter:none; background:#1a82e8; transform:none; }
+  html body #overlay .pe-chip.on{ background:#1e90ff !important; color:#fff !important; box-shadow:none; }
+  html body #overlay .pe-chip{ corner-shape:squircle; }
+  html body #overlay .pe-slider{ background:linear-gradient(90deg,#1e90ff var(--p),#d5deec var(--p)); }
+
+  html body.dark-mode #overlay .pe-done{ background:#2f5db3; color:#fff; }
+  html body.dark-mode #overlay .pe-done:hover{ background:#3668c4; }
+  html body.dark-mode #overlay .pe-chip.on{ background:#2f5db3 !important; color:#fff !important; }
+  html body.dark-mode #overlay .pe-slider{ background:linear-gradient(90deg,#2f5db3 var(--p),#3a3d45 var(--p)); }
+  html body.dark-mode #overlay .pe-slider::-webkit-slider-thumb{ border-color:#2f5db3; }
+  html body.dark-mode #overlay .pe-slider::-moz-range-thumb{ border-color:#2f5db3; }
+}
+
+/* Edit post dialog */
+.ep-bg{position:fixed;inset:0;z-index:12000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.ep-card{width:100%;max-width:560px;max-height:90vh;overflow-y:auto;background:#fff;color:#0f172a;border-radius:24px;corner-shape:squircle;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:'Montserrat',system-ui,sans-serif}
+.ep-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-family:'Gendy','Montserrat',system-ui,sans-serif;font-size:20px}
+.ep-head b{font-weight:400}
+.ep-x{width:36px;height:36px;border:0;border-radius:50%;background:#f1f4f9;color:#334155;display:flex;align-items:center;justify-content:center}
+.ep-l{display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:#334155}
+.ep-l span{font-weight:400;color:#64748b;margin-left:4px}
+.ep-in{width:100%;box-sizing:border-box;border:1.5px solid #d5deec;border-radius:14px;corner-shape:squircle;padding:12px 14px;font:inherit;font-size:15px;line-height:1.45;color:inherit;background:#fff;outline:0;resize:vertical}
+.ep-in:focus{border-color:#1e90ff}
+.ep-err{min-height:18px;margin-top:10px;font-size:13px;color:#e5484d}
+.ep-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.ep-btn{height:44px;padding:0 22px;border:0;border-radius:14px;corner-shape:squircle;background:#f1f4f9;color:#0f172a;font:inherit;font-size:15px;font-weight:600}
+.ep-primary{background:#1e90ff;color:#fff}
+.ep-btn:disabled{opacity:.6}
+body.dark-mode .ep-card{background:#1a1a1a;color:#f5f5f5}
+body.dark-mode .ep-x,body.dark-mode .ep-btn{background:rgba(255,255,255,.08);color:#f5f5f5}
+body.dark-mode .ep-primary{background:#2f5db3;color:#fff}
+body.dark-mode .ep-l{color:#cbd5e1}
+body.dark-mode .ep-l span{color:#94a3b8}
+body.dark-mode .ep-in{background:#121212;border-color:rgba(255,255,255,.16);color:#f5f5f5}
+body.dark-mode .ep-in:focus{border-color:#2f5db3}

@@ -4575,6 +4575,89 @@
           } catch (e) { return false; }
         }
 
+        async function postUpdateRemote(post){
+          const sb = getSupabaseClient();
+          if (!sb) return false;
+          try {
+            const { _pending, ...clean } = post;
+            const { error } = await sb.from(POSTS_TABLE).update({ data: clean }).eq('id', String(post.id));
+            return !error;
+          } catch (e) { return false; }
+        }
+
+        // ---- Edit your own post: headline, main word and story text (pictures stay as they are) ----
+        function editPostStoryText(post){
+          if (Array.isArray(post.blocks) && post.blocks.length) {
+            return post.blocks.filter(b => b && b.t === 'p').map(b => String(b.text || '')).join('\n\n');
+          }
+          return String(newsCaptionParts(post).rest || '').replace(/(^|\s)#[A-Za-z0-9_]{1,50}\b/g, ' ').split(/\n+/).map(x => x.trim()).filter(Boolean).join('\n\n');
+        }
+        function openEditPost(id){
+          closePostMenuNow(id);
+          const post = findPost(id);
+          if (!post || !post.mine || post.isRepost) return;
+          const old = document.getElementById('edit-post-modal'); if (old) old.remove();
+          const hmin = (typeof COMPOSE_HEADLINE_MIN !== 'undefined') ? COMPOSE_HEADLINE_MIN : 1;
+          document.body.insertAdjacentHTML('beforeend', `
+            <div id="edit-post-modal" class="ep-bg" onclick="if(event.target===this)closeEditPost()">
+              <div class="ep-card" role="dialog" aria-label="Edit post">
+                <div class="ep-head"><b>Edit post</b><button type="button" class="ep-x" onclick="closeEditPost()" aria-label="Close">${IconBold('close','w-5 h-5')}</button></div>
+                <label class="ep-l">Headline</label>
+                <textarea id="ep-headline" class="ep-in" rows="2">${escapeHtml(newsCaptionParts(post).head || '')}</textarea>
+                <label class="ep-l">Main word <span>becomes a hashtag people can search</span></label>
+                <input id="ep-main" class="ep-in" type="text" maxlength="40" value="${escapeHtml(post.mainWord || '')}">
+                <label class="ep-l">Story</label>
+                <textarea id="ep-story" class="ep-in ep-story" rows="8">${escapeHtml(editPostStoryText(post))}</textarea>
+                <div id="ep-err" class="ep-err"></div>
+                <div class="ep-actions">
+                  <button type="button" class="ep-btn" onclick="closeEditPost()">Cancel</button>
+                  <button type="button" id="ep-save" class="ep-btn ep-primary" onclick="saveEditedPost(${JSON.stringify(String(id)).replace(/"/g, '&quot;')}, ${hmin})">Save</button>
+                </div>
+              </div>
+            </div>`);
+        }
+        function closeEditPost(){ const m = document.getElementById('edit-post-modal'); if (m) m.remove(); }
+        function saveEditedPost(id, hmin){
+          const post = findPost(id) || findPost(Number(id));
+          if (!post) { closeEditPost(); return; }
+          const err = document.getElementById('ep-err');
+          const headline = (document.getElementById('ep-headline').value || '').replace(/\s+/g, ' ').trim();
+          const mainWord = (document.getElementById('ep-main').value || '').replace(/\s+/g, ' ').trim();
+          const paras = (document.getElementById('ep-story').value || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+          if (headline.length < hmin) { err.textContent = `Make the headline a little longer: at least ${hmin} characters`; return; }
+          if (!paras.length) { err.textContent = 'The story can\'t be empty'; return; }
+          // Paragraphs go back into the same spots between the pictures; extra paragraphs go at the end
+          let blocks = null;
+          if (Array.isArray(post.blocks) && post.blocks.length) {
+            let n = 0;
+            blocks = post.blocks.map(b => (b && b.t === 'p') ? (n < paras.length ? { t: 'p', text: paras[n++] } : null) : b).filter(Boolean);
+            while (n < paras.length) blocks.push({ t: 'p', text: paras[n++] });
+          }
+          const prev = { headline: post.headline, mainWord: post.mainWord, body: post.body, blocks: post.blocks, edited: post.edited };
+          post.headline = headline;
+          post.mainWord = mainWord;
+          post.body = [headline].concat(paras).join('\n');
+          if (blocks) post.blocks = blocks;
+          post.edited = true;
+          const btn = document.getElementById('ep-save'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+          queueSaveUserState();
+          postUpdateRemote(post).then(ok => {
+            if (!ok) {
+              Object.assign(post, prev);
+              queueSaveUserState();
+              if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
+              if (err) err.textContent = 'Couldn\'t save your changes. Check your connection and try again.';
+              return;
+            }
+            closeEditPost();
+            if (typeof invalidateFeedAndProfileCaches === 'function') invalidateFeedAndProfileCaches();
+            refreshFeedPostCard(post.id);
+            if (typeof refreshProfilePostsUI === 'function') refreshProfilePostsUI();
+            const st = document.getElementById('story-' + post.id);
+            if (st && typeof storyArticleHTML === 'function') st.outerHTML = storyArticleHTML(post);
+          });
+        }
+
         async function postDeleteRemote(id){
           const sb = getSupabaseClient();
           if (!sb) return false;
@@ -6162,7 +6245,7 @@
             + row(`savePostFromMenu(${post.id})`, post.saved ? 'bookmark' : 'bookmarkOutline', post.saved ? 'Unsave post' : 'Save post')
             + row(`copyPostLinkFromMenu(${post.id}, this)`, 'link', 'Copy link');
           if (post.mine) {
-            rows = common + (post.isRepost
+            rows = common + (post.isRepost ? '' : row(`openEditPost(${post.id})`, 'edit', 'Edit post')) + (post.isRepost
               ? row(`deleteRepost(${post.id})`, 'trash', 'Delete repost', 'text-red-500')
               : row(`deletePost(${post.id})`, 'trash', 'Delete post', 'text-red-500'));
           } else {
@@ -6470,11 +6553,20 @@
           return Array.from(seen);
         }
 
+        // A post's hashtags: the ones written in the text, plus its main word (the main word is a hashtag,
+        // not a filter pill, so it shows on the story and turns up in hashtag feeds, trending and searches)
+        function postHashtags(post){
+          const tags = extractHashtags(post && post.body);
+          const mw = String((post && post.mainWord) || '').toLowerCase().replace(/[^a-z0-9_]+/g, '');
+          if (mw && mw.length <= 50 && !tags.includes(mw)) tags.push(mw);
+          return tags;
+        }
+
         function computeTrendingHashtags(limit){
           limit = limit || 12;
           const counts = new Map();
           feedPosts.forEach(p => {
-            extractHashtags(p.body).forEach(tag => counts.set(tag, (counts.get(tag) || 0) + 1));
+            postHashtags(p).forEach(tag => counts.set(tag, (counts.get(tag) || 0) + 1));
           });
           return Array.from(counts.entries())
             .map(([tag, count]) => ({ tag, count }))
@@ -6800,7 +6892,7 @@
           if (ptl) return ptl;
           const mw = post && typeof post.mainWord === 'string' ? post.mainWord.trim() : '';
           if (mw) return mw.charAt(0).toUpperCase() + mw.slice(1);
-          const tags = extractHashtags(post && post.body);
+          const tags = postHashtags(post);
           if (tags.length) return tags[0].charAt(0).toUpperCase() + tags[0].slice(1);
           return '';
         }
@@ -6880,7 +6972,7 @@
             : `<button type="button" class="fn-connect" onclick="event.stopPropagation(); connectWithPoster(${post.id})">Connect</button>`;
         }
         function newsDataAttrs(post, lead){
-          const tags = extractHashtags(post.body).join(' ');
+          const tags = postHashtags(post).join(' ');
           const q = escapeHtml(((post.mine ? (profileData.name || post.name) : post.name) || '') + ' ' + (post.body || '') + ' ' + newsCategory(post)).toLowerCase();
           const eng = (Number(post.likes) || 0) + (Number(post.comments) || 0) + (Number(post.reposts) || 0);
           const age = Date.now() - (Number(post.id) || 0);
@@ -7031,16 +7123,7 @@
           if (has(p => !p.mine && !isPostAuthorStranger(p))) chips.push(['network', 'My network']);
           if (has(p => p.saved)) chips.push(['saved', 'Saved']);
           if (has(p => p.mine)) chips.push(['mine', 'My stories']);
-          const topicCounts = new Map();
-          posts.forEach(p => {
-            const w = typeof p.mainWord === 'string' ? p.mainWord.trim() : '';
-            if (!w) return;
-            const key = w.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-            const cur = topicCounts.get(key) || { label: w.charAt(0).toUpperCase() + w.slice(1), n: 0 };
-            cur.n++; topicCounts.set(key, cur);
-          });
-          Array.from(topicCounts.entries()).sort((a, b) => b[1].n - a[1].n).slice(0, 3)
-            .forEach(([key, v]) => chips.push(['topic:' + key, v.label]));
+          // The main word is not a pill: it is a hashtag on the post (see postHashtags), so people find it by searching
           computeTrendingHashtags(2).forEach(t => chips.push(['tag:' + t.tag, '#' + t.tag]));
           // If the pill you had picked is gone (say you unsaved your last saved story), go back to All
           if (!chips.some(c => c[0] === feedNewsFilter) && !/^(photo|video|text)$/.test(feedNewsFilter)) feedNewsFilter = 'all';
@@ -7223,7 +7306,7 @@
           const parts = newsCaptionParts(post);
           const media = newsMediaItems(post);
           const hasHero = media.length > 0;
-          const tags = extractHashtags(post.body);
+          const tags = postHashtags(post);
           const comments = normalizeComments(post).filter(c => !c.parentKey).slice(-3);
           const paras = String(parts.rest || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
           const body = para => renderPostBodyHtml({ body: para, taggedUsers: post.taggedUsers });
@@ -7950,7 +8033,7 @@
           }
           if (typeof source === 'string' && source.indexOf('hashtag:') === 0) {
             const tag = source.slice('hashtag:'.length).toLowerCase();
-            return feedPosts.filter(p => extractHashtags(p.body).includes(tag)).sort(byNewestFirst);
+            return feedPosts.filter(p => postHashtags(p).includes(tag)).sort(byNewestFirst);
           }
           if (typeof source === 'string' && source.indexOf('author-videos:') === 0) {
             const authorId = source.slice('author-videos:'.length);
@@ -8038,7 +8121,7 @@
             if (post.liked) {
               if (post.authorId && typeof recordContentInterestAuthor === 'function') recordContentInterestAuthor(post.authorId);
               if (typeof recordContentInterestTerms === 'function' && typeof extractHashtags === 'function') {
-                extractHashtags(post.body).forEach(tag => recordContentInterestTerms(tag));
+                postHashtags(post).forEach(tag => recordContentInterestTerms(tag));
               }
             }
             forEachById('like-icon-'+id, iconEl => {
