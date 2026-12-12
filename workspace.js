@@ -621,7 +621,7 @@
 
   var P = {
     trophy:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-1.21 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98 1.21 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
-    back:'<path d="M15 5l-7 7 7 7"/>', studio:'<rect x="3" y="3" width="8" height="8" rx="2.5"/><circle cx="17" cy="7" r="4"/><path d="M12 14.5l4.5 6.5h-9z"/><rect x="15" y="15" width="6" height="6" rx="1.5"/>', bell:'<path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15zM10 21h4"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+    back:'<path d="M15 5l-7 7 7 7"/>', studio:'<rect x="3" y="3" width="7" height="9" rx="1.8"/><rect x="14" y="3" width="7" height="5" rx="1.8"/><rect x="14" y="12" width="7" height="9" rx="1.8"/><rect x="3" y="16" width="7" height="5" rx="1.8"/>', bell:'<path d="M6 16V11a6 6 0 1112 0v5l1.5 2h-15zM10 21h4"/>', plus:'<path d="M12 5v14M5 12h14"/>',
     link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1"/>',
     board:'<rect x="3" y="5" width="18" height="11" rx="3"/><rect x="9.5" y="2.5" width="5" height="2.5" rx="1"/><path d="M9 16l-2 5M15 16l2 5M8.6 19h6.8"/>', home:'<path d="M4 11l8-7 8 7v8a2 2 0 01-2 2H6a2 2 0 01-2-2zM10 21v-6h4v6"/>', cap:'<path d="M2 9l10-5 10 5-10 5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/>',
     book:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 17h6"/>', search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',
@@ -1019,7 +1019,7 @@
       var rail = document.getElementById('dnav-sub'); if (!rail || rail.offsetParent === null) return;
       rail.querySelectorAll('.dsn').forEach(function(b){ if (/^\s*assignments?\s*$/i.test(b.textContent || '') || /^assign/i.test(b.getAttribute('data-k') || '')) b.remove(); });
       var act = '', grp = 'home', inCls0 = false;
-      try { inCls0 = currentOverlayKind === 'classDetail'; } catch(e){}
+      try { inCls0 = currentOverlayKind === 'classDetail' || currentOverlayKind === 'lectureCall'; } catch(e){}
       if (inCls0 || (view === 'courses' && !currentOverlayKind)) grp = 'course';
       else if (view === 'tutor') grp = 'tutor';
       /* one scrollable list: every sub-feature is always shown */ rail.querySelectorAll('.dsn[hidden]').forEach(function(b){ b.hidden = false; });
@@ -1028,7 +1028,7 @@
       if (ovk) act = ovk;
       else if (view === 'tutor' && pageSubs[T.sub]) act = (T.sub === 'savedSum') ? 'saved' : (T.sub === 'summary' && T.sumMode === 'cheat') ? 'cheat' : T.sub;
       else {
-        var ovOpen = false, inSpace = false; try { ovOpen = !!currentOverlayKind; if (currentOverlayKind === 'practiceTests') act = 'quiz'; inSpace = currentOverlayKind === 'classDetail'; } catch(e){}
+        var ovOpen = false, inSpace = false; try { ovOpen = !!currentOverlayKind; if (currentOverlayKind === 'practiceTests') act = 'quiz'; inSpace = currentOverlayKind === 'classDetail'; /* in a live call the sidebar keeps Lectures selected */ if (currentOverlayKind === 'lectureCall') act = 'lectures'; } catch(e){}
         if (!act && currentOverlayKind === 'classAnnouncements') act = 'notice';
         if (!act && inSpace) {
           var cdt = ''; try { cdt = classDetailTab; } catch(e){}
@@ -1045,11 +1045,11 @@
     } catch(e){}
   }
   window.wsSubMark = wsSubMark;
-  setInterval(function(){ wsSubMark(); try { if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classDetail') { var h = document.getElementById('dcnav-home'); if (h && !h.classList.contains('dnav-active')) railMark(); } } catch(e){} }, 500);
+  setInterval(function(){ wsSubMark(); try { if (typeof currentOverlayKind !== 'undefined' && (currentOverlayKind === 'classDetail' || currentOverlayKind === 'lectureCall')) { var h = document.getElementById('dcnav-home'); if (h && !h.classList.contains('dnav-active')) railMark(); } } catch(e){} }, 500);
   function railMark(){
     wsCredits(); wsSubMark();
     var cur = (view === 'spaces') ? 'home' : view, open = false;
-    try { open = !!currentOverlayKind; if (currentOverlayKind === 'classDetail') { open = false; cur = 'home'; } /* Subscriptions & Payments sits under Home in the header trail, so Home stays selected */ if (currentOverlayKind === 'payments' && document.getElementById('app-shell').classList.contains('classroom-active')) { open = false; cur = 'home'; } /* Every course page (detail, enroll, lessons, students, analytics, create/edit) keeps Courses selected */ if (/^course/.test(currentOverlayKind || '') || currentOverlayKind === 'newCourse') { open = false; cur = 'courses'; } } catch(e){}
+    try { open = !!currentOverlayKind; if (currentOverlayKind === 'classDetail' || currentOverlayKind === 'lectureCall') { open = false; cur = 'home'; } /* Subscriptions & Payments sits under Home in the header trail, so Home stays selected */ if (currentOverlayKind === 'payments' && document.getElementById('app-shell').classList.contains('classroom-active')) { open = false; cur = 'home'; } /* Every course page (detail, enroll, lessons, students, analytics, create/edit) keeps Courses selected */ if (/^course/.test(currentOverlayKind || '') || currentOverlayKind === 'newCourse') { open = false; cur = 'courses'; } } catch(e){}
     ['home','tutor','courses'].forEach(function(k){
       var el = document.getElementById('dcnav-' + k);
       if (el) el.classList.toggle('dnav-active', !open && k === cur);
@@ -1976,6 +1976,19 @@
     var tabs = [['dashboard','Dashboard'],['lectures','Lectures'],['classwork','Tasks']]; /* Stream lives behind the floating speaker button */
     var liveCardHtml = (inMyCall(live) ? '<div class="ws-live-call">' + lectureInlineCallPanelHTML(live) + '</div>' : live ? '<div class="ws-live" role="button" tabindex="0" style="cursor:pointer" onclick="' + (live.status === 'live' ? 'joinLiveLecture(\'' + live.id + '\',\'' + cls.id + '\')' : (teach ? 'startScheduledLectureNow(\'' + live.id + '\',\'' + cls.id + '\')' : 'void 0')) + '"><div><b style="font-size:15px">' + E(live.title) + ' \u00b7 ' + (live.status === 'live' ? 'Live now' : E(live.time || 'Today')) + '</b><small style="display:block;color:var(--ws-sub);font-size:12px">' + E(teacher(cls)) + '</small></div>' +
         (live.status === 'live' ? '<button class="ws-btn ws-navy">Join</button>' : (teach ? '<button class="ws-btn">Start</button>' : '')) + '</div>' : '');
+    /* Desktop: opening the Lectures page while a lecture is live joins it straight away, no Join tap.
+       Once per lecture: leaving the call (or having joined it by hand) never pulls you back in on the next redraw. */
+    if (deskW && cTab === 'lectures' && live && live.status === 'live' && !inMyCall(live)) {
+      try {
+        window.__lecAutoJoined = window.__lecAutoJoined || {};
+        var notInCall = !(typeof liveLectureState !== 'undefined' && liveLectureState.connected);
+        if (notInCall && !window.__lecAutoJoined[live.id] && typeof joinLiveLecture === 'function') {
+          window.__lecAutoJoined[live.id] = 1;
+          var autoLecId = live.id, autoClsId = cls.id;
+          setTimeout(function(){ try { if (currentOverlayKind === 'classDetail' && !liveLectureState.connected) joinLiveLecture(autoLecId, autoClsId); } catch(e){} }, 0);
+        }
+      } catch(e){}
+    }
     var body = '';
     if (deskMsg) {
       try { body = classMessagesPageHTML(cls, true); setTimeout(function(){ try { classMsgAfterRender(); } catch(e){} }, 0); } catch(e){ body = ''; }
@@ -3459,10 +3472,18 @@
     if (!VZ.on) return;
     var b = VZ.bars; if (!b || !b.length || !b[0].isConnected) { vzStop(); return; }
     var dt = Math.min(64, now - (VZ.prev || now)); VZ.prev = now;
-    while (VZ.plan.length && VZ.plan[0].t <= now) VZ.kick(VZ.plan.shift().a);
-    if (!VZ.gap && !VZ.plan.length && now - VZ.last > 650 && now > VZ.nextSyn) { VZ.kick(.4 + Math.random() * .5); VZ.nextSyn = now + 170 + Math.random() * 150; }   /* nothing to follow: keep a speech rhythm */
-    VZ.lvl *= Math.pow(.9, dt / 16.7);
-    var lv = Math.max(VZ.gap ? 0 : .16, VZ.lvl), t = now / 1000;
+    var listenMode = VZ.mode === 'listen';
+    if (listenMode) {
+      /* Live tutor, you are talking: the bars follow your microphone (or your words arriving, when the mic level is not available) */
+      var ml = vmLevel();
+      if (ml >= 0) VZ.kick(ml);
+      else if ((LV.interim || LV.pend) && now > VZ.nextSyn) { VZ.kick(.35 + Math.random() * .45); VZ.nextSyn = now + 160 + Math.random() * 140; }
+    } else {
+      while (VZ.plan.length && VZ.plan[0].t <= now) VZ.kick(VZ.plan.shift().a);
+      if (!VZ.gap && !VZ.plan.length && now - VZ.last > 650 && now > VZ.nextSyn) { VZ.kick(.4 + Math.random() * .5); VZ.nextSyn = now + 170 + Math.random() * 150; }   /* nothing to follow: keep a speech rhythm */
+    }
+    VZ.lvl *= Math.pow(listenMode ? .86 : .9, dt / 16.7);
+    var lv = listenMode ? Math.max(.04, VZ.lvl) : Math.max(VZ.gap ? 0 : .16, VZ.lvl), t = now / 1000;
     for (var i = 0; i < b.length; i++) {
       var wob = .62 + .38 * Math.sin(t * (7 + i * 1.3) + i * 1.7);
       b[i].style.height = (10 + 100 * Math.min(1, lv * VZ_SHAPE[i] * wob * 1.25)).toFixed(1) + 'px';
@@ -3479,9 +3500,39 @@
   function vzStop(){ VZ.on = false; if (VZ.raf) cancelAnimationFrame(VZ.raf); VZ.raf = 0; }
   function orbSet(st){
     var o = $('ws-orb'); if (!o) return;
-    var was = /(^| )speak( |$)/.test(o.className);
+    var inLive = !!(o.closest && o.closest('.ws-live'));
+    var want = st === 'speak' ? 'speak' : (inLive && st === 'listen' ? 'listen' : '');   /* Live tutor shows the bars while you talk too */
     o.className = 'ws-orb ' + st;
-    if (st === 'speak') { if (!was) vzStart(o); } else if (was) vzStop();
+    if (want) { if (!VZ.on || VZ.mode !== want) { vzStop(); VZ.mode = want; vzStart(o); } }
+    else {
+      if (VZ.on || VZ.mode) { vzStop(); VZ.mode = ''; }
+      if (inLive) { var fl = o.querySelectorAll('.ws-wave i'); for (var i = 0; i < fl.length; i++) fl[i].style.height = '10px'; }   /* paused or thinking: flat thin lines */
+    }
+  }
+  /* Microphone level for the bars while you talk (separate from speech recognition; if the mic cannot be opened twice, the bars follow your words instead) */
+  var VM = { ctx: null, an: null, stream: null, buf: null, tried: false };
+  function vmStart(){
+    if (VM.an || VM.tried) return; VM.tried = true;
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function(st){
+        if (!LV.on) { st.getTracks().forEach(function(t){ t.stop(); }); return; }
+        var AC = window.AudioContext || window.webkitAudioContext; if (!AC) { st.getTracks().forEach(function(t){ t.stop(); }); return; }
+        VM.stream = st; VM.ctx = new AC(); VM.an = VM.ctx.createAnalyser(); VM.an.fftSize = 512; VM.buf = new Uint8Array(VM.an.fftSize);
+        VM.ctx.createMediaStreamSource(st).connect(VM.an);
+      }).catch(function(){});
+    } catch(e){}
+  }
+  function vmStop(){
+    try { if (VM.stream) VM.stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
+    try { if (VM.ctx) VM.ctx.close(); } catch(e){}
+    VM.stream = null; VM.ctx = null; VM.an = null; VM.buf = null; VM.tried = false;
+  }
+  function vmLevel(){
+    if (!VM.an || !VM.buf) return -1;
+    try { VM.an.getByteTimeDomainData(VM.buf); } catch(e){ return -1; }
+    var sum = 0; for (var i = 0; i < VM.buf.length; i++) { var v = (VM.buf[i] - 128) / 128; sum += v * v; }
+    return Math.min(1, Math.sqrt(sum / VM.buf.length) * 5);
   }
 
   /* ----- Talk to your tutor: hands-free voice (listen, think, speak, listen again) ----- */
@@ -3943,7 +3994,7 @@
       '<div id="lv-tutor" class="lv-tutor"></div><div id="lv-you" class="lv-you"></div></div>' +
       '<div id="lv-tr" class="lv-tr" style="display:none"></div>' +
       '<div class="lv-ft"><div class="lv-btns"><button class="filter-pill" id="lv-mute" onclick="lvMute()">Mute</button><button class="filter-pill" onclick="lvTr()">Transcript</button><button class="filter-pill" onclick="lvEnd();wsOpenSub(\'audio\')">Overview</button></div><div class="ws-talk-ft">Just talk. Speak over the tutor to interrupt it.</div></div>';
-    document.body.appendChild(d); lvListen(); lvSet('listen', '');
+    document.body.appendChild(d); vmStart(); lvListen(); lvSet('listen', '');
     var hi = list.length ? 'Hi, I am ready. We are working from ' + list[0].name.replace(/\.[a-z0-9]{2,4}$/i, '') + '. What would you like to go through?' : 'Hi, I am ready. What would you like to learn today?';
     LV.hist.push({ r: 'a', t: hi }); lvSpeak(hi);
   };
@@ -3956,7 +4007,7 @@
   window.lvTr = function(){ LV.showTr = !LV.showTr; var m = document.querySelector('#ws-live .lv-mid'); if (m) m.style.display = LV.showTr ? 'none' : 'flex'; lvTrPaint(); };
   function lvEnd(){
     LV.on = false; LV.tok++; clearTimeout(LV.timer); var r = LV.rec; LV.rec = null; if (r) { try { r.abort(); } catch(e){} }
-    sayStop(LV.spk); LV.spk = null; var d = $('ws-live'); if (d) d.remove();
+    sayStop(LV.spk); LV.spk = null; vmStop(); vzStop(); VZ.mode = ''; var d = $('ws-live'); if (d) d.remove();
   }
   window.lvEnd = lvEnd;
   document.addEventListener('visibilitychange', function(){ if (document.hidden) { if (LV.on) lvEnd(); if (OV.on && OV.playing) ovPause(); } });
@@ -4124,7 +4175,8 @@
     '.lv-mid{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;max-width:34rem;width:100%}',
     '.lv-tutor{font-size:16px;line-height:1.55;max-height:30vh;overflow:auto;min-height:24px}.lv-you{font-size:14px;line-height:1.5;color:var(--ws-sub);min-height:22px;max-height:16vh;overflow:auto}',
     '.lv-tr{width:100%;max-width:640px;flex:1;overflow:auto;margin:14px 0}.lv-trm{border-radius:16px;padding:10px 14px;margin-bottom:8px;background:var(--ws-card);font-size:14.5px;line-height:1.5;max-width:88%}.lv-trm.u{margin-left:auto;background:#eef6ff}body.dark-mode .lv-trm.u{background:rgba(30,144,255,.16)}.lv-trm small{display:block;font-size:11.5px;color:var(--ws-sub);margin-bottom:2px}',
-    '.lv-ft{width:100%;max-width:640px;display:flex;flex-direction:column;align-items:center;gap:12px}.lv-btns{display:flex;gap:10px;width:100%}.lv-btns .filter-pill{flex:1;justify-content:center;white-space:nowrap;border-radius:22px !important;padding:13px 10px}.lv-top .filter-pill{border-radius:22px !important}@supports (corner-shape:squircle){.lv-btns .filter-pill,.lv-top .filter-pill{corner-shape:squircle;border-radius:30px !important}}.ws-live .ws-wave{gap:7px}.ws-live .ws-wave i{width:3px;border-radius:2px;background:linear-gradient(#6cb8ff,#1e90ff 65%,#4169e1)}',
+    '.lv-ft{width:100%;max-width:640px;display:flex;flex-direction:column;align-items:center;gap:12px}.lv-btns{display:flex;gap:10px;width:100%}.lv-btns .filter-pill{flex:1;justify-content:center;white-space:nowrap;border-radius:22px !important;padding:13px 10px}.lv-top .filter-pill{border-radius:22px !important}@supports (corner-shape:squircle){.lv-btns .filter-pill,.lv-top .filter-pill{corner-shape:squircle;border-radius:30px !important}}.ws-live .ws-wave{gap:7px}.ws-live .ws-wave i{width:2px;border-radius:2px;background:#9ca3af}body.dark-mode .ws-live .ws-wave i{background:#8b95a5}',
+    '.ws-live .ws-orb,.ws-live .ws-orb.listen,.ws-live .ws-orb.think,.ws-live .ws-orb.speak,.ws-live .ws-orb.idle{width:min(300px,80vw);height:110px;border-radius:0;background:transparent;box-shadow:none !important;animation:none !important;filter:none;opacity:1;transform:none}.ws-live .ws-orb:before,.ws-live .ws-orb>svg{display:none !important}.ws-live .ws-orb .ws-wave{opacity:1 !important}.ws-live .ws-orb.idle .ws-wave{opacity:.55 !important}',
     '.ws-live .lv-end.filter-pill{background:#fff1f1 !important;color:#dc2626 !important;border-color:#ef4444 !important;font-weight:600;box-shadow:0 4px 12px rgba(239,68,68,.22) !important}body.dark-mode .ws-live .lv-end.filter-pill{background:rgba(239,68,68,.16) !important;color:#f87171 !important;border-color:#ef4444 !important;box-shadow:0 4px 12px rgba(239,68,68,.22) !important}',
     '.ws-ov{position:fixed;inset:0;z-index:1500;background:var(--ws-bg);color:var(--ws-ink);display:flex;flex-direction:column}',
     '.ov-hdr{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--top-safe-pad,16px) + 4px) 20px 8px}.ov-hdr .ws-circ{margin-left:-11px}.ov-ht{flex:1;text-align:center;line-height:1.15;min-width:0}.ov-ht b{display:block;font-family:Gendy,Montserrat,sans-serif;font-size:17px;font-weight:700}.ov-ht span{font-size:12px;color:var(--ws-sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ov-sp{width:31px}body:not(.dark-mode) .ov-ht b{color:#1e90ff}.ov-crumb{display:none}',

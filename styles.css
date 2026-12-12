@@ -13618,23 +13618,28 @@ html body .admin-mhdr .admin-hdr-menu:not(#_):not(#__){ margin-left:0 !important
 html body #auth-gate:has(#auth-panel-complete-profile.active) > .auth-brand-mark{ display:none !important; }
 
 /* ======================================================================
-   Desktop live lecture: same page header and side margins as the other Workspace pages.
-   Header = the breadcrumb bar (class | Live session), margins = 40px each side inside the 1160px centred column.
+   Desktop live lecture: same page header as the other Workspace pages; the call itself sits in the same centred 820px column as the Courses pages.
+   Header = the breadcrumb bar (class | Live session).
    ====================================================================== */
 @media (min-width:1100px){
-  #lecture-call-screen.lc-desk{ --lc-side:max(40px, calc((100% - 1160px) / 2 + 40px)); }
+  #lecture-call-screen.lc-desk{
+    --lc-side:max(40px, calc((100% - 1160px) / 2 + 40px));
+    /* Content margins = the Courses pages: one centred 820px column */
+    --lc-col:max(20px, calc((100% - 820px) / 2));
+  }
   /* The header already adds the top safe padding itself; the screen's own inline padding doubled it and pushed the header below the other pages' headers */
   html body #overlay #lecture-call-screen.lc-desk{ padding-top:0 !important; }
   html body #overlay #lecture-call-screen.lc-desk > .ws-hdr.ws-hdr-s{
-    margin:0 0 18px 0 !important;
-    padding:calc(var(--top-safe-pad) + 6px) var(--lc-side) 12px var(--lc-side) !important;
+    /* same top offset as the other Workspace headers (padding-top safe pad + 2px, margin-top -10px) so the trail sits at the same height */
+    margin:-10px 0 18px 0 !important;
+    padding:calc(var(--top-safe-pad,0px) + 2px) var(--lc-side) 12px var(--lc-side) !important;
     box-sizing:content-box !important; min-height:42px !important; height:42px !important;
     border-bottom:1px solid var(--ws-line, #e6ebf2);
     position:relative !important; flex-shrink:0;
   }
   #lecture-call-screen.lc-desk > .ws-hdr .cu-status{ font-size:13px; font-weight:600; color:var(--ws-sub, #6b7a90); }
-  #lecture-call-screen.lc-desk > .flex-1{ padding-left:var(--lc-side); padding-right:var(--lc-side); box-sizing:border-box; }
-  #lecture-call-screen.lc-desk > #lecture-controls-bar{ padding-left:var(--lc-side) !important; padding-right:var(--lc-side) !important; box-sizing:border-box; }
+  #lecture-call-screen.lc-desk > .flex-1{ padding-left:var(--lc-col); padding-right:var(--lc-col); box-sizing:border-box; }
+  #lecture-call-screen.lc-desk > #lecture-controls-bar{ padding-left:var(--lc-col) !important; padding-right:var(--lc-col) !important; box-sizing:border-box; }
   body.dark-mode #lecture-call-screen.lc-desk > .ws-hdr .cu-status{ color:#9aa4b2; }
   body.dark-mode html body #overlay #lecture-call-screen.lc-desk > .ws-hdr.ws-hdr-s{ border-bottom-color:rgba(255,255,255,.08); }
 }
@@ -13825,3 +13830,30 @@ html body .fn-connect:not(#_):not(#__){ border-radius:9px !important; corner-sha
 html body .nm-head:not(#_), html body .nm-head > *:not(#_), html body .nm-head .ws-hdr:not(#_), html body .nm-head .ov-hdr:not(#_){ border-bottom:0 !important; box-shadow:none !important; }
 html body .nm-searchbar > div:not(#_):not(#__){ background-color:#f3f4f6 !important; border:1px solid #d9dee7 !important; box-shadow:none !important; }
 html body.dark-mode .nm-searchbar > div:not(#_):not(#__){ background-color:#2a2a2a !important; border-color:#3a3a3a !important; }
+
+/* ===== Bottom nav: floating again =====
+   The pill and the Workspace circle get the same soft floating shadow as the top-right icons (the + / profile pill and the menu circle),
+   so the bar looks like it hovers above the page. Selected blue slider / Workspace circle keep their flat look. */
+html body #bottom-nav .nav-pill,
+html body #bottom-nav #nav-2:not(.nav-on){
+  box-shadow:0 10px 28px rgba(15,23,42,.14), 0 2px 8px rgba(15,23,42,.07), inset 0 0 0 1px rgba(15,23,42,.04) !important;
+}
+html body.dark-mode #bottom-nav .nav-pill,
+html body.dark-mode #bottom-nav #nav-2:not(.nav-on){
+  box-shadow:0 10px 28px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35), inset 0 0 0 1px #2a2a2a !important;
+}
+
+/* Attach sheet (chat): all four icons (Document, Gallery, Camera, Audio) are the same grey, phone and desktop */
+#convo-attach-sheet .cv-attach-tile{ color:#6b7280 !important; }
+body.dark-mode #convo-attach-sheet .cv-attach-tile{ color:#9ca3af !important; }
+
+/* ===== Posts: serif reading font (Source Serif 4, falling back to Times New Roman) =====
+   Where a post is written (headline, paragraphs, captions), shown in the feed (lead + rows) and read (story page + comments). */
+:root{ --post-serif:'Source Serif 4','Times New Roman',Times,'Liberation Serif',serif; }
+.cs-hl, .cs-para, .cs-cap,
+.fn-lead-h, .fn-hl,
+.sa-h, .sa-text, .sa-cm-t, .sa-cm-t b{
+  font-family:var(--post-serif) !important;
+}
+.sa-text{ font-size:17px; line-height:1.65; }
+.cs-para{ font-size:16.5px; }

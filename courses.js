@@ -8275,6 +8275,8 @@ try {
           // contribution
           const cls = lectureClassById(classId);
           const joiningAsTeacher = !!(cls && cls.role === 'teacher');
+          // remember that this lecture was joined, so the desktop Lectures page never auto-joins it a second time
+          try { window.__lecAutoJoined = window.__lecAutoJoined || {}; window.__lecAutoJoined[lectureId] = 1; } catch (e) {}
           liveLectureState = { classId, lectureId, connected: true, seconds: 0, muted: !joiningAsTeacher, camOff: false, handRaised: false, view: 'grid', mediaError: null, screenSharing: false };
           lectureMinimized = false;
           openOverlay('lectureCall');
