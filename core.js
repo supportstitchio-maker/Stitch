@@ -1936,6 +1936,15 @@
               : (outline ? navLineIcon('userOutline', cls) : Icon('user', cls));
         }
 
+        // Mobile top-bar profile icon: the person's photo, or a filled grey avatar (head + shoulders in a circle)
+        // when there is no photo yet, instead of the thin outline silhouette. Same look as the Glimpse placeholder.
+        function topbarProfileIconHTML(){
+          const rawPhoto = (typeof profileData !== 'undefined' && profileData) ? profileData.photo : null;
+          if (photoIsReady(rawPhoto)) return navProfileIconHTML('w-7 h-7', true);
+          if (typeof profileIsEmpty === 'function' && profileIsEmpty()) return navProfileIconHTML('w-7 h-7', true);
+          return '<span class="w-7 h-7 tb-avatar" aria-hidden="true"><svg viewBox="0 0 32 32" width="100%" height="100%"><circle cx="16" cy="16" r="16" class="tb-av-bg"/><circle cx="16" cy="12.5" r="5" class="tb-av-fg"/><path class="tb-av-fg" d="M6.5 26.2c.9-4.6 4.7-7.2 9.5-7.2s8.6 2.6 9.5 7.2A15.9 15.9 0 0 1 16 32c-3.6 0-7-1.2-9.5-5.8z"/></svg></span>';
+        }
+
         function dnavDisplayName(){
           const p = (typeof profileData !== 'undefined' && profileData) ? profileData : {};
           return (p.name || '').trim() || (p.username ? '@' + String(p.username).replace(/^@/, '') : 'Your profile');
@@ -1981,7 +1990,7 @@
         }
         function updateNavProfileIcon(){
           const topProf = document.getElementById('topbar-profile-icon');
-          if (topProf) topProf.innerHTML = navProfileIconHTML('w-6 h-6', true);
+          if (topProf) topProf.innerHTML = topbarProfileIconHTML();
           const navBtn = document.getElementById('nav-4-icon');
           if (navBtn) navBtn.innerHTML = navProfileIconHTML(undefined, true);
           const dNavBtn = document.getElementById('dnav-4-icon');
@@ -2190,7 +2199,7 @@
       </div>
       <div class="flex items-center gap-4" id="topbar-icons">
         <button onclick="morphPlusIcon('topbar-create-icon');openOverlay('create')" class="hover:text-blue-300"><span id="topbar-create-icon" class="plus-morph-icon">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none"><line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>')}</span></button>
-        <button id="topbar-profile" onclick="tabTap(4)" aria-label="Profile" class="flex items-center" style="margin-left:2px;"><span id="topbar-profile-icon" class="inline-flex">${navProfileIconHTML('w-6 h-6', true)}</span></button>
+        <button id="topbar-profile" onclick="tabTap(4)" aria-label="Profile" class="flex items-center" style="margin-left:2px;"><span id="topbar-profile-icon" class="inline-flex">${topbarProfileIconHTML()}</span></button>
       </div>
     </div>
     <div class="max-w-2xl mx-auto px-5 pb-3" id="topbar-search-row">

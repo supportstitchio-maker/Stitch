@@ -13252,7 +13252,24 @@ body.dark-mode .sn .fn-ld-by i{background:#3a3a3a}
 
 /* While the Home skeleton is up (shell is boot-locked) the top-bar profile icon is not drawn at all.
    visibility keeps the Plus where it will stay, so nothing shifts when the real icon appears. */
-#app-shell.boot-locked #topbar-profile{visibility:hidden !important;}
+#app-shell.boot-locked #topbar-profile{visibility:hidden !important;position:relative;}
+/* ...instead a grey shimmering avatar circle holds the profile icon's place while the skeleton loads. */
+#app-shell.boot-locked #topbar-profile::after{
+  content:'';visibility:visible;position:absolute;left:0;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;
+  background-color:#e5e7eb;
+  background-image:linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.65) 50%, rgba(255,255,255,0) 100%);
+  background-size:240px 100%;background-repeat:no-repeat;animation:sk-shimmer 1.3s ease-in-out infinite;
+}
+body.dark-mode #app-shell.boot-locked #topbar-profile::after{
+  background-color:rgba(255,255,255,.08);
+  background-image:linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.10) 50%, rgba(255,255,255,0) 100%);
+}
+/* Filled avatar used in the mobile top bar when there is no photo */
+.tb-avatar{display:inline-block;flex-shrink:0;border-radius:50%;overflow:hidden;}
+.tb-avatar .tb-av-bg{fill:#e5e7eb;}
+.tb-avatar .tb-av-fg{fill:#6b7280;}
+body.dark-mode .tb-avatar .tb-av-bg{fill:#2b2b2b;}
+body.dark-mode .tb-avatar .tb-av-fg{fill:#9ca3af;}
 
 /* Story page: back arrow and the "..." menu are dodger blue */
 html body .sa-top-light .sa-glass,

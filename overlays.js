@@ -4730,7 +4730,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               <div class="w-full bg-white" style="border-radius:22px 22px 0 0;padding:14px 20px calc(env(safe-area-inset-bottom, 0px) + 20px);max-height:80%;overflow-y:auto;" onclick="event.stopPropagation()">
                 <div style="width:42px;height:5px;border-radius:9999px;background:#c7cad1;margin:0 auto 14px;"></div>
                 <div class="flex items-center gap-3 mb-3">
-                  <span class="w-11 h-11 rounded-full ${d.iconBg} ${d.iconClass} flex items-center justify-center flex-shrink-0">${NotifIcon(d.icon,'w-5 h-5')}</span>
+                  <span class="w-8 h-8 ${d.iconClass} flex items-center justify-center flex-shrink-0" style="background:none !important;">${NotifIcon(d.icon,'w-6 h-6')}</span>
                   <div class="min-w-0">
                     <div class="font-bold text-base text-gray-800">${escapeHtml(d.title)}</div>
                     ${d.time ? `<div class="text-xs text-gray-400">${escapeHtml(d.time)}</div>` : ''}
