@@ -6981,6 +6981,7 @@
               ${newsLeadDeskHTML(post)}
               ${cat ? `<div class="fn-cat fn-cat-up">${escapeHtml(cat)}</div>` : ''}
               ${newsHeadline(post) ? `<h2 class="fn-lead-h">${newsHeadline(post)}</h2>` : ''}
+              ${newsSnippet(post) ? `<p class="fn-lead-snip">${newsSnippet(post)}</p>` : ''}
               <div class="fn-lead-by">${newsAvatarHtml(post, 20)}<span class="fn-name">${newsAuthorName(post)}</span>${postIsVerified(post) ? verifiedBadge() : ''}${newsConnectHtml(post)}<span class="fn-bar"></span><span class="fn-when">${formatPostTimeAgo(post)}</span><span class="fn-sp"></span><button type="button" class="fn-dots" onclick="event.stopPropagation(); togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button></div>
               <div class="fn-lead-img">${newsThumbInner(post)}</div>
               <div class="fn-lead-stats">${newsStatButtons(post)}</div>
