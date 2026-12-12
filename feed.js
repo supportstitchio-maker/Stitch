@@ -5271,6 +5271,39 @@
             return !!(typeof findPost === 'function' && findPost(id));
           } catch (e) { return false; }
         }
+        // Opens a shared post link (/p/<id>): lands on the Home feed and scrolls to that post in the list,
+        // instead of opening a profile or a standalone post page.
+        async function openPostInFeed(id){
+          if (id == null) return;
+          try { if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind && typeof closeOverlay === 'function') closeOverlay(); } catch (e) {}
+          if (typeof switchTab === 'function') switchTab(0);
+          let ok = (typeof findPost === 'function' && !!findPost(id));
+          if (!ok && typeof loadRemotePosts === 'function') { try { await loadRemotePosts(); } catch (e) {} ok = !!findPost(id); }
+          if (!ok) ok = await fetchPostIntoFeedById(id);
+          if (!ok) { if (typeof openAppAlertModal === 'function') openAppAlertModal("This post isn't available anymore."); return; }
+          // Make sure no filter or search hides the post
+          try { feedNewsFilter = 'all'; feedNewsQuery = ''; feedNewsSub = ''; } catch (e) {}
+          if (typeof currentTab !== 'undefined' && currentTab === 0) { try { renderFeed(); } catch (e) {} }
+          const sel = '#feed-list [id="post-' + String(id).replace(/"/g, '') + '"]';
+          let tries = 0;
+          const t = setInterval(() => {
+            tries++;
+            const el = document.querySelector(sel);
+            if (el) {
+              clearInterval(t);
+              try { newsFeedApplyFilters(); } catch (e) {}
+              try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+              el.classList.remove('fn-flash'); void el.offsetWidth; el.classList.add('fn-flash');
+              setTimeout(() => el.classList.remove('fn-flash'), 2600);
+            } else if (tries > 24) {
+              clearInterval(t);
+              // Not shown in the feed list (e.g. a stranger's video): fall back to opening the post itself
+              if (typeof openPostById === 'function') openPostById(id);
+            } else if (tries % 6 === 0 && typeof currentTab !== 'undefined' && currentTab === 0) {
+              try { renderFeed(); } catch (e) {}
+            }
+          }, 250);
+        }
         // Opens a post by id from anywhere (notification tap, push tap, deep link).
         async function openPostById(id){
           if (id == null) return;
@@ -5297,7 +5330,7 @@
             let tries = 0;
             const t = setInterval(() => {
               tries++;
-              if (typeof _cachedAuthUser !== 'undefined' && _cachedAuthUser) { clearInterval(t); if (window.__linkDone && window.__linkDone.post) return; (window.__linkDone = window.__linkDone || {}).post = true; try { localStorage.removeItem('stitch-pending-link'); } catch (e) {} openPostById(isNaN(Number(pid)) ? pid : Number(pid)); }
+              if (typeof _cachedAuthUser !== 'undefined' && _cachedAuthUser) { clearInterval(t); if (window.__linkDone && window.__linkDone.post) return; (window.__linkDone = window.__linkDone || {}).post = true; try { localStorage.removeItem('stitch-pending-link'); } catch (e) {} openPostInFeed(isNaN(Number(pid)) ? pid : Number(pid)); }
               else if (tries > 40) clearInterval(t);
             }, 750);
           } catch (e) {}
@@ -8731,7 +8764,7 @@
             <div class="share-sheet-actions flex-shrink-0 w-full border-t border-gray-100" style="background:#fafafa;">
               <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:8px;padding:16px 12px calc(env(safe-area-inset-bottom, 12px) + 16px) 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;justify-content:space-evenly !important;">
                 <div id="share-action-${post.id}">${shareActionHTML(post.id)}</div>
-                ${shareExternalOption('send','Share', `sharePostExternally(${post.id})`, `linear-gradient(135deg,${ROYAL},${NAVY})`, '#fff')}
+                ${shareExternalOption('send','Share', `sharePostExternally(${post.id})`, '#1e90ff', '#fff')}
                 ${shareExternalOption('link','Copy link', `copyPostLink(${post.id}, this)`, '#eef0f4', NAVY)}
                 ${shareWhatsAppOption(`shareViaWhatsApp(${post.id})`)}
                 ${shareMessagesOption(`shareViaSMS(${post.id})`)}
@@ -9152,7 +9185,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
             <div class="share-sheet-actions flex-shrink-0 w-full border-t border-gray-100" style="background:#fafafa;">
               <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:22px;padding:16px 20px calc(env(safe-area-inset-bottom, 12px) + 16px) 20px;overflow-x:auto;-webkit-overflow-scrolling:touch;justify-content:center !important;">
                 <div id="share-glimpse-action-${g.id}">${shareGlimpseActionHTML(g.id)}</div>
-                ${shareExternalOption('send','Share', `shareGlimpseExternally(${g.id})`, `linear-gradient(135deg,${ROYAL},${NAVY})`, '#fff')}
+                ${shareExternalOption('send','Share', `shareGlimpseExternally(${g.id})`, '#1e90ff', '#fff')}
                 ${shareExternalOption('link','Copy link', `copyGlimpseLink(${g.id})`, '#eef0f4', NAVY)}
                 ${shareWhatsAppOption(`shareGlimpseViaWhatsApp(${g.id})`)}
                 ${shareMessagesOption(`shareGlimpseViaSMS(${g.id})`)}

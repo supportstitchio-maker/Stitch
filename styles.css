@@ -12673,9 +12673,9 @@ html body .fn-hl{font-family:'Gendy','Montserrat',system-ui,sans-serif !importan
 html body .sa-h{font-family:'Gendy','Montserrat',system-ui,sans-serif !important;font-weight:700 !important;font-size:27px !important;line-height:1.18 !important;font-synthesis:auto}
 html body .fn-cat-up{font-weight:700}
 html body .fn-name,html body .sa-by-n{font-weight:600}
-html body .sa-stand,html body .sa-p,html body .sa-text,html body .sa-cm-t,html body .sa-cm-empty{font-family:'Gendy','Montserrat',system-ui,sans-serif;font-weight:500}
+html body .sa-stand,html body .sa-p,html body .sa-text,html body .sa-cm-t,html body .sa-cm-empty{font-family:'Gendy','Montserrat',system-ui,sans-serif;font-weight:400}
 html body .sa-p{font-size:16px;line-height:1.65}
-html body .sa-stand{font-size:16px;font-weight:600}
+html body .sa-stand{font-size:16px;font-weight:400}
 html body .fn-stat,html body .fn-meta .fn-stat,html body .fn-lead-by .fn-stat{font-weight:500}
 
 /* ---- Story composer: headline, main word, paragraphs with pictures between them ---- */
@@ -12764,7 +12764,7 @@ html body .fn-lead-img img,html body .fn-lead-img video,html body .fn-th img,htm
   html body .sa-hero .sa-slide:last-child:nth-child(odd){grid-column:1 / -1;height:440px}
   html body .sa-hero-wrap .sa-n{display:none}
   html body .sa-p{margin-top:22px;font-size:19px;line-height:1.7;font-weight:400;color:#262626}
-  html body .sa-p.sa-lead{font-weight:700;color:#0a0a0a}
+  html body .sa-p.sa-lead{font-weight:400;color:#262626}
   html body .sa-fig{margin-top:22px}
   html body .sa-fig-el{max-height:520px}
 
@@ -14061,3 +14061,16 @@ html body.dark-mode .fn-lead-stats .post-liked span{color:#1e90ff !important}
 html body .sa-p.sa-p, html body .sa-stand.sa-stand, html body .sa-text.sa-text, html body .sa-cap.sa-cap{
   font-family:'Montserrat',system-ui,-apple-system,sans-serif !important; font-synthesis:none;
 }
+
+
+/* Story/post body text is regular weight; only the headline is bold */
+html body .sa-p.sa-p, html body .sa-p.sa-lead, html body .sa-stand.sa-stand, html body .sa-text.sa-text,
+html body .fn-snip.fn-snip, html body .fn-lead-snip, html body .fn-ld-snip,
+html body .post-caption-text, html body .post-caption-text span, html body .cs-para{
+  font-weight:400 !important;
+}
+html body .sa-p b, html body .sa-p strong, html body .sa-text b, html body .sa-text strong{font-weight:400 !important}
+
+/* Shared link landing: brief highlight on the post in the feed */
+@keyframes fnFlash{0%,60%{background-color:rgba(30,144,255,.14)}100%{background-color:transparent}}
+.fn-flash{animation:fnFlash 2.6s ease-out 1}

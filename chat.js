@@ -11254,7 +11254,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <div class="share-sheet-actions flex-shrink-0 w-full border-t border-gray-100" style="background:#fafafa;">
                   <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:22px;padding:16px 20px calc(env(safe-area-inset-bottom, 12px) + 16px) 20px;overflow-x:auto;-webkit-overflow-scrolling:touch;">
                     <div id="meeting-share-action">${meetingShareActionHTML()}</div>
-                    ${shareExternalOption('send','Share', `shareMeetingNativeFromSheet()`, `linear-gradient(135deg,${ROYAL},${NAVY})`, '#fff')}
+                    ${shareExternalOption('send','Share', `shareMeetingNativeFromSheet()`, '#1e90ff', '#fff')}
                     ${shareExternalOption('link','Copy link', `copyMeetingLinkFromSheet()`, '#eef0f4', NAVY)}
                     ${shareWhatsAppOption(`shareMeetingVia('whatsapp')`)}
                     ${shareMessagesOption(`shareMeetingVia('sms')`)}
@@ -11420,7 +11420,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <div class="share-sheet-actions flex-shrink-0 w-full border-t border-gray-100" style="background:#fafafa;">
                   <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:22px;padding:16px 20px calc(env(safe-area-inset-bottom, 12px) + 16px) 20px;overflow-x:auto;-webkit-overflow-scrolling:touch;">
                     <div id="call-share-action">${callShareActionHTML()}</div>
-                    ${shareExternalOption('send','Share', `callShareNative()`, `linear-gradient(135deg,${ROYAL},${NAVY})`, '#fff')}
+                    ${shareExternalOption('send','Share', `callShareNative()`, '#1e90ff', '#fff')}
                     ${shareExternalOption('link','Copy link', `callShareCopy()`, '#eef0f4', NAVY)}
                     ${shareWhatsAppOption(`callShareVia('whatsapp')`)}
                     ${shareMessagesOption(`callShareVia('sms')`)}
@@ -12058,7 +12058,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             else if (joinClass && typeof openClassJoinWithCode === 'function') openClassJoinWithCode(joinClass);
             else if (course && typeof openCourseById === 'function') openCourseById(course);
             else if (challenge && typeof joinChallengeByCode === 'function') { joinChallengeByCode(String(challenge).trim().toUpperCase()); }
-            else if (post) openPostById(isNaN(Number(post)) ? post : Number(post));
+            else if (post) (typeof openPostInFeed === 'function' ? openPostInFeed : openPostById)(isNaN(Number(post)) ? post : Number(post));
             else if (meeting) openMeetingByCode(meeting);
             else if (collab) { history.replaceState(null, '', window.location.pathname + '?joinCollab=' + encodeURIComponent(collab)); checkPendingCollabLinkJoin(); }
             else if (lecture) { history.replaceState(null, '', window.location.pathname + '?joinLecture=' + encodeURIComponent(lecture)); if (typeof checkPendingLectureLinkJoin === 'function') checkPendingLectureLinkJoin(); }
