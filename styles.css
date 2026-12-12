@@ -13906,3 +13906,6 @@ body.dark-mode #convo-attach-sheet .cv-attach-tile{ color:#9ca3af !important; }
   html body.dark-mode #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-info-banner{font-size:16px !important;line-height:1.4 !important;}
   html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) .auth-back#authBackBtn{display:none !important;}
 }
+
+/* Desktop toast (bottom corner): no icon, text only */
+html body .app-toast.toast-desk .dt-icon{display:none !important;}
