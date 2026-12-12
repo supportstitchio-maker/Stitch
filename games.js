@@ -1856,7 +1856,27 @@ let userPoints = 0;
           const err = document.getElementById('auth-m-entry-error'); if (err) err.classList.remove('show');
           setTimeout(() => { if (inp) inp.focus(); }, 60);
         }
+        // Phone first page: the email box is always there. Tapping it (keyboard opens) hides Google and OR and
+        // lifts the box up; putting the keyboard away brings them back. The arrow sends the code.
+        function authQuickFocus(){
+          if (window.__stitchInApp) return;
+          const gate = document.getElementById('auth-gate'); if (!gate) return;
+          gate.classList.add('auth-email-mode');
+          const err = document.getElementById('auth-m-entry-error'); if (err) err.classList.remove('show');
+        }
+        function authQuickBlur(){
+          const hold = window.__authQuickGo;
+          setTimeout(function(){
+            window.__authQuickGo = false;
+            if (hold) return;
+            const inp = document.getElementById('auth-m-entry-email');
+            if (inp && document.activeElement === inp) return;
+            const gate = document.getElementById('auth-gate'); if (!gate) return;
+            gate.classList.remove('auth-email-mode');
+          }, 120);
+        }
         function authEntryContinue(){
+          window.__authQuickGo = true;
           const inp = document.getElementById('auth-m-entry-email');
           const err = document.getElementById('auth-m-entry-error');
           const email = inp ? inp.value.trim() : '';

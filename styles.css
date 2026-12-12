@@ -13874,3 +13874,35 @@ body.dark-mode #convo-attach-sheet .cv-attach-tile{ color:#9ca3af !important; }
 }
 .sa-text{ font-size:17px; line-height:1.65; }
 .cs-para{ font-size:16.5px; }
+
+
+/* =====================================================================================
+   Phones: new sign-in page. The email box (with an arrow) is always on the first page, under
+   Google and OR. Tapping it opens the keyboard, Google and OR slide away and the box lifts up
+   under "Welcome". The arrow opens the 6-digit code page. Squircle box, plain back arrow.
+   ===================================================================================== */
+#auth-gate .auth-or-m{display:none;}
+@media (max-width:699px){
+  html body #auth-gate .auth-or-full{display:none;}
+  html body #auth-gate .auth-or-m{display:inline;letter-spacing:.04em;}
+  html body #auth-gate:has(#auth-panel-login.active) #auth-panel-login .auth-m-email-cta{display:none !important;}
+  html body #auth-gate:has(#auth-panel-login.active) #auth-panel-login .auth-m-entry{display:flex !important;flex-direction:column;gap:8px;order:3;width:100%;}
+  html body #auth-gate .auth-m-entry-hint,
+  html body #auth-gate .auth-m-entry-go{display:none !important;}
+  html body #auth-gate .auth-m-entry-field{height:60px;padding:0 8px 0 20px;gap:8px;border-radius:20px;background:#fff;border:1.6px solid #1e90ff;box-shadow:0 8px 24px -12px rgba(15,31,51,.25);}
+  @supports (corner-shape:squircle){ html body #auth-gate .auth-m-entry-field{corner-shape:squircle;border-radius:28px;} }
+  html body #auth-gate .auth-m-entry-field:focus-within{box-shadow:0 0 0 4px rgba(30,144,255,.15);}
+  html body #auth-gate .auth-m-entry-arrow{flex:none;width:44px;height:44px;border:0;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#1e90ff,#4169e1);padding:0;}
+  @supports (corner-shape:squircle){ html body #auth-gate .auth-m-entry-arrow{corner-shape:squircle;border-radius:20px;} }
+  html body #auth-gate .auth-m-entry-field input::placeholder{color:#8a94ab;}
+  /* keyboard open: Welcome stays, Google / OR / links slide away, box lifts */
+  html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) #auth-panel-login .auth-login-sub{display:block !important;margin:0 0 22px !important;}
+  html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) .auth-scroll-inner{padding-top:96px !important;}
+  html body #auth-gate .auth-body,html body #auth-gate .auth-panels,html body #auth-gate #auth-panel-login{transition:margin .25s ease;}
+  /* back arrow: no pill, just the arrow */
+  html body #auth-gate .auth-back,html body #auth-gate .auth-back#authBackBtn{background:transparent !important;box-shadow:none !important;border:0 !important;}
+  /* code page text: same size as the email box text */
+  html body #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-info-banner,
+  html body.dark-mode #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-info-banner{font-size:16px !important;line-height:1.4 !important;}
+  html body #auth-gate.auth-email-mode:has(#auth-panel-login.active) .auth-back#authBackBtn{display:none !important;}
+}

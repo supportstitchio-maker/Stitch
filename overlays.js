@@ -4729,15 +4729,13 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             <div id="notifDetailModal" class="fixed inset-0 z-50 flex items-end" style="background:rgba(0,0,0,0.45);" onclick="closeNotifDetail()">
               <div class="w-full bg-white" style="border-radius:22px 22px 0 0;padding:14px 20px calc(env(safe-area-inset-bottom, 0px) + 20px);max-height:80%;overflow-y:auto;" onclick="event.stopPropagation()">
                 <div style="width:42px;height:5px;border-radius:9999px;background:#c7cad1;margin:0 auto 14px;"></div>
-                <div class="flex items-center gap-3 mb-3">
-                  <span class="w-8 h-8 ${d.iconClass} flex items-center justify-center flex-shrink-0" style="background:none !important;">${NotifIcon(d.icon,'w-6 h-6')}</span>
-                  <div class="min-w-0">
-                    <div class="font-bold text-base text-gray-800">${escapeHtml(d.title)}</div>
-                    ${d.time ? `<div class="text-xs text-gray-400">${escapeHtml(d.time)}</div>` : ''}
-                  </div>
+                <div class="min-w-0">
+                  <div class="font-bold text-gray-800" style="font-size:18px !important;line-height:1.3;">${escapeHtml(d.title)}</div>
+                  ${d.time ? `<div class="text-gray-400" style="font-size:13px !important;margin-top:3px;">${escapeHtml(d.time)}</div>` : ''}
                 </div>
-                <div class="text-sm text-gray-600 leading-relaxed" style="white-space:pre-wrap;overflow-wrap:anywhere;">${escapeHtml(d.body)}</div>
-                ${d.openFn ? `<button onclick="closeNotifDetail(); ${d.openFn}" class="w-full mt-5 font-semibold py-3 rounded-full text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);">${escapeHtml(d.openLabel || 'Open')}</button>` : ''}
+                <div style="height:1px;background:#e8ecf3;margin:16px 0 14px;"></div>
+                <div class="text-gray-600" style="font-size:15px !important;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;">${escapeHtml(d.body)}</div>
+                ${d.openFn ? `<button onclick="closeNotifDetail(); ${d.openFn}" class="w-full font-semibold text-white" style="margin-top:26px !important;height:54px;font-size:16px !important;border-radius:20px !important;corner-shape:squircle;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);">${escapeHtml(d.openLabel || 'Open')}</button>` : ''}
               </div>
             </div>`;
         }

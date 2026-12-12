@@ -458,15 +458,16 @@
                 <div class="auth-m-entry" id="auth-m-entry">
                   <div class="auth-m-entry-hint"><b>Enter your email</b><span>We'll send you a 6-digit code to sign in or create your account.</span></div>
                   <div class="auth-m-entry-field">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>
-                    <input id="auth-m-entry-email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" inputmode="email" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();authEntryContinue();}">
+                    <input id="auth-m-entry-email" type="email" placeholder="Enter your email" aria-label="Email" autocomplete="email" inputmode="email" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" onfocus="authQuickFocus()" onblur="authQuickBlur()" onkeydown="if(event.key==='Enter'){event.preventDefault();authEntryContinue();}">
+                    <button type="button" class="auth-m-entry-arrow" aria-label="Continue" onpointerdown="window.__authQuickGo=true" onclick="authEntryContinue()">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                    </button>
                   </div>
                   <div class="auth-error" id="auth-m-entry-error">Enter a valid email address.</div>
-                  <button type="button" class="auth-m-entry-go" onclick="authEntryContinue()">Continue</button>
                 </div>
                 </div>
 
-                <div class="auth-divider auth-divider-mid">Or continue with</div>
+                <div class="auth-divider auth-divider-mid"><span class="auth-or-full">Or continue with</span><span class="auth-or-m">OR</span></div>
 
                 <form onsubmit="authSubmitLogin(event); return false;" novalidate>
                   <div class="auth-field auth-field-icon">
