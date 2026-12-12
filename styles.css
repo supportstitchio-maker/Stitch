@@ -14056,25 +14056,8 @@ html body.dark-mode .fn-lead-stats .post-liked span{color:#1e90ff !important}
   html body.dark-mode #overlay .pe-slider::-moz-range-thumb{ border-color:#2f5db3; }
 }
 
-/* Edit post dialog */
-.ep-bg{position:fixed;inset:0;z-index:12000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
-.ep-card{width:100%;max-width:560px;max-height:90vh;overflow-y:auto;background:#fff;color:#0f172a;border-radius:24px;corner-shape:squircle;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:'Montserrat',system-ui,sans-serif}
-.ep-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-family:'Gendy','Montserrat',system-ui,sans-serif;font-size:20px}
-.ep-head b{font-weight:400}
-.ep-x{width:36px;height:36px;border:0;border-radius:50%;background:#f1f4f9;color:#334155;display:flex;align-items:center;justify-content:center}
-.ep-l{display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:#334155}
-.ep-l span{font-weight:400;color:#64748b;margin-left:4px}
-.ep-in{width:100%;box-sizing:border-box;border:1.5px solid #d5deec;border-radius:14px;corner-shape:squircle;padding:12px 14px;font:inherit;font-size:15px;line-height:1.45;color:inherit;background:#fff;outline:0;resize:vertical}
-.ep-in:focus{border-color:#1e90ff}
-.ep-err{min-height:18px;margin-top:10px;font-size:13px;color:#e5484d}
-.ep-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
-.ep-btn{height:44px;padding:0 22px;border:0;border-radius:14px;corner-shape:squircle;background:#f1f4f9;color:#0f172a;font:inherit;font-size:15px;font-weight:600}
-.ep-primary{background:#1e90ff;color:#fff}
-.ep-btn:disabled{opacity:.6}
-body.dark-mode .ep-card{background:#1a1a1a;color:#f5f5f5}
-body.dark-mode .ep-x,body.dark-mode .ep-btn{background:rgba(255,255,255,.08);color:#f5f5f5}
-body.dark-mode .ep-primary{background:#2f5db3;color:#fff}
-body.dark-mode .ep-l{color:#cbd5e1}
-body.dark-mode .ep-l span{color:#94a3b8}
-body.dark-mode .ep-in{background:#121212;border-color:rgba(255,255,255,.16);color:#f5f5f5}
-body.dark-mode .ep-in:focus{border-color:#2f5db3}
+/* Story page: the text people read (story paragraphs, intro line, picture captions) uses Montserrat,
+   the same font as the headline, instead of Gendy */
+html body .sa-p.sa-p, html body .sa-stand.sa-stand, html body .sa-text.sa-text, html body .sa-cap.sa-cap{
+  font-family:'Montserrat',system-ui,-apple-system,sans-serif !important; font-synthesis:none;
+}

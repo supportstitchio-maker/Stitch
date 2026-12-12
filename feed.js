@@ -4585,77 +4585,48 @@
           } catch (e) { return false; }
         }
 
-        // ---- Edit your own post: headline, main word and story text (pictures stay as they are) ----
-        function editPostStoryText(post){
-          if (Array.isArray(post.blocks) && post.blocks.length) {
-            return post.blocks.filter(b => b && b.t === 'p').map(b => String(b.text || '')).join('\n\n');
-          }
-          return String(newsCaptionParts(post).rest || '').replace(/(^|\s)#[A-Za-z0-9_]{1,50}\b/g, ' ').split(/\n+/).map(x => x.trim()).filter(Boolean).join('\n\n');
-        }
+        // ---- Edit your own post: opens the normal post page filled in with the post, so the text, type,
+        // main word and pictures can all be changed (new pictures upload to Supabase storage on Save) ----
         function openEditPost(id){
           closePostMenuNow(id);
           const post = findPost(id);
           if (!post || !post.mine || post.isRepost) return;
-          const old = document.getElementById('edit-post-modal'); if (old) old.remove();
-          const hmin = (typeof COMPOSE_HEADLINE_MIN !== 'undefined') ? COMPOSE_HEADLINE_MIN : 1;
-          document.body.insertAdjacentHTML('beforeend', `
-            <div id="edit-post-modal" class="ep-bg" onclick="if(event.target===this)closeEditPost()">
-              <div class="ep-card" role="dialog" aria-label="Edit post">
-                <div class="ep-head"><b>Edit post</b><button type="button" class="ep-x" onclick="closeEditPost()" aria-label="Close">${IconBold('close','w-5 h-5')}</button></div>
-                <label class="ep-l">Headline</label>
-                <textarea id="ep-headline" class="ep-in" rows="2">${escapeHtml(newsCaptionParts(post).head || '')}</textarea>
-                <label class="ep-l">Main word <span>becomes a hashtag people can search</span></label>
-                <input id="ep-main" class="ep-in" type="text" maxlength="40" value="${escapeHtml(post.mainWord || '')}">
-                <label class="ep-l">Story</label>
-                <textarea id="ep-story" class="ep-in ep-story" rows="8">${escapeHtml(editPostStoryText(post))}</textarea>
-                <div id="ep-err" class="ep-err"></div>
-                <div class="ep-actions">
-                  <button type="button" class="ep-btn" onclick="closeEditPost()">Cancel</button>
-                  <button type="button" id="ep-save" class="ep-btn ep-primary" onclick="saveEditedPost(${JSON.stringify(String(id)).replace(/"/g, '&quot;')}, ${hmin})">Save</button>
-                </div>
-              </div>
-            </div>`);
-        }
-        function closeEditPost(){ const m = document.getElementById('edit-post-modal'); if (m) m.remove(); }
-        function saveEditedPost(id, hmin){
-          const post = findPost(id) || findPost(Number(id));
-          if (!post) { closeEditPost(); return; }
-          const err = document.getElementById('ep-err');
-          const headline = (document.getElementById('ep-headline').value || '').replace(/\s+/g, ' ').trim();
-          const mainWord = (document.getElementById('ep-main').value || '').replace(/\s+/g, ' ').trim();
-          const paras = (document.getElementById('ep-story').value || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
-          if (headline.length < hmin) { err.textContent = `Make the headline a little longer: at least ${hmin} characters`; return; }
-          if (!paras.length) { err.textContent = 'The story can\'t be empty'; return; }
-          // Paragraphs go back into the same spots between the pictures; extra paragraphs go at the end
-          let blocks = null;
-          if (Array.isArray(post.blocks) && post.blocks.length) {
-            let n = 0;
-            blocks = post.blocks.map(b => (b && b.t === 'p') ? (n < paras.length ? { t: 'p', text: paras[n++] } : null) : b).filter(Boolean);
-            while (n < paras.length) blocks.push({ t: 'p', text: paras[n++] });
-          }
-          const prev = { headline: post.headline, mainWord: post.mainWord, body: post.body, blocks: post.blocks, edited: post.edited };
-          post.headline = headline;
-          post.mainWord = mainWord;
-          post.body = [headline].concat(paras).join('\n');
-          if (blocks) post.blocks = blocks;
-          post.edited = true;
-          const btn = document.getElementById('ep-save'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
-          queueSaveUserState();
-          postUpdateRemote(post).then(ok => {
-            if (!ok) {
-              Object.assign(post, prev);
-              queueSaveUserState();
-              if (btn) { btn.disabled = false; btn.textContent = 'Save'; }
-              if (err) err.textContent = 'Couldn\'t save your changes. Check your connection and try again.';
-              return;
-            }
-            closeEditPost();
-            if (typeof invalidateFeedAndProfileCaches === 'function') invalidateFeedAndProfileCaches();
-            refreshFeedPostCard(post.id);
-            if (typeof refreshProfilePostsUI === 'function') refreshProfilePostsUI();
-            const st = document.getElementById('story-' + post.id);
-            if (st && typeof storyArticleHTML === 'function') st.outerHTML = storyArticleHTML(post);
+          // Pictures already on the post, with their storage paths so removed ones can be deleted on Save
+          const urls = newsMediaItems(post);
+          const paths = Array.isArray(post.mediaPaths) ? post.mediaPaths.slice() : (post.mediaPath ? [post.mediaPath] : []);
+          const groups = [];
+          paths.forEach(p => {
+            if (/-poster-poster-\d+\.jpg$/.test(p) && groups.length) groups[groups.length - 1].posterPath = p;
+            else groups.push({ path: p });
           });
+          const sb = getSupabaseClient();
+          const items = urls.map((u, i) => {
+            const g = groups[i] || {};
+            let posterUrl;
+            if (g.posterPath && sb) { try { posterUrl = sb.storage.from(POST_MEDIA_BUCKET).getPublicUrl(g.posterPath).data.publicUrl; } catch (e) {} }
+            return { url: u.url, type: u.isVideo ? 'video' : 'image', existing: true, file: null, path: g.path, posterPath: g.posterPath, posterUrl };
+          });
+          openOverlay('create');
+          composeEditId = post.id;
+          selectedMediaItems = items;
+          composeHeadline = newsCaptionParts(post).head || '';
+          composeMainWord = (Array.isArray(post.hashtags) && post.hashtags.length ? post.hashtags : (post.mainWord ? [post.mainWord] : [])).map(t => '#' + String(t).toLowerCase().replace(/[^a-z0-9_]+/g, '')).filter(t => t.length > 1).join(' ');
+          composeType = post.postType || '';
+          composeSub = post.postSub || '';
+          composeTaggedUsers = Array.isArray(post.taggedUsers) ? post.taggedUsers.slice() : [];
+          if (Array.isArray(post.blocks) && post.blocks.length) {
+            composeBlocks = post.blocks.map(b => b.t === 'p'
+              ? { t: 'p', text: String(b.text || '') }
+              : { t: 'm', item: items[b.i], cap: String(b.cap || '') }).filter(b => b.t === 'p' || b.item);
+            // pictures that no block points to still belong to the post
+            items.forEach(it => { if (!composeBlocks.some(b => b.item === it)) composeBlocks.push({ t: 'm', item: it, cap: '' }); });
+          } else {
+            const paras = String(newsCaptionParts(post).rest || '').replace(/(^|\s)#[A-Za-z0-9_]{1,50}\b/g, ' ').split(/\n+/).map(x => x.trim()).filter(Boolean);
+            composeBlocks = items.map(it => ({ t: 'm', item: it, cap: '' })).concat(paras.map(t => ({ t: 'p', text: t })));
+          }
+          if (!composeBlocks.some(b => b.t === 'p')) composeBlocks.push({ t: 'p', text: '' });
+          const ov = document.getElementById('overlay');
+          if (ov) ov.innerHTML = createPostHTML();
         }
 
         async function postDeleteRemote(id){
@@ -6557,8 +6528,12 @@
         // not a filter pill, so it shows on the story and turns up in hashtag feeds, trending and searches)
         function postHashtags(post){
           const tags = extractHashtags(post && post.body);
-          const mw = String((post && post.mainWord) || '').toLowerCase().replace(/[^a-z0-9_]+/g, '');
-          if (mw && mw.length <= 50 && !tags.includes(mw)) tags.push(mw);
+          const extra = (post && Array.isArray(post.hashtags)) ? post.hashtags.slice() : [];
+          extra.push(String((post && post.mainWord) || ''));
+          extra.forEach(w => {
+            const t = String(w).toLowerCase().replace(/[^a-z0-9_]+/g, '');
+            if (t && t.length <= 50 && !tags.includes(t)) tags.push(t);
+          });
           return tags;
         }
 
@@ -7122,9 +7097,8 @@
           if (has(p => ((Number(p.likes) || 0) + (Number(p.comments) || 0) + (Number(p.reposts) || 0)) > 0)) chips.push(['popular', 'Popular']);
           if (has(p => !p.mine && !isPostAuthorStranger(p))) chips.push(['network', 'My network']);
           if (has(p => p.saved)) chips.push(['saved', 'Saved']);
-          if (has(p => p.mine)) chips.push(['mine', 'My stories']);
           // The main word is not a pill: it is a hashtag on the post (see postHashtags), so people find it by searching
-          computeTrendingHashtags(2).forEach(t => chips.push(['tag:' + t.tag, '#' + t.tag]));
+          // Hashtags (including main words) are not pills: they live in the system for search and hashtag feeds
           // If the pill you had picked is gone (say you unsaved your last saved story), go back to All
           if (!chips.some(c => c[0] === feedNewsFilter) && !/^(photo|video|text)$/.test(feedNewsFilter)) feedNewsFilter = 'all';
           return `
