@@ -12049,6 +12049,10 @@ body.dark-mode #study-fab-menu > button:active{ background:rgba(255,255,255,.08)
 .btn-copied{ background:#16a34a !important; color:#fff !important; border-color:#16a34a !important; }
 @keyframes btnCheckPop{ from{ transform:scale(0) rotate(-30deg); } to{ transform:none; } }
 
+/* Post menu rows: "Copied" is plain text in Gendy, like the rest of the panel. No green block and no second tick (the row icon already ticks) */
+[id^="post-menu-dropdown-"] .btn-copied{ background:transparent !important; border-color:transparent !important; color:inherit !important; font-family:'Gendy','Montserrat',sans-serif !important; }
+[id^="post-menu-dropdown-"] .btn-copied::before{ content:none !important; display:none !important; }
+
 /* Switch knob squishes a little while pressed, like a real one */
 button[style*="width:44px;height:24px"]:active > span{ width:24px !important; }
 
