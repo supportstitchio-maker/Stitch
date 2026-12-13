@@ -7151,7 +7151,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const h = 5 + Math.round(frac * 13); // 5-18px tall
             // flex:1 (not a fixed px width) so the bars stretch to fill however much space the wave
             // column ends up with
-            bars += `<div style="flex:1;min-width:1.5px;height:${h}px;border-radius:2px;background:${barColor};"></div>`;
+            bars += `<div style="flex:none;width:2px;height:${h}px;border-radius:1px;background:${barColor};"></div>`;
           }
           return bars;
         }
@@ -7167,7 +7167,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const playBtnColor = mine ? '#ffffff' : NAVY;
           const markPlayedCall = (!mine && m && m.id != null) ? `markVoiceMessageAsPlayed('${activeConvoId}','${m.id}');` : '';
 
-          const barCount = 24;
+          const barCount = 34;
           const seed = voiceNoteSeed(voice.src || uid);
           const bgBars = voiceWaveBarsHTML(seed, barCount, waveBg);
           const fgBars = voiceWaveBarsHTML(seed, barCount, waveFg);
@@ -7181,8 +7181,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             <div class="flex items-center gap-2 rounded-2xl px-3 py-2" id="voicewrap-${uid}" style="background:${bubbleBg};width:100%;">
               <button type="button" onclick="event.stopPropagation(); toggleVoiceNotePlayback('${uid}')" id="playbtn-${uid}" class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:${playBtnBg};color:${playBtnColor};" aria-label="Play voice note">${Icon('play','w-3.5 h-3.5 ml-0.5')}</button>
               <div class="relative flex-1 min-w-0" style="height:20px;cursor:pointer;" onclick="event.stopPropagation(); seekVoiceNote(event, '${uid}')">
-                <div class="absolute inset-0 flex items-center gap-[2px]">${bgBars}</div>
-                <div id="wavefg-${uid}" class="absolute inset-0 flex items-center gap-[2px]" style="clip-path:inset(0 100% 0 0);">${fgBars}</div>
+                <div class="absolute inset-0 flex items-center" style="justify-content:space-between;">${bgBars}</div>
+                <div id="wavefg-${uid}" class="absolute inset-0 flex items-center" style="justify-content:space-between;clip-path:inset(0 100% 0 0);">${fgBars}</div>
               </div>
               <span id="dur-${uid}" class="text-[11px] flex-shrink-0" style="color:${subColor};">${formatCallTime(voice.duration)}</span>
               <audio id="${uid}" class="convo-voice-audio" preload="none" src="${escapeHtml(voice.src)}" style="display:none;"

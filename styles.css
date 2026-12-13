@@ -13892,7 +13892,7 @@ body.dark-mode #convo-attach-sheet .cv-attach-tile{ color:#9ca3af !important; }
   html body #auth-gate .auth-m-entry-field{height:60px;padding:0 8px 0 20px;gap:8px;border-radius:20px;background:#fff;border:1.6px solid #1e90ff;box-shadow:0 8px 24px -12px rgba(15,31,51,.25);}
   @supports (corner-shape:squircle){ html body #auth-gate .auth-m-entry-field{corner-shape:squircle;border-radius:28px;} }
   html body #auth-gate .auth-m-entry-field:focus-within{box-shadow:0 0 0 4px rgba(30,144,255,.15);}
-  html body #auth-gate .auth-m-entry-arrow{flex:none;width:44px;height:44px;border:0;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#1e90ff,#4169e1);padding:0;}
+  html body #auth-gate .auth-m-entry-arrow{flex:none;width:44px;height:44px;border:0;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:#1e90ff;padding:0;}
   @supports (corner-shape:squircle){ html body #auth-gate .auth-m-entry-arrow{corner-shape:squircle;border-radius:20px;} }
   html body #auth-gate .auth-m-entry-field input::placeholder{color:#8a94ab;}
   /* keyboard open: Welcome stays, Google / OR / links slide away, box lifts */

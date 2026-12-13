@@ -3426,7 +3426,7 @@
         // ---- Classroom loading transition + leave-class modal ----
         function classroomSkelHelpers(){
           const b = (w, h, extra) => `<div class="sk" style="width:${w};height:${h}px;${extra || ''}"></div>`;
-          const circ = (label) => `<div class="ws-circ"${label ? ` aria-label="${label}"` : ''}>${b('22px', 22, 'border-radius:50%;')}</div>`;
+          const circ = () => `<div class="ws-circ" aria-hidden="true" style="visibility:hidden;"></div>`;
           const tool = `<div class="ws-tool" style="pointer-events:none;"><span class="i">${b('22px', 22, 'border-radius:7px;')}</span>${b('64%', 13)}</div>`;
           return { b, circ, tool };
         }
@@ -3434,9 +3434,9 @@
           const { b, circ, tool } = classroomSkelHelpers();
           return `<div class="ws-page sk-ws-page" style="padding-bottom:0;overflow:hidden;height:100%;box-sizing:border-box;">
             <div class="ws-hdr ws-hdr-s ws-hdr-home">
-              ${circ('')}
+              ${circ()}
               <div class="ws-hdr-t" style="display:flex;justify-content:center;">${b('120px', 22, 'border-radius:8px;')}</div>
-              ${circ('Notifications')}
+              ${circ()}
             </div>
             ${b('52%', 32, 'margin:6px 0 8px;border-radius:10px;')}
             ${b('46%', 12, 'margin-bottom:16px;')}

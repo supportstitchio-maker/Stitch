@@ -5326,11 +5326,11 @@ try {
               <div class="px-5" style="padding-top:0;">
                 <div class="ws-hdr ws-hdr-s ws-hdr-msgb" style="position:relative !important;">
                   <div class="ws-crumb"><span class="sk" style="width:72px;height:14px;"></span><i>|</i><span class="sk" style="width:58px;height:14px;"></span><i>|</i><span class="sk" style="width:120px;height:14px;"></span></div>
-                  <span class="ws-circ"><span class="sk sk-round" style="width:26px;height:26px;"></span></span>
+                  <span class="ws-circ" aria-hidden="true" style="visibility:hidden;"></span>
                   <div class="ws-hdr-t" style="display:flex;justify-content:center;"><span class="sk" style="width:${desk ? 190 : 150}px;height:${desk ? 26 : 20}px;"></span></div>
-                  <div class="ws-hdr-r">
-                    <span class="ws-circ"><span class="sk sk-round" style="width:24px;height:24px;"></span></span>
-                    <span class="ws-circ"><span class="sk sk-round" style="width:24px;height:24px;"></span></span>
+                  <div class="ws-hdr-r" aria-hidden="true" style="visibility:hidden;">
+                    <span class="ws-circ"></span>
+                    <span class="ws-circ"></span>
                   </div>
                 </div>
                 <div class="ws-hero" style="border-radius:26px;">
