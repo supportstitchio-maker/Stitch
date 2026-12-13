@@ -14074,3 +14074,8 @@ html body .sa-p b, html body .sa-p strong, html body .sa-text b, html body .sa-t
 /* Shared link landing: brief highlight on the post in the feed */
 @keyframes fnFlash{0%,60%{background-color:rgba(30,144,255,.14)}100%{background-color:transparent}}
 .fn-flash{animation:fnFlash 2.6s ease-out 1}
+
+/* Someone's profile: the phone back arrow is white in dark mode (it was the blue brand colour) */
+body.dark-mode .pp-mhdr [stroke="url(#navyRoyalGrad)"]{ stroke:#ffffff !important; }
+body.dark-mode .pp-mhdr [fill="url(#navyRoyalGrad)"]{ fill:#ffffff !important; }
+body.dark-mode .pp-mhdr svg[fill="none"][stroke="url(#navyRoyalGrad)"]{ fill:none !important; }

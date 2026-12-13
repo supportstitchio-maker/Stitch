@@ -2007,6 +2007,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             meeting_admin: 'video',
             meeting_reminder: 'calendar',
             class_join_approved: 'check',
+            account_verified: 'check',
           };
           // Update local poster status the instant the decision notification lands, so "Poster
           // application pending" reflects it right away instead of waiting on a reload
@@ -2044,7 +2045,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           addNotif({
             id: 'srv-notif-' + row.id,
             pinned: row.type === 'interview_scheduled',
-            source: (row.type === 'meeting_admin' || row.type === 'meeting_reminder') ? 'app' : 'career',
+            source: (row.type === 'meeting_admin' || row.type === 'meeting_reminder' || row.type === 'account_verified') ? 'app' : 'career',
             type: row.type || 'info',
             icon: iconByType[row.type] || 'bell',
             iconBg: 'bg-blue-50',

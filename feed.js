@@ -6247,7 +6247,7 @@
           // Stuff everyone gets: save, link, share, copy text
           const common = row(`sharePostFromMenu(${post.id})`, 'send', 'Share post')
             + row(`savePostFromMenu(${post.id})`, post.saved ? 'bookmark' : 'bookmarkOutline', post.saved ? 'Unsave post' : 'Save post')
-            + row(`copyPostLinkFromMenu(${post.id}, this)`, 'link', 'Copy link');
+            + row(`copyPostLinkFromMenu(${post.id}, this)`, 'copy', 'Copy link');
           if (post.mine) {
             rows = common + (post.isRepost ? '' : row(`openEditPost(${post.id})`, 'edit', 'Edit post')) + (post.isRepost
               ? row(`deleteRepost(${post.id})`, 'trash', 'Delete repost', 'text-red-500')
@@ -7123,11 +7123,12 @@
           const chips = [['all', 'All']];
           // Always shown, even when nothing matches yet (the list then says "No stories match yet")
           chips.push(['today', 'Today']);
+          // Popular sits right after Today, before News
+          if (has(p => ((Number(p.likes) || 0) + (Number(p.comments) || 0) + (Number(p.reposts) || 0)) > 0)) chips.push(['popular', 'Popular']);
           // What the post is: News, Academic, Research... (always shown, like Today)
           // Study tips and Student life are not shown as pills (posts can still be written with those types)
           POST_TYPES.filter(t => t.key !== 'tips' && t.key !== 'life').forEach(t => chips.push(['type:' + t.key, t.pill]));
           chips.push(['discussed', 'Discussed']);
-          if (has(p => ((Number(p.likes) || 0) + (Number(p.comments) || 0) + (Number(p.reposts) || 0)) > 0)) chips.push(['popular', 'Popular']);
           if (has(p => !p.mine && !isPostAuthorStranger(p))) chips.push(['network', 'My network']);
           if (has(p => p.saved)) chips.push(['saved', 'Saved']);
           // The main word is not a pill: it is a hashtag on the post (see postHashtags), so people find it by searching
@@ -8765,7 +8766,7 @@
               <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:8px;padding:16px 12px calc(env(safe-area-inset-bottom, 12px) + 16px) 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;justify-content:space-evenly !important;">
                 <div id="share-action-${post.id}">${shareActionHTML(post.id)}</div>
                 ${shareExternalOption('send','Share', `sharePostExternally(${post.id})`, '#1e90ff', '#fff')}
-                ${shareExternalOption('link','Copy link', `copyPostLink(${post.id}, this)`, '#eef0f4', NAVY)}
+                ${shareExternalOption('copy','Copy link', `copyPostLink(${post.id}, this)`, '#eef0f4', NAVY)}
                 ${shareWhatsAppOption(`shareViaWhatsApp(${post.id})`)}
                 ${shareMessagesOption(`shareViaSMS(${post.id})`)}
               </div>
@@ -9186,7 +9187,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
               <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:22px;padding:16px 20px calc(env(safe-area-inset-bottom, 12px) + 16px) 20px;overflow-x:auto;-webkit-overflow-scrolling:touch;justify-content:center !important;">
                 <div id="share-glimpse-action-${g.id}">${shareGlimpseActionHTML(g.id)}</div>
                 ${shareExternalOption('send','Share', `shareGlimpseExternally(${g.id})`, '#1e90ff', '#fff')}
-                ${shareExternalOption('link','Copy link', `copyGlimpseLink(${g.id})`, '#eef0f4', NAVY)}
+                ${shareExternalOption('copy','Copy link', `copyGlimpseLink(${g.id})`, '#eef0f4', NAVY)}
                 ${shareWhatsAppOption(`shareGlimpseViaWhatsApp(${g.id})`)}
                 ${shareMessagesOption(`shareGlimpseViaSMS(${g.id})`)}
               </div>

@@ -3548,10 +3548,6 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (p.connected) {
             rows.push({ onclick: "togglePersonProfileMenu(); removeConnectionWithViewedProfile();", icon: 'trash', label: 'Remove', cls: 'text-red-500' });
           }
-          if (typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin() && p.id) {
-            const isV = typeof isUserVerified === 'function' && isUserVerified(p.id);
-            rows.unshift({ onclick: "togglePersonProfileMenu(); adminToggleViewedProfileVerified();", icon: 'check', label: isV ? 'Remove verification' : 'Verify user' });
-          }
           return classMenuSheetHTML('togglePersonProfileMenu', rows);
         }
 
