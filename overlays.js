@@ -4276,6 +4276,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function notifSelectBarHTML(){
           const n = notifSelected.size;
           if (!n) return '';
+          /* phones: no panel above the filter pills; the count is in the title and the actions are in the top-right menu */
+          if (window.innerWidth < 1100) return '';
           const ic = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
           const btn = (fn, d, label, cls) => `<button type="button" onclick="${fn}" class="notif-selbar-btn ${cls || ''}" title="${label}" aria-label="${label}">${ic(d)}<span>${label}</span></button>`;
           return `
@@ -4444,7 +4446,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             if (!rows.length) listHTML = `<div class="text-center" style="padding:56px 0 40px;"><div class="text-gray-500" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:16px;">${notifFilter === 'all' ? 'No notifications yet' : 'Nothing here'}</div></div>`;
             html = `
               <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
-                ${menuOverlayHeader('Notifications', notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: 'closeOverlay', hideBack: true, titleLeft: true, titleSize: 'text-base', hideMenuOnDesktop: true, shortDashes: true, notifHead: true, menuIcon: 'menuSliders', deskCrumb: [['Notifications']] })}
+                ${menuOverlayHeader((notifSelected.size && window.innerWidth < 1100) ? (notifSelected.size + ' selected') : 'Notifications', notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: 'closeOverlay', hideBack: true, titleLeft: true, titleSize: 'text-base', hideMenuOnDesktop: true, shortDashes: true, notifHead: true, menuIcon: 'menuSliders', deskCrumb: [['Notifications']] })}
                 <div class="px-5 pt-4 pb-8 notif-wrap">
                   ${notifSelectBarHTML()}
                   ${notifFilterChipsHTML()}
