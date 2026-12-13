@@ -14128,3 +14128,9 @@ body.dark-mode .ac-wrap.ac-del{--ac-soft:#2a1515}
 @keyframes acText{to{color:var(--ac-fg)}}
 @keyframes acPulse{50%{transform:scale(.55);opacity:.6}}
 @media (prefers-reduced-motion:reduce){.ac-arc{animation-duration:.01s}.ac-card{animation-duration:.01s}}
+
+
+/* Phones: while a bottom sheet is open (Pin / Mark as read / Block / Delete) the floating bottom bar goes away, so it no longer sits on top of the dimmed page and hides the sheet's last rows */
+@media (max-width:1099px){
+  html body:has(div[style*="z-index:11001"]) #bottom-nav{ visibility:hidden !important; pointer-events:none !important; }
+}

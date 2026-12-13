@@ -653,6 +653,26 @@
   P.courses = '<path d="M12 6.5C10.3 5.2 8 4.7 4.5 5v12.5c3.5-.3 5.8.2 7.5 1.5 1.7-1.3 4-1.8 7.5-1.5V5c-3.5-.3-5.8.2-7.5 1.5zM12 6.5V19"/>';
   P.clip = '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>';
   P.mic = '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>';
+  /* new header-menu icons */
+  P.menu = '<path d="M4 7h16M4 12h11M4 17h16"/>';
+  P.notice = '<path d="M3 11v2a1 1 0 001 1h2l7 4V6L6 10H4a1 1 0 00-1 1zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>';
+  P.addspace = '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>';
+  P.joinspace = '<path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/>';
+  P.library = '<path d="M4 5h4v14H4zM10 5h4v14h-4zM16.3 6.2l3.4 12.8"/>';
+  P.layers = '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>';
+  P.quiz = '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/>';
+  P.paste = '<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 3h6v3H9zM9 12h6M9 16h4"/>';
+  /* header menu button: a different icon on each page */
+  P.gridm = '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>';
+  P.dotsh = '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>';
+  P.sliders = '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>';
+  P.sparkle = '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>';
+  P.target = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>';
+  P.ringdots = '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="12" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="16" cy="12" r=".8"/>';
+  P.menur = '<path d="M4 7h16M9 12h11M4 17h16"/>';
+  P.dotgrid = '<circle cx="7" cy="7" r="1.4"/><circle cx="17" cy="7" r="1.4"/><circle cx="7" cy="17" r="1.4"/><circle cx="17" cy="17" r="1.4"/><circle cx="12" cy="12" r="1.4"/>';
+  P.bookmark = '<path d="M6 3h12v18l-6-4-6 4z"/>';
+  P.chatbub = '<path d="M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-6l-4 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2zM8 10h8M8 13h5"/>';
   P.stop = '<rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor"/>';
   function I(n, s){ s = s || 20; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||'')+'</svg>'; }
   /* the app's custom people icon (same as the Spaces/Members screens), falling back to the plain one */
@@ -737,11 +757,16 @@
       (last ? '<button type="button" onclick="' + (nameFn || 'wsCTab(\'dashboard\')') + '">' + nm + '</button>' + sep + '<b>' + E(last) + '</b>' : '<b>' + nm + '</b>') + '</div>';
   }
   window.wsSpaceCrumb = spaceCrumb;
+  var WS_TRIG = { 'Workspace':'menu', 'Spaces':'gridm', 'Courses':'dots', 'Library':'dotsh', 'Flashcards':'sliders', 'Quiz':'target', 'Summary':'ringdots', 'Saved':'menur', 'Diagrams':'dotgrid' };
+  function dotsBtn(n, key){
+    return '<button class="ws-circ ws-hdr-dots" onclick="wsHomeMenu(event,\'' + String(key || '').replace(/[^\w ]/g, '') + '\')" aria-label="More options" aria-haspopup="menu">' + I(WS_TRIG[key] || 'menu', 22) + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
+  }
   function header(title, sub, backFn, extraCls, moreBtn){
     var n = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0;
     var bell = '<button class="ws-circ" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
-    if (['Workspace','Spaces','Courses','Stitch Tutor'].indexOf(title) < 0) bell = '<span class="ws-circ" aria-hidden="true" style="visibility:hidden;pointer-events:none"></span>';
-    if (extraCls === 'ws-hdr-home') bell = '<button class="ws-circ" onclick="wsHomeMenu(event)" aria-label="More options" aria-haspopup="menu">' + I('dots', 22) + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
+    /* the bell is replaced by a three-dots menu (Notice Board with its unread count, quick actions) on every Workspace page;
+       a page that already has its own More button keeps the bell beside it */
+    if (!moreBtn) bell = dotsBtn(n, title);
     var go = 'if(wsCloseNotices())return;' + (backFn || 'wsLeave()'), cb = function(t){ return '<button type="button" onclick="' + go + '">' + E(t) + '</button>'; }, sep = '<i>|</i>';
     var crumb = '<div class="ws-crumb">' + (title === 'Workspace' ? cb('Workspace') + sep + '<b>Overview</b>'
       : (view === 'tutor' && title !== 'Stitch Tutor' ? cb('Workspace') + sep + cb('Stitch Tutor') + sep + '<b>' + E(title) + '</b>' : cb('Workspace') + sep + '<b>' + E(title) + '</b>')) + '</div>';
@@ -754,7 +779,7 @@
     var n = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0;
     return '<div class="ws-fl"><div class="ws-fl-in">' + backBtn(backFn || 'wsLeave()') +
       (title ? '<div class="ws-hdr-t"><b>' + E(title) + '</b></div>' : '') +
-      '<span class="ws-circ" aria-hidden="true" style="visibility:hidden;pointer-events:none"></span></div></div><div class="ws-fl-sp"></div>' +
+      dotsBtn(n, title) + '</div></div><div class="ws-fl-sp"></div>' +
       (function(){
         var lab = ({ people: 'People', profile: 'Space profile', report: 'Space report' })[classDetailTab] || '';
         var inCls = false; try { inCls = currentOverlayKind === 'classDetail' && typeof CLASS_SUBPAGES !== 'undefined' && CLASS_SUBPAGES.indexOf(classDetailTab) > -1; } catch(e){}
@@ -2416,22 +2441,59 @@
   var IC_TRASH = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   window.wsMenuClose = function(){ var a = $('ws-menu'), b = $('ws-menu-bg'); if (a) a.remove(); if (b) b.remove(); };
   /* Workspace home: three-dots menu in place of the bell. Notice Board first (with its unread count), then quick actions. */
-  window.wsHomeMenu = function(e){
+  /*MENU-CONFIG-START*/
+  /* Every page's menu has its own set of actions; Notice Board is always first because the bell is gone */
+  var WS_ITEMS = {
+    notice:   ['notice', 'Notice Board', "openClassroomNavOverlay('classAnnouncements')"],
+    messages: ['chatbub', 'Messages', "openClassMessages()"],
+    create:   ['addspace', 'Create space', "wsCreateJoin('create')"],
+    join:     ['joinspace', 'Join space', "wsCreateJoin('join')"],
+    search:   ['search', 'Search', "var i=document.querySelector('.ws-search input');if(i)i.focus()"],
+    library:  ['library', 'Library', "wsOpenSub('library')"],
+    flash:    ['layers', 'Flashcards', "wsOpenSub('flashcards')"],
+    quiz:     ['quiz', 'Quizzes', "wsOpenSub('practice')"],
+    saved:    ['bookmark', 'Saved', "wsOpenSub('saved')"],
+    summary:  ['lines', 'Summary', "wsOpenSub('summary')"],
+    diagrams: ['tree', 'Diagrams', "wsOpenSub('diagrams')"],
+    upload:   ['upload', 'Upload file', "var f=document.getElementById('ws-file');if(f)f.click()"],
+    paste:    ['paste', 'Paste notes', "wsPaste()"],
+    savesum:  ['bookmark', 'Save summary', "wsSaveSum()"],
+    dlsum:    ['dl', 'Download summary', "wsDownloadSum()"],
+    newcourse:['plus', 'New course', "openNewCourse()"],
+    spaces:   ['users', 'Spaces', "wsGo('spaces')"],
+    courses:  ['courses', 'Courses', "wsGo('courses')"],
+    tutor:    ['board', 'Stitch Tutor', "wsGo('tutor')"],
+    home:     ['home', 'Workspace home', "wsGo('home')"]
+  };
+  var WS_MENUS = {
+    'Workspace': [['notice', 'messages'], ['create', 'join'], ['library', 'flash', 'quiz', 'saved']],
+    'Spaces':    [['notice', 'messages'], ['create', 'join', 'search'], ['courses', 'tutor']],
+    'Courses':   [['notice'], ['newcourse'], ['spaces', 'tutor', 'library']],
+    'Library':   [['notice'], ['upload', 'paste'], ['flash', 'quiz', 'summary']],
+    'Flashcards':[['notice'], ['quiz', 'summary'], ['library', 'saved']],
+    'Quiz':      [['notice'], ['flash', 'summary'], ['library', 'saved']],
+    'Summary':   [['notice'], ['savesum', 'dlsum'], ['flash', 'quiz']],
+    'Saved':     [['notice'], ['summary', 'diagrams'], ['library']],
+    'Diagrams':  [['notice'], ['saved', 'summary'], ['library']]
+  };
+  /*MENU-CONFIG-END*/
+  window.wsHomeMenu = function(e, key){
     if (e && e.stopPropagation) e.stopPropagation();
     if ($('ws-menu')) { wsMenuClose(); return; }
     var btn = (e && e.currentTarget) || document.querySelector('.ws-hdr-home .ws-circ:last-child'), r = btn.getBoundingClientRect();
     var n = 0; try { n = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0; } catch(err){}
     var badge = n ? '<span style="margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#1e90ff;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">' + (n > 99 ? '99+' : n) + '</span>' : '';
+    var can = false; try { can = canCreateCourses(); } catch(err){}
+    var groups = WS_MENUS[key] || [['notice'], ['home', 'tutor']];
     var bg = document.createElement('div'); bg.id = 'ws-menu-bg'; bg.className = 'ws-menu-bg'; bg.onclick = wsMenuClose;
     var m = document.createElement('div'); m.id = 'ws-menu'; m.className = 'ws-menu';
     m.style.top = (r.bottom + 4) + 'px'; m.style.right = Math.max(10, window.innerWidth - r.right) + 'px';
-    m.innerHTML = '<button onclick="wsMenuClose();openClassroomNavOverlay(\'classAnnouncements\')">' + I('bell', 20) + 'Notice Board' + badge + '</button><hr>' +
-      '<button onclick="wsMenuClose();wsCreateJoin(\'create\')">' + I('plus', 20) + 'Create space</button>' +
-      '<button onclick="wsMenuClose();wsCreateJoin(\'join\')">' + I('link', 20) + 'Join space</button><hr>' +
-      '<button onclick="wsMenuClose();wsOpenSub(\'library\')">' + I('folder', 20) + 'Library</button>' +
-      '<button onclick="wsMenuClose();wsOpenSub(\'flashcards\')">' + I('card', 20) + 'Flashcards</button>' +
-      '<button onclick="wsMenuClose();wsOpenSub(\'practice\')">' + I('check', 20) + 'Quizzes</button>' +
-      '<button onclick="wsMenuClose();wsOpenSub(\'saved\')">' + I('book', 20) + 'Saved</button>';
+    m.innerHTML = groups.map(function(g){
+      return g.filter(function(k){ return k !== 'newcourse' || can; }).map(function(k){
+        var it = WS_ITEMS[k]; if (!it) return '';
+        return '<button onclick="wsMenuClose();' + it[2].replace(/"/g, '&quot;') + '">' + I(it[0], 20) + it[1] + (k === 'notice' ? badge : '') + '</button>';
+      }).join('');
+    }).filter(Boolean).join('<hr>');
     document.body.appendChild(bg); document.body.appendChild(m);
   };
   window.wsMenu = function(e){
