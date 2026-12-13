@@ -177,7 +177,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         // ---- Contacts list + avatar rendering ----
         function avatarMediaHTML(photo, icon, iconSizeClass){
           if (!photo) return Icon(icon || 'user', iconSizeClass);
-          return `<img src="${escapeHtml(safeChatUrl(String(photo)))}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+          return `<img alt="Profile photo" src="${escapeHtml(safeChatUrl(String(photo)))}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="w-full h-full items-center justify-center" style="display:none;">${Icon(icon || 'user', iconSizeClass)}</div>`;
         }
 
@@ -698,7 +698,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               <textarea id="new-collab-description-input" placeholder="Description (optional)" rows="2" class="collab-field w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-6" style="outline:none;resize:none;">${newCollabDescription.replace(/</g,'&lt;')}</textarea>
               <div class="flex items-center gap-4 mb-6">
                 <div class="relative flex-shrink-0" onclick="triggerNewCollabPhotoUpload()">
-                  <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 overflow-hidden">${newCollabPhoto ? `<img src="${escapeHtml(safeChatUrl(String(newCollabPhoto)))}" class="w-full h-full object-cover">` : Icon('users','w-6 h-6')}</div>
+                  <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 overflow-hidden">${newCollabPhoto ? `<img alt="Profile photo" src="${escapeHtml(safeChatUrl(String(newCollabPhoto)))}" class="w-full h-full object-cover">` : Icon('users','w-6 h-6')}</div>
                   <div class="absolute" style="bottom:-2px;right:-2px;width:22px;height:22px;border-radius:9999px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;background:${ROYAL};color:#fff;">${Icon('camera','w-3 h-3')}</div>
                 </div>
                 <div class="flex-1 min-w-0">
@@ -1022,7 +1022,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const name = (guestCollabPreview && guestCollabPreview.name) || 'this collaboration';
           return `
             <div id="guest-collab-join-screen" class="flex-1 flex flex-col items-center justify-center px-8 text-center" style="padding-top:var(--top-safe-pad);">
-              <div class="w-16 h-16 rounded-full flex items-center justify-center mb-5 overflow-hidden" style="background:rgba(30,144,255,0.1);color:${NAVY};">${guestCollabPreview && guestCollabPreview.photo ? `<img src="${escapeHtml(safeChatUrl(String(guestCollabPreview.photo)))}" class="w-full h-full object-cover">` : Icon('users','w-7 h-7')}</div>
+              <div class="w-16 h-16 rounded-full flex items-center justify-center mb-5 overflow-hidden" style="background:rgba(30,144,255,0.1);color:${NAVY};">${guestCollabPreview && guestCollabPreview.photo ? `<img alt="Profile photo" src="${escapeHtml(safeChatUrl(String(guestCollabPreview.photo)))}" class="w-full h-full object-cover">` : Icon('users','w-7 h-7')}</div>
               <div class="text-xl font-bold font-display mb-2">You're invited to join</div>
               <div class="text-sm text-gray-500 mb-6 leading-relaxed">"${escapeHtml(name)}" wants you to join this collaboration on Stitch.</div>
               <button onclick="submitGuestCollabJoin()" class="w-full max-w-xs font-semibold py-3 rounded-full text-white mb-3" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Join</button>
@@ -1103,7 +1103,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const gid = escapeHtml(String(g.id)).replace(/'/g, "\\'");
           return `
             <div class="flex items-center gap-4 px-5 py-4 bg-white">
-              <div class="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${g.photo ? `<img src="${escapeHtml(safeChatUrl(String(g.photo)))}" class="w-full h-full object-cover">` : Icon('users','w-5 h-5')}</div>
+              <div class="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${g.photo ? `<img alt="Profile photo" src="${escapeHtml(safeChatUrl(String(g.photo)))}" class="w-full h-full object-cover">` : Icon('users','w-5 h-5')}</div>
               <div class="flex-1 min-w-0">
                 <div class="text-[15px] font-semibold text-gray-900 truncate">${escapeHtml(g.name || 'Collaboration')}</div>
                 <div class="text-xs text-gray-400 truncate">${count} member${count === 1 ? '' : 's'}${g.description ? ' · ' + escapeHtml(g.description) : ''}</div>
@@ -8393,7 +8393,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                     const rel = rid && sRels[rid]; const f = rel && zip.file(rel.target);
                     if (f) {
                       const ext = rel.target.split('.').pop().toLowerCase(); const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' }[ext];
-                      if (mime) { const url = URL.createObjectURL(new Blob([await f.async('uint8array')], { type: mime })); (s.objectUrls = s.objectUrls || []).push(url); box.innerHTML = '<img src="' + url + '" style="width:100%;height:100%;object-fit:contain;display:block;">'; }
+                      if (mime) { const url = URL.createObjectURL(new Blob([await f.async('uint8array')], { type: mime })); (s.objectUrls = s.objectUrls || []).push(url); box.innerHTML = '<img alt="Image" src="' + url + '" style="width:100%;height:100%;object-fit:contain;display:block;">'; }
                     }
                   } else if (el.localName === 'graphicFrame') {
                     const tbl = $$(el, 'tbl')[0];
@@ -10993,7 +10993,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (!list.length) return `<div class="text-center text-gray-400 text-sm py-6">No one found${q ? ` for "${escapeHtml(meetingDraft.search)}"` : ''}.</div>`;
           return list.map(p => {
             const on = meetingDraft.admins.some(a => a.id === p.id);
-            const avatar = p.photo ? `<img src="${p.photo}" class="w-full h-full object-cover">` : Icon('user', 'w-4 h-4');
+            const avatar = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : Icon('user', 'w-4 h-4');
             return `
               <button onclick="toggleMeetingAdmin('${escapeHtml(String(p.id))}')" class="w-full flex items-center gap-3 py-2.5 px-1 text-left">
                 <span class="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 ${p.avatarBg || 'bg-blue-50'} text-[${NAVY}]">${avatar}</span>

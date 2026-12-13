@@ -689,7 +689,7 @@
               <div class="flex flex-col items-center gap-1.5 flex-shrink-0 w-20">
                 <div class="relative">
                   <button onclick="${openMine}" class="gl-ring w-20 h-20 rounded-full overflow-hidden flex items-center justify-center" style="padding:1.5px;background:${mineRingBg};">
-                    <div class="ph-av w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-white" style="color:${NAVY};background:rgba(10,37,64,0.14);">${profileData.photo ? `<img src="${profileData.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${silhouetteIcon(s.icon,'w-9 h-9')}</div>` : silhouetteIcon(s.icon,'w-9 h-9')}</div>
+                    <div class="ph-av w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-white" style="color:${NAVY};background:rgba(10,37,64,0.14);">${profileData.photo ? `<img alt="Profile photo" src="${profileData.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${silhouetteIcon(s.icon,'w-9 h-9')}</div>` : silhouetteIcon(s.icon,'w-9 h-9')}</div>
                   </button>
                   <button onclick="event.stopPropagation(); openMyGlimpses()" title="Add to your glimpse" class="absolute z-10 rounded-full flex items-center justify-center shadow" style="top:0;left:0;width:1.5rem;height:1.5rem;box-sizing:border-box;color:${NAVY};background:#ffffff;border:3px solid #ffffff;">${Icon('plus','w-3 h-3')}</button>
                 </div>
@@ -702,7 +702,7 @@
           return `
             <button onclick="viewStory('${s.id}')" class="flex flex-col items-center gap-1.5 flex-shrink-0 w-20">
               <div class="gl-ring w-20 h-20 rounded-full" style="${ringStyle}">
-                <div class="w-full h-full rounded-full ${s.bg} flex items-center justify-center border-2 border-white overflow-hidden">${s.photo ? `<img src="${s.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${silhouetteIcon(s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>` : silhouetteIcon(s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>
+                <div class="w-full h-full rounded-full ${s.bg} flex items-center justify-center border-2 border-white overflow-hidden">${s.photo ? `<img alt="Profile photo" src="${s.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${silhouetteIcon(s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>` : silhouetteIcon(s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>
               </div>
               <div class="text-xs font-semibold text-gray-800 truncate w-20 text-center">${escapeHtml(s.name)}</div>
             </button>`;
@@ -1359,7 +1359,7 @@
                   <div class="absolute inset-0 flex items-center justify-center bg-black pointer-events-none">
                     ${item.mediaType === 'video'
                       ? `<video id="story-video-${idx}" src="${item.mediaUrl}"${item.posterUrl ? ` poster="${item.posterUrl}"` : ''} class="max-w-full max-h-full" crossorigin="anonymous" preload="auto" autoplay playsinline onloadeddata="glimpseStartVideoWithSound(this)" oncontextmenu="return false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;background:#000;" ${storyVideoAttrs(idx, item.trimStart, item.trimEnd)} onerror="glimpseMediaLoadError(this)"></video>`
-                      : `<img src="${item.mediaUrl}" class="max-w-full max-h-full object-contain" draggable="false" oncontextmenu="return false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" onerror="glimpseMediaLoadError(this)">`}
+                      : `<img alt="Post image" src="${item.mediaUrl}" class="max-w-full max-h-full object-contain" draggable="false" oncontextmenu="return false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" onerror="glimpseMediaLoadError(this)">`}
                   </div>
                   ${item.caption ? `
                     <div class="absolute left-0 right-0 px-6 py-2" style="bottom:calc(env(safe-area-inset-bottom, 0px) + 6.25rem);z-index:6;padding-right:4.75rem;pointer-events:none;">${glimpseCaptionHTML(item.caption, 'story-caption', false)}</div>
@@ -2451,7 +2451,7 @@
           const thumbUrl = glimpseDisplayUrl(g);
           const isMedia = g.mediaType === 'image' || g.mediaType === 'video';
           const thumb = (g.mediaType === 'image' && thumbUrl)
-            ? `<img src="${thumbUrl}" class="w-full h-full object-cover">`
+            ? `<img alt="Post image" src="${thumbUrl}" class="w-full h-full object-cover">`
             : (g.mediaType === 'video' && thumbUrl)
               ? `<video src="${thumbUrl}" class="w-full h-full object-cover" muted ${glimpseVideoAttrs(g.trimStart, g.trimEnd)}></video>`
               : silhouetteIcon(g.icon,'w-6 h-6');
@@ -2730,7 +2730,7 @@
                 ${viewUrl ? `
                   ${g.mediaType === 'video'
                     ? `<video id="my-glimpse-video-${g.id}" src="${viewUrl}" class="max-w-full max-h-full" autoplay playsinline onloadeddata="glimpseStartVideoWithSound(this)" oncontextmenu="return false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" ${myGlimpseVideoAttrs(g.trimStart, g.trimEnd, g.id)} onerror="glimpseMediaLoadError(this)"></video>`
-                    : `<img src="${viewUrl}" class="max-w-full max-h-full object-contain" draggable="false" oncontextmenu="return false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" onerror="glimpseMediaLoadError(this)">`}
+                    : `<img alt="Post image" src="${viewUrl}" class="max-w-full max-h-full object-contain" draggable="false" oncontextmenu="return false" style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;" onerror="glimpseMediaLoadError(this)">`}
                 ` : `
                   <div class="px-8 text-center">
                     <div class="text-lg font-medium" style="color:${fg};">${escapeHtml(g.caption)}</div>
@@ -3347,11 +3347,11 @@
               <div class="absolute inset-0 overflow-hidden">
                 ${glimpseMediaPreviewType === 'video'
                   ? `<video src="${glimpseMediaPreviewUrl}" class="absolute inset-0 w-full h-full object-cover" style="filter:blur(35px) brightness(0.65) saturate(1.3);transform:scale(1.2);" autoplay playsinline muted loop ${glimpseVideoAttrs(glimpseMediaTrimStart, glimpseMediaTrimEnd)}></video>`
-                  : `<img src="${glimpseMediaPreviewUrl}" class="absolute inset-0 w-full h-full object-cover" style="filter:blur(35px) brightness(0.65) saturate(1.3);transform:scale(1.2);">`}
+                  : `<img alt="Post image" src="${glimpseMediaPreviewUrl}" class="absolute inset-0 w-full h-full object-cover" style="filter:blur(35px) brightness(0.65) saturate(1.3);transform:scale(1.2);">`}
                 <div class="absolute inset-0 flex items-center justify-center">
                   ${glimpseMediaPreviewType === 'video'
                     ? `<video src="${glimpseMediaPreviewUrl}" class="max-w-full max-h-full" autoplay playsinline loop ${glimpseVideoAttrs(glimpseMediaTrimStart, glimpseMediaTrimEnd)}></video>`
-                    : `<img src="${glimpseMediaPreviewUrl}" class="max-w-full max-h-full object-contain">`}
+                    : `<img alt="Post image" src="${glimpseMediaPreviewUrl}" class="max-w-full max-h-full object-contain">`}
                 </div>
               </div>
               <div class="relative flex items-center px-4 flex-shrink-0" style="padding-top:var(--top-safe-pad);">
@@ -3962,7 +3962,7 @@
         }
 
         // The manual "Tap to retry" path used to jump straight to feedMediaSwapInLiveMedia, which
-        // tore the message down and dropped in a brand-new, empty <img>/<video> *before*
+        // tore the message down and dropped in a brand-new, empty <img alt="Image">/<video> *before*
         function feedMediaRetryTapped(placeholder, kind, baseUrl){
           if (!placeholder.isConnected) return;
           if (feedIsOffline()) {
@@ -4462,7 +4462,7 @@
         function postMediaHtmlFromUploaded(items){
           const itemHtml = (it) => it.type === 'video'
             ? simplePostVideoHtml(it.url, undefined, it.posterUrl)
-            : `<img src="${it.url}" class="w-full h-auto" onerror="feedMediaAutoRetry(this,'image')">`;
+            : `<img alt="Post image" src="${it.url}" class="w-full h-auto" onerror="feedMediaAutoRetry(this,'image')">`;
           if (items.length === 1) return itemHtml(items[0]);
           return postMediaGridHtml(items);
         }
@@ -4489,7 +4489,7 @@
           const posterPreload = effectivePoster ? `<img src="${effectivePoster}" alt="" style="display:none" onload="revealFeedVideoWrap(this)" onerror="revealFeedVideoWrap(this)">` : '';
           const media = it.type === 'video'
             ? `<div class="relative w-full h-full feed-video-wrap"><video src="${it.url}"${posterAttr} disablePictureInPicture class="absolute inset-0 w-full h-full object-cover" muted playsinline preload="metadata" onloadedmetadata="armFeedVideoThumbnail(this)" onerror="feedMediaAutoRetry(this,'video')"></video><div class="feed-video-skeleton absolute inset-0" style="pointer-events:none;"></div>${posterPreload}</div>`
-            : `<img decoding="async" src="${it.url}" class="absolute inset-0 w-full h-full object-cover" onerror="feedMediaAutoRetry(this,'image')">`;
+            : `<img alt="Post image" decoding="async" src="${it.url}" class="absolute inset-0 w-full h-full object-cover" onerror="feedMediaAutoRetry(this,'image')">`;
           return `
             <div class="relative overflow-hidden" style="${areaStyle}" onclick="event.stopPropagation(); openPostMediaGallery(postGridOwnerId(this), ${index})">
               ${media}
@@ -4520,7 +4520,7 @@
               </div>`;
           }
           const extra = items.length > 4 ? items.length - 4 : 0;
-          const hiddenExtras = extra ? `<div class="hidden">${items.slice(4).map(it => it.type === 'video' ? `<video src="${it.url}"></video>` : `<img src="${it.url}">`).join('')}</div>` : '';
+          const hiddenExtras = extra ? `<div class="hidden">${items.slice(4).map(it => it.type === 'video' ? `<video src="${it.url}"></video>` : `<img alt="Image" src="${it.url}">`).join('')}</div>` : '';
           return `
             <div class="grid post-media-grid" style="grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr 1fr;aspect-ratio:4/3;${gap}">
               ${postMediaGridTile(items[0], 0, 'grid-row:1 / 4;')}
@@ -5071,12 +5071,12 @@
             if (liked) {
               const { error } = await sb.from(POST_LIKES_TABLE)
                 .upsert({ post_id: String(id), user_id: userId }, { onConflict: 'post_id,user_id' });
-              return !error;
+              return error ? 'failed' : true;
             }
             const { error } = await sb.from(POST_LIKES_TABLE)
               .delete().eq('post_id', String(id)).eq('user_id', userId);
-            return !error;
-          } catch (e) { return false; }
+            return error ? 'failed' : true;
+          } catch (e) { return navigator.onLine === false ? 'failed' : false; }
         }
 
         async function postRepostRemote(id, reposted){
@@ -5236,7 +5236,7 @@
           const html = data.mediaHtml || '';
           let thumb = null, thumbType = 'image';
           const poster = html.match(/poster="([^"]+)"/i);
-          const img = html.match(/<img[^>]*\ssrc="([^"]+)"/i);
+          const img = html.match(/<img alt="Image"[^>]*\ssrc="([^"]+)"/i);
           const vid = html.match(/<video[^>]*\ssrc="([^"]+)"/i);
           if (img) thumb = img[1];
           else if (poster) thumb = poster[1];
@@ -5760,13 +5760,16 @@
             queueSaveUserState();
             const background = (async () => {
               if (files.length) {
-                const uploads = await Promise.all(files.map((f, i) => uploadPostMediaToStorage(f, post.id + '-' + i)));
-                const posterUploads = await Promise.all(files.map(async (f, i) => {
-                  if ((types[i] || 'image') !== 'video') return null;
-                  const posterFile = await generateVideoPosterFile(f, i);
-                  if (!posterFile) return null;
-                  return uploadPostMediaToStorage(posterFile, post.id + '-' + i + '-poster');
-                }));
+                // Video cover images upload at the same time as the media, not after it
+                const [uploads, posterUploads] = await Promise.all([
+                  Promise.all(files.map((f, i) => uploadPostMediaToStorage(f, post.id + '-' + i))),
+                  Promise.all(files.map(async (f, i) => {
+                    if ((types[i] || 'image') !== 'video') return null;
+                    const posterFile = await generateVideoPosterFile(f, i);
+                    if (!posterFile) return null;
+                    return uploadPostMediaToStorage(posterFile, post.id + '-' + i + '-poster');
+                  })),
+                ]);
                 const okItems = uploads
                   .map((u, i) => u ? { url: u.url, type: types[i] || 'image', path: u.path, posterUrl: posterUploads[i] ? posterUploads[i].url : undefined, posterPath: posterUploads[i] ? posterUploads[i].path : undefined } : null)
                   .filter(Boolean);
@@ -5848,7 +5851,14 @@
               post.liked = !post.liked;
               post.likes += post.liked ? 1 : -1;
               queueSaveUserState();
-              postLikeRemote(id, post.liked); 
+              const likedNow = post.liked;
+              postLikeRemote(id, likedNow).then(ok => {
+                // Only undo when the server really refused it; signed-out or offline taps stay as they are
+                if (ok !== 'failed' || post.liked !== likedNow || window.__likeRevertBusy) return;
+                window.__likeRevertBusy = true;
+                try { toggleLike(id); } finally { setTimeout(() => { window.__likeRevertBusy = false; }, 800); }
+                try { if (typeof pushInAppNotification === 'function') pushInAppNotification('Like not saved', 'Check your connection and try again.'); } catch (e) {}
+              }).catch(() => {});
               return post;
             });
           },
@@ -6309,7 +6319,7 @@
           const finish = () => closePostMenuNow(id);
           const fail = () => { finish(); openAppAlertModal('Link: ' + link); };
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => { if (label) stitchCopied(label, finish); else { finish(); openAppAlertModal('Link copied to clipboard'); } }).catch(fail);
+            navigator.clipboard.writeText(link).then(() => { if (label) { stitchCopied(label, finish); if (window.stitchIconTick) stitchIconTick(btn); } else { finish(); openAppAlertModal('Link copied to clipboard'); } }).catch(fail);
           } else {
             fail();
           }
@@ -6328,7 +6338,7 @@
           const finish = () => closePostMenuNow(id);
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text)
-              .then(() => { if (label) stitchCopied(label, finish); else { finish(); openAppAlertModal('Post text copied'); } })
+              .then(() => { if (label) { stitchCopied(label, finish); if (window.stitchIconTick) stitchIconTick(btn); } else { finish(); openAppAlertModal('Post text copied'); } })
               .catch(() => { finish(); openAppAlertModal('Couldn\'t copy the text. Please try again.'); });
           } else {
             finish();
@@ -6682,11 +6692,11 @@
               <div id="post-header-${post.id}" class="${rowCls}">
                 ${backBtn}
                 <div class="w-7 h-7 rounded-full ${post.avatarBg} overflow-hidden flex items-center justify-center flex-shrink-0 cursor-pointer" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">${(() => {
-                  // FIX: this was a bare <img> with no onerror, so a profile photo that fails to load
+                  // FIX: this was a bare <img alt="Image"> with no onerror, so a profile photo that fails to load
                   // showed the browser's broken-image icon instead of the placeholder avatar.
                   const photo = post.mine ? profileData.photo : (!post.mine ? post.photo : null);
                   if (!photo) return Icon(post.avatarIcon,'w-3.5 h-3.5 text-gray-600');
-                  return `<img src="${photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${Icon(post.avatarIcon,'w-3.5 h-3.5 text-gray-600')}</div>`;
+                  return `<img alt="Profile photo" src="${photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${Icon(post.avatarIcon,'w-3.5 h-3.5 text-gray-600')}</div>`;
                 })()}</div>
                 <div class="flex-1 min-w-0 cursor-pointer" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">
                   <div class="flex items-center gap-1">
@@ -6923,7 +6933,7 @@
         function newsAvatarHtml(post, size){
           const photo = post.mine ? profileData.photo : post.photo;
           const inner = photo
-            ? `<img src="${photo}" class="fn-av-img" onerror="this.style.display='none'">`
+            ? `<img alt="Profile photo" src="${photo}" class="fn-av-img" onerror="this.style.display='none'">`
             : Icon(post.avatarIcon, 'w-3 h-3 text-gray-600');
           return `<span class="fn-av ${photo ? '' : (post.avatarBg || 'bg-gray-100')}" style="width:${size}px;height:${size}px;" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">${inner}</span>`;
         }
@@ -6949,10 +6959,10 @@
           let media;
           if (first.isVideo) {
             media = poster
-              ? `<img src="${poster}" decoding="async" onerror="this.style.opacity=0">`
+              ? `<img alt="Video cover" src="${poster}" decoding="async" onerror="this.style.opacity=0">`
               : `<video src="${first.url}#t=0.1" preload="metadata" muted playsinline disablePictureInPicture tabindex="-1" onloadedmetadata="newsSetDur(this)"></video>`;
           } else {
-            media = `<img src="${first.url}" decoding="async" loading="lazy" onerror="this.style.opacity=0">`;
+            media = `<img alt="Image" src="${first.url}" decoding="async" loading="lazy" onerror="this.style.opacity=0">`;
           }
           return media
             + (first.isVideo ? `<span class="fn-play">${NEWS_PLAY_SVG}</span><span class="fn-dur"></span>` : '')
@@ -7056,8 +7066,8 @@
           if (!items.length) return '';
           const poster = (post.mediaHtml.match(/\sposter="([^"]+)"/i) || [])[1];
           const cells = items.map((it, i) => it.isVideo
-            ? `<div class="fn-ld-pic">${(i === 0 && poster) ? `<img src="${poster}" decoding="async" onerror="this.style.opacity=0">` : `<video src="${it.url}#t=0.1" preload="metadata" muted playsinline disablePictureInPicture tabindex="-1"></video>`}<span class="fn-play">${NEWS_PLAY_SVG}</span></div>`
-            : `<div class="fn-ld-pic"><img src="${it.url}" decoding="async" loading="lazy" onerror="this.style.opacity=0"></div>`).join('');
+            ? `<div class="fn-ld-pic">${(i === 0 && poster) ? `<img alt="Video cover" src="${poster}" decoding="async" onerror="this.style.opacity=0">` : `<video src="${it.url}#t=0.1" preload="metadata" muted playsinline disablePictureInPicture tabindex="-1"></video>`}<span class="fn-play">${NEWS_PLAY_SVG}</span></div>`
+            : `<div class="fn-ld-pic"><img alt="Image" src="${it.url}" decoding="async" loading="lazy" onerror="this.style.opacity=0"></div>`).join('');
           return `<div class="fn-ld-pics fn-n${items.length}">${cells}</div>`;
         }
         function newsLeadDeskHTML(post){
@@ -7355,7 +7365,7 @@
             <div class="sa-hero-wrap">
               <div class="sa-hero no-scrollbar" onscroll="storyHeroScroll(this)">${media.map((it, i) => `<div class="sa-slide" onclick="storyHeroTap(${post.id}, ${i}, ${it.isVideo ? 'true' : 'false'}, this)">${it.isVideo
                 ? `<video class="sa-media sa-video" src="${it.url}#t=0.1" muted playsinline preload="metadata" disablePictureInPicture tabindex="-1"></video><span class="sa-slide-play">${NEWS_PLAY_SVG}</span>`
-                : `<img class="sa-media" src="${it.url}" decoding="async">`}</div>`).join('')}</div>
+                : `<img alt="Post image" class="sa-media" src="${it.url}" decoding="async">`}</div>`).join('')}</div>
               ${media.length > 1 ? `<span class="fn-count sa-n">1</span>` : ''}
             </div>` : '';
           const saveIcon = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5');
@@ -7412,7 +7422,7 @@
           const saveIcon = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-7 h-7');
           const slides = items.map((it, i) => `<div class="sf-slide">${it.isVideo
             ? `<video class="sf-media" src="${it.url}" playsinline webkit-playsinline loop disablePictureInPicture preload="${(i === startIndex && !noAutoplay) ? 'auto' : 'metadata'}" onclick="storyFullToggleVideo(this)" ${(i === startIndex && !noAutoplay) ? 'onloadedmetadata="storyFullPlay(this)"' : ''}></video><span class="sf-pause">${NEWS_PLAY_SVG}</span>`
-            : `<img class="sf-media" src="${it.url}" decoding="async">`}</div>`).join('');
+            : `<img alt="Post image" class="sf-media" src="${it.url}" decoding="async">`}</div>`).join('');
           const act = (inner, onclick, extra) => `<button type="button" class="sf-act ${extra || ''}" onclick="event.stopPropagation(); ${onclick}">${inner}</button>`;
           return `
             <div class="sf-root" id="story-full-${post.id}">
@@ -7582,7 +7592,7 @@
           // NOTE: multi-media grids use the "post-media-grid" class (see postMediaGridHtml), not
           // "post-media-carousel"
           const isVideoPost = isVideoMediaHtml(post.mediaHtml);
-          const mediaAreaHtml = post.uploading ? uploadingPostMediaHtml(post.uploadCount || 1) : (post.mediaHtml || '').replace(/<img(?![^>]*\sdecoding=)/gi, '<img decoding="async"');
+          const mediaAreaHtml = post.uploading ? uploadingPostMediaHtml(post.uploadCount || 1) : (post.mediaHtml || '').replace(/<img alt="Image"(?![^>]*\sdecoding=)/gi, '<img decoding="async"');
           return `
             <div class="bg-white overflow-hidden -mx-5 border-b border-gray-100" id="post-${post.id}">
               ${feedPostHeaderHtml(post, isStranger, showConnect, showRequestSent)}
@@ -7743,7 +7753,7 @@
           }
           return `
             <div class="absolute inset-0" style="background-image:url('${media.url}');background-size:cover;background-position:center;filter:blur(28px) brightness(0.55);transform:scale(1.15);"></div>
-            <img src="${media.url}" class="absolute inset-0 w-full h-full" style="object-fit:contain;object-position:${objPos};">`;
+            <img alt="Post image" src="${media.url}" class="absolute inset-0 w-full h-full" style="object-fit:contain;object-position:${objPos};">`;
         }
 
         function reelPostDetailHTML(post){
@@ -8486,7 +8496,7 @@
           const liked = c.myReaction === 'like', disliked = c.myReaction === 'dislike';
           return `
             <div class="cmt-row${isReply ? ' cmt-reply' : ''}" data-cmt-key="${escapeHtml(String(c.key))}">
-              <div ${openAttr} class="cmt-avatar${isReply ? ' cmt-avatar-sm' : ''}${tapCls}">${avatarPhoto ? `<img src="${avatarPhoto}" class="w-full h-full object-cover">` : Icon('user','w-4 h-4 text-gray-500')}</div>
+              <div ${openAttr} class="cmt-avatar${isReply ? ' cmt-avatar-sm' : ''}${tapCls}">${avatarPhoto ? `<img alt="Profile photo" src="${avatarPhoto}" class="w-full h-full object-cover">` : Icon('user','w-4 h-4 text-gray-500')}</div>
               <div class="cmt-main">
                 <div ${openAttr} class="cmt-name${tapCls}">${escapeHtml(shownName)}</div>
                 <div class="cmt-text">${commentTextHTML(c.text, post)}</div>
@@ -8912,7 +8922,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           let match;
           while ((match = tagPattern.exec(post.mediaHtml))) {
             const tag = match[0];
-            if (/^<img/i.test(tag)) {
+            if (/^<img alt="Video cover"/i.test(tag)) {
               const src = tag.match(/\bsrc="([^"]+)"/i);
               if (src) return src[1];
             } else {

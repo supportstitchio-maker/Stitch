@@ -401,7 +401,7 @@ let userPoints = 0;
                 ${quizFriends.map(f => `
                   <button onclick="quizInviteFriendById('${f.id}')" class="w-full flex items-center gap-2.5 rounded-2xl p-3 text-left" style="background:rgba(65,105,225,0.06);">
                     <div class="relative flex-shrink-0">
-                      <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white font-bold" style="background:${f.color};">${f.photo ? `<img src="${f.photo}" class="w-full h-full object-cover">` : escapeHtml(f.name.charAt(0))}</div>
+                      <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white font-bold" style="background:${f.color};">${f.photo ? `<img alt="Profile photo" src="${f.photo}" class="w-full h-full object-cover">` : escapeHtml(f.name.charAt(0))}</div>
                       ${quizWinLossBadgeHTML(f)}
                     </div>
                     <div class="flex-1 min-w-0">
@@ -488,7 +488,7 @@ let userPoints = 0;
           return `
             <div class="text-center py-4">
               <div class="relative w-20 h-20 mx-auto mb-4">
-                <div class="w-20 h-20 rounded-full overflow-hidden flex items-center justify-center text-white font-bold text-xl" style="background:${t.color};">${t.photo ? `<img src="${t.photo}" class="w-full h-full object-cover">` : escapeHtml(t.name.charAt(0))}</div>
+                <div class="w-20 h-20 rounded-full overflow-hidden flex items-center justify-center text-white font-bold text-xl" style="background:${t.color};">${t.photo ? `<img alt="Profile photo" src="${t.photo}" class="w-full h-full object-cover">` : escapeHtml(t.name.charAt(0))}</div>
                 ${quizWinLossBadgeHTML(t)}
               </div>
               <div class="text-lg font-bold text-gray-900 mb-1">Waiting for ${escapeHtml(t.name)}...</div>
@@ -1377,7 +1377,7 @@ let userPoints = 0;
             return `
               <div class="mb-2 flex flex-col items-center gap-3" style="min-height:calc(100dvh - 300px);justify-content:center;">
                 <div id="auth-photo-circle" class="auth-tap" role="button" tabindex="0" aria-label="Add a photo" onclick="document.getElementById('auth-photo-file-input').click()" style="width:112px;height:112px;border-radius:9999px;overflow:hidden;background:#fff;border:1.5px dashed #b9d4f7;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;-webkit-tap-highlight-color:transparent;">
-                  <img id="auth-photo-preview-img" src="" style="display:none;width:100%;height:100%;object-fit:cover;">
+                  <img alt="Profile photo" id="auth-photo-preview-img" src="" style="display:none;width:100%;height:100%;object-fit:cover;">
                   <span id="auth-photo-placeholder-icon" style="color:#9ca3af;">${Icon('camera','w-8 h-8')}</span>
                 </div>
                 <input type="file" accept="image/*" id="auth-photo-file-input" class="hidden" onchange="authHandlePhotoSelected(this)">
@@ -3006,7 +3006,7 @@ let userPoints = 0;
           } else {
             b.disabled = false;
             b.classList.remove('auth-cta-busy');
-            b.innerHTML = '<span>Finish</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
+            b.innerHTML = '<span>Finish</span>';
           }
         }
         // Live "Free / Taken" hint under the username box (checks 600ms after typing stops)

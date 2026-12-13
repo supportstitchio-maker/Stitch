@@ -876,7 +876,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function mediaItemFullHtml(item){
           return item.type === 'video'
             ? simplePostVideoHtml(item.url)
-            : `<img src="${item.url}" class="w-full h-auto">`;
+            : `<img alt="Image" src="${item.url}" class="w-full h-auto">`;
         }
 
         let composeTaggedUsers = [];
@@ -1235,7 +1235,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                   <div class="relative flex-shrink-0 w-full rounded-2xl overflow-hidden bg-black" style="scroll-snap-align:center;max-height:16rem;">
                     ${item.type === 'video'
                       ? `<video src="${item.url}" controls disablePictureInPicture controlsList="nodownload noplaybackrate nofullscreen noremoteplayback" class="w-full h-auto max-h-64" style="object-fit:contain;"></video>`
-                      : `<img src="${item.url}" class="w-full h-auto max-h-64" style="object-fit:contain;">`}
+                      : `<img alt="Image" src="${item.url}" class="w-full h-auto max-h-64" style="object-fit:contain;">`}
                     <button type="button" onclick="event.stopPropagation(); removeSelectedMediaItem(${i})" class="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center text-white" style="background:rgba(0,0,0,0.55);">${IconBold('close','w-3.5 h-3.5')}</button>
                     ${item.type === 'image' ? `<button type="button" onclick="event.stopPropagation(); editSelectedPhoto(${i})" class="absolute text-xs font-bold text-white" style="left:10px;bottom:10px;background:rgba(15,23,42,0.72);border-radius:999px;padding:7px 13px;">Edit crop</button>` : ''}
                   </div>`).join('')}
@@ -1554,7 +1554,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               <div class="pe-stage">
                 <div id="edit-crop-frame" class="pe-frame" style="${mediaEditFrameAspectCss()}">
                   <div class="pe-grid"></div>
-                  <img id="edit-media-img" src="${item.url}" draggable="false" ondragstart="return false;"
+                  <img alt="Post image" id="edit-media-img" src="${item.url}" draggable="false" ondragstart="return false;"
                     onload="initMediaEditTransform()"
                     onerror="skipMediaEdit()"
                     onpointerdown="mediaEditPointerDown(event)"
@@ -1793,7 +1793,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           }
           const avs = composeTaggedUsers.slice(0, 3).map((u, i) => {
             const person = (typeof discoverPeople !== 'undefined' && discoverPeople.find(x => x.id === u.id)) || {};
-            const inner = person.photo ? `<img src="${person.photo}" class="w-full h-full object-cover">` : escapeHtml((u.name || u.username || '?').charAt(0).toUpperCase());
+            const inner = person.photo ? `<img alt="Profile photo" src="${person.photo}" class="w-full h-full object-cover">` : escapeHtml((u.name || u.username || '?').charAt(0).toUpperCase());
             return `<div class="flex items-center justify-center overflow-hidden text-xs font-bold text-white" style="width:34px;height:34px;border-radius:50%;background:${ROYAL};border:2px solid #fff;margin-left:${i ? -10 : 0}px;">${inner}</div>`;
           }).join('');
           return `<div style="display:flex;">${avs}</div><div class="flex-1 min-w-0"><div class="font-semibold" style="font-size:15px;color:#111827;">Tag people</div><div class="truncate" style="font-size:12px;color:#6b7280;">${composeTaggedUsers.map(u => escapeHtml(u.name || u.username)).join(', ')}</div></div>${chev}`;
@@ -1865,7 +1865,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!filtered.length) return `<div class="text-center text-gray-400 text-sm py-10">No one found${q ? ` for "${escapeHtml(tagPickerSearchQuery)}"` : ''}.</div>`;
           return filtered.map(p => {
             const tagged = composeTaggedUsers.some(u => u.id === p.id);
-            const avatarInner = p.photo ? `<img src="${p.photo}" class="w-full h-full object-cover">` : Icon('user','w-4 h-4');
+            const avatarInner = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : Icon('user','w-4 h-4');
             return `
               <button type="button" onclick="toggleComposeTagPerson('${escapeForJsAttr(p.id)}')" class="w-full flex items-center text-left" style="gap:12px;padding:11px 4px;border-bottom:1px solid rgba(0,0,0,0.06);">
                 <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${avatarInner}</div>
@@ -2178,7 +2178,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                   <div class="flex-shrink-0 w-full" style="scroll-snap-align:center;">
                     ${item.type === 'video'
                       ? simplePostVideoHtml(item.url)
-                      : `<img src="${item.url}" class="w-full h-auto">`}
+                      : `<img alt="Image" src="${item.url}" class="w-full h-auto">`}
                   </div>`).join('')}
               </div>
               <div class="absolute left-1/2 flex items-center gap-1.5" style="bottom:8px;transform:translateX(-50%);">
@@ -2691,7 +2691,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             if (!hits.length) return '';
             const rows = hits.map(p => {
               const m = (typeof newsMediaItems === 'function') ? newsMediaItems(p)[0] : null;
-              const thumb = m ? (m.isVideo ? `<video src="${m.url}#t=0.1" preload="metadata" muted playsinline tabindex="-1" style="width:100%;height:100%;object-fit:cover;"></video>` : `<img src="${m.url}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.opacity=0">`) : '';
+              const thumb = m ? (m.isVideo ? `<video src="${m.url}#t=0.1" preload="metadata" muted playsinline tabindex="-1" style="width:100%;height:100%;object-fit:cover;"></video>` : `<img alt="Post image" src="${m.url}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.opacity=0">`) : '';
               const head = (typeof newsHeadline === 'function' ? newsHeadline(p) : '') || escapeHtml(String(p.body || '').slice(0, 80));
               const who = typeof newsAuthorName === 'function' ? newsAuthorName(p) : escapeHtml(p.name || '');
               const when = typeof formatPostTimeAgo === 'function' ? formatPostTimeAgo(p) : '';
@@ -3300,7 +3300,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function messageRequestComposeHTML(){
           const p = viewedProfile || {};
           const avatarInner = p.photo
-            ? `<img src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="w-full h-full items-center justify-center" style="display:none;">${Icon(p.icon || 'user','w-5 h-5')}</div>`
             : Icon(p.icon || 'user','w-5 h-5');
           return `
@@ -3583,7 +3583,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
 
         function personProfileQRHTML(){
           const p = viewedProfile || {};
-          const photoHTML = p.photo ? `<img src="${p.photo}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5 text-white');
+          const photoHTML = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5 text-white');
           return qrScreenHTML('person-profile-qr-code', photoHTML, p.username ? '@' + escapeHtml(p.username) : escapeHtml(p.name || 'Stitch member'), 'sharePersonProfileQR()', 'copyPersonProfileQRLink()', 'downloadPersonProfileQR()');
         }
 
@@ -3672,7 +3672,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           // Same broken-image fallback as avatarMediaHTML in chat.js and editProfileHTML in profile.js:
           // show the plain silhouette instead of the browser's broken icon.
           const avatarInner = showPhoto
-            ? `<img src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="w-full h-full items-center justify-center" style="display:none;">${Icon(p.icon || 'user','w-9 h-9')}</div>`
             : Icon(p.icon || 'user','w-9 h-9');
           const postGroups = personProfilePostGroups();

@@ -365,7 +365,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           // instead of the browser's broken-image glyph.
           const hasPhoto = !!profileData.photo && photoIsReady(profileData.photo);
           const media = hasPhoto
-            ? `<img src="${profileData.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            ? `<img alt="Profile photo" src="${profileData.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="w-full h-full items-center justify-center" style="display:none;">${Icon('user','w-9 h-9')}</div>`
             : Icon('user','w-9 h-9');
           return `<button id="profile-photo-el" ${hasPhoto ? `onclick="viewProfilePhoto('${escapeForJsAttr(profileData.photo)}', '${escapeForJsAttr(profileData.name || '')}')"` : ''} class="ph-av w-20 h-20 rounded-full overflow-hidden flex items-center justify-center" style="color:${NAVY};background:rgba(10,37,64,0.14);">${media}</button>`;
@@ -1381,7 +1381,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           // Same broken-image fallback as profilePhotoButtonHTML above: an image that fails to load
           // falls back to the plain silhouette instead of showing a broken-image icon
           const avatarInner = p.photo
-            ? `<img src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="w-full h-full items-center justify-center" style="display:none;">${Icon('user','w-8 h-8')}</div>`
             : Icon('user','w-8 h-8');
           return `
@@ -2196,7 +2196,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         }
 
         function profileQRHTML(){
-          const photoHTML = profileData.photo ? `<img src="${profileData.photo}" class="w-full h-full object-cover">` : Icon('camera','w-5 h-5 text-white');
+          const photoHTML = profileData.photo ? `<img alt="Profile photo" src="${profileData.photo}" class="w-full h-full object-cover">` : Icon('camera','w-5 h-5 text-white');
           return qrScreenHTML('profile-qr-code', photoHTML, '@' + escapeHtml(profileData.username), 'shareProfileQR()', 'copyProfileQRLink()', 'downloadProfileQR()');
         }
 
@@ -2330,7 +2330,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           const uname = (typeof profileShownUsername === 'function' ? profileShownUsername() : '') || '';
           const photo = profileData && profileData.photo;
           const avatar = photo
-            ? `<img src="${photo}" class="w-full h-full object-cover">`
+            ? `<img alt="Profile photo" src="${photo}" class="w-full h-full object-cover">`
             : `<span class="stg-avatar-ico">${Icon('user','w-6 h-6')}</span>`;
           return `
             <div class="flex items-center" style="gap:14px;margin:14px 0 16px;">

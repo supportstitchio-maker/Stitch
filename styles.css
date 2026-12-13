@@ -14176,3 +14176,6 @@ body.dark-mode #auth-gate #auth-panel-complete-profile .auth-field input:focus{ 
 body.dark-mode #auth-gate #auth-panel-complete-profile .auth-icfield-ic{ color:#6b7280; }
 body.dark-mode #auth-gate #auth-panel-complete-profile .auth-cp-note{ color:#9ca3af; }
 body.dark-mode #auth-gate #auth-panel-complete-profile .auth-onboarding-footer .flow-pill-back{ background:#1e1e1e !important; color:#f5f5f5 !important; box-shadow:0 0 0 1px #2a2a2a !important; }
+
+/* Spinner and sheen only appear if the action takes longer than 300ms */
+.btn-busy[data-busy-wait]::before, .btn-busy[data-busy-wait]::after{ opacity:0; }

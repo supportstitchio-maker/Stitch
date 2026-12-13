@@ -589,7 +589,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
                   ? `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:${NAVY};">${Icon('camera','w-6 h-6')}<span style="font-size:12px;font-weight:700;">${o.live ? 'Tap to open camera' : 'Tap to upload'}</span></span>`
                   : isPdf
                     ? `<span style="display:flex;flex-direction:column;align-items:center;gap:6px;color:#6b7280;">${Icon('file','w-7 h-7')}<span style="font-size:11px;font-weight:600;">${escapeHtml(fileName)}</span></span>`
-                    : `<img src="${escapeHtml(previewUrl)}" style="width:100%;height:100%;object-fit:cover;">`}
+                    : `<img alt="Post image" src="${escapeHtml(previewUrl)}" style="width:100%;height:100%;object-fit:cover;">`}
               </div>
               ${hasPreview ? `
               <div style="display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-top:6px;">
@@ -4538,7 +4538,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
               ? menuOverlayHeader('Opportunity', jobDetailMenuOpen, 'toggleJobDetailMenu', jobDetailMenuDropdownHTML(job), {titleSize: 'text-lg', deskCrumb: [['Opportunities', "closeOverlay()"], ['Opportunity']] })
               : overlayHeader('Opportunity', '20px', null, null, { hideOnScroll: true, right: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Opportunity']] })}
             <div class="px-5" style="padding-top:20px;padding-bottom:50px;">
-              ${(job.type === 'Course' && (job.coverImage || (job.courseId && (allCourses.find(x => x.id === job.courseId) || {}).photo))) ? `<img src="${job.coverImage || (allCourses.find(x => x.id === job.courseId) || {}).photo}" class="w-full object-cover" style="height:190px;border-radius:24px;margin-bottom:16px;box-shadow:0 6px 18px rgba(15,35,90,0.18);" alt="">` : ''}
+              ${(job.type === 'Course' && (job.coverImage || (job.courseId && (allCourses.find(x => x.id === job.courseId) || {}).photo))) ? `<img alt="Post image" src="${job.coverImage || (allCourses.find(x => x.id === job.courseId) || {}).photo}" class="w-full object-cover" style="height:190px;border-radius:24px;margin-bottom:16px;box-shadow:0 6px 18px rgba(15,35,90,0.18);" alt="">` : ''}
               <div class="mb-1">
                 <div class="font-display" style="font-size:18px;font-weight:700;line-height:1.25;">${escapeHtml(job.title)}</div>
                 <div style="margin-top:3px;font-size:13px;color:#64748b;">${isCourse ? escapeHtml(stitchOrgName(job.org)) : escapeHtml(job.org || '')}</div>
@@ -9358,7 +9358,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `
             <div class="py-3 border-b border-gray-200 flex items-center gap-2">
               <button type="button" onclick="openAdminPosterDetail('${app.user_id}')" class="flex-1 min-w-0 flex items-center gap-3 text-left">
-                <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${p.photo ? `<img src="${escapeHtml(p.photo)}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5')}</div>
+                <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${p.photo ? `<img alt="Profile photo" src="${escapeHtml(p.photo)}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5')}</div>
                 <div class="flex-1 min-w-0">
                   <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(name)}</div>
                   <div class="text-xs text-gray-400 truncate">${p.username ? '@' + escapeHtml(p.username) : ''}${app.poster_business_name ? (p.username ? ' · ' : '') + escapeHtml(app.poster_business_name) : ''}${when ? ' · ' + when : ''}</div>
@@ -9748,7 +9748,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             return (!error && data && data.signedUrl) ? data.signedUrl : url;
           } catch (e) { return url; }
         }
-        // Called by the placeholder <img> once it loads: swaps in the signed URL exactly once.
+        // Called by the placeholder <img alt="Image"> once it loads: swaps in the signed URL exactly once.
         async function adminHydratePrivateImg(img){
           if (!img || img.dataset.done) return;
           img.dataset.done = '1';
@@ -9815,7 +9815,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `
             <div class="py-4 mb-1 border-b border-gray-200">
               <div onclick="openAdminPosterDetail('${app.user_id}')" class="flex items-center gap-3 mb-2 cursor-pointer">
-                <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${p.photo ? `<img src="${p.photo}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5')}</div>
+                <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5')}</div>
                 <div class="flex-1 min-w-0">
                   <div class="font-semibold text-sm truncate">${escapeHtml(p.name || p.username || 'Unnamed user')}</div>
                   <div class="text-xs text-gray-400 truncate">${p.username ? '@' + escapeHtml(p.username) : ''}</div>
@@ -9911,7 +9911,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const head = adminVerifyQuery ? '' : '<div class="text-[11px] font-bold uppercase tracking-wide text-gray-400 mb-1">Verified</div>';
           return head + adminVerifyRows.map(r => {
             const on = !!r.verified;
-            const photo = r.photo ? `<img src="${escapeHtml(r.photo)}" class="w-full h-full object-cover" onerror="this.style.display='none'">` : Icon('user', 'w-5 h-5');
+            const photo = r.photo ? `<img alt="Profile photo" src="${escapeHtml(r.photo)}" class="w-full h-full object-cover" onerror="this.style.display='none'">` : Icon('user', 'w-5 h-5');
             return `
               <div class="flex items-center gap-3" style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
                 <div class="w-11 h-11 rounded-full bg-blue-50 flex items-center justify-center overflow-hidden flex-shrink-0 text-gray-500">${photo}</div>

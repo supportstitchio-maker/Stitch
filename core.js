@@ -1926,7 +1926,7 @@
           // to load, drop back to the plain silhouette instead of a broken-image icon
           return photo
             ? `<span class="${cls} rounded-full overflow-hidden items-center justify-center" style="display:inline-flex;flex-shrink:0;">
-                <img src="${photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <img alt="Profile photo" src="${photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                 <span class="w-full h-full items-center justify-center" style="display:none;">${outline ? navLineIcon('userOutline', cls) : Icon('user', cls)}</span>
               </span>`
             // Still loading the profile: a plain avatar placeholder. Otherwise one silhouette
@@ -2398,7 +2398,7 @@
       <div id="profilePhotoViewerName" class="font-bold text-base truncate" style="color:${NAVY}"></div>
     </div>
     <div class="flex-1 flex items-center justify-center overflow-hidden">
-      <img id="profilePhotoViewerImg" src="" class="w-full h-auto max-h-full object-contain">
+      <img alt="Profile photo" id="profilePhotoViewerImg" src="" class="w-full h-auto max-h-full object-contain">
     </div>
   </div>
 
@@ -2418,7 +2418,7 @@
     </div>
     <div class="flex-1 min-h-0 flex items-center justify-center overflow-hidden" style="position:relative;">
       <div id="cropperImageWrap" style="max-width:92vw; max-height:100%; width:340px;">
-        <img id="cropperImage" src="" style="display:block; max-width:100%;">
+        <img alt="Image" id="cropperImage" src="" style="display:block; max-width:100%;">
       </div>
     </div>
     <div class="flex-shrink-0 px-6 flex items-center gap-3" style="padding-top:18px; padding-bottom:calc(env(safe-area-inset-bottom, 12px) + 24px);">
@@ -5649,7 +5649,12 @@ function coverPickerHTML(o){
       el.textContent = label;
       el.classList.add('btn-busy');
       el.setAttribute('aria-busy', 'true');
+      // Fast actions finish before the spinner ever shows; it only appears after 300ms
+      el.setAttribute('data-busy-wait', '');
+      clearTimeout(el.__busyWaitT);
+      el.__busyWaitT = setTimeout(function(){ el.removeAttribute('data-busy-wait'); }, 300);
     } else if (el.dataset.busyOrig !== undefined) {
+      clearTimeout(el.__busyWaitT); el.removeAttribute('data-busy-wait');
       el.innerHTML = el.dataset.busyOrig;
       delete el.dataset.busyOrig;
       el.style.minWidth = '';
@@ -5669,6 +5674,24 @@ function coverPickerHTML(o){
       el.innerHTML = el.__copiedHtml; el.style.minWidth = ''; el.classList.remove('btn-copied'); el.__copiedT = null;
     }, 1400);
     if (done) setTimeout(done, 700);
+  };
+  // The row's icon blurs out into a tick (and pulses once), then goes back
+  window.stitchIconTick = function(btn){
+    var ic = btn && btn.firstElementChild; if (!ic || ic.__tickT) return;
+    var orig = ic.innerHTML, orig_c = ic.style.color;
+    var tick = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    var t = reduce() ? '' : 'opacity .16s ease, filter .16s ease, transform .16s ease';
+    ic.style.transition = t;
+    var swap = function(html, color){
+      ic.style.opacity = '0'; ic.style.filter = 'blur(3px)'; ic.style.transform = 'scale(.7)';
+      setTimeout(function(){
+        ic.innerHTML = html; ic.style.color = color;
+        ic.style.opacity = '1'; ic.style.filter = 'blur(0)'; ic.style.transform = 'scale(1.12)';
+        setTimeout(function(){ ic.style.transform = 'scale(1)'; }, 160);
+      }, reduce() ? 0 : 160);
+    };
+    swap(tick, '#16a34a');
+    ic.__tickT = setTimeout(function(){ swap(orig, orig_c); setTimeout(function(){ ic.__tickT = null; }, 400); }, 1100);
   };
   window.stitchShake = function(el){
     if (!el) return;

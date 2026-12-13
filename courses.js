@@ -1008,7 +1008,7 @@ try {
           const isThinking = text === '···';
           const imageHTML = image ? `
             <div class="rounded-2xl overflow-hidden mb-1.5" style="max-width:100%;">
-              <img src="data:${mediaType || 'image/png'};base64,${image}" class="w-full h-auto block" style="max-height:340px;object-fit:cover;">
+              <img alt="Post image" src="data:${mediaType || 'image/png'};base64,${image}" class="w-full h-auto block" style="max-height:340px;object-fit:cover;">
             </div>` : '';
           return `
             <div id="ai-msg-${id}" class="flex items-start">
@@ -3312,7 +3312,7 @@ try {
                 ${d.mediaUrl ? `
                   <div class="relative rounded-2xl overflow-hidden bg-black" style="aspect-ratio:16/9;">
                     ${d.mediaType === 'image'
-                      ? `<img src="${d.mediaUrl}" class="w-full h-full object-cover">`
+                      ? `<img alt="Post image" src="${d.mediaUrl}" class="w-full h-full object-cover">`
                       : `<video src="${d.mediaUrl}" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline></video>`}
                     ${d.mediaUploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-semibold">Uploading...</div>` : ''}
                     <button onclick="removeCourseItemPageMedia()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">${IconBold('close','w-4 h-4')}</button>
@@ -4708,7 +4708,7 @@ try {
               ${items.map((it, ii) => `
                 <div class="flex items-center justify-between gap-2 bg-gray-50 rounded-xl px-3 py-2 mb-2" style="border:1px solid rgba(107,114,128,0.18);">
                   <div class="min-w-0 flex items-center gap-2">
-                    ${(it.mediaType === 'image') ? `<img src="${it.mediaUrl}" class="w-8 h-8 rounded-lg object-cover flex-shrink-0">` : ''}
+                    ${(it.mediaType === 'image') ? `<img alt="Post image" src="${it.mediaUrl}" class="w-8 h-8 rounded-lg object-cover flex-shrink-0">` : ''}
                     ${(it.mediaType === 'video') ? `<div class="w-8 h-8 rounded-lg bg-black flex items-center justify-center flex-shrink-0 text-white">${Icon('video','w-3.5 h-3.5')}</div>` : ''}
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5">
@@ -4764,7 +4764,7 @@ try {
                 ${d.mediaUrl ? `
                   <div class="relative rounded-xl overflow-hidden mb-2 bg-black" style="aspect-ratio:16/9;">
                     ${d.mediaType === 'image'
-                      ? `<img src="${d.mediaUrl}" class="w-full h-full object-cover">`
+                      ? `<img alt="Post image" src="${d.mediaUrl}" class="w-full h-full object-cover">`
                       : `<video src="${d.mediaUrl}" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline></video>`}
                     ${d.mediaUploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-semibold">Uploading...</div>` : ''}
                     <button onclick="removeAddingItemMedia()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">${IconBold('close','w-4 h-4')}</button>
@@ -7328,7 +7328,7 @@ try {
             ${images.length ? `
             <div class="flex items-center gap-2 overflow-x-auto pb-1 mb-3">
               ${images.map(f => `
-                <img src="${escapeHtml(f.url)}" onclick="openClassworkImage('${escapeHtml(f.url)}')" class="rounded-xl object-cover flex-shrink-0 cursor-pointer" style="width:96px;height:96px;">`).join('')}
+                <img alt="Post image" src="${escapeHtml(f.url)}" onclick="openClassworkImage('${escapeHtml(f.url)}')" class="rounded-xl object-cover flex-shrink-0 cursor-pointer" style="width:96px;height:96px;">`).join('')}
             </div>` : ''}
             ${files.length ? `
             <div class="flex items-center gap-2 overflow-x-auto pb-1 mb-3">
@@ -8220,7 +8220,7 @@ try {
             kicker: 'Incoming session',
             name: info.className || 'Space Session',
             sub: `${info.callerName || 'Your moderator'} started "${lecture.title || 'Live Session'}"`,
-            avatar: info.callerPhoto ? `<img src="${escapeHtml(info.callerPhoto)}" class="w-full h-full object-cover">` : Icon('video', 'w-14 h-14 text-gray-400'),
+            avatar: info.callerPhoto ? `<img alt="Profile photo" src="${escapeHtml(info.callerPhoto)}" class="w-full h-full object-cover">` : Icon('video', 'w-14 h-14 text-gray-400'),
             declineAction: 'declineIncomingLectureCall()',
             acceptAction: 'acceptIncomingLectureCall()',
             acceptIcon: 'video',
@@ -11088,7 +11088,7 @@ try {
                 <div class="text-sm text-gray-500">${escapeHtml(p.error || 'Could not open this file.')}</div>
               </div>`;
           } else if (p.kind === 'image') {
-            body = `<div class="flex-1 flex items-center justify-center p-4 overflow-y-auto"><img src="${escapeHtml(p.url)}" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:0.75rem;"></div>`;
+            body = `<div class="flex-1 flex items-center justify-center p-4 overflow-y-auto"><img alt="Image" src="${escapeHtml(p.url)}" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:0.75rem;"></div>`;
           } else if (p.kind === 'video') {
             body = `<div class="flex-1 flex items-center justify-center p-4"><video src="${escapeHtml(p.url)}" controls autoplay style="max-width:100%;max-height:100%;border-radius:0.75rem;"></video></div>`;
           } else if (p.kind === 'pdf') {
@@ -11529,7 +11529,7 @@ try {
             <div class="pill-bleed flex items-center gap-2 overflow-x-auto pb-1">
               ${announcementDraftAttachments.map(a => `
                 <span class="flex items-center gap-1.5 bg-gray-100 rounded-full pl-1 pr-2 py-1 flex-shrink-0">
-                  <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${isImageAttachmentFile(a) ? `<img src="${a.url}" class="w-full h-full object-cover">` : Icon('doc','w-3.5 h-3.5')}</span>
+                  <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${isImageAttachmentFile(a) ? `<img alt="Post image" src="${a.url}" class="w-full h-full object-cover">` : Icon('doc','w-3.5 h-3.5')}</span>
                   <span class="text-xs font-semibold text-gray-700 truncate" style="max-width:140px;">${escapeHtml(a.name)}${a.uploading ? ' · Uploading…' : ''}</span>
                   <button onclick="removeAnnouncementAttachment('${a.id}')" class="text-gray-400 flex-shrink-0">${Icon('close','w-3 h-3')}</button>
                 </span>`).join('')}
