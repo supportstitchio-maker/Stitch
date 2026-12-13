@@ -80,7 +80,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
         function inboxFilterMenuHTML(){
           const row = (onclick, icon, label, active) => `
-            <button onclick="${onclick}" class="w-full flex items-center gap-5 px-6 py-4 text-left text-base font-semibold ${active ? '' : 'text-gray-800'}" style="background:transparent;${active ? `color:${NAVY};` : ''}">
+            <button onclick="${onclick}" class="w-full flex items-center gap-4 px-6 py-4 text-left text-base font-semibold ${active ? '' : 'text-gray-800'}" style="background:transparent;${active ? `color:${NAVY};` : ''}">
               ${sheetRowIconSpan(icon)}
               <span style="font-family:'Montserrat',system-ui,sans-serif;font-weight:500;font-size:15px;">${label}</span>
             </button>`;

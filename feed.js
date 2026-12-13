@@ -346,13 +346,13 @@
           phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>'
         };
         function sheetIcon(name){
-          if (name === 'users') return Icon('users','w-[22px] h-[22px]');
+          if (name === 'users') return Icon('users','w-4 h-4');
           const p = SHEET_PATHS[name];
-          if (!p) return NotifIcon(name, 'w-[22px] h-[22px]');
-          return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+          if (!p) return NotifIcon(name, 'w-4 h-4');
+          return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
         }
         function sheetRowIconSpan(name){
-          return name ? `<span class="sheet-ico" style="display:flex;align-items:center;justify-content:center;width:24px;flex-shrink:0;">${sheetIcon(name)}</span>` : '';
+          return name ? `<span class="sheet-ico" style="display:flex;align-items:center;justify-content:center;width:18px;flex-shrink:0;">${sheetIcon(name)}</span>` : '';
         }
         // Top-right header icons (the drop-down circle, the glimpse dashes) are drawn thinner
         const MENU_ICON_THIN = { menuDrop: 1.3, menuBars: 1.3, menuSliders: 1.4 };
@@ -6239,7 +6239,7 @@
 
         function postMenuSheetHtml(post){
           const row = (onclick, icon, label, cls, disabled) => `
-            <button onclick="${disabled ? '' : onclick}" ${disabled ? 'disabled' : ''} class="w-full flex items-center gap-5 px-6 py-4 text-left text-base font-semibold ${cls || 'text-gray-800'}${(cls && /text-red/.test(cls)) ? ' sheet-row-red' : ''}" style="background:transparent;${(cls && /text-red/.test(cls)) ? 'width:calc(100% - 48px);margin:6px 24px 0;padding-left:0;padding-right:0;border-top:1px solid rgba(128,128,128,0.15);' : ''}">
+            <button onclick="${disabled ? '' : onclick}" ${disabled ? 'disabled' : ''} class="w-full flex items-center gap-4 px-6 py-4 text-left text-base font-semibold ${cls || 'text-gray-800'}${(cls && /text-red/.test(cls)) ? ' sheet-row-red' : ''}" style="background:transparent;${(cls && /text-red/.test(cls)) ? 'width:calc(100% - 48px);margin:6px 24px 0;padding-left:0;padding-right:0;border-top:1px solid rgba(128,128,128,0.15);' : ''}">
               ${sheetRowIconSpan(icon)}
               <span style="font-family:'Montserrat',system-ui,sans-serif;font-weight:500;font-size:15px;">${label}</span>
             </button>`;

@@ -35,6 +35,15 @@
   /* Notifications opened over a Workspace page: plain white, so nothing of the page beneath shows through */
   body:has(#screen .ws-hdr) #overlay:has(.notif-wrap), body:has(#screen .ws-hdr) #overlay:has(.notif-wrap) .overflow-y-auto{background:var(--ws-bg,#fff) !important}
   body.dark-mode:has(#screen .ws-hdr) #overlay:has(.notif-wrap), body.dark-mode:has(#screen .ws-hdr) #overlay:has(.notif-wrap) .overflow-y-auto{background:#121212 !important}
+  /* Phones: the Notice Board is a page of its own. It sits on its own solid background above the page it was opened from,
+     and that page's header (its back arrow, title and bell) is hidden so only the Notice Board's own header shows */
+  @media (max-width:1099px){
+    body:has(#overlay .nb-page) #screen .ws-hdr, body:has(#overlay .nb-page) #screen .ws-hdr-s, body:has(#overlay .nb-page) #screen .ws-hdr-home,
+    body:has(#overlay .nb-page) #screen .ws-fl, body:has(#overlay .nb-page) #screen .ws-st-hdr{display:none !important}
+    body:has(#overlay .nb-page) #overlay{z-index:45 !important;background:var(--ws-bg,#fff) !important}
+    body:has(#overlay .nb-page) #overlay .nb-page, body:has(#overlay .nb-page) #overlay .nb-page.bg-gray-50{background:var(--ws-bg,#fff) !important}
+    body.dark-mode:has(#overlay .nb-page) #overlay, body.dark-mode:has(#overlay .nb-page) #overlay .nb-page{background:#121212 !important}
+  }
   /* Notice Board opened from the bell on any Workspace page: the header says Notice Board (not the page it came from)
      and the page's own message box and add button step aside */
   body:has(#overlay .notif-wrap) .ws-comp, body:has(#overlay .notif-wrap) .ws-fab{display:none !important}
@@ -75,7 +84,7 @@
   .ws-hdr-t{text-align:center;line-height:1.15;flex:1;min-width:0;padding:0 6px}.ws-hdr-t b,.ws-hdr-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}  .ws-hdr-t b{display:block;font-size:17px;font-weight:700}.ws-hdr-t span{font-size:12px;color:var(--ws-sub)}
   .ws-hdr-r{display:flex;align-items:center;margin-right:-11px}.ws-hdr-r .ws-circ{width:38px !important}.ws-hdr-m .ws-hdr-t{padding-left:38px}
   .ws-menu-bg,.ws-dr-bg{position:fixed;inset:0;z-index:999;background:transparent}.ws-dr-bg{background:rgba(0,0,0,.5);opacity:0;transition:opacity .22s}.ws-dr-bg.in{opacity:1}
-  .ws-menu{position:fixed;z-index:1000;min-width:210px;background:var(--ws-bg);color:var(--ws-ink);border:1px solid var(--ws-line);border-radius:18px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+  .ws-menu{position:fixed;z-index:1000;min-width:210px;background:var(--ws-bg);color:var(--ws-ink);border:1px solid var(--ws-line);border-radius:18px;padding:6px;box-shadow:none}
   .ws-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:none;border:0;color:inherit;font-size:15px;font-weight:600;text-align:left;border-radius:12px}
   .ws-menu button:active{background:var(--ws-line)}.ws-menu button.del{color:#ef4444}
   .ws-dr{position:fixed;top:0;bottom:0;right:0;left:auto;width:82%;max-width:360px;z-index:1000;background:var(--ws-bg);color:var(--ws-ink);transform:translateX(102%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.35)}.ws-dr.in{transform:none}
@@ -113,6 +122,8 @@
   .ws-src-del{flex-shrink:0;width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:#dc2626;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .ws-src-del:active{background:rgba(220,38,38,.14)}
   #ws-sheet .ws-row b,#ws-sheet .ws-row small,#ws-sheet .ws-sub{font-family:'Gendy','Montserrat',sans-serif}
+  #ws-sheet,#ws-sheet b,#ws-sheet label,#ws-sheet input,#ws-sheet textarea,#ws-sheet button,#ws-sheet .ws-blk,#ws-sheet .ws-lab,#ws-sheet .ws-in,#ws-sheet .ws-cta{font-family:'Gendy','Montserrat',sans-serif}
+  #ws-sheet .ws-in::placeholder{font-family:'Gendy','Montserrat',sans-serif}
   .ws-srcs .ws-row b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .ws-srcs .ws-row small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ws-srcs .filter-pill{color:#1e90ff !important;border:1.5px solid #1e90ff !important;background:transparent !important}
@@ -310,6 +321,13 @@
   body.dark-mode .ws-grid .ws-res .ic{color:#6b7280}
   /* Space header: Space profile + Messages icons sit beside the bell, same blue and stroke */
   .ws-hdr-m3 .ws-hdr-t{padding-left:34px}
+  /* Phones: the space name is centred in the gap between the back pill and the message/bell pill, and ends in dots when too long */
+  @media (max-width:1099px){
+    html body .ws-hdr-msgb{gap:8px}
+    html body .ws-hdr-msgb .ws-hdr-t, html body .ws-hdr-msgb.ws-hdr-m3 .ws-hdr-t{position:static !important;left:auto !important;right:auto !important;flex:1 1 0 !important;min-width:0 !important;padding:0 !important;text-align:center !important;pointer-events:auto}
+    html body .ws-hdr-msgb .ws-hdr-t b{display:block !important;max-width:100%;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+    html body .ws-hdr-msgb .ws-circ:first-child, html body .ws-hdr-msgb .ws-hdr-r{flex:0 0 auto}
+  }
   .ws-hdr-m3 .ws-hdr-r .ws-circ{width:36px !important}
   .ws-cnt{position:absolute;top:2px;right:0;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#1e90ff;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1}
 
@@ -466,7 +484,7 @@
     .ws-hdr .ws-more:hover{background:var(--ws-card)}
     .ws-hdr .ws-more svg{color:#475569;stroke:#475569;fill:#475569}
     body.dark-mode .ws-hdr .ws-more svg{color:#d4d4d4;stroke:#d4d4d4;fill:#d4d4d4}
-    .ws-menu{min-width:232px;border-radius:16px;padding:6px;background:var(--ws-bg);box-shadow:0 14px 40px rgba(15,30,60,.16)}
+    .ws-menu{min-width:232px;border-radius:16px;padding:6px;background:var(--ws-bg);box-shadow:none}
     .ws-menu button{padding:0 12px;height:42px;font-size:14px;font-weight:500;gap:12px}
     .ws-menu button svg{width:18px;height:18px;color:#64748b}
     .ws-menu button:hover{background:var(--ws-card)}
@@ -722,6 +740,8 @@
   function header(title, sub, backFn, extraCls, moreBtn){
     var n = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0;
     var bell = '<button class="ws-circ" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
+    if (['Workspace','Spaces','Courses','Stitch Tutor'].indexOf(title) < 0) bell = '<span class="ws-circ" aria-hidden="true" style="visibility:hidden;pointer-events:none"></span>';
+    if (extraCls === 'ws-hdr-home') bell = '<button class="ws-circ" onclick="wsHomeMenu(event)" aria-label="More options" aria-haspopup="menu">' + I('dots', 22) + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
     var go = 'if(wsCloseNotices())return;' + (backFn || 'wsLeave()'), cb = function(t){ return '<button type="button" onclick="' + go + '">' + E(t) + '</button>'; }, sep = '<i>|</i>';
     var crumb = '<div class="ws-crumb">' + (title === 'Workspace' ? cb('Workspace') + sep + '<b>Overview</b>'
       : (view === 'tutor' && title !== 'Stitch Tutor' ? cb('Workspace') + sep + cb('Stitch Tutor') + sep + '<b>' + E(title) + '</b>' : cb('Workspace') + sep + '<b>' + E(title) + '</b>')) + '</div>';
@@ -734,7 +754,7 @@
     var n = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0;
     return '<div class="ws-fl"><div class="ws-fl-in">' + backBtn(backFn || 'wsLeave()') +
       (title ? '<div class="ws-hdr-t"><b>' + E(title) + '</b></div>' : '') +
-      '<button class="ws-circ" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + (n ? '<i class="ws-dot"></i>' : '') + '</button></div></div><div class="ws-fl-sp"></div>' +
+      '<span class="ws-circ" aria-hidden="true" style="visibility:hidden;pointer-events:none"></span></div></div><div class="ws-fl-sp"></div>' +
       (function(){
         var lab = ({ people: 'People', profile: 'Space profile', report: 'Space report' })[classDetailTab] || '';
         var inCls = false; try { inCls = currentOverlayKind === 'classDetail' && typeof CLASS_SUBPAGES !== 'undefined' && CLASS_SUBPAGES.indexOf(classDetailTab) > -1; } catch(e){}
@@ -1963,7 +1983,7 @@
       var isMsg = classDetailTab === 'messages', isPpl = classDetailTab === 'people';
       var ov0 = $('overlay'); if (ov0 && !isPpl) ov0.style.background = 'var(--ws-bg)';
       var inThread = false; try { inThread = isMsg && (cls.role === 'teacher' ? !!classMsgThread : !!classMsgMyId); } catch(e){}
-      var bell0 = (isMsg && !inThread) ? '<button class="ws-circ ws-sub-bell" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + '</button>' : '';
+            var bell0 = '';
       return '<div class="ws-subpage" style="flex:1;display:flex;flex-direction:column;min-height:0;position:relative;background:var(--ws-bg)">' + bell0 + origDetail() + '</div>';
     }
     var ov1 = $('overlay'); if (ov1) ov1.style.background = '';
@@ -2064,7 +2084,7 @@
     var hdrUnread = 0; try { hdrUnread = classMsgUnreadIn(cls.id); } catch(e){}
     return '<div class="flex-1 flex flex-col overflow-hidden"><div class="flex-1 overflow-y-auto no-scrollbar" style="padding-bottom:60px"><div class="px-5" style="padding-top:0">' +
       '<div class="ws-hdr ws-hdr-s ws-hdr-msgb">' + spaceCrumb(cls, ({ lectures: 'Lectures', classwork: 'Tasks', resources: 'Resources', people: 'People', messages: 'Messages', stream: 'Announcements' })[act] || '') + backBtn('wsClassBack()') + '<div class="ws-hdr-t" title="' + E(cls.name) + '"><b>' + E(cls.name) + '</b></div>' +
-        '<div class="ws-hdr-r">' + msgHdrBtn(hdrUnread) + '<button class="ws-circ" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + '</button></div></div>' +
+        '<div class="ws-hdr-r">' + msgHdrBtn(hdrUnread) + (act === 'dashboard' ? '<button class="ws-circ" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + '</button>' : '') + '</div></div>' +
       '<div class="ws-hero" style="background:linear-gradient(135deg,' + p.a + ',' + p.b + ');border-radius:26px">' + motif(cls, 0, 'lg') + '<span class="bd" style="position:absolute;top:14px;left:14px;font-size:11px;font-weight:700;background:rgba(255,255,255,.22);padding:4px 11px;border-radius:999px">' + badge(cls) + '</span>' +
       '<h2 style="font-size:16px;font-weight:800;line-height:1.15;position:relative">' + E(String(cls.name).toUpperCase()) + '</h2><div style="font-size:12px;opacity:.9;position:relative;margin-top:4px">' + E(cls.section || '') + (cls.section ? ' \u00b7 ' : '') + members(cls) + ' members</div>' +
       '<div class="ws-desc"><small>About this space</small><p>' + E(String(cls.description || cls.desc || cls.about || '').trim() || 'No description yet.') + '</p></div>' +
@@ -2395,6 +2415,25 @@
   var IC_HIST = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>';
   var IC_TRASH = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   window.wsMenuClose = function(){ var a = $('ws-menu'), b = $('ws-menu-bg'); if (a) a.remove(); if (b) b.remove(); };
+  /* Workspace home: three-dots menu in place of the bell. Notice Board first (with its unread count), then quick actions. */
+  window.wsHomeMenu = function(e){
+    if (e && e.stopPropagation) e.stopPropagation();
+    if ($('ws-menu')) { wsMenuClose(); return; }
+    var btn = (e && e.currentTarget) || document.querySelector('.ws-hdr-home .ws-circ:last-child'), r = btn.getBoundingClientRect();
+    var n = 0; try { n = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0; } catch(err){}
+    var badge = n ? '<span style="margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#1e90ff;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">' + (n > 99 ? '99+' : n) + '</span>' : '';
+    var bg = document.createElement('div'); bg.id = 'ws-menu-bg'; bg.className = 'ws-menu-bg'; bg.onclick = wsMenuClose;
+    var m = document.createElement('div'); m.id = 'ws-menu'; m.className = 'ws-menu';
+    m.style.top = (r.bottom + 4) + 'px'; m.style.right = Math.max(10, window.innerWidth - r.right) + 'px';
+    m.innerHTML = '<button onclick="wsMenuClose();openClassroomNavOverlay(\'classAnnouncements\')">' + I('bell', 20) + 'Notice Board' + badge + '</button><hr>' +
+      '<button onclick="wsMenuClose();wsCreateJoin(\'create\')">' + I('plus', 20) + 'Create space</button>' +
+      '<button onclick="wsMenuClose();wsCreateJoin(\'join\')">' + I('link', 20) + 'Join space</button><hr>' +
+      '<button onclick="wsMenuClose();wsOpenSub(\'library\')">' + I('folder', 20) + 'Library</button>' +
+      '<button onclick="wsMenuClose();wsOpenSub(\'flashcards\')">' + I('card', 20) + 'Flashcards</button>' +
+      '<button onclick="wsMenuClose();wsOpenSub(\'practice\')">' + I('check', 20) + 'Quizzes</button>' +
+      '<button onclick="wsMenuClose();wsOpenSub(\'saved\')">' + I('book', 20) + 'Saved</button>';
+    document.body.appendChild(bg); document.body.appendChild(m);
+  };
   window.wsMenu = function(e){
     if (e && e.stopPropagation) e.stopPropagation();
     if ($('ws-menu')) { wsMenuClose(); return; }

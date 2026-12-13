@@ -732,7 +732,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         // post menu on the main pages)
         function classMenuSheetHTML(toggleFnName, rows){
           const rowHtml = rows.map(r => `
-            <button onclick="${r.onclick}" class="w-full flex items-center gap-5 px-6 py-4 text-left text-base font-semibold ${r.cls || 'text-gray-800'}${(r.cls && /text-red/.test(r.cls)) ? ' sheet-row-red' : ''}" style="background:transparent;${(r.cls && /text-red/.test(r.cls)) ? 'width:calc(100% - 48px);margin:6px 24px 0;padding-left:0;padding-right:0;border-top:1px solid rgba(128,128,128,0.15);' : ''}">
+            <button onclick="${r.onclick}" class="w-full flex items-center gap-4 px-6 py-4 text-left text-base font-semibold ${r.cls || 'text-gray-800'}${(r.cls && /text-red/.test(r.cls)) ? ' sheet-row-red' : ''}" style="background:transparent;${(r.cls && /text-red/.test(r.cls)) ? 'width:calc(100% - 48px);margin:6px 24px 0;padding-left:0;padding-right:0;border-top:1px solid rgba(128,128,128,0.15);' : ''}">
               ${sheetRowIconSpan(r.icon)}
               <span style="font-family:'Montserrat',system-ui,sans-serif;font-weight:500;font-size:15px;">${r.label}</span>
             </button>`).join('');
@@ -3721,7 +3721,10 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         let pressStartY = 0;
 
         // ---- Long-press row selection (notif/notice lists) ----
+        let lastTouchPressAt = 0;
         function startPress(fnName, id, evt){
+          if (evt && evt.type === 'touchstart') lastTouchPressAt = Date.now();
+          else if (evt && evt.type === 'mousedown' && Date.now() - lastTouchPressAt < 1000) return;
           longPressFired = false;
           clearTimeout(pressTimer);
           const pt = (evt && evt.touches && evt.touches[0]) ? evt.touches[0] : evt;
@@ -4127,7 +4130,24 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         function notifLongPressSelect(id){
+          notifMenuOpen = false;
           notifSelected.add(id);
+          renderNotifTab();
+        }
+        // Grouped rows: hold selects every notification in the group; tap while selecting toggles the group
+        function notifGroupLongPress(key){
+          notifMenuOpen = false;
+          notifGroupItems(key).forEach(n => notifSelected.add(n.id));
+          renderNotifTab();
+        }
+        function notifGroupAllSelected(key){
+          const items = notifGroupItems(key);
+          return items.length > 0 && items.every(n => notifSelected.has(n.id));
+        }
+        function notifToggleGroupSelect(key){
+          const items = notifGroupItems(key);
+          if (notifGroupAllSelected(key)) items.forEach(n => notifSelected.delete(n.id));
+          else items.forEach(n => notifSelected.add(n.id));
           renderNotifTab();
         }
         // Finds the direct chat with the person a notification is about and opens it. Returns false when
@@ -4312,7 +4332,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         function notifOpenGroup(key){
-          if (notifSelected.size) return;
+          if (notifSelected.size) { notifToggleGroupSelect(key); return; }
           notifGroupOpenKey = key;
           let changed = false;
           notifGroupItems(key).forEach(n => { if (!n.read) { n.read = true; changed = true; } });
@@ -4349,10 +4369,18 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const allRead = unread === 0;
           const title = (latest.type === 'message' || latest.type === 'missed_call') ? latest.name : (latest.name || 'Notifications');
           const preview = latest.body || latest.message || '';
+          const selecting = notifSelected.size > 0;
+          const isSel = notifGroupAllSelected(g.key);
+          const gk = escapeForJsAttr(g.key);
           return `
             <div class="nrow-swipe">
-              <div class="nrow-in" onclick="nrowTap('notifOpenGroup','${g.key}', this)">
-                ${notifAvatar2(latest)}
+              <div class="nrow-in ${isSel ? 'sel' : ''}"
+                onmousedown="startPress('notifGroupLongPress','${gk}', event)" onmouseup="endPress()" onmouseleave="endPress()"
+                ontouchstart="startPress('notifGroupLongPress','${gk}', event)" ontouchend="endPress()" ontouchmove="movePress(event)" ontouchcancel="endPress()"
+                onclick="nrowTap('notifOpenGroup','${gk}', this)">
+                ${selecting
+                  ? `<div class="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0" style="${isSel ? `background:${ROYAL};border-color:${ROYAL};` : 'border-color:#d1d5db;'}">${isSel ? IconBold('check','w-5 h-5 text-white') : ''}</div>`
+                  : notifAvatar2(latest)}
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-1.5">
                     <div class="nrow-t truncate" style="font-weight:${allRead ? 600 : 800};${allRead ? 'color:#6b7280;' : ''}">${escapeHtml(title)}</div>
