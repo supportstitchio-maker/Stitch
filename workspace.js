@@ -88,9 +88,9 @@
   .ws-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:none;border:0;color:inherit;font-size:15px;font-weight:600;text-align:left;border-radius:12px}
   .ws-menu button:active{background:var(--ws-line)}.ws-menu button.del{color:#ef4444}
   /* small, brief header menu */
-  .ws-menu.ws-menu-sm{min-width:0 !important;width:max-content;max-width:210px;border-radius:14px !important;padding:4px !important}
-  .ws-menu.ws-menu-sm button{height:auto !important;padding:8px 10px !important;font-size:13px !important;font-weight:500 !important;gap:9px !important;border-radius:10px !important;white-space:nowrap}
-  .ws-menu.ws-menu-sm button svg{width:16px !important;height:16px !important}
+  .ws-menu.ws-menu-sm{min-width:0 !important;width:max-content;max-width:230px;border-radius:15px !important;padding:5px !important}
+  .ws-menu.ws-menu-sm button{height:auto !important;padding:10px 12px !important;font-size:14px !important;font-weight:500 !important;gap:10px !important;border-radius:10px !important;white-space:nowrap}
+  .ws-menu.ws-menu-sm button svg{width:18px !important;height:18px !important}
   .ws-menu.ws-menu-sm hr{margin:3px 6px !important}
   /* thin: normal-weight labels and light icon strokes */
   .ws-menu.ws-menu-sm button{font-weight:400 !important;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Roboto,Helvetica,Arial,sans-serif !important;letter-spacing:0 !important}
