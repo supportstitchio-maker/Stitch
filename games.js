@@ -1221,7 +1221,7 @@ let userPoints = 0;
           const err = document.getElementById('auth-complete-profile-error');
           if (err) err.classList.remove('show');
           document.getElementById('authHeadTitle').textContent = 'Almost there';
-          document.getElementById('authHeadSub').textContent = "Let's set up your profile";
+          document.getElementById('authHeadSub').textContent = "Tell us a little about you to set up your profile.";
           document.getElementById('authBackBtn').style.display = 'flex';
           document.getElementById('authBackToLandingBtn').style.display = 'none';
           document.getElementById('auth-gate').classList.add('auth-compact-mode'); document.getElementById('auth-gate').classList.remove('auth-photo-stage');
@@ -3006,8 +3006,27 @@ let userPoints = 0;
           } else {
             b.disabled = false;
             b.classList.remove('auth-cta-busy');
-            b.textContent = 'Finish';
+            b.innerHTML = '<span>Finish</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
           }
+        }
+        // Live "Free / Taken" hint under the username box (checks 600ms after typing stops)
+        let authCpUnameTimer = null, authCpUnameSeq = 0;
+        function authCpUsernameInput(){
+          const el = document.getElementById('auth-cp-username');
+          const hint = document.getElementById('auth-cp-uhint');
+          if (!el || !hint) return;
+          clearTimeout(authCpUnameTimer);
+          const v = el.value.trim();
+          hint.className = 'auth-cp-uhint'; hint.textContent = '';
+          if (v.length < 3 || USERNAME_INVALID_RE.test(v) || isReservedStitchIdentity(v)) return;
+          const seq = ++authCpUnameSeq;
+          authCpUnameTimer = setTimeout(async () => {
+            let taken = false;
+            try { taken = await isUsernameTaken(v); } catch (e) { return; }
+            if (seq !== authCpUnameSeq) return;
+            hint.className = 'auth-cp-uhint ' + (taken ? 'bad' : 'ok');
+            hint.textContent = taken ? 'Taken' : 'Free';
+          }, 600);
         }
         async function authSubmitCompleteProfile(e){
           if (e) e.preventDefault();
@@ -3015,9 +3034,16 @@ let userPoints = 0;
           const fname = document.getElementById('auth-cp-fname').value.trim();
           const lname = document.getElementById('auth-cp-lname').value.trim();
           const username = document.getElementById('auth-cp-username').value.trim();
+          const ageRaw = (document.getElementById('auth-cp-age') || { value: '' }).value.trim();
           const err = document.getElementById('auth-complete-profile-error');
-          if (!fname || !lname || !username) {
+          if (!fname || !lname || !username || !ageRaw) {
             err.textContent = 'Please fill in all fields.';
+            err.classList.add('show');
+            return;
+          }
+          const ageNum = parseInt(ageRaw, 10);
+          if (!/^[0-9]{1,3}$/.test(ageRaw) || !(ageNum >= 13 && ageNum <= 100)) {
+            err.textContent = ageNum < 13 ? 'You need to be at least 13 to use Stitch.' : 'Enter your age as a number, for example 21.';
             err.classList.add('show');
             return;
           }
@@ -3075,6 +3101,12 @@ let userPoints = 0;
             return;
           }
           try { if (typeof submitPosterApplication === 'function') await submitPosterApplication(); } catch (e3) {}
+          // Age is private: it goes to the owner-only profiles table and is never part of the public profile
+          try {
+            const sbAge = getSupabaseClient();
+            const uAge = await getCachedAuthUser();
+            if (sbAge && uAge) await sbAge.from('profiles').upsert({ user_id: uAge.id, age: ageNum }, { onConflict: 'user_id' });
+          } catch (e4) {}
           authSubmittingPosterApp = false;
           await authEnterApp();
           hideAuthTransitionLoading(true);

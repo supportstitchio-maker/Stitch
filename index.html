@@ -519,8 +519,8 @@
                  Stitch account yet (see authCheckNeedsProfileSetup in games.js) -->
               <div class="auth-panel" id="auth-panel-complete-profile"><div class="auth-onboarding-layout">
                 <!-- Desktop only: the card has no header banner, so the title sits inside it -->
-                <div class="auth-cp-desk-head"><h2>Almost there</h2><p>Let's set up your profile</p></div>
-                <form onsubmit="authSubmitCompleteProfile(event); return false;">
+                <div class="auth-cp-desk-head"><h2>Almost there</h2><p>Tell us a little about you to set up your profile.</p></div>
+                <form class="auth-cp-form" onsubmit="authSubmitCompleteProfile(event); return false;">
                   <div class="auth-row2">
                     <div class="auth-field">
                       <label for="auth-cp-fname">First name</label>
@@ -533,15 +533,27 @@
                   </div>
                   <div class="auth-field">
                     <label for="auth-cp-username">Username</label>
-                    <input id="auth-cp-username" type="text" placeholder="kwaku_ananse" autocomplete="username">
+                    <div class="auth-icfield">
+                      <svg class="auth-icfield-ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>
+                      <input id="auth-cp-username" type="text" placeholder="kwaku_ananse" autocomplete="username" autocapitalize="none" spellcheck="false" oninput="authCpUsernameInput()">
+                      <span class="auth-cp-uhint" id="auth-cp-uhint" aria-live="polite"></span>
+                    </div>
                   </div>
+                  <div class="auth-field auth-field-age">
+                    <label for="auth-cp-age">Age</label>
+                    <div class="auth-icfield">
+                      <svg class="auth-icfield-ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                      <input id="auth-cp-age" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="e.g. 21" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                    </div>
+                  </div>
+                  <div class="auth-cp-note">Your age is private. It is never shown on your profile.</div>
                   <!-- Pushed to the bottom to match where the poster-app panel's Continue/Next button sits
                        (see .auth-onboarding-layout and .auth-onboarding-footer in styles.css). -->
                   <div class="auth-onboarding-footer">
                     <div class="auth-error" id="auth-complete-profile-error">Please fill in all fields.</div>
-                    <div class="flow-pill-bar">
-                      <button type="button" class="flow-pill flow-pill-back" id="auth-cp-back" onclick="authFlowBack()">Back</button>
-                      <button class="auth-cta flow-pill flow-pill-go" id="auth-cp-submit" type="submit">Finish</button>
+                    <div class="flow-pill-bar auth-cp-bar">
+                      <button type="button" class="flow-pill flow-pill-back" id="auth-cp-back" onclick="authFlowBack()" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+                      <button class="auth-cta flow-pill flow-pill-go" id="auth-cp-submit" type="submit"><span>Finish</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
                     </div>
                   </div>
                 </form>

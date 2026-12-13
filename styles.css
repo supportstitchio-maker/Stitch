@@ -14134,3 +14134,45 @@ body.dark-mode .ac-wrap.ac-del{--ac-soft:#2a1515}
 @media (max-width:1099px){
   html body:has(div[style*="z-index:11001"]) #bottom-nav{ visibility:hidden !important; pointer-events:none !important; }
 }
+
+/* ===== "Almost there" profile setup (rebuilt): soft filled fields, Username hint, private Age, square Back + blue Finish ===== */
+#auth-gate #auth-panel-complete-profile .auth-field{ margin-bottom:16px; }
+#auth-gate #auth-panel-complete-profile .auth-field label{
+  font-size:12.5px !important; font-weight:600 !important; color:#6b7280 !important; letter-spacing:0 !important; margin:0 0 7px 2px; display:block;
+}
+#auth-gate #auth-panel-complete-profile .auth-field input{
+  height:54px; box-sizing:border-box; padding:0 14px; border-radius:16px !important;
+  background:#f4f7fb !important; border:1.5px solid #e3e9f2 !important; color:#0a2540; font-size:15.5px; font-weight:500 !important;
+}
+#auth-gate #auth-panel-complete-profile .auth-field input::placeholder{ color:#9aa4b5; font-weight:500; }
+#auth-gate #auth-panel-complete-profile .auth-field input:focus{
+  background:#f4f7fb !important; border-color:#1e90ff !important; box-shadow:0 0 0 4px rgba(30,144,255,0.15) !important;
+}
+#auth-gate #auth-panel-complete-profile .auth-row2{ gap:12px; }
+#auth-gate #auth-panel-complete-profile .auth-icfield{ position:relative; }
+#auth-gate #auth-panel-complete-profile .auth-icfield-ic{ z-index:2; position:absolute; left:15px; top:50%; transform:translateY(-50%); color:#9aa4b5; pointer-events:none; transition:color .12s ease; }
+#auth-gate #auth-panel-complete-profile .auth-icfield input{ padding-left:44px; }
+#auth-gate #auth-panel-complete-profile .auth-icfield:focus-within .auth-icfield-ic{ color:#1e90ff; }
+#auth-gate #auth-panel-complete-profile #auth-cp-username{ padding-right:62px; }
+#auth-gate #auth-panel-complete-profile .auth-cp-uhint{ position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:12px; font-weight:700; pointer-events:none; }
+#auth-gate #auth-panel-complete-profile .auth-cp-uhint.ok{ color:#16a34a; }
+#auth-gate #auth-panel-complete-profile .auth-cp-uhint.bad{ color:#dc2626; }
+#auth-gate #auth-panel-complete-profile .auth-field-age{ width:46%; }
+#auth-gate #auth-panel-complete-profile .auth-cp-note{ font-size:12px; line-height:1.45; color:#6b7280; margin:-6px 2px 0; }
+/* Bottom bar: square Back with an arrow, wide solid-blue Finish with an arrow */
+#auth-gate #auth-panel-complete-profile .auth-cp-bar{ grid-template-columns:56px minmax(0,1fr) !important; gap:12px !important; }
+#auth-gate #auth-panel-complete-profile .auth-onboarding-footer .flow-pill{ height:56px; border-radius:18px !important; padding:0 !important; }
+#auth-gate #auth-panel-complete-profile .auth-onboarding-footer .flow-pill-back{ width:56px !important; color:#0a2540 !important; }
+#auth-gate #auth-panel-complete-profile .auth-onboarding-footer .flow-pill-go{
+  background:#1e90ff !important; color:#fff !important; gap:8px; font-size:16px !important; font-weight:700 !important;
+  box-shadow:0 8px 20px rgba(30,144,255,0.30) !important;
+}
+#auth-gate #auth-panel-complete-profile .auth-onboarding-footer .flow-pill-go:disabled{ opacity:.7; }
+/* Dark mode */
+body.dark-mode #auth-gate #auth-panel-complete-profile .auth-field label{ color:#9ca3af !important; }
+body.dark-mode #auth-gate #auth-panel-complete-profile .auth-field input{ background:#262626 !important; border-color:#333 !important; color:#f5f5f5; }
+body.dark-mode #auth-gate #auth-panel-complete-profile .auth-field input::placeholder{ color:#6b7280; }
+body.dark-mode #auth-gate #auth-panel-complete-profile .auth-field input:focus{ background:#262626 !important; border-color:#1e90ff !important; }
+body.dark-mode #auth-gate #auth-panel-complete-profile .auth-icfield-ic{ color:#6b7280; }
+body.dark-mode #auth-gate #auth-panel-complete-profile .auth-cp-note{ color:#9ca3af; }
+body.dark-mode #auth-gate #auth-panel-complete-profile .auth-onboarding-footer .flow-pill-back{ background:#1e1e1e !important; color:#f5f5f5 !important; box-shadow:0 0 0 1px #2a2a2a !important; }
