@@ -7144,6 +7144,20 @@
             ${(() => { let last = null; return rest.map(p => { const k = p.uploading ? newsDayKey({ id: Date.now() }) : newsDayKey(p); const head = k !== last ? `<div class="fn-day" data-day="${k}">${escapeHtml(newsDayLabel(p.uploading ? { id: Date.now() } : p))}</div>` : ''; last = k; return head + feedNewsRowHTML(p); }).join(''); })()}
             <div class="fn-empty" style="display:none;">No stories match yet.</div>`;
         }
+        // Story page: the back arrow and the three dots slide away when you scroll down and come back when you scroll up
+        function storyTopBarScroll(el){
+          try {
+            const top = el.closest('.sa-root') && el.closest('.sa-root').querySelector('.sa-top');
+            if (!top) return;
+            const y = el.scrollTop;
+            const last = el.__lastY == null ? y : el.__lastY;
+            const d = y - last;
+            if (y < 60) top.classList.remove('sa-top-hide');
+            else if (d > 6) top.classList.add('sa-top-hide');
+            else if (d < -6) top.classList.remove('sa-top-hide');
+            el.__lastY = y;
+          } catch (e) {}
+        }
         function newsFeedApplyFilters(){
           const list = document.getElementById('feed-list');
           if (!list) return;
@@ -7361,7 +7375,7 @@
                 <span class="fn-sp"></span>
                 <button type="button" class="sa-glass" onclick="togglePostMenu(${post.id})" aria-label="Post menu">${NEWS_DOTS_SVG}</button>
               </div>
-              <div class="sa-scroll no-scrollbar sa-nohero">
+              <div class="sa-scroll no-scrollbar sa-nohero" onscroll="storyTopBarScroll(this)">
                 <div class="sa-body">
                   ${newsCategory(post) ? `<div class="fn-cat fn-cat-up">${escapeHtml(newsCategory(post))}</div>` : ''}
                   ${newsHeadline(post) ? `<h1 class="sa-h">${newsHeadline(post)}</h1>` : ''}

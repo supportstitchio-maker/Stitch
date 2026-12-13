@@ -2060,8 +2060,16 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         async function submitEditCore(){
           const post = findPost(composeEditId) || findPost(Number(composeEditId));
           const headline = composeHeadline.replace(/\s+/g, ' ').trim();
+          let snap = null;
           const back = (msg) => {
             postSubmitInFlight = false;
+            // The editor was closed while saving in the background: bring it back with everything the person had typed
+            if (snap) {
+              composeEditId = snap.editId; composeHeadline = snap.headline; composeMainWord = snap.mainWord;
+              composeType = snap.type; composeSub = snap.sub; composeBlocks = snap.blocks; composeActiveIdx = -1;
+              selectedMediaItems = snap.items; composeTaggedUsers = snap.tagged;
+              try { openOverlay('create'); } catch (e) {}
+            }
             const ov = document.getElementById('overlay');
             if (ov) ov.innerHTML = createPostHTML();
             if (msg) openAppAlertModal(msg);
@@ -2088,8 +2096,18 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             }
           });
           const text = [headline].concat(storyBlocks.filter(b => b.t === 'p').map(b => b.text)).join('\n');
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = postSubmittingOverlayHTML();
+          // Keep what is needed before the editor closes (the editor state is cleared right after)
+          const cType = composeType, cSub = composeSub, cTagged = composeTaggedUsers.slice();
+          snap = { editId: composeEditId, headline: composeHeadline, mainWord: composeMainWord, type: composeType, sub: composeSub,
+                   blocks: composeBlocks, items: selectedMediaItems, tagged: composeTaggedUsers };
+          // No "Updating post" screen: the editor closes at once and a small notice drops in from the top while it saves
+          selectedMediaItems = [];
+          selectedMediaHtml = null; selectedMediaType = null; selectedMediaFile = null; selectedMediaPreviewHtml = null;
+          composeTaggedUsers = [];
+          composeCaptionDraft = '';
+          composeResetStory();
+          closeOverlay();
+          if (typeof pushInAppNotification === 'function') pushInAppNotification('Updating post', 'Saving your changes...');
           const stamp = Date.now().toString(36);
           const newPaths = [];
           let okItems;
@@ -2119,11 +2137,11 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           post.headline = headline;
           post.mainWord = mainWord;
           post.hashtags = hashtags;
-          post.postType = composeType;
-          post.postSub = composeSub;
+          post.postType = cType;
+          post.postSub = cSub;
           post.blocks = storyBlocks;
           post.body = text;
-          post.taggedUsers = composeTaggedUsers.filter(u => u.username && new RegExp('(^|\\s)@' + u.username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$)', 'i').test(text));
+          post.taggedUsers = cTagged.filter(u => u.username && new RegExp('(^|\\s)@' + u.username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s|$)', 'i').test(text));
           post.mediaHtml = postMediaHtmlFromUploaded(okItems);
           post.mediaPaths = mediaPaths;
           post.mediaPath = mediaPaths[0];
@@ -2141,12 +2159,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (gone.length) deletePostMediaListFromStorage(gone);
           queueSaveUserState();
           postSubmitInFlight = false;
-          selectedMediaItems = [];
-          selectedMediaHtml = null; selectedMediaType = null; selectedMediaFile = null; selectedMediaPreviewHtml = null;
-          composeTaggedUsers = [];
-          composeCaptionDraft = '';
-          composeResetStory();
-          closeOverlay();
+          snap = null;
+          if (typeof pushInAppNotification === 'function') pushInAppNotification('Post updated', 'Your changes are saved.');
           if (typeof invalidateFeedAndProfileCaches === 'function') invalidateFeedAndProfileCaches();
           if (typeof refreshFeedPostCard === 'function') refreshFeedPostCard(post.id);
           if (currentTab === 0) renderFeed();
@@ -4337,7 +4351,6 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const preview = latest.body || latest.message || '';
           return `
             <div class="nrow-swipe">
-              <div class="nrow-del" onclick="event.stopPropagation(); notifDeleteGroup('${g.key}')">${Icon('trash','w-4 h-4')} Delete</div>
               <div class="nrow-in" onclick="nrowTap('notifOpenGroup','${g.key}', this)">
                 ${notifAvatar2(latest)}
                 <div class="flex-1 min-w-0">
@@ -4623,6 +4636,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           handleRowTap(fnName, id);
         }
         (function initNotifSwipe(){
+          // Swipe-to-delete is turned off: rows no longer slide left.
+          if (true) return;
           if (window.__notifSwipeInit) return;
           window.__notifSwipeInit = true;
           let row = null, inner = null, sx = 0, sy = 0, dx = 0, horiz = null, wasOpen = false;
@@ -4670,7 +4685,6 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             const unread = !n.read;
             return `
             <div class="nrow-swipe">
-              ${selecting ? '' : `<div class="nrow-del" onclick="event.stopPropagation(); deleteNotif('${n.id}')">${Icon('trash','w-4 h-4')} Delete</div>`}
               <div class="nrow-in ${isSel ? 'sel' : ''}"
                 onmousedown="startPress('${longPressFn}','${n.id}', event)" onmouseup="endPress()" onmouseleave="endPress()"
                 ontouchstart="startPress('${longPressFn}','${n.id}', event)" ontouchend="endPress()" ontouchmove="movePress(event)" ontouchcancel="endPress()"
