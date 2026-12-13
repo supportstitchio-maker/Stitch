@@ -87,15 +87,10 @@
   .ws-menu{position:fixed;z-index:1000;min-width:210px;background:var(--ws-bg);color:var(--ws-ink);border:1px solid var(--ws-line);border-radius:18px;padding:6px;box-shadow:none}
   .ws-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:none;border:0;color:inherit;font-size:15px;font-weight:600;text-align:left;border-radius:12px}
   .ws-menu button:active{background:var(--ws-line)}.ws-menu button.del{color:#ef4444}
-  /* small, brief header menu */
-  .ws-menu.ws-menu-sm{min-width:0 !important;width:max-content;max-width:230px;border-radius:15px !important;padding:5px !important}
-  .ws-menu.ws-menu-sm button{height:auto !important;padding:10px 12px !important;font-size:14px !important;font-weight:500 !important;gap:10px !important;border-radius:10px !important;white-space:nowrap}
-  .ws-menu.ws-menu-sm button svg{width:18px !important;height:18px !important}
-  .ws-menu.ws-menu-sm hr{margin:3px 6px !important}
-  /* thin: normal-weight labels and light icon strokes */
-  .ws-menu.ws-menu-sm button{font-weight:400 !important;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Roboto,Helvetica,Arial,sans-serif !important;letter-spacing:0 !important}
-  .ws-menu.ws-menu-sm button svg{stroke-width:1.5 !important}
-  .ws-menu.ws-menu-sm button span{font-weight:500 !important}
+  /* every drop menu: the app's normal menu size, with the same light system font, normal-weight labels and thin icons */
+  .ws-menu button{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Roboto,Helvetica,Arial,sans-serif !important;font-weight:400 !important;letter-spacing:0 !important}
+  .ws-menu button svg{stroke-width:1.5 !important}
+  .ws-menu button span{font-weight:500 !important}
   .ws-dr{position:fixed;top:0;bottom:0;right:0;left:auto;width:82%;max-width:360px;z-index:1000;background:var(--ws-bg);color:var(--ws-ink);transform:translateX(102%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.35)}.ws-dr.in{transform:none}
   .ws-dr.ws-dr-side{transform:translateX(18px);opacity:0;transition:transform .25s ease,opacity .25s ease;box-shadow:-6px 0 24px rgba(0,0,0,.18)}.ws-dr.ws-dr-side.in{transform:none;opacity:1}
   .ws-dr-h{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--top-safe-pad,20px) + 6px) 20px 12px;background:var(--ws-card)}
@@ -2496,7 +2491,7 @@
     var can = false; try { can = canCreateCourses(); } catch(err){}
     var groups = WS_MENUS[key] || [['notice'], ['home', 'tutor']];
     var bg = document.createElement('div'); bg.id = 'ws-menu-bg'; bg.className = 'ws-menu-bg'; bg.onclick = wsMenuClose;
-    var m = document.createElement('div'); m.id = 'ws-menu ws-menu-sm'; m.className = 'ws-menu ws-menu-sm';
+    var m = document.createElement('div'); m.id = 'ws-menu'; m.className = 'ws-menu ws-menu-sm';
     m.style.top = (r.bottom + 4) + 'px'; m.style.right = Math.max(10, window.innerWidth - r.right) + 'px';
     m.innerHTML = groups.map(function(g){
       return g.filter(function(k){ return k !== 'newcourse' || can; }).map(function(k){
