@@ -14092,46 +14092,65 @@ body.dark-mode html body .ds-send, html body.dark-mode .ds-send, body.dark-mode 
 .sa-top.sa-top-hide{transform:translateY(-90px);opacity:0;pointer-events:none !important;}
 .sa-top.sa-top-hide>*{pointer-events:none !important;}
 
-/* Sign out / Delete account cover: ring, headline and one floating card with three steps */
-.ac-wrap{--ac:#1e90ff;--ac-soft:#eaf4ff;--ac-fg:#0a2540;--ac-mut:#6b7280;--ac-track:#e5e9f0;--ac-card:#ffffff;--ac-sh:0 8px 24px rgba(15,23,42,.10),0 1px 3px rgba(15,23,42,.06);display:flex;flex-direction:column;align-items:center;width:100%;max-width:340px;padding:0 24px;box-sizing:border-box;color:var(--ac-fg);font-family:'Montserrat',system-ui,sans-serif}
-.ac-wrap.ac-del{--ac:#dc2626;--ac-soft:#fef2f2}
-body.dark-mode .ac-wrap{--ac-soft:#14253a;--ac-fg:#f5f5f5;--ac-mut:#9ca3af;--ac-track:#2a2a2a;--ac-card:#1e1e1e;--ac-sh:0 10px 28px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.05)}
-body.dark-mode .ac-wrap.ac-del{--ac-soft:#2a1515}
-.ac-ring{position:relative;width:132px;height:132px}
-.ac-ring>svg{transform:rotate(-90deg);display:block}
-.ac-track{fill:none;stroke:var(--ac-track);stroke-width:8}
-.ac-arc{fill:none;stroke:var(--ac);stroke-width:8;stroke-linecap:round;stroke-dasharray:339.3;stroke-dashoffset:339.3;animation:acArc 2.6s cubic-bezier(.3,.6,.3,1) .1s forwards}
-.ac-ico{position:absolute;inset:18px;border-radius:50%;background:var(--ac-soft);color:var(--ac);display:flex;align-items:center;justify-content:center}
-.ac-title{margin-top:26px;font-size:21px;font-weight:700;text-align:center}
-.ac-sub{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--ac-mut);text-align:center;max-width:240px}
-.ac-cards{margin-top:26px;width:100%;display:flex;flex-direction:column;gap:0;padding:6px 18px;box-sizing:border-box;border-radius:18px;background:var(--ac-card);box-shadow:var(--ac-sh)}
-.ac-card{display:flex;align-items:center;gap:13px;padding:13px 0;opacity:0;transform:translateY(8px);animation:acRise .45s ease forwards}
-.ac-t{font-size:14px;font-weight:600}
-.ac-mark{position:relative;width:22px;height:22px;flex:none}
-.ac-mark i{position:absolute;inset:0;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-style:normal}
-.ac-wait{border:2px solid var(--ac-track)}
-.ac-now{border:2px solid var(--ac);opacity:0}
-.ac-now::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac);animation:acPulse 1s ease-in-out infinite}
-.ac-done{background:var(--ac);opacity:0}
-/* step timing: 1 works then is done at .8s, 2 works .8s to 1.6s, 3 starts at 1.6s and keeps working */
-.ac-now-0{opacity:1;animation:acOff .01s linear .8s forwards}
-.ac-done-0{animation:acOn .25s ease .8s forwards}
-.ac-wait-1{animation:acOff .01s linear .8s forwards}
-.ac-now-1{animation:acOn .01s linear .8s forwards,acOff .01s linear 1.6s forwards}
-.ac-done-1{animation:acOn .25s ease 1.6s forwards}
-.ac-wait-2{animation:acOff .01s linear 1.6s forwards}
-.ac-now-2{animation:acOn .01s linear 1.6s forwards}
-.ac-t-2,.ac-t-1{color:var(--ac-mut)}
-.ac-t-1{animation:acText .01s linear .8s forwards}
-.ac-t-2{animation:acText .01s linear 1.6s forwards}
-.ac-foot{margin-top:26px;font-size:12px;color:var(--ac-mut);text-align:center}
-@keyframes acArc{to{stroke-dashoffset:48}}
-@keyframes acRise{to{opacity:1;transform:none}}
+/* Sign out / Delete account cover: a badge, a headline, and three steps hanging on one stitched thread.
+   Signing out sews the thread shut (grey stitches fill in with colour); deleting unpicks it (stitches disappear).
+   Timing: step 1 done at .8s, step 2 done at 1.6s, step 3 keeps working until the real work finishes. */
+.ac-wrap{--ac:#1e90ff;--ac-soft:#eaf4ff;--ac-line:#cfe5ff;--ac-fg:#0a2540;--ac-mut:#6b7280;--ac-track:#d3dae6;display:flex;flex-direction:column;align-items:center;width:100%;max-width:360px;padding:0 20px;box-sizing:border-box;color:var(--ac-fg);font-family:'Montserrat',system-ui,sans-serif;animation:acIn .4s ease both}
+.ac-wrap.ac-del{--ac:#dc2626;--ac-soft:#fdeeee;--ac-line:#f6c9c9}
+body.dark-mode .ac-wrap,html.dark-mode .ac-wrap{--ac-soft:#14253a;--ac-line:#1f3a58;--ac-fg:#f5f5f5;--ac-mut:#9ca3af;--ac-track:#34373d}
+body.dark-mode .ac-wrap.ac-del,html.dark-mode .ac-wrap.ac-del{--ac:#f05252;--ac-soft:#2a1515;--ac-line:#4a2222}
+#auth-transition-loading:has(.ac-del){background:#fff}
+body.dark-mode #auth-transition-loading:has(.ac-del),html.dark-mode #auth-transition-loading:has(.ac-del){background:#0e0b0b !important}
+.ac-badge{width:68px;height:68px;color:var(--ac);display:flex;align-items:center;justify-content:center;animation:acSettle .55s cubic-bezier(.3,1.4,.5,1) both}
+.ac-arrow{animation:acLeave .5s cubic-bezier(.4,0,.2,1) .45s both}
+.ac-lid{transform-origin:4px 6px;animation:acLid .55s cubic-bezier(.3,1.5,.5,1) .4s both}
+.ac-title{margin-top:24px;font-family:'Gendy','Montserrat',sans-serif;font-size:27px;line-height:1.1;font-weight:400;text-align:center;letter-spacing:.01em;white-space:nowrap}
+.ac-sub{margin-top:10px;font-size:13.5px;line-height:1.5;color:var(--ac-mut);text-align:center;max-width:240px}
+.ac-steps{list-style:none;margin:34px 0 0;padding:0;width:max-content;max-width:100%}
+.ac-step{position:relative;display:flex;align-items:flex-start;gap:14px;height:63px}
+.ac-step:last-child{height:22px}
+.ac-t{font-size:14.5px;font-weight:600;line-height:22px;color:var(--ac-mut)}
+.ac-node{position:relative;width:22px;height:22px;flex:none}
+.ac-node i{position:absolute;inset:0;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-style:normal}
+.ac-n-wait{border:2px solid var(--ac-track);background:var(--ac-card,transparent)}
+.ac-n-now{border:2px solid var(--ac);border-top-color:transparent;opacity:0;animation:acSpin .9s linear infinite}
+.ac-n-done{background:var(--ac);opacity:0;transform:scale(.6)}
+/* the thread between two steps: grey stitches underneath, coloured stitches on top */
+.ac-seam,.ac-thread-fill{position:absolute;left:10px;top:28px;width:2px;height:29px;border-radius:1px;background:repeating-linear-gradient(to bottom,var(--ac-track) 0 7px,transparent 7px 11px)}
+.ac-thread-fill{background:repeating-linear-gradient(to bottom,var(--ac) 0 7px,transparent 7px 11px);clip-path:inset(0 0 100% 0);animation:acSew .6s linear both}
+.ac-s0 .ac-thread-fill{animation-delay:.2s}
+.ac-s1 .ac-thread-fill{animation-delay:1s}
+/* deleting: the stitches start in place and come out one after another */
+.ac-del .ac-seam{opacity:.25}
+.ac-del .ac-thread-fill{clip-path:inset(0);animation-name:acUnpick}
+/* step marks: waiting, then working, then done */
+.ac-s0 .ac-n-wait{animation:acOff .01s linear 0s both}
+.ac-s0 .ac-n-now{opacity:1;animation:acSpin .9s linear infinite,acOff .01s linear .8s forwards}
+.ac-s0 .ac-n-done{animation:acPop .3s cubic-bezier(.3,1.6,.5,1) .8s forwards}
+.ac-s0 .ac-t{animation:acText .01s linear 0s forwards}
+.ac-s1 .ac-n-wait{animation:acOff .01s linear .8s forwards}
+.ac-s1 .ac-n-now{animation:acSpin .9s linear infinite,acOn .01s linear .8s forwards,acOff .01s linear 1.6s forwards}
+.ac-s1 .ac-n-done{animation:acPop .3s cubic-bezier(.3,1.6,.5,1) 1.6s forwards}
+.ac-s1 .ac-t{animation:acText .01s linear .8s forwards}
+.ac-s2 .ac-n-wait{animation:acOff .01s linear 1.6s forwards}
+.ac-s2 .ac-n-now{animation:acSpin .9s linear infinite,acOn .01s linear 1.6s forwards}
+.ac-s2 .ac-t{animation:acText .01s linear 1.6s forwards}
+.ac-foot{margin-top:38px;font-size:12px;line-height:1.4;color:var(--ac-mut);text-align:center}
+@keyframes acIn{from{opacity:0}to{opacity:1}}
+@keyframes acSettle{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+@keyframes acLeave{to{transform:translateX(3px)}}
+@keyframes acLid{to{transform:rotate(-18deg) translateY(-1px)}}
+@keyframes acSew{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+@keyframes acUnpick{from{clip-path:inset(0)}to{clip-path:inset(100% 0 0 0)}}
+@keyframes acSpin{to{transform:rotate(360deg)}}
+@keyframes acPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 @keyframes acOn{to{opacity:1}}
 @keyframes acOff{to{opacity:0}}
 @keyframes acText{to{color:var(--ac-fg)}}
-@keyframes acPulse{50%{transform:scale(.55);opacity:.6}}
-@media (prefers-reduced-motion:reduce){.ac-arc{animation-duration:.01s}.ac-card{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){
+  .ac-wrap,.ac-badge,.ac-arrow,.ac-lid,.ac-thread-fill,.ac-n-done,.ac-t,.ac-n-wait,.ac-n-now{animation-duration:.01s !important;animation-delay:0s !important}
+  .ac-n-now{animation-iteration-count:1 !important;border-top-color:var(--ac)}
+}
 
 
 /* Phones: while a bottom sheet is open (Pin / Mark as read / Block / Delete) the floating bottom bar goes away, so it no longer sits on top of the dimmed page and hides the sheet's last rows */

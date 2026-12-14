@@ -2632,27 +2632,27 @@ let userPoints = 0;
           const steps = del ? ['Cancelling subscriptions', 'Removing your data', 'Closing your account']
                             : ['Saving your work', 'Ending your session', 'Clearing this device'];
           const tick = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+          // The badge icon is split into a still part and a moving part (trash lid, or the arrow leaving the door)
           const icoPath = del
-            ? '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>'
-            : '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>';
-          // Each step is its own floating card. The marks switch (waiting, working, done) on a timer: they are a
-          // visual guide only. The last one keeps working until the real sign out or delete finishes.
-          const cards = steps.map((t, i) => `
-            <div class="ac-card" style="animation-delay:${0.15 + i * 0.12}s">
-              <span class="ac-mark">
-                <i class="ac-wait ac-wait-${i}"></i><i class="ac-now ac-now-${i}"></i><i class="ac-done ac-done-${i}">${tick}</i>
-              </span>
-              <span class="ac-t ac-t-${i}">${t}</span>
-            </div>`).join('');
+            ? '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/><g class="ac-lid"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></g>'
+            : '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><g class="ac-arrow"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></g>';
+          // The three steps hang on one stitched thread. Signing out sews it shut, deleting unpicks it.
+          // The marks and the thread run on a timer: they are a visual guide only. The last step keeps
+          // working until the real sign out or delete finishes.
+          const rows = steps.map((t, i) => `
+            <li class="ac-step ac-s${i}">
+              <span class="ac-node"><i class="ac-n-wait"></i><i class="ac-n-now"></i><i class="ac-n-done">${tick}</i></span>
+              <span class="ac-t">${t}</span>
+              ${i < steps.length - 1 ? '<span class="ac-seam"></span><span class="ac-thread-fill"></span>' : ''}
+            </li>`).join('');
           return `
-            <div class="ac-wrap ${del ? 'ac-del' : 'ac-out'}">
-              <div class="ac-ring">
-                <svg viewBox="0 0 132 132" width="132" height="132"><circle class="ac-track" cx="66" cy="66" r="54"/><circle class="ac-arc" cx="66" cy="66" r="54"/></svg>
-                <div class="ac-ico"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icoPath}</svg></div>
+            <div class="ac-wrap ${del ? 'ac-del' : 'ac-out'}" role="status" aria-live="polite">
+              <div class="ac-badge">
+                <svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icoPath}</svg>
               </div>
               <div class="ac-title">${title}</div>
               <div class="ac-sub">${sub}</div>
-              <div class="ac-cards">${cards}</div>
+              <ol class="ac-steps">${rows}</ol>
               <div class="ac-foot">${del ? 'Please keep the app open. This can\u2019t be undone.' : 'Please keep the app open.'}</div>
             </div>`;
         }
