@@ -8750,16 +8750,12 @@
         }
 
         // Wraps shareHTML's content in a bottom-anchored sheet: a drag handle, rounded top
-        // corners, capped height so it never covers the whole screen, and a tap-outside-to-close
+        // corners, and a tap-outside-to-close backdrop
         function shareSheetWrapperHTML(post){
           return `
             <div class="w-full h-full flex flex-col justify-end" onclick="if (event.target === this) closeShareSheet();">
-              <div class="w-full bg-white flex flex-col share-sheet-panel" data-expandable="1" style="max-height:82vh;border-radius:22px 22px 0 0;overflow:hidden;" onclick="event.stopPropagation();">
+              <div class="w-full flex flex-col share-sheet-panel shx" style="border-radius:28px 28px 0 0;overflow:hidden;" onclick="event.stopPropagation();">
                 <div class="flex justify-center pt-2.5 pb-1 flex-shrink-0"><div class="share-sheet-grabber"></div></div>
-                <div class="share-sheet-head flex-shrink-0 items-center justify-between px-5" style="padding-top:6px;padding-bottom:10px;">
-                  <div class="share-sheet-head-title">Send as message</div>
-                  <button onclick="closeShareSheet()" aria-label="Close" class="share-sheet-head-close">${IconBold('close','w-5 h-5')}</button>
-                </div>
                 ${shareHTML(post)}
               </div>
             </div>`;
@@ -8776,33 +8772,38 @@
           return list;
         }
 
+        // The people picked so far, in the order they were tapped
+        function shareSelectedContacts(){
+          const all = shareContactsList();
+          return Array.from(shareSelected).map(id => all.find(c => c.id === id)).filter(Boolean);
+        }
+
+        const SHARE_ADD_GROUP_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 3v6M16 6h6"/></svg>';
+
+        // Layout: search + add-group button, a three-column grid of people, then a bottom area that is
+        // the quick-share row while nobody is picked and a message box + send buttons once someone is
         function shareHTML(post){
           const contacts = shareContactsList();
+          const id = post.id;
           return `
-            <div class="flex-shrink-0 w-full">
-              <div class="max-w-2xl mx-auto px-5" style="padding-top:6px;"></div>
-              <div class="max-w-2xl mx-auto px-5 pb-4">
-                <div class="relative">
-                  <div class="text-gray-400" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);">${Icon('search','w-4 h-4')}</div>
-                  <input id="share-search-${post.id}" oninput="filterShareContacts(${post.id})" onfocus="if (window.shareSheetExpand) shareSheetExpand(this)" placeholder="Search" class="w-full bg-gray-100 rounded-full text-sm" style="outline:none;padding:0.625rem 1rem 0.625rem 2.5rem;"/>
-                </div>
-              </div>
+            <div class="shx-top">
+              <label class="shx-search">${Icon('search','w-5 h-5')}<input id="shx-q-${id}" class="bg-transparent" oninput="filterShareContacts(${id})" placeholder="Search" autocomplete="off"/></label>
+              <button type="button" class="shx-addgrp" onclick="shareStartGroupFromSheet(${id})" aria-label="New group chat">${SHARE_ADD_GROUP_SVG}</button>
             </div>
-            <div class="share-contacts-wrap flex-1 overflow-y-hidden">
-              <div class="max-w-2xl mx-auto px-5">
-                <div id="share-grid-${post.id}" class="share-contacts-grid pill-bleed flex overflow-x-auto no-scrollbar" style="gap:16px;scroll-snap-type:x proximity;padding-top:2px;padding-bottom:8px;">
-                  ${contacts.map(c => shareContactCell(post.id, c)).join('')}
-                </div>
-                <div id="share-empty-${post.id}" class="hidden text-center text-sm text-gray-400 py-10">No matches</div>
-              </div>
+            <div class="shx-scroll">
+              <div id="share-grid-${id}" class="shx-grid">${contacts.map(c => shareContactCell(id, c)).join('')}</div>
+              <div id="share-empty-${id}" class="hidden shx-empty">No matches</div>
             </div>
-            <div class="share-sheet-actions flex-shrink-0 w-full border-t border-gray-100" style="background:#fafafa;">
-              <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:8px;padding:16px 12px calc(env(safe-area-inset-bottom, 12px) + 16px) 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;justify-content:space-evenly !important;">
-                <div id="share-action-${post.id}">${shareActionHTML(post.id)}</div>
-                ${shareExternalOption('send','Share', `sharePostExternally(${post.id})`, '#1e90ff', '#fff')}
-                ${shareExternalOption('copy','Copy link', `copyPostLink(${post.id}, this)`, '#eef0f4', NAVY)}
-                ${shareWhatsAppOption(`shareViaWhatsApp(${post.id})`)}
-                ${shareMessagesOption(`shareViaSMS(${post.id})`)}
+            <div class="shx-bottom">
+              <div id="shx-quick-${id}" class="shx-quick">
+                ${shareExternalOption('send','Share', `sharePostExternally(${id})`, '#1e90ff', '#fff')}
+                ${shareExternalOption('copy','Copy link', `copyPostLink(${id}, this)`, '#eef0f4', NAVY)}
+                ${shareWhatsAppOption(`shareViaWhatsApp(${id})`)}
+                ${shareMessagesOption(`shareViaSMS(${id})`)}
+              </div>
+              <div id="shx-compose-${id}" class="shx-compose hidden">
+                <input id="shx-msg-${id}" class="shx-msg bg-transparent" placeholder="Write a message…" maxlength="500" autocomplete="off" onkeydown="if (event.key === 'Enter') { event.preventDefault(); sendPostToSelectedContacts(${id}); }"/>
+                <div id="share-action-${id}">${shareActionHTML(id)}</div>
               </div>
             </div>`;
         }
@@ -8810,41 +8811,44 @@
         function shareContactCell(postId, c){
           const selected = shareSelected.has(c.id);
           return `
-            <button id="share-cell-${postId}-${c.id}" data-name="${escapeHtml(c.name.toLowerCase())}" onclick="toggleShareContact(${postId}, '${c.id}')" class="flex flex-col items-center gap-1.5 flex-shrink-0 text-center" style="width:72px;scroll-snap-align:start;">
-              <div class="relative">
-                <div class="w-14 h-14 ${c.avatarBg} rounded-full flex items-center justify-center text-gray-600 overflow-hidden" style="${selected ? `box-shadow:0 0 0 2.5px ${ROYAL};` : ''}">${avatarInnerHTML(c,'w-6 h-6')}</div>
-                <div id="share-check-${postId}-${c.id}" class="${selected ? '' : 'hidden'} absolute bottom-0 right-0 w-5 h-5 rounded-full flex items-center justify-center" style="background:${ROYAL};box-shadow:0 0 0 2px #fff;">${IconBold('check','w-3 h-3 text-white')}</div>
+            <button type="button" id="share-cell-${postId}-${c.id}" data-name="${escapeHtml(c.name.toLowerCase())}" onclick="toggleShareContact(${postId}, '${c.id}')" class="shx-cell">
+              <div class="shx-av">
+                <div class="shx-pic ph-av">${avatarInnerHTML(c,'w-8 h-8')}</div>
+                <div id="share-check-${postId}-${c.id}" class="shx-badge ${selected ? '' : 'hidden'}">${IconBold('check','w-4 h-4 text-white')}</div>
               </div>
-              <div class="text-xs font-medium truncate w-full leading-tight">${escapeHtml(c.name)}</div>
+              <div class="shx-name">${escapeHtml(c.name)}</div>
             </button>`;
         }
 
         function toggleShareContact(postId, contactId){
           if (shareSelected.has(contactId)) shareSelected.delete(contactId); else shareSelected.add(contactId);
-          const selected = shareSelected.has(contactId);
           const badge = document.getElementById(`share-check-${postId}-${contactId}`);
-          if (badge) badge.classList.toggle('hidden', !selected);
-          const avatar = badge && badge.previousElementSibling;
-          if (avatar) avatar.style.boxShadow = selected ? `0 0 0 2.5px ${ROYAL}` : '';
+          if (badge) badge.classList.toggle('hidden', !shareSelected.has(contactId));
+          const n = shareSelected.size;
+          const quick = document.getElementById(`shx-quick-${postId}`);
+          const compose = document.getElementById(`shx-compose-${postId}`);
+          if (quick) quick.classList.toggle('hidden', n > 0);
+          if (compose) compose.classList.toggle('hidden', n === 0);
           const action = document.getElementById(`share-action-${postId}`);
           if (action) action.innerHTML = shareActionHTML(postId);
         }
 
-        // Renders the trailing action button in the share sheet: "More apps" (opens the OS share
-        // sheet) when nothing's selected, or "Send" (delivers directly to the picked contacts
+        // The send buttons under the message box: one person gets "Send"; two or more get
+        // "Send separately" (one message each) plus "Send to new group chat (N)"
         function shareActionHTML(postId){
-          const count = shareSelected.size;
-          if (count > 0) {
-            return `
-              <div class="flex flex-col items-center gap-1 flex-shrink-0" style="width:56px;">
-                <button onclick="sendPostToSelectedContacts(${postId})" title="Send" class="rounded-full flex items-center justify-center flex-shrink-0 relative" style="width:38px;height:38px;background:rgba(30,144,255,.72);color:#fff;">
-                  ${Icon('send','w-4 h-4')}
-                  <span class="absolute bg-white text-[10px] font-bold rounded-full flex items-center justify-center" style="top:-3px;right:-3px;width:17px;height:17px;color:${ROYAL};box-shadow:0 0 0 1.5px ${ROYAL};">${count}</span>
-                </button>
-                <div class="text-[11px] text-gray-600 font-medium text-center leading-tight">Send</div>
-              </div>`;
-          }
-          return '';
+          const picked = shareSelectedContacts();
+          const n = picked.length;
+          if (!n) return '';
+          const send = `<button type="button" class="shx-btn shx-primary" onclick="sendPostToSelectedContacts(${postId})">${n > 1 ? 'Send separately' : 'Send'}</button>`;
+          if (n < 2) return send;
+          const stack = picked.slice(0, 2).map((c, i) => `<span class="shx-mini ph-av" style="margin-left:${i ? '-10px' : '0'};z-index:${2 - i};">${avatarInnerHTML(c,'w-3 h-3')}</span>`).join('');
+          return send + `<button type="button" class="shx-btn shx-ghost" onclick="sendPostToNewGroup(${postId})"><span class="shx-stack">${stack}</span><span>Send to new group chat (${n})</span></button>`;
+        }
+
+        // The add-group icon next to the search box does the same as the group button once 2+ people are picked
+        function shareStartGroupFromSheet(postId){
+          if (shareSelected.size < 2) { openAppAlertModal('Pick 2 or more people to start a group chat.'); return; }
+          sendPostToNewGroup(postId);
         }
 
         function shareExternalOption(icon,label,onclick,bg,fg){
@@ -8910,7 +8914,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
         }
 
         function filterShareContacts(postId){
-          const input = document.getElementById(`share-search-${postId}`);
+          const input = document.getElementById(`shx-q-${postId}`);
           const q = input ? input.value.trim().toLowerCase() : '';
           const grid = document.getElementById(`share-grid-${postId}`);
           const empty = document.getElementById(`share-empty-${postId}`);
@@ -8982,21 +8986,84 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           });
         }
 
+        function shareTypedNote(postId){
+          const el = document.getElementById(`shx-msg-${postId}`);
+          return el ? el.value.trim() : '';
+        }
+
+        let shareSendBusy = false;
+
         async function sendPostToSelectedContacts(postId){
-          if (!shareSelected.size) return;
+          if (!shareSelected.size || shareSendBusy) return;
           const post = findPost(postId);
           if (!post) { closeShareSheet(); return; }
-          const caption = (post.body || '').trim();
-          // The caption now travels inside the shared-post card itself, so the plain-text bubble
-          // only needs to exist as an inbox preview / fallback for clients that don't render the
-          const previewText = caption ? `Shared a post: "${caption.slice(0,60)}"` : 'Shared a post';
-          const attachment = buildPostShareAttachment(post);
-          try { attachment.thumbnail = await postShareThumbSnapshot(attachment.thumbnail); } catch (e) {}
-          const ids = Array.from(shareSelected);
-          ids.forEach(contactId => deliverSharedMessage(contactId, '', { attachments: [attachment], previewText }));
-          PostsAPI.share(postId).then(() => bumpShareCountDisplay(postId));
-          closeShareSheet();
-          openAppAlertModal(ids.length === 1 ? 'Sent' : `Sent to ${ids.length} people`);
+          shareSendBusy = true;
+          try {
+            const note = shareTypedNote(postId);
+            const caption = (post.body || '').trim();
+            // The caption now travels inside the shared-post card itself, so the plain-text bubble
+            // only needs to exist as an inbox preview / fallback for clients that don't render the
+            const previewText = note || (caption ? `Shared a post: "${caption.slice(0,60)}"` : 'Shared a post');
+            const attachment = buildPostShareAttachment(post);
+            try { attachment.thumbnail = await postShareThumbSnapshot(attachment.thumbnail); } catch (e) {}
+            const ids = Array.from(shareSelected);
+            ids.forEach(contactId => deliverSharedMessage(contactId, note, { attachments: [attachment], previewText }));
+            PostsAPI.share(postId).then(() => bumpShareCountDisplay(postId));
+            closeShareSheet();
+            openAppAlertModal(ids.length === 1 ? 'Sent' : `Sent to ${ids.length} people`);
+          } finally { shareSendBusy = false; }
+        }
+
+        // "Send to new group chat (N)": makes a private group with the picked people (the app's
+        // collaborations are its group chats) and drops the post, plus any typed message, into it
+        async function sendPostToNewGroup(postId){
+          if (shareSendBusy) return;
+          const picked = shareSelectedContacts();
+          if (picked.length < 2) { openAppAlertModal('Pick 2 or more people to start a group chat.'); return; }
+          const post = findPost(postId);
+          if (!post) { closeShareSheet(); return; }
+          if (picked.length + 1 > PRIVATE_COLLAB_MAX_MEMBERS) { openAppAlertModal(`Private groups can have up to ${PRIVATE_COLLAB_MAX_MEMBERS} members.`); return; }
+          shareSendBusy = true;
+          try {
+            const note = shareTypedNote(postId);
+            const caption = (post.body || '').trim();
+            const previewText = note || (caption ? `Shared a post: "${caption.slice(0,60)}"` : 'Shared a post');
+            const attachment = buildPostShareAttachment(post);
+            try { attachment.thumbnail = await postShareThumbSnapshot(attachment.thumbnail); } catch (e) {}
+            const firstNames = picked.map(c => String(c.name || '').trim().split(/\s+/)[0]).filter(Boolean);
+            const groupName = firstNames.length > 3 ? `${firstNames.slice(0, 3).join(', ')} +${firstNames.length - 3}` : firstNames.join(', ');
+            const id = 'c' + Date.now() + '-' + (function(){
+              try { return Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join(''); }
+              catch (e) { return Math.random().toString(16).slice(2, 14) + Math.random().toString(16).slice(2, 14); }
+            })();
+            const myMember = {
+              otherUserId: null, name: (typeof profileData !== 'undefined' && profileData.name) || 'You',
+              avatarBg: 'bg-blue-100', icon: 'user', photo: (typeof profileData !== 'undefined' && profileData.photo) || null, mine: true,
+            };
+            const members = [myMember, ...picked.map(c => ({ otherUserId: c.otherUserId || null, name: c.name, avatarBg: c.avatarBg, icon: c.icon, photo: c.photo || null, mine: false }))];
+            collabConvos.unshift({ id, icon: 'users', avatarBg: 'bg-emerald-100', name: groupName, photo: null, preview: previewText, time: formatRequestTime(Date.now()), unread: false });
+            convoMeta[id] = { icon: 'users', avatarBg: 'bg-emerald-100', name: groupName, description: '', photo: null, preview: previewText, members, createdBy: 'me', membersCanAdd: false, visibility: 'private' };
+            conversationMessages[id] = [{ from: 'them', text: `You created "${groupName}" with ${picked.map(c => c.name).join(', ')}.`, time: Date.now() }];
+            queueSaveUserState();
+            closeShareSheet();
+            openAppAlertModal('Sent to new group');
+            const createdRemotely = await collabCreateRemote(id, groupName, null, picked, '', 'private');
+            if (createdRemotely && convoMeta[id]) {
+              const myRealId = _cachedAuthUser && _cachedAuthUser.id;
+              convoMeta[id].createdBy = myRealId;
+              const mineEntry = (convoMeta[id].members || []).find(m => m.mine);
+              if (mineEntry && myRealId) mineEntry.otherUserId = myRealId;
+              queueSaveUserState();
+              picked.forEach(c => {
+                if (!c.otherUserId || typeof sendPushTo !== 'function') return;
+                sendPushTo(c.otherUserId, { title: 'Added to a group', body: `${myMember.name} added you to "${groupName}"`, tag: 'collab-add-' + id, data: { kind: 'collab_add', convoId: id } });
+              });
+            } else if (!createdRemotely && typeof pushInAppNotification === 'function') {
+              pushInAppNotification('Group not synced', `"${groupName}" was created on this device only. The others won't see it until this syncs.`);
+            }
+            deliverSharedMessage(id, note, { attachments: [attachment], previewText });
+            PostsAPI.share(postId).then(() => bumpShareCountDisplay(postId));
+          } finally { shareSendBusy = false; }
         }
 
         function deliverSharedMessage(convoId, text, opts){

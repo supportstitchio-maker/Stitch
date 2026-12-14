@@ -14235,3 +14235,47 @@ html body.dark-mode #auth-gate #auth-panel-complete-profile .auth-cp-desk-head h
 html body.dark-mode #auth-gate #auth-panel-complete-profile .auth-cp-desk-head p{ color:#cbd5e1 !important; }
 /* "Almost there" already has a Back button next to Finish, so the extra arrow at the top is hidden */
 html body #auth-gate:has(#auth-panel-complete-profile.active) #authBackBtn{ display:none !important; }
+
+
+/* ===== Post share sheet ("Send as message"): search + add-group, a 3-column grid of people, then the
+   quick-share row, or a message box with send buttons once someone is picked ===== */
+html body .share-sheet-panel.shx{--shx-bg:#fff;--shx-fg:#0f172a;--shx-mut:#64748b;--shx-field:#eef1f6;--shx-fborder:#d9dee7;--shx-line:#e8ebf0;height:76vh;max-height:76vh;background:var(--shx-bg) !important;color:var(--shx-fg);}
+html body.dark-mode .share-sheet-panel.shx,html.dark-mode body .share-sheet-panel.shx{--shx-bg:#121212;--shx-fg:#ffffff;--shx-mut:#9ca3af;--shx-field:#1f1f1f;--shx-fborder:#3a3a3a;--shx-line:rgba(255,255,255,.1);}
+.shx-top{display:flex;gap:12px;align-items:center;padding:12px 20px 14px;flex:none}
+.shx-search{flex:1;min-width:0;height:48px;border-radius:20px;background:var(--shx-field);border:1px solid var(--shx-fborder);display:flex;align-items:center;gap:12px;padding:0 16px;color:var(--shx-mut)}
+html body .shx-search input{flex:1;min-width:0;height:100%;background:transparent !important;border:0 !important;box-shadow:none !important;outline:0 !important;border-radius:0 !important;padding:0 !important;font-size:16px;color:var(--shx-fg) !important}
+html body .shx-search input::placeholder{color:var(--shx-mut)}
+.shx-addgrp{flex:none;width:48px;height:48px;border-radius:50%;background:var(--shx-field);border:1px solid var(--shx-fborder);color:var(--shx-fg);display:flex;align-items:center;justify-content:center}
+.shx-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 20px 12px}
+.shx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 8px;justify-items:center}
+.shx-grid > .hidden{display:none}
+.shx-cell{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;min-width:0;text-align:center;background:none}
+.shx-av{position:relative;width:min(23vw,88px);aspect-ratio:1}
+.shx-pic{width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px var(--shx-line)}
+.shx-pic img{width:100%;height:100%;object-fit:cover}
+.shx-badge{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:50%;background:#4169e1;box-shadow:0 0 0 3px var(--shx-bg);display:flex;align-items:center;justify-content:center;color:#fff;animation:shxPop .22s cubic-bezier(.3,1.6,.5,1)}
+.shx-badge.hidden{display:none}
+@keyframes shxPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.shx-name{font-size:14px;font-weight:500;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--shx-fg)}
+.shx-empty{text-align:center;padding:40px 0;color:var(--shx-mut);font-size:14px}
+.shx-empty.hidden{display:none}
+.shx-bottom{flex:none;border-top:1px solid var(--shx-line);padding:14px 20px calc(env(safe-area-inset-bottom,0px) + 18px)}
+.shx-quick{display:flex;gap:18px;justify-content:space-evenly;padding-top:2px}
+.shx-quick.hidden,.shx-compose.hidden{display:none !important}
+.shx-quick .text-gray-600{color:var(--shx-mut) !important}
+body.dark-mode .shx-quick button[style*="#eef0f4"]{background:rgba(255,255,255,.12) !important;color:#fff !important}
+html body .shx-msg{width:100%;height:44px;background:transparent !important;border:0 !important;outline:0 !important;box-shadow:none !important;border-radius:0 !important;font-size:17px;padding:0 4px !important;margin-bottom:12px;color:var(--shx-fg) !important}
+html body .shx-msg::placeholder{color:var(--shx-mut)}
+.shx-btn{width:100%;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:17px;font-weight:600}
+.shx-primary{background:#4169e1;color:#fff;margin-bottom:12px}
+.shx-ghost{background:transparent;border:1.5px solid var(--shx-fg);color:var(--shx-fg)}
+.shx-stack{display:inline-flex;align-items:center}
+.shx-mini{position:relative;width:30px;height:30px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px var(--shx-bg);display:inline-flex;align-items:center;justify-content:center}
+.shx-mini img{width:100%;height:100%;object-fit:cover}
+
+/* While the post share sheet is open, the floating tab bar steps aside so it can't cover the quick-share row or the send buttons */
+html body:has(#overlay.share-sheet-open) #bottom-nav{ visibility:hidden !important; pointer-events:none !important; }
+
+/* Share sheet text: the app's thin button font is too light for names and the send buttons, so they use the regular body font */
+html body #overlay .share-sheet-panel.shx .shx-btn, html body #overlay .share-sheet-panel.shx .shx-btn *,
+html body #overlay .share-sheet-panel.shx .shx-cell, html body #overlay .share-sheet-panel.shx .shx-cell *{ font-family:'Montserrat',system-ui,-apple-system,sans-serif !important; }
