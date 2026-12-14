@@ -6469,7 +6469,17 @@
         // ---- Post card rendering (main feed item) ----
         function openPersonProfileForPost(id){
           const post = findPost(id);
-          if (!post || !post.authorId) return;
+          if (!post) return;
+          // Your own name or photo: go straight to your Profile tab. switchTab closes whatever page is
+          // open on top (the article, the feed menu), so this works from the article page too and
+          // doesn't depend on the post carrying an authorId.
+          if (post.mine) {
+            try { if (typeof closePostMenuNow === 'function') closePostMenuNow(id); } catch (e) {}
+            if (typeof currentTab !== 'undefined' && currentTab === 2) { openOverlay('myFullProfile'); }
+            else { switchTab(4); }
+            return;
+          }
+          if (!post.authorId) return;
           openPersonProfile(post.authorId, {
             name: post.name, icon: post.avatarIcon, avatarBg: post.avatarBg,
             photo: post.mine ? profileData.photo : null,
@@ -7391,7 +7401,7 @@
                   ${newsHeadline(post) ? `<h1 class="sa-h">${newsHeadline(post)}</h1>` : ''}
                   ${stand ? `<p class="sa-stand">${body(stand)}</p>` : ''}
                   <div class="sa-bywrap">
-                  <div class="sa-by" onclick="openPersonProfileForPost(${post.id})">
+                  <div class="sa-by" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">
                     <span class="sa-by-w">By</span>
                     ${newsAvatarHtml(post, 28)}
                     <div class="sa-by-n">${newsAuthorName(post)}${postIsVerified(post) ? verifiedBadge() : ''}</div>

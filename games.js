@@ -3041,9 +3041,30 @@ let userPoints = 0;
             err.classList.add('show');
             return;
           }
-          const ageNum = parseInt(ageRaw, 10);
-          if (!/^[0-9]{1,3}$/.test(ageRaw) || !(ageNum >= 13 && ageNum <= 100)) {
-            err.textContent = ageNum < 13 ? 'You need to be at least 13 to use Stitch.' : 'Enter your age as a number, for example 21.';
+          // Date of birth (YYYY-MM-DD from the date picker). The age is worked out from it.
+          const dobMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ageRaw);
+          const dobDate = dobMatch ? new Date(+dobMatch[1], +dobMatch[2] - 1, +dobMatch[3]) : null;
+          const dobOk = !!dobDate && dobDate.getFullYear() === +dobMatch[1] && dobDate.getMonth() === +dobMatch[2] - 1 && dobDate.getDate() === +dobMatch[3];
+          if (!dobOk) {
+            err.textContent = 'Enter your date of birth.';
+            err.classList.add('show');
+            return;
+          }
+          const nowD = new Date();
+          if (dobDate > nowD) {
+            err.textContent = 'Your date of birth can\'t be in the future.';
+            err.classList.add('show');
+            return;
+          }
+          let ageNum = nowD.getFullYear() - dobDate.getFullYear();
+          if (nowD.getMonth() < dobDate.getMonth() || (nowD.getMonth() === dobDate.getMonth() && nowD.getDate() < dobDate.getDate())) ageNum--;
+          if (ageNum < 13) {
+            err.textContent = 'You need to be at least 13 to use Stitch.';
+            err.classList.add('show');
+            return;
+          }
+          if (ageNum > 100) {
+            err.textContent = 'Enter a valid date of birth.';
             err.classList.add('show');
             return;
           }
@@ -3107,6 +3128,13 @@ let userPoints = 0;
             const uAge = await getCachedAuthUser();
             if (sbAge && uAge) await sbAge.from('profiles').upsert({ user_id: uAge.id, age: ageNum }, { onConflict: 'user_id' });
           } catch (e4) {}
+          // Also keep the date of birth itself (private, same owner-only table) so the age never goes stale.
+          // Skipped quietly if the table has no date_of_birth column yet.
+          try {
+            const sbDob = getSupabaseClient();
+            const uDob = await getCachedAuthUser();
+            if (sbDob && uDob) await sbDob.from('profiles').upsert({ user_id: uDob.id, date_of_birth: ageRaw }, { onConflict: 'user_id' });
+          } catch (e5) {}
           authSubmittingPosterApp = false;
           await authEnterApp();
           hideAuthTransitionLoading(true);
