@@ -14292,3 +14292,6 @@ html body.dark-mode .share-sheet-panel.shx .shx-primary:active{background:#38383
 html body .share-sheet-panel.shx .shx-badge{box-sizing:border-box;background:#1e90ff;color:#fff}
 html body .share-sheet-panel.shx .shx-badge svg{color:#fff;stroke:currentColor}
 html body.dark-mode .share-sheet-panel.shx .shx-badge{background:#2b2b2b;border:1.5px solid rgba(255,255,255,.3)}
+
+/* Group / chat info panels: a dark-mode rule (body.dark-mode .flat-list) was squaring them off, so they get their rounded corners back */
+html body .flat-list.cp-list.cp-grp, html body.dark-mode .flat-list.cp-list.cp-grp{ border-radius:24px !important; overflow:hidden; }

@@ -191,10 +191,9 @@ self.addEventListener('push', (event) => {
       if (d.avatar) {
         const ic = await circleIcon(d.avatar);
         if (ic) options.icon = ic;
-      } else if (!d.thumb && d.name && !isCall) {
-        const ic = await initialsIcon(d.name);
-        if (ic) options.icon = ic;
       }
+      // No generated initials picture (like "TG") on messages and group notifications: with no photo
+      // to show, the notification just has the app icon on the left.
       if (!d.avatar && !d.thumb && isCall && d.callerName) {
         const ic = await initialsIcon(d.callerName);
         if (ic) options.icon = ic;

@@ -8930,19 +8930,22 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
 
         // Pulls a thumbnail straight out of a post's already-rendered media HTML (same lightweight
         // regex approach postMediaKind above uses) instead of re-deriving it from raw upload data
+        // The picture that goes into the shared-post card: the first photo in the post, or for a
+        // video its poster (or a frame the feed has already grabbed). Posts with no media get none.
         function postShareThumbnailUrl(post){
           if (!post || !post.mediaHtml) return null;
           const tagPattern = /<(img|video)\b[^>]*>/gi;
           let match;
           while ((match = tagPattern.exec(post.mediaHtml))) {
             const tag = match[0];
-            if (/^<img alt="Video cover"/i.test(tag)) {
+            if (/^<img/i.test(tag)) {
               const src = tag.match(/\bsrc="([^"]+)"/i);
-              if (src) return src[1];
+              if (src && src[1]) return src[1];
             } else {
-              // Video: only its poster frame counts as a thumbnail
               const poster = tag.match(/\bposter="([^"]+)"/i);
-              if (poster) return poster[1];
+              if (poster && poster[1]) return poster[1];
+              const vsrc = tag.match(/\bsrc="([^"]+)"/i);
+              if (vsrc && typeof feedVideoFrameCache !== 'undefined' && feedVideoFrameCache[vsrc[1]]) return feedVideoFrameCache[vsrc[1]];
             }
           }
           return null;
