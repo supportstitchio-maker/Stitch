@@ -14276,6 +14276,19 @@ html body .shx-msg::placeholder{color:var(--shx-mut)}
 /* While the post share sheet is open, the floating tab bar steps aside so it can't cover the quick-share row or the send buttons */
 html body:has(#overlay.share-sheet-open) #bottom-nav{ visibility:hidden !important; pointer-events:none !important; }
 
-/* Share sheet text: the app's thin button font is too light for names and the send buttons, so they use the regular body font */
-html body #overlay .share-sheet-panel.shx .shx-btn, html body #overlay .share-sheet-panel.shx .shx-btn *,
+/* Share sheet names use the regular body font; the send buttons keep the app's Gendy button font */
 html body #overlay .share-sheet-panel.shx .shx-cell, html body #overlay .share-sheet-panel.shx .shx-cell *{ font-family:'Montserrat',system-ui,-apple-system,sans-serif !important; }
+
+/* Light mode: the Send button is the app's solid blue, like the "+" button in the workspace; dark mode keeps its own blue */
+html body:not(.dark-mode) .share-sheet-panel.shx .shx-primary{background:#1e90ff;border:0;color:#fff;box-shadow:0 8px 20px rgba(30,144,255,.28)}
+html body:not(.dark-mode) .share-sheet-panel.shx .shx-primary *{color:#fff}
+
+/* Dark mode: the Send button matches the app's dark "+" button (dark fill, light outline, white text, never blue) */
+html body.dark-mode .share-sheet-panel.shx .shx-primary{background:#2b2b2b !important;border:1.5px solid rgba(255,255,255,.3) !important;color:#fff !important;box-shadow:0 8px 24px rgba(0,0,0,.45) !important}
+html body.dark-mode .share-sheet-panel.shx .shx-primary *{color:#fff !important}
+html body.dark-mode .share-sheet-panel.shx .shx-primary:active{background:#383838 !important;border-color:rgba(255,255,255,.45) !important}
+
+/* Selected-contact check badge follows the theme like the Send button: app blue in light mode, dark fill with a light outline in dark mode */
+html body .share-sheet-panel.shx .shx-badge{box-sizing:border-box;background:#1e90ff;color:#fff}
+html body .share-sheet-panel.shx .shx-badge svg{color:#fff;stroke:currentColor}
+html body.dark-mode .share-sheet-panel.shx .shx-badge{background:#2b2b2b;border:1.5px solid rgba(255,255,255,.3)}
