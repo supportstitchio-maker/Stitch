@@ -548,6 +548,51 @@ let studyFabMenuOpen = false;
           return err;
         }
 
+        // Out of Stitch tokens (ai-proxy / tutor-media answer 402 {code:'low_tokens'}): say so and open the top-up screen once.
+        let stitchLowTokensShownAt = 0;
+        function stitchLowTokens(data){
+          const e = new Error((data && data.error) || "You're out of Stitch tokens for now. Your 10 free tokens refresh every day, or you can top up to keep going.");
+          e.lowTokens = true; e.cost = data && data.cost;
+          if (Date.now() - stitchLowTokensShownAt > 4000) {
+            stitchLowTokensShownAt = Date.now();
+            setTimeout(() => { try { if (typeof openPayments === 'function') openPayments('buy'); } catch (x) {} }, 350);
+          }
+          return e;
+        }
+        // The server reports the balance after each charge: keep the token label in step
+        function stitchTokensChanged(t){
+          try { if (window.payState && t && t.balance != null) { window.payState.balance = Number(t.balance); } } catch (e) {}
+          try { if (typeof window.wsCredits === 'function') window.wsCredits(); } catch (e) {}
+        }
+        window.stitchLowTokens = stitchLowTokens;
+
+        // Stitch Tutor voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
+        // Charges the prices in token_costs on the server and saves each overview to tutor_overviews.
+        async function callTutorMedia(payload){
+          checkAiRateLimit();
+          try {
+            const accessToken = await getAuthAccessToken();
+            if (!accessToken) throw new Error('Please log in again to use Stitch AI.');
+            const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/tutor-media`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken, 'apikey': SUPABASE_ANON_KEY },
+              body: JSON.stringify(payload)
+            });
+            if (res.status === 401) throw new Error('Your session expired. Please log in again.');
+            let data; try { data = await res.json(); } catch { data = null; }
+            if (res.status === 402 && data && data.code === 'low_tokens') throw stitchLowTokens(data);
+            if (!res.ok || !data || data.error) throw new Error((data && data.error) || AI_BUSY_TEXT);
+            if (data.tokens) stitchTokensChanged(data.tokens);
+            return data;
+          } catch (err) {
+            if (err && err.lowTokens) throw err;
+            if (err instanceof TypeError && /fetch/i.test(err.message)) err = new Error(AI_OFFLINE_TEXT);
+            window.reportError(err, { call: 'callTutorMedia', task: payload && payload.task });
+            throw aiFriendlyErr(err);
+          }
+        }
+        window.callTutorMedia = callTutorMedia;
+
         async function callClaude(systemPrompt, userPrompt, task, images, purpose){
           checkAiRateLimit();
           try {
@@ -574,11 +619,14 @@ let studyFabMenuOpen = false;
               if (!data.pro && typeof openProSheet === 'function') openProSheet(data.feature || 'ai_generate');
               throw limErr;
             }
+            if (res.status === 402 && data && data.code === 'low_tokens') throw stitchLowTokens(data);
             if (!res.ok) throw new Error((data && data.error) || AI_BUSY_TEXT);
             if (data && data.error) throw new Error(data.error);
             if (data && aiLeaksBackend(data.text)) throw new Error(AI_BUSY_TEXT);
+            if (data && data.tokens) stitchTokensChanged(data.tokens);
             return (data && data.text) || '';
           } catch (err) {
+            if (err && err.lowTokens) throw err;
             if (err instanceof TypeError && /fetch/i.test(err.message)) {
               err = new Error(AI_OFFLINE_TEXT);
             }
@@ -623,6 +671,7 @@ let studyFabMenuOpen = false;
                 e.featureLimit = true;
                 throw e;
               }
+              if (res.status === 402 && data && data.code === 'low_tokens') throw stitchLowTokens(data);
               if (res.ok && data && typeof data.text === 'string' && data.text && !aiLeaksBackend(data.text)) { if (opts.onDelta) opts.onDelta(data.text); return data.text; }
               throw new Error((data && data.error) || AI_BUSY_TEXT);
             }
@@ -634,6 +683,7 @@ let studyFabMenuOpen = false;
                 if (line.indexOf('data:') !== 0) continue;
                 let j; try { j = JSON.parse(line.slice(5).trim()); } catch { continue; }
                 if (j.error) throw new Error(j.error);
+                if (j.done && j.tokens) stitchTokensChanged(j.tokens);
                 if (typeof j.d === 'string' && j.d) { text += j.d; if (aiLeaksBackend(text)) throw new Error(AI_BUSY_TEXT); if (opts.onDelta) opts.onDelta(text); }
               }
             };
@@ -650,6 +700,7 @@ let studyFabMenuOpen = false;
             return text;
           } catch (err) {
             if (err && err.name === 'AbortError') throw err;
+            if (err && err.lowTokens) throw err;
             if (err instanceof TypeError && /fetch|network|load failed/i.test(err.message)) {
               err = new Error(AI_OFFLINE_TEXT);
             }

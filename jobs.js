@@ -1691,10 +1691,27 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             ['Review and send', 'Check your details and submit'],
           ];
           return `
-            <div style="position:relative;overflow:hidden;border-radius:28px;height:150px;background:linear-gradient(135deg, ${NAVY}, ${ROYAL});color:#fff;display:flex;align-items:flex-end;padding:20px;">
-              <svg viewBox="0 0 400 100" preserveAspectRatio="none" style="position:absolute;left:0;right:0;bottom:0;width:100%;height:60%;opacity:.25;"><path d="M0 60 Q100 10 200 55 T400 40 V100 H0Z" fill="#fff"/></svg>
-              <div class="disp" style="position:relative;font-size:26px;line-height:1.1;">Share your work<br>with Stitch</div>
+            <div class="pa-hero" style="position:relative;overflow:hidden;border-radius:28px;background:#f4f8ff;padding:18px 18px 20px;" aria-hidden="false">
+              <div style="position:relative;height:100px;margin-bottom:16px;" aria-hidden="true">
+                <div style="position:absolute;left:0;right:0;top:0px;transform:scale(0.92);opacity:0.6;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 16px rgba(30,64,140,.12);display:flex;align-items:center;gap:10px;">
+                  <span style="width:30px;height:30px;border-radius:10px;background:#1e90ff;flex:none;"></span>
+                  <div style="min-width:0;"><div style="font-size:12.5px;font-weight:700;color:#0f1f3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Research Assistant</div><div style="font-size:11px;color:#6b7a90;">On-site &middot; 6 weeks</div></div>
+                  
+                </div>
+                <div style="position:absolute;left:0;right:0;top:22px;transform:scale(0.96);opacity:0.85;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 16px rgba(30,64,140,.12);display:flex;align-items:center;gap:10px;">
+                  <span style="width:30px;height:30px;border-radius:10px;background:#2457c5;flex:none;"></span>
+                  <div style="min-width:0;"><div style="font-size:12.5px;font-weight:700;color:#0f1f3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Excel for Beginners</div><div style="font-size:11px;color:#6b7a90;">Course &middot; Free</div></div>
+                  <span style="margin-left:auto;flex:none;font-size:10px;font-weight:700;color:#1e90ff;background:#eaf4ff;border-radius:8px;padding:3px 8px;">COURSE</span>
+                </div>
+                <div style="position:absolute;left:0;right:0;top:46px;transform:scale(1);opacity:1;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 16px rgba(30,64,140,.12);display:flex;align-items:center;gap:10px;">
+                  <span style="width:30px;height:30px;border-radius:10px;background:#1e90ff;flex:none;"></span>
+                  <div style="min-width:0;"><div style="font-size:12.5px;font-weight:700;color:#0f1f3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Data Analyst Intern</div><div style="font-size:11px;color:#6b7a90;">Your business &middot; Hybrid</div></div>
+                  <span style="margin-left:auto;flex:none;font-size:10px;font-weight:700;color:#1e90ff;background:#eaf4ff;border-radius:8px;padding:3px 8px;">5 APPLIED</span>
+                </div>
+              </div>
+              <div class="disp" style="position:relative;font-size:22px;line-height:1.15;color:#0f1f3a;">Your listings, in front of every student on Stitch</div>
             </div>
+            <style>body.dark-mode .pa-hero{background:rgba(30,144,255,.10)!important}body.dark-mode .pa-hero .disp{color:#e8eef7!important}</style>
             <div class="pa-sub" style="margin-top:14px;">Short steps. An admin reviews every application, usually within ${PAID_SELLER_APPROVAL_HOURS} hours.</div>
             <div style="margin-top:8px;">
               ${steps.map((st, i) => `

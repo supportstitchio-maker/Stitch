@@ -407,7 +407,11 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           else if (kind === 'courseItemDetail') ov.innerHTML = courseItemDetailHTML();
           else if (kind === 'courseEnroll') ov.innerHTML = courseEnrollHTML();
           else if (kind === 'newCourse') {
-            if (!isCurrentUserAdmin()) { closeOverlay(); return; }
+            // Admins and approved course creators can make courses; editing needs to be allowed for that course
+            const canOpenCourseForm = (typeof newCourseEditingId !== 'undefined' && newCourseEditingId)
+              ? (typeof canManageCourse === 'function' ? canManageCourse(newCourseEditingId) : isCurrentUserAdmin())
+              : (typeof canCreateCourses === 'function' ? canCreateCourses() : isCurrentUserAdmin());
+            if (!canOpenCourseForm) { closeOverlay(); return; }
             ov.innerHTML = newCourseHTML();
           }
           else if (kind === 'coursePeople') ov.innerHTML = courseEnrolledPeopleHTML();
