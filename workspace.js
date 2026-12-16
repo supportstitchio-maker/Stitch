@@ -206,6 +206,28 @@
   .ws-sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;background:var(--ws-bg);color:var(--ws-ink);border-radius:28px 28px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 20px);max-height:88vh;overflow-y:auto;transform:translateY(100%);transition:transform .5s cubic-bezier(.22,.68,0,1)}
   .ws-sheet.in{transform:none}.ws-sheet-bg.in{opacity:1}
   .ws-grab{width:42px;height:5px;border-radius:9px;background:var(--ws-line);margin:0 auto 14px}
+  .ws-pg{padding:26px 6px 8px}
+  .ws-pg h2{font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:26px;line-height:1.2;color:#4169e1;margin:0}
+  .ws-pg-sub0{font-size:13.5px;line-height:1.5;color:var(--ws-sub);margin-top:6px}
+  .ws-pg-trk{height:3px;border-radius:99px;background:rgba(128,128,128,.22);margin:22px 0 9px;overflow:hidden}
+  .ws-pg-trk i{display:block;height:100%;width:4%;border-radius:99px;background:linear-gradient(90deg,#1e90ff,#4169e1);transition:width .4s}
+  .ws-pg-meta{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ws-sub)}
+  .ws-pg-meta b{color:var(--ws-ink);font-weight:700}
+  .ws-pg-steps{list-style:none;margin:24px 0 0;padding:0}
+  .ws-pg-steps li{display:flex;gap:14px;position:relative;padding-bottom:18px}
+  .ws-pg-steps li:last-child{padding-bottom:0}
+  .ws-pg-steps li:not(:last-child)::before{content:"";position:absolute;left:13px;top:30px;bottom:2px;width:2px;background:rgba(128,128,128,.25)}
+  .ws-pg-steps li.done:not(:last-child)::before{background:#1e90ff}
+  .ws-pg-dot{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;border:2px solid rgba(128,128,128,.35);background:var(--ws-bg,#fff)}
+  .ws-pg-steps li.done .ws-pg-dot{background:#1e90ff;border-color:#1e90ff}
+  .ws-pg-steps li.now .ws-pg-dot{border-color:#1e90ff}
+  .ws-pg-spin{animation:wspgspin 1s linear infinite}@keyframes wspgspin{to{transform:rotate(360deg)}}
+  .ws-pg-st{font-size:14.5px;font-weight:600;color:var(--ws-ink);line-height:28px}
+  .ws-pg-sd{font-size:12.5px;color:var(--ws-sub);margin-top:-2px}
+  .ws-pg-steps li.todo .ws-pg-st{font-weight:500;opacity:.5}.ws-pg-steps li.todo .ws-pg-sd{opacity:.45}
+  .ws-pg-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:26px;padding-top:20px;border-top:1px solid var(--ws-line)}
+  .ws-pg-tip{display:flex;align-items:center;gap:10px;font-size:12.5px;line-height:1.45;color:var(--ws-sub)}.ws-pg-tip svg{flex-shrink:0;color:#1e90ff}
+  .ws-pg-cancel{font-size:14px;padding:11px 20px;white-space:nowrap;flex-shrink:0}
   .ws-seg{display:flex;gap:8px;margin:0 0 12px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}.ws-seg::-webkit-scrollbar{display:none}
     .ws-lab{font-size:11px;font-weight:700;color:var(--ws-sub);letter-spacing:.06em;margin:12px 0 6px;display:block;text-transform:uppercase}
   .ws-in{width:100%;background:var(--ws-card);border-radius:16px;padding:14px 16px;font-size:14px;color:var(--ws-ink);outline:none}
@@ -3008,8 +3030,10 @@
   /* ===== GrabLearn-style study pages: progress stages, read aloud, cheat sheet, worked examples, common mistakes ===== */
   var BS = String.fromCharCode(92), NL = String.fromCharCode(10);
   function clean(t){ return String(t == null ? '' : t).split(BS).join('').trim(); } /* drops stray backslashes so money never shows as \$50 */
-  var STAGES = [['Reading your material', 'Every page, table and diagram, word for word'], ['Understanding the ideas', 'Finding what matters most'], ['Explaining it simply', 'Turning it into plain language'], ['Building your study pages', 'Terms, examples and exam points'], ['Polishing the details', 'Almost ready']];
+  var STAGES = [['Opening your file', 'Every page, table and diagram'], ['Finding the key ideas', 'Picking out what matters most'], ['Putting it in plain words', 'Making each idea easy to follow'], ['Laying out your study pages', 'Terms, examples and exam points'], ['Final touches', 'Nearly there']];
   var TIPS = ['Tip: tap Listen to hear your summary while you rest your eyes.', 'Tip: Quick revision fits a whole topic on one page.', 'Tip: try the worked examples before you read the answer.', 'Tip: ask Stitch Tutor to explain simpler, or to draw it for you.'];
+  var PG_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var PG_SPIN = '<svg class="ws-pg-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="3.2" stroke-linecap="round"><path d="M12 3a9 9 0 0 1 9 9"/></svg>';
   var progTimer = null;
   function progStart(){ T.t0 = Date.now(); progEnsure(); }
   function progEnsure(){ if (!progTimer) progTimer = setInterval(progTick, 400); }
@@ -3019,30 +3043,30 @@
     var sec = (Date.now() - (T.t0 || Date.now())) / 1000, pct = Math.max(4, Math.min(94, Math.round(100 * (1 - Math.exp(-sec / 22))))), st = Math.min(4, Math.floor(pct / 20));
     bar.style.width = pct + '%';
     var p = $('ws-pg-pct'); if (p) p.textContent = pct + '%';
-    var e = $('ws-pg-el'); if (e) e.textContent = Math.floor(sec / 60) + ':' + ('0' + Math.floor(sec % 60)).slice(-2) + ' elapsed';
-    var t = $('ws-pg-t'); if (t && t.getAttribute('data-fixed') !== '1') t.textContent = STAGES[st][0];
-    var sb = $('ws-pg-sub'); if (sb && sb.getAttribute('data-fixed') !== '1') sb.textContent = STAGES[st][1];
+    var e = $('ws-pg-el'); if (e) e.textContent = Math.floor(sec / 60) + ':' + ('0' + Math.floor(sec % 60)).slice(-2);
     for (var n = 0; n < 5; n++) {
-      var c = $('ws-pg-n' + n); if (!c) continue;
-      c.style.background = n < st ? '#1e90ff' : (n === st ? 'rgba(30,144,255,.16)' : 'transparent');
-      c.style.color = n < st ? '#fff' : (n === st ? '#1e90ff' : 'var(--ws-sub)');
-      c.style.borderColor = n <= st ? '#1e90ff' : 'rgba(128,128,128,.35)';
+      var li = $('ws-pg-n' + n); if (!li) continue;
+      var state = n < st ? 'done' : (n === st ? 'now' : 'todo');
+      if (li.getAttribute('data-s') !== state) {
+        li.setAttribute('data-s', state); li.className = state;
+        var dot = li.querySelector('.ws-pg-dot'); if (dot) dot.innerHTML = state === 'done' ? PG_CHECK : (state === 'now' ? PG_SPIN : '');
+      }
     }
     var tp = $('ws-pg-tip'); if (tp) { var ti = Math.floor(sec / 8) % TIPS.length; if (tp.getAttribute('data-i') !== String(ti)) { tp.setAttribute('data-i', String(ti)); tp.textContent = TIPS[ti]; } }
   }
   function stageBox(title, sub){
     setTimeout(function(){ progEnsure(); progTick(); }, 0);
-    var dots = ['Read', 'Understand', 'Explain', 'Build', 'Polish'].map(function(x, n){
-      return `<div style="flex:1;text-align:center"><span id="ws-pg-n${n}" style="display:inline-flex;width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(128,128,128,.35);align-items:center;justify-content:center;font-size:13px;font-weight:600">${n + 1}</span><div style="font-size:11px;margin-top:5px;color:var(--ws-sub)">${x}</div></div>`;
+    var steps = STAGES.map(function(x, n){
+      return '<li id="ws-pg-n' + n + '" class="todo"><span class="ws-pg-dot"></span><div><div class="ws-pg-st">' + x[0] + '</div><div class="ws-pg-sd">' + x[1] + '</div></div></li>';
     }).join('');
-    return `<div class="ws-blk" style="padding:22px 16px;text-align:center">` +
-      `<b id="ws-pg-t" ${title ? 'data-fixed="1"' : ''} style="font-size:19px;display:block">${E(title || STAGES[0][0])}</b>` +
-      `<div id="ws-pg-sub" ${sub ? 'data-fixed="1"' : ''} class="ws-sub" style="margin:4px 0 0">${E(sub || STAGES[0][1])}</div>` +
-      `<div style="height:8px;border-radius:8px;background:rgba(128,128,128,.18);margin:18px 0 6px;overflow:hidden"><div id="ws-pg-bar" style="height:100%;width:4%;border-radius:8px;background:linear-gradient(90deg,#1e90ff,#4169e1);transition:width .4s"></div></div>` +
-      `<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ws-sub)"><span id="ws-pg-el">0:00 elapsed</span><span id="ws-pg-pct">4%</span></div>` +
-      `<div style="display:flex;gap:2px;margin:18px 0 12px">${dots}</div>` +
-      `<button class="filter-pill" onclick="wsStopGen()">Stop processing</button>` +
-      `<div id="ws-pg-tip" style="margin-top:14px;padding:12px 14px;border-radius:16px;background:rgba(128,128,128,.1);font-size:12.5px;color:var(--ws-sub)">${TIPS[0]}</div></div>`;
+    return '<div class="ws-pg">' +
+      '<h2 id="ws-pg-t">' + E(title || 'Building your summary') + '</h2>' +
+      '<div id="ws-pg-sub" class="ws-pg-sub0">' + E(sub || 'Longer files take a little more time. Your summary will open here as soon as it is ready.') + '</div>' +
+      '<div class="ws-pg-trk"><i id="ws-pg-bar"></i></div>' +
+      '<div class="ws-pg-meta"><span>Working for <b id="ws-pg-el">0:00</b></span><b id="ws-pg-pct">4%</b></div>' +
+      '<ol class="ws-pg-steps">' + steps + '</ol>' +
+      '<div class="ws-pg-foot"><div class="ws-pg-tip">' + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>' + '<span id="ws-pg-tip">' + TIPS[0] + '</span></div>' +
+      '<button class="sheet-pill rounded-2xl ws-pg-cancel" onclick="wsStopGen()">Cancel</button></div></div>';
   }
   window.wsStopGen = function(){
     if (T.sub === 'assign' && T.asg.busy) { wsAsgStop(); return; }

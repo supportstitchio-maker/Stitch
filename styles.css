@@ -7308,8 +7308,8 @@ body.dark-mode .cv-cm-ic{ color:#aeb4bb; }
 .gc-check{ width:22px; height:22px; border-radius:9999px; border:2px solid #cbd5e1; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .gc-check.on{ background:#1e90ff; border-color:#1e90ff; }
 .gc-actions{ display:flex; gap:10px; margin-top:12px; }
-.gc-go{ flex:1; height:46px; border-radius:9999px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:15px; font-weight:600; color:#fff; background:linear-gradient(135deg,#0a2540,#4169e1); border:0; }
-.gc-go:disabled{ opacity:.4; }
+.gc-go{ display:flex; align-items:center; justify-content:center; gap:8px; }
+.gc-go:disabled{ opacity:.45; }
 body.dark-mode .gc-sheet{ background:#1f2428; color:#e8eaed; }
 
 /* ---- @mentions ---- */
@@ -14295,3 +14295,57 @@ html body.dark-mode .share-sheet-panel.shx .shx-badge{background:#2b2b2b;border:
 
 /* Group / chat info panels: a dark-mode rule (body.dark-mode .flat-list) was squaring them off, so they get their rounded corners back */
 html body .flat-list.cp-list.cp-grp, html body.dark-mode .flat-list.cp-list.cp-grp{ border-radius:24px !important; overflow:hidden; }
+
+
+/* ===== Desktop: no panel slides up from the bottom, every sheet is a centred dialog (phones keep their bottom sheets) ===== */
+@media (min-width:1100px) and (hover:hover) and (pointer:fine){
+  /* Upload / timetable / reminders / planner sheets */
+  html body #planner-sheet{align-items:center !important;justify-content:center !important;background:rgba(15,23,42,.45) !important;}
+  html body #planner-sheet .planner-sheet{width:min(520px,92vw) !important;max-width:520px !important;max-height:86vh !important;border-radius:22px !important;padding:24px 26px 26px !important;box-shadow:0 24px 70px rgba(15,23,42,.28) !important;animation:dskPop .18s ease-out both;}
+  html body #planner-sheet .planner-sheet > div:first-child[style*="height:5px"]{display:none !important;}
+
+  /* Workspace sheets */
+  html body .ws-sheet-bg{background:rgba(15,23,42,.45);}
+  html body .ws-sheet{left:50% !important;right:auto !important;top:50% !important;bottom:auto !important;width:min(560px,92vw) !important;max-height:86vh !important;border-radius:22px !important;padding:22px 26px 26px !important;box-shadow:0 24px 70px rgba(15,23,42,.28);opacity:0;transform:translate(-50%,-47%) scale(.97) !important;transition:transform .22s cubic-bezier(.22,.68,0,1),opacity .18s ease !important;}
+  html body .ws-sheet.in{opacity:1;transform:translate(-50%,-50%) !important;}
+  html body .ws-sheet .ws-grab{display:none !important;}
+
+  /* Select people */
+  html body .gc-wrap{align-items:center !important;justify-content:center !important;background:rgba(15,23,42,.45);}
+  html body .gc-sheet{width:min(480px,92vw) !important;max-height:80vh !important;border-radius:22px !important;padding:20px 22px 22px !important;box-shadow:0 24px 70px rgba(15,23,42,.28);animation:dskPop .18s ease-out both;}
+  html body .gc-grab{display:none !important;}
+
+  /* Pro plan sheet */
+  html body .pro3-scrim{background:rgba(15,23,42,.45);}
+  html body .pro3-grab{display:none !important;}
+  html body .pro3-sheet{top:50% !important;bottom:auto !important;max-width:560px !important;width:min(560px,92vw) !important;max-height:88vh;overflow-y:auto;border-radius:22px !important;padding:24px 26px 26px !important;transform:translate(-50%,-50%) !important;box-shadow:0 24px 70px rgba(15,23,42,.28) !important;animation:dskPopC .18s ease-out both;}
+
+  /* Who viewed my glimpse */
+  html body .gv-viewers-panel{top:50% !important;bottom:auto !important;left:16px !important;right:16px !important;max-height:70% !important;transform:translateY(-50%);border-radius:22px !important;padding-bottom:16px !important;box-shadow:0 24px 70px rgba(15,23,42,.35);}
+  html body .gv-viewers-panel > div:first-child{display:none !important;}
+
+  /* Pro subscription: a centred card with plans on the left and what you get on the right */
+  html body #careerSubscribeModal.pro-page{align-items:center !important;justify-content:center !important;background:rgba(15,23,42,.45) !important;}
+  html body #careerSubscribeModal.pro-page .confirm-sheet{width:min(640px,94vw) !important;max-width:640px !important;height:auto !important;max-height:90vh !important;border-radius:26px !important;background:#fff !important;box-shadow:0 24px 70px rgba(15,23,42,.35) !important;padding:6px 34px 30px !important;overflow-y:auto !important;touch-action:auto !important;overscroll-behavior:auto;animation:dskPop .18s ease-out both;}
+  html body #careerSubscribeModal.pro-page .confirm-sheet > div:first-child[style*="height:4px"]{display:none !important;}
+  html body #careerSubscribeModal.pro-page .ov-sticky-head,html body #careerSubscribeModal.pro-page .pro-sticky-head{background:transparent !important;position:static !important;}
+  html body #careerSubscribeModal.pro-page .confirm-sheet:has(.pro-page-body.pro4){width:min(960px,94vw) !important;max-width:960px !important;}
+  html body #careerSubscribeModal.pro-page .pro-page-body.pro4{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);column-gap:40px;align-items:start;padding-bottom:0 !important;}
+  html body #careerSubscribeModal.pro-page .pro4 .pro-sticky-head{grid-column:1 / -1;grid-row:1;}
+  html body #careerSubscribeModal.pro-page .pro4 .pro4-card{grid-column:1;grid-row:2;background:linear-gradient(135deg,#eef4ff,#f6f8fb);margin:6px 0 12px !important;padding:22px 22px 20px !important;}
+  html body #careerSubscribeModal.pro-page .pro4 .pro4-price{font-size:38px !important;}
+  html body #careerSubscribeModal.pro-page .pro4 .pro4-tiles{grid-column:1;grid-row:3;}
+  html body #careerSubscribeModal.pro-page .pro4 .pro4-tile{background:#f4f6fa;padding:14px 6px !important;}
+  html body #careerSubscribeModal.pro-page .pro4 .pro4-tile.on{background:#f3f7ff;border-color:#2563eb;}
+  html body #careerSubscribeModal.pro-page .pro4 .pro4-note{grid-column:1;grid-row:4;}
+  html body #careerSubscribeModal.pro-page .pro4 .pro4-cta{grid-column:1;grid-row:5;padding:10px 0 0 !important;}
+  html body #careerSubscribeModal.pro-page .pro4 .pro4-list{grid-column:2;grid-row:2 / span 4;align-self:start;background:#f8fafc;border-radius:22px;padding:10px 20px !important;margin-top:6px;}
+  html body #careerSubscribeModal.pro-page .pro4 .pro4-row{padding:13px 0 !important;}
+  /* the "your plan" page: bottom bar sits inside the card instead of the bottom of the screen */
+  html body #careerSubscribeModal.pro-page .pro3-bar{position:static !important;transform:none !important;left:auto !important;max-width:none !important;width:100% !important;padding:18px 0 0 !important;background:transparent !important;}
+  html body #careerSubscribeModal.pro-page .pro-page-body.pro3{padding-bottom:0 !important;}
+  body.dark-mode #careerSubscribeModal.pro-page .confirm-sheet{background:#1a1a1a !important;}
+  body.dark-mode #careerSubscribeModal.pro-page .pro4 .pro4-card,body.dark-mode #careerSubscribeModal.pro-page .pro4 .pro4-tile,body.dark-mode #careerSubscribeModal.pro-page .pro4 .pro4-list{background:#242424;}
+  body.dark-mode #careerSubscribeModal.pro-page .pro4 .pro4-tile.on{background:#1b2a4a;}
+  html body #careerSubscribeModal.pro-page .pro-sticky-head > button{display:none !important;}
+}

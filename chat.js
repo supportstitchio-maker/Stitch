@@ -4543,8 +4543,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <span class="gc-check${groupCallSel.has(m.otherUserId) ? ' on' : ''}">${groupCallSel.has(m.otherUserId) ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>' : ''}</span>
               </button>`).join('')}</div>
             <div class="gc-actions">
-              <button type="button" class="gc-go" ${n ? '' : 'disabled'} data-why="Pick at least one person to call." onclick="groupCallConfirm('audio')">${Icon('phoneOutline','w-5 h-5')}<span>Voice</span></button>
-              <button type="button" class="gc-go" ${n ? '' : 'disabled'} data-why="Pick at least one person to call." onclick="groupCallConfirm('video')">${Icon('video','w-5 h-5')}<span>Video</span></button>
+              <button type="button" class="gc-go sheet-pill sheet-pill-go flex-1 py-3 rounded-2xl text-sm" ${n ? '' : 'disabled'} data-why="Pick at least one person to call." onclick="groupCallConfirm('audio')">${Icon('phoneOutline','w-5 h-5')}<span>Voice</span></button>
+              <button type="button" class="gc-go sheet-pill sheet-pill-go flex-1 py-3 rounded-2xl text-sm" ${n ? '' : 'disabled'} data-why="Pick at least one person to call." onclick="groupCallConfirm('video')">${Icon('video','w-5 h-5')}<span>Video</span></button>
             </div>
           </div>`;
         }
