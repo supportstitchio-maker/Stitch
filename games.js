@@ -3439,12 +3439,12 @@ let userPoints = 0;
         } else {
           // One splash for every launch: short, and only lifted once the stylesheet and the Welcome backdrop are in,
           // so the fade always lands on a finished screen.
-          const splashWait = 1600;   // plain beat (.45s) + logo animation (.6s) + a short hold
+          const splashWait = 900;    // short beat (.15s) + logo animation (.5s) + a brief hold
           const splashT0 = Date.now();
           window.__stitchBgReady = true;   // no Welcome backdrop image to wait for
           const liftSplash = () => {
             const waited = Date.now() - splashT0;
-            if ((window.__stitchCssReady && (window.__stitchBgReady || waited > 2500)) || waited > 5000) dismissSplash();
+            if ((window.__stitchCssReady && (window.__stitchBgReady || waited > 1800)) || waited > 3500) dismissSplash();
             else setTimeout(liftSplash, 60);
           };
           setTimeout(liftSplash, splashWait);

@@ -260,7 +260,7 @@
       /* Mirrors the splash logo rules so the very first paint is already correct. */
       #app-splash { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: #ffffff; }
       /* Launch: the screen is plain (just the theme background) first, then the logo animates in. */
-      #app-splash .app-splash-logo { width: 125px; height: auto; opacity: 0; animation: splashLogoIn .6s cubic-bezier(.22,.9,.3,1) .45s forwards; }
+      #app-splash .app-splash-logo { width: 92px; height: auto; opacity: 0; animation: splashLogoIn .5s cubic-bezier(.22,.9,.3,1) .15s forwards; }
       @keyframes splashLogoIn { 0% { opacity: 0; transform: scale(.72) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
       @media (prefers-reduced-motion: reduce) { #app-splash .app-splash-logo { animation-duration: .01s; } }
       html:not(.dark-mode) #app-splash { background: #ffffff; }
@@ -365,8 +365,8 @@
     </script>
     <!-- While the splash is showing, load the big stylesheet without blocking the first paint, so the
          splash appears at once. Without a splash it stays blocking, so nothing unstyled ever shows. -->
-    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261212b"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261212b"></noscript>
+    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261216a"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261216a"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -374,7 +374,7 @@
     <div id="app-splash" aria-hidden="true">
       <div class="app-splash-inner">
         <!-- Plain screen first (no logo), then the logo animates in. -->
-        <img src="assets/landing-1.png" id="app-splash-logo" alt="" class="app-splash-logo" style="width:125px;height:auto;">
+        <img src="assets/landing-1.png" id="app-splash-logo" alt="" class="app-splash-logo" style="width:92px;height:auto;">
       </div>
     </div>
     <!-- Shared gradient definition (Dodger Blue -> Royal Blue) referenced by any icon that
