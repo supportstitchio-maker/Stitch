@@ -14349,3 +14349,8 @@ html body .flat-list.cp-list.cp-grp, html body.dark-mode .flat-list.cp-list.cp-g
   body.dark-mode #careerSubscribeModal.pro-page .pro4 .pro4-tile.on{background:#1b2a4a;}
   html body #careerSubscribeModal.pro-page .pro-sticky-head > button{display:none !important;}
 }
+
+/* Workspace button in the bottom bar: when it isn't selected it matches the other icons (grey, thin outline) */
+html body #bottom-nav #nav-2:not(.nav-on){ color:#9ca3af !important; }
+html body #bottom-nav #nav-2:not(.nav-on) .ni-line, html body #bottom-nav #nav-2:not(.nav-on) .ni-line *{ stroke-width:1.15 !important; }
+html body.dark-mode #bottom-nav #nav-2:not(.nav-on){ color:#8b93a1 !important; }
