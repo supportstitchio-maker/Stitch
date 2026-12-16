@@ -3684,6 +3684,9 @@
   .ws-tools{margin-top:20px;padding-top:16px;border-top:1px solid var(--ws-line)}
   .ws-secq .filter-pill,.ws-tools .filter-pill{margin:0 !important;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 16px !important;line-height:1.2;white-space:nowrap;vertical-align:middle}
   .ws-secq .filter-pill svg,.ws-tools .filter-pill svg{flex-shrink:0}
+  /* Workspace home Study tools: keep the three equal cards (the pill row rules above are for the Tutor's tool pills only) */
+  .ws-tools:has(> .ws-tool){display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:10px !important;margin-top:0 !important;padding-top:0 !important;border-top:0 !important;align-items:stretch !important}
+  .ws-tools > .ws-tool{width:auto !important;min-width:0 !important}
   /* Summary pages (overview, detailed, cheat sheet...): plain white cards on the white page, no tinted panels */
   .ws-sumpg .ws-blk{background:var(--ws-bg) !important;border:1px solid var(--ws-line);box-shadow:0 6px 18px rgba(11,31,63,.05);padding:16px 16px 18px;margin-bottom:14px}
   @supports (corner-shape:squircle){.ws-sumpg .ws-blk{corner-shape:squircle;border-radius:34px}}
@@ -4900,7 +4903,7 @@
       askToDelete(title || 'Are you sure?', message, function(){ runDelayed(action); }, { busyLabel: busyText(confirmLabel, 'Deleting\u2026') });
     };
     // 2b) non-delete confirms (leave, withdraw, cancel, end, sign out, freeze, block) use the same top notice
-    var SOFT = /^(leave|withdraw|cancel|end|sign\s*out|freeze|unfreeze|block)/i;
+    var SOFT = /^(leave|withdraw|cancel|end|freeze|unfreeze|block)/i; /* sign out keeps the bottom sheet */
     var SOFT_SKIP = /permanent|account/i;
     var SOFT_DELAY = 500;
     var wrappedConfirm = window.openAppConfirmModal;
