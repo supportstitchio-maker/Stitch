@@ -82,6 +82,8 @@
   }
   .ws-hdr-s + .ws-hdr-s,.ws-hdr-s + .ws-fl,.ws-fl + .ws-hdr-s,.ws-fl + .ws-fl-sp + .ws-fl,.ws-fl + .ws-fl-sp + .ws-hdr-s{display:none !important}
   .ws-hdr-t{text-align:center;line-height:1.15;flex:1;min-width:0;padding:0 6px}.ws-hdr-t b,.ws-hdr-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}  .ws-hdr-t b{display:block;font-size:17px;font-weight:700}.ws-hdr-t span{font-size:12px;color:var(--ws-sub)}
+  /* Stitch Tutor pages: the title sits centred in the space between the back arrow and the right-hand pill */
+  html body .ws-hdr.ws-hdr-gap .ws-hdr-t{position:static !important;left:auto !important;right:auto !important;flex:1 1 0 !important;min-width:0 !important;padding:0 8px !important;text-align:center !important}
   .ws-hdr-r{display:flex;align-items:center;margin-right:-11px}.ws-hdr-r .ws-circ{width:38px !important}.ws-hdr-m .ws-hdr-t{padding-left:38px}
   .ws-menu-bg,.ws-dr-bg{position:fixed;inset:0;z-index:999;background:transparent}.ws-dr-bg{background:rgba(0,0,0,.5);opacity:0;transition:opacity .22s}.ws-dr-bg.in{opacity:1}
   .ws-menu{position:fixed;z-index:1000;min-width:210px;background:var(--ws-bg);color:var(--ws-ink);border:1px solid var(--ws-line);border-radius:18px;padding:6px;box-shadow:none}
@@ -796,7 +798,8 @@
     var go = 'if(wsCloseNotices())return;' + (backFn || 'wsLeave()'), cb = function(t){ return '<button type="button" onclick="' + go + '">' + E(t) + '</button>'; }, sep = '<i>|</i>';
     var crumb = '<div class="ws-crumb">' + (title === 'Workspace' ? cb('Workspace') + sep + '<b>Overview</b>'
       : (view === 'tutor' && title !== 'Stitch Tutor' ? cb('Workspace') + sep + cb('Stitch Tutor') + sep + '<b>' + E(title) + '</b>' : cb('Workspace') + sep + '<b>' + E(title) + '</b>')) + '</div>';
-    return '<div class="ws-hdr ws-hdr-s' + (extraCls ? ' ' + extraCls : '') + (moreBtn ? ' ws-hdr-m' : '') + '">' + crumb + backBtn(backFn || 'wsLeave()') +
+    var gapC = (view === 'tutor' || (typeof wsLayerBase !== 'undefined' && wsLayerBase)) ? ' ws-hdr-gap' : '';
+    return '<div class="ws-hdr ws-hdr-s' + (extraCls ? ' ' + extraCls : '') + (moreBtn ? ' ws-hdr-m' : '') + gapC + '">' + crumb + backBtn(backFn || 'wsLeave()') +
       '<div class="ws-hdr-t"><b>' + E(title) + '</b></div>' +
       (moreBtn ? '<div class="ws-hdr-r">' + bell + moreBtn + '</div>' : bell) + '</div>' +
       (sub ? '<div class="ws-sub ws-hdr-sub">' + E(sub) + '</div>' : '');
@@ -895,6 +898,11 @@
   }
   /* Drop the history entry that belongs to a page we leave by our own arrow, so phone back and the arrow stay in step */
   var wsSwallow = 0;
+  /* Full-screen tutor screens (audio/video overview, live voice) get their own history step, so the phone's back
+     gesture closes them and you stay on Stitch Tutor instead of the page underneath moving back */
+  var wsFsPushed = false;
+  function fsPush(){ if (wsFsPushed) return; try { history.pushState({ wsFs: 1 }, ''); wsFsPushed = true; } catch(e){ wsFsPushed = false; } }
+  function fsPop(fromPop){ if (!wsFsPushed) return; wsFsPushed = false; if (!fromPop) { swallowPop(1); try { history.back(); } catch(e){} } }
   function swallowPop(n){ wsSwallow += n; setTimeout(function(){ wsSwallow = 0; }, 900); }
   function syncBack(){ if (wsPushed > 0) { wsPushed--; swallowPop(1); try { history.back(); } catch(e){} } }
   function popNav(fromPop){
@@ -918,6 +926,8 @@
     /* Our own history steps first: the entry we land on may carry the app's tab/overlay state, which must not
        reach the app-wide back handler (it would send you out to the Feed) */
     if (wsSwallow > 0) { wsSwallow--; e.stopImmediatePropagation(); return true; }
+    if (OV.on) { e.stopImmediatePropagation(); ovClose(true); return true; }
+    if (LV.on) { e.stopImmediatePropagation(); lvEnd(true); return true; }
     if (wsLayerBase && !overlayUp()) {
       e.stopImmediatePropagation();
       if (layerStep()) { try { history.pushState({ wsLayer: 1 }, ''); } catch(x){} render(); }
@@ -1768,11 +1778,60 @@
   /* ---------- Course page (replaces classDetailHTML) ---------- */
   var cTab = 'dashboard';
   // Download a shared resource. Works for every member, not only the moderator.
-  function wsSaveBlob(blob, name){
+  /* Save a file to the phone. Native app: pictures go to the photo gallery (Stitch album), other files to Documents/Stitch.
+     iPhone browser: the share sheet, which offers Save Image / Save to Files (a plain download cannot reach Photos there).
+     Everywhere else: a normal download, which lands in Downloads and shows in the gallery's Download album.
+     Resolves with { where } so the caller can say where it went. */
+  function wsBlobB64(blob){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).split(',')[1] || ''); }; r.onerror = rej; r.readAsDataURL(blob); }); }
+  function wsPlainDownload(blob, name){
     var u = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
+    a.href = u; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(u); }, 8000);
   }
+  async function wsSaveToDevice(blob, name){
+    var isImg = /^image\/(png|jpe?g|webp|gif)$/.test(blob.type || '');
+    var cap = window.Capacitor, P = cap && cap.Plugins, native = cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform();
+    if (native && P) {
+      try {
+        var b64 = await wsBlobB64(blob), FS = P.Filesystem;
+        if (isImg && P.Media && FS) {
+          var tmp = await FS.writeFile({ path: name, data: b64, directory: 'CACHE' });
+          var opt = { path: tmp.uri };
+          try { if (P.Media.getAlbums) { var al = await P.Media.getAlbums(), hit = (al.albums || []).filter(function(a){ return a.name === 'Stitch'; })[0]; if (!hit && P.Media.createAlbum) { await P.Media.createAlbum({ name: 'Stitch' }); al = await P.Media.getAlbums(); hit = (al.albums || []).filter(function(a){ return a.name === 'Stitch'; })[0]; } if (hit) opt.albumIdentifier = hit.identifier; } } catch(e){}
+          await P.Media.savePhoto(opt);
+          try { FS.deleteFile({ path: name, directory: 'CACHE' }); } catch(e){}
+          return { where: 'gallery' };
+        }
+        if (FS) {
+          var dir = cap.getPlatform && cap.getPlatform() === 'android' ? 'EXTERNAL_STORAGE' : 'DOCUMENTS', path = (dir === 'EXTERNAL_STORAGE' ? 'Download/Stitch/' : 'Stitch/') + name;
+          try { await FS.writeFile({ path: path, data: b64, directory: dir, recursive: true }); }
+          catch(e){ dir = 'DOCUMENTS'; path = 'Stitch/' + name; await FS.writeFile({ path: path, data: b64, directory: dir, recursive: true }); }
+          return { where: dir === 'EXTERNAL_STORAGE' ? 'Downloads/Stitch' : 'Documents/Stitch' };
+        }
+      } catch(e){ /* fall through to the browser routes */ }
+    }
+    var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios && navigator.canShare && typeof File === 'function') {
+      try {
+        var f = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+        if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return { where: isImg ? 'photos' : 'files' }; }
+      } catch(e){ if (e && e.name === 'AbortError') return { where: 'cancel' }; }
+    }
+    wsPlainDownload(blob, name);
+    return { where: 'downloads' };
+  }
+  window.wsSaveToDevice = wsSaveToDevice;
+  /* Same, with the toast that says where the file went */
+  async function wsSaveFile(blob, name){
+    try {
+      var r = await wsSaveToDevice(blob, name);
+      if (r.where === 'cancel') return;
+      var msg = { gallery: 'Saved to your gallery, in the Stitch album.', photos: 'Tap Save Image to put it in Photos.', files: 'Tap Save to Files to keep it.', downloads: name + ' is in your Downloads.' };
+      toast(r.where === 'gallery' ? 'Saved to gallery' : r.where === 'downloads' ? 'Downloaded' : (r.where === 'photos' || r.where === 'files') ? 'Ready to save' : 'Saved', msg[r.where] || ('Saved to ' + r.where + '.'));
+    } catch(e){ toast('Could not save', (e && e.message) || 'Try again.'); }
+  }
+  window.wsSaveFile = wsSaveFile;
+  function wsSaveBlob(blob, name){ wsSaveToDevice(blob, name); }
   function wsGetFile(f){
     return fetch(f.url).then(function(r){ if (!r.ok) throw new Error('bad'); return r.blob(); })
       .then(function(b){ wsSaveBlob(b, f.name || 'resource'); })
@@ -2214,41 +2273,168 @@
 
   /* ----- Diagrams drawn by the app from JSON ----- */
   function lbl(s, n){ s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '\u2026' : s; }
-  var DCOL = ['#1e90ff', '#f7774a', '#1fa463', '#8b6cf0'];
+  /* Diagram palette: the app's blues (dodger blue to royal blue) on white */
+  var DCOL = ['#1e90ff', '#2b6fe0', '#4a8ff5', '#7db4ff'];
+  var DK = { blue: '#1e90ff', royal: '#2457c5', ink: '#0f1f3a', sub: '#5b6b85', tint: '#eaf4ff', line: '#b9d6ff', card: '#ffffff' };
+  /* Wrap a label into lines that fit a pixel width (approximate glyph widths for an 11-13px sans) */
+  function dWrap(t, px, fs, max){
+    var cw = fs * 0.58, n = Math.max(6, Math.floor(px / cw)), out = [], cur = '';
+    String(t || '').split(/\s+/).forEach(function(w){
+      if (!w) return;
+      while (w.length > n) { if (cur) { out.push(cur); cur = ''; } out.push(w.slice(0, n - 1) + '-'); w = w.slice(n - 1); }
+      if ((cur ? cur + ' ' + w : w).length > n) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+    });
+    if (cur) out.push(cur); if (!out.length) out = [''];
+    if (max && out.length > max) { out = out.slice(0, max); out[max - 1] = lbl(out[max - 1] + ' …', n); }
+    return out;
+  }
+  function dText(lines, x, y, fs, fill, weight, anchor){
+    var lh = Math.round(fs * 1.3), s = '';
+    lines.forEach(function(l, i){ s += '<text x="' + x + '" y="' + (y + i * lh) + '" font-size="' + fs + '" font-weight="' + (weight || 600) + '" fill="' + fill + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + E(l) + '</text>'; });
+    return s;
+  }
   function treeSVG(root){
-    /* Outline layout: one row per node, indented by level. Stays readable with any number of nodes. */
-    var W = 340, RH = 34, IND = 26, rows = [], links = [];
-    (function walk(n, d, par){
-      var r = { n: n, d: d, y: 20 + rows.length * RH, x: 6 + d * IND, par: par }; rows.push(r);
-      (n.children || []).forEach(function(c){ walk(c, d + 1, r); });
-    })(root, 0, null);
-    var s = '<svg viewBox="0 0 ' + W + ' ' + (rows.length * RH + 8) + '" style="width:100%;height:auto">';
-    rows.forEach(function(r){
-      r.w = Math.min(W - r.x - 4, 22 + String(r.n.label || '').length * 6.4); r.lb = lbl(r.n.label, Math.max(6, Math.floor((r.w - 18) / 6.4)));
-      if (r.par) { var p = r.par, vx = p.x + 12; s += '<path d="M' + vx + ' ' + (p.y + 13) + 'V' + r.y + 'H' + r.x + '" stroke="#9fb0cc" stroke-width="1.6" fill="none" stroke-linecap="round"/>'; }
-    });
-    rows.forEach(function(r){
-      s += '<rect x="' + r.x + '" y="' + (r.y - 13) + '" width="' + r.w + '" height="26" rx="13" fill="' + DCOL[Math.min(r.d, 3)] + '"/><text x="' + (r.x + r.w / 2) + '" y="' + (r.y + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">' + E(r.lb) + '</text>';
-    });
-    return s + '</svg>';
+    /* Branching tree: a solid blue root, white branch cards on a spine, light blue leaves, outlined sub-leaves.
+       Rounded elbow connectors; labels wrap instead of being cut off. */
+    var W = 340, y = 0, parts = [], links = [], GAP = 10;
+    var lvl = [
+      { x: 0, fs: 13.5, fw: 700, pad: 12, fill: DK.blue, stroke: '', col: '#fff', rx: 16 },
+      { x: 30, fs: 12.5, fw: 700, pad: 10, fill: DK.card, stroke: DK.blue, col: DK.royal, rx: 14 },
+      { x: 58, fs: 11.5, fw: 600, pad: 8, fill: DK.tint, stroke: '', col: '#1a4fa8', rx: 12 },
+      { x: 84, fs: 11, fw: 500, pad: 7, fill: DK.card, stroke: DK.line, col: DK.ink, rx: 11 }
+    ];
+    function node(n, d, parent){
+      var L = lvl[Math.min(d, 3)], w = W - L.x - 2, lines = dWrap(n.label, w - L.pad * 2 - 4, L.fs, 3), lh = Math.round(L.fs * 1.3);
+      if (d === 0) w = W;
+      var h = lines.length * lh + L.pad * 2 - 2, top = y, me = { x: L.x, y: top, h: h, mid: top + h / 2, d: d };
+      parts.push('<rect x="' + L.x + '" y="' + top + '" width="' + w + '" height="' + h + '" rx="' + L.rx + '" fill="' + L.fill + '"' + (L.stroke ? ' stroke="' + L.stroke + '" stroke-width="1.5"' : '') + (d === 1 ? ' filter="url(#dsh)"' : '') + '/>' +
+        dText(lines, d === 0 ? W / 2 : L.x + L.pad + 4, top + L.pad + L.fs * 0.92, L.fs, L.col, L.fw, d === 0 ? 'middle' : ''));
+      if (parent) {
+        var sx = parent.x + (parent.d === 0 ? 16 : 14), sy = parent.y + parent.h, ex = L.x, ey = me.mid, r = 8;
+        links.push('<path d="M' + sx + ' ' + sy + 'V' + (ey - r) + 'Q' + sx + ' ' + ey + ' ' + (sx + r) + ' ' + ey + 'H' + ex + '" fill="none" stroke="' + (d === 1 ? DK.blue : DK.line) + '" stroke-width="' + (d === 1 ? 2 : 1.6) + '" stroke-linecap="round"/>' +
+          '<circle cx="' + ex + '" cy="' + ey + '" r="2.6" fill="' + (d === 1 ? DK.blue : '#7db4ff') + '"/>');
+      }
+      y += h + GAP;
+      (n.children || []).forEach(function(c){ node(c, d + 1, me); });
+    }
+    node(root, 0, null);
+    var H = Math.max(40, y - GAP + 4);
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" font-family="Montserrat, Helvetica, Arial, sans-serif"><defs><filter id="dsh" x="-5%" y="-20%" width="110%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#1e3a8a" flood-opacity=".10"/></filter></defs>' + links.join('') + parts.join('') + '</svg>';
   }
   function cycleSVG(items){
-    /* Vertical flow with numbered steps and an arrow that returns to step 1. */
-    var n = items.length, W = 340, RH = 46, X = 20, PW = 262, s, y0 = 24;
-    s = '<svg viewBox="0 0 ' + W + ' ' + (n * RH + 14) + '" style="width:100%;height:auto"><defs><marker id="wsar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#9fb0cc"/></marker></defs>';
+    /* A real cycle: steps placed round a ring, joined by curved arrows that lead back to step 1. */
+    var n = items.length, NW = 104, R = Math.max(100, Math.round((NW + 34) / (2 * Math.sin(Math.PI / n)))), lines = items.map(function(t){ return dWrap(t, NW - 16, 11, 3); });
+    var NH = Math.max.apply(null, lines.map(function(l){ return l.length; })) * 14 + 30;
+    var W = Math.round(2 * R + NW + 16), H = Math.round(2 * R + NH + 16), cx = W / 2, cy = H / 2, s = '';
+    s += '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto" font-family="Montserrat, Helvetica, Arial, sans-serif"><defs><marker id="wsar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9z" fill="' + DK.blue + '"/></marker><filter id="csh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#1e3a8a" flood-opacity=".12"/></filter></defs>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="' + DK.tint + '" stroke-width="16"/>';
+    var ang = function(k){ return -Math.PI / 2 + k * 2 * Math.PI / n; };
+    var gap = Math.min(Math.PI * 2 / n - 0.25, (NW + 22) / R);
+    for (var k = 0; k < n; k++) {
+      var a1 = ang(k) + gap / 2, a2 = ang(k + 1) - gap / 2;
+      if (a2 <= a1) continue;
+      var x1 = cx + R * Math.cos(a1), y1 = cy + R * Math.sin(a1), x2 = cx + R * Math.cos(a2), y2 = cy + R * Math.sin(a2);
+      s += '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'A' + R + ' ' + R + ' 0 0 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + '" fill="none" stroke="' + DK.blue + '" stroke-width="2.2" stroke-linecap="round" marker-end="url(#wsar)"/>';
+    }
     items.forEach(function(it, k){
-      var y = y0 + k * RH, c = DCOL[k % 4];
-      if (k < n - 1) s += '<path d="M' + (X + PW / 2) + ' ' + (y + 14) + 'V' + (y + RH - 15) + '" stroke="#9fb0cc" stroke-width="1.8" fill="none" marker-end="url(#wsar)"/>';
-      s += '<rect x="' + X + '" y="' + (y - 14) + '" width="' + PW + '" height="28" rx="14" fill="' + c + '"/><circle cx="' + (X + 16) + '" cy="' + y + '" r="10" fill="rgba(255,255,255,.28)"/><text x="' + (X + 16) + '" y="' + (y + 4) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">' + (k + 1) + '</text><text x="' + (X + 34) + '" y="' + (y + 4) + '" font-size="11.5" font-weight="700" fill="#fff">' + E(lbl(it, 34)) + '</text>';
+      var x = cx + R * Math.cos(ang(k)) - NW / 2, y = cy + R * Math.sin(ang(k)) - NH / 2;
+      s += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + NW + '" height="' + NH + '" rx="16" fill="#fff" stroke="' + DK.line + '" stroke-width="1.2" filter="url(#csh)"/>' +
+        '<circle cx="' + (x + NW / 2).toFixed(1) + '" cy="' + (y + 14).toFixed(1) + '" r="9" fill="' + DK.blue + '"/><text x="' + (x + NW / 2).toFixed(1) + '" y="' + (y + 18).toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">' + (k + 1) + '</text>' +
+        dText(lines[k], (x + NW / 2).toFixed(1), y + 38, 11, DK.ink, 600, 'middle');
     });
-    if (n > 2) { var ya = y0 + (n - 1) * RH, rx = X + PW; s += '<path d="M' + rx + ' ' + ya + 'H' + (W - 22) + 'V' + y0 + 'H' + (rx + 2) + '" stroke="#9fb0cc" stroke-width="1.8" fill="none" stroke-dasharray="4 4" marker-end="url(#wsar)"/>'; }
     return s + '</svg>';
   }
+  /* ----- Graphs: bar, line (curves on numeric axes, e.g. demand and supply) and pie, in the app's blues ----- */
+  var GCOL = ['#1e90ff', '#2457c5', '#7db4ff', '#0b5cad', '#a9cdff', '#4a6fa5', '#5fb0ff', '#16376e'];
+  function gFmt(v){ var a = Math.abs(v); if (a >= 1e9) return +(v / 1e9).toFixed(1) + 'B'; if (a >= 1e6) return +(v / 1e6).toFixed(1) + 'M'; if (a >= 1e4) return +(v / 1e3).toFixed(1) + 'k'; return String(+v.toFixed(a < 10 ? 2 : 1)); }
+  function gTicks(lo, hi, n){
+    if (lo === hi) { hi = lo + 1; }
+    var raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / mag, st = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag;
+    var a = Math.floor(lo / st) * st, b = Math.ceil(hi / st) * st, out = []; for (var v = a; v <= b + st / 2; v += st) out.push(+v.toFixed(10)); return out;
+  }
+  var GFONT = ' font-family="Montserrat, Helvetica, Arial, sans-serif"';
+  function barSVG(d){
+    var W = 340, LW = 112, RW = 44, top = 4, RH = 30, it = d.items, mx = Math.max(0, Math.max.apply(null, it.map(function(x){ return x.value; }))), mn = Math.min(0, Math.min.apply(null, it.map(function(x){ return x.value; })));
+    var tk = gTicks(mn, mx, 4), lo = tk[0], hi = tk[tk.length - 1], PW = W - LW - RW, X = function(v){ return LW + (v - lo) / (hi - lo) * PW; };
+    var H = top + it.length * RH + 26, s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto"' + GFONT + '>';
+    tk.forEach(function(v){ var x = X(v).toFixed(1); s += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (H - 22) + '" stroke="' + (v === 0 ? '#9fb7d8' : '#e6eef9') + '" stroke-width="1"/><text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle" font-size="9.5" fill="' + DK.sub + '">' + gFmt(v) + '</text>'; });
+    var best = it.reduce(function(a, x, i){ return x.value > it[a].value ? i : a; }, 0);
+    it.forEach(function(x, i){
+      var y = top + i * RH, x0 = X(Math.max(lo, Math.min(0, hi))), x1 = X(x.value), l = Math.min(x0, x1), w = Math.max(2, Math.abs(x1 - x0)), lb = dWrap(x.label, LW - 10, 10.5, 2);
+      s += dText(lb, LW - 8, y + RH / 2 + (lb.length > 1 ? -2 : 4), 10.5, DK.ink, 600, 'end');
+      s += '<rect x="' + l.toFixed(1) + '" y="' + (y + 6) + '" width="' + w.toFixed(1) + '" height="' + (RH - 12) + '" rx="6" fill="' + (i === best ? DK.royal : DK.blue) + '"/>';
+      s += '<text x="' + ((x.value >= 0 ? l + w + 5 : l - 5)).toFixed(1) + '" y="' + (y + RH / 2 + 4) + '" font-size="10.5" font-weight="700" fill="' + DK.royal + '"' + (x.value >= 0 ? '' : ' text-anchor="end"') + '>' + E(gFmt(x.value) + (d.unit ? (d.unit === '%' ? '%' : ' ' + d.unit) : '')) + '</text>';
+    });
+    return s + '</svg>';
+  }
+  function lineSVG(d){
+    var W = 340, L = 44, R = 14, T = 22, Bt = 40, PH = 190, H = T + PH + Bt, PW = W - L - R, all = [];
+    d.series.forEach(function(x){ x.points.forEach(function(p){ all.push(p); }); }); (d.marks || []).forEach(function(m){ all.push([m.x, m.y]); });
+    var xs = all.map(function(p){ return p[0]; }), ys = all.map(function(p){ return p[1]; });
+    var xt = gTicks(Math.min.apply(null, xs), Math.max.apply(null, xs), 5), yt = gTicks(Math.min(0, Math.min.apply(null, ys)), Math.max.apply(null, ys), 4);
+    var X = function(v){ return L + (v - xt[0]) / (xt[xt.length - 1] - xt[0]) * PW; }, Y = function(v){ return T + PH - (v - yt[0]) / (yt[yt.length - 1] - yt[0]) * PH; };
+    var leg = d.series.length > 1 || (d.series[0] && d.series[0].label), LG = leg ? 22 * Math.ceil(d.series.length / 2) : 0;
+    var s = '<svg viewBox="0 0 ' + W + ' ' + (H + LG) + '" style="width:100%;height:auto"' + GFONT + '>';
+    yt.forEach(function(v){ var y = Y(v).toFixed(1); s += '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y + '" stroke="#e6eef9"/><text x="' + (L - 6) + '" y="' + (+y + 3.5) + '" text-anchor="end" font-size="9.5" fill="' + DK.sub + '">' + gFmt(v) + '</text>'; });
+    xt.forEach(function(v){ var x = X(v).toFixed(1); s += '<text x="' + x + '" y="' + (T + PH + 15) + '" text-anchor="middle" font-size="9.5" fill="' + DK.sub + '">' + gFmt(v) + '</text>'; });
+    s += '<path d="M' + L + ' ' + T + 'V' + (T + PH) + 'H' + (W - R) + '" fill="none" stroke="#9fb7d8" stroke-width="1.3"/>';
+    if (d.x) s += '<text x="' + (L + PW / 2) + '" y="' + (T + PH + 32) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + DK.ink + '">' + E(d.x) + '</text>';
+    if (d.y) s += '<text transform="translate(11 ' + (T + PH / 2) + ') rotate(-90)" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + DK.ink + '">' + E(d.y) + '</text>';
+    d.series.forEach(function(x, i){
+      var c = GCOL[i % GCOL.length], pts = x.points.map(function(p){ return X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
+      s += '<path d="M' + pts.join('L') + '" fill="none" stroke="' + c + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+      if (x.points.length <= 12) x.points.forEach(function(p){ s += '<circle cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="3.2" fill="#fff" stroke="' + c + '" stroke-width="2"/>'; });
+      if (x.label) { var lp = x.points[x.points.length - 1], lx = X(lp[0]), ly = Y(lp[1]); s += '<text x="' + Math.min(W - R - 2, lx).toFixed(1) + '" y="' + (ly - 7).toFixed(1) + '" text-anchor="end" font-size="10" font-weight="700" fill="' + c + '">' + E(lbl(x.label, 18)) + '</text>'; }
+    });
+    (d.marks || []).forEach(function(m){
+      var mx = X(m.x).toFixed(1), my = Y(m.y).toFixed(1);
+      s += '<path d="M' + mx + ' ' + (T + PH) + 'V' + my + 'H' + L + '" fill="none" stroke="#7db4ff" stroke-width="1.2" stroke-dasharray="4 4"/><circle cx="' + mx + '" cy="' + my + '" r="4.5" fill="' + DK.royal + '" stroke="#fff" stroke-width="1.5"/>' +
+        '<text x="' + (+mx + 7) + '" y="' + (+my - 7) + '" font-size="10" font-weight="700" fill="' + DK.royal + '">' + E(m.label) + '</text>';
+    });
+    if (LG) d.series.forEach(function(x, i){ var lx = 14 + (i % 2) * 165, ly = H + 8 + Math.floor(i / 2) * 22; s += '<rect x="' + lx + '" y="' + (ly - 4) + '" width="16" height="4" rx="2" fill="' + GCOL[i % GCOL.length] + '"/><text x="' + (lx + 22) + '" y="' + (ly + 1) + '" font-size="10.5" fill="' + DK.ink + '">' + E(lbl(x.label || ('Series ' + (i + 1)), 24)) + '</text>'; });
+    return s + '</svg>';
+  }
+  function pieSVG(d){
+    var it = d.items, tot = it.reduce(function(a, x){ return a + x.value; }, 0), W = 340, cx = 82, cy = 82, R = 72, r = 42, a = -Math.PI / 2;
+    var rows = it.length * 24, H = Math.max(164, rows + 10), s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto"' + GFONT + '>';
+    cy = H / 2;
+    it.forEach(function(x, i){
+      var f = x.value / tot, b = a + f * Math.PI * 2, big = f > 0.5 ? 1 : 0, c = GCOL[i % GCOL.length];
+      if (f >= 0.9999) { s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R + r) / 2 + '" fill="none" stroke="' + c + '" stroke-width="' + (R - r) + '"/>'; }
+      else {
+        var p = function(rad, ang){ return (cx + rad * Math.cos(ang)).toFixed(2) + ' ' + (cy + rad * Math.sin(ang)).toFixed(2); };
+        s += '<path d="M' + p(R, a) + 'A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + p(R, b) + 'L' + p(r, b) + 'A' + r + ' ' + r + ' 0 ' + big + ' 0 ' + p(r, a) + 'Z" fill="' + c + '" stroke="#fff" stroke-width="2"/>';
+      }
+      var ly = (H - rows) / 2 + i * 24 + 15;
+      s += '<rect x="180" y="' + (ly - 9) + '" width="11" height="11" rx="3" fill="' + c + '"/><text x="198" y="' + ly + '" font-size="10.5" fill="' + DK.ink + '">' + E(lbl(x.label, 17)) + '</text><text x="' + (W - 4) + '" y="' + ly + '" text-anchor="end" font-size="10.5" font-weight="700" fill="' + DK.royal + '">' + Math.round(f * 100) + '%</text>';
+      a = b;
+    });
+    var top1 = it.reduce(function(a, x){ return x.value > a.value ? x : a; }, it[0]);
+    s += '<text x="' + cx + '" y="' + (cy + 3) + '" text-anchor="middle" font-size="16" font-weight="800" fill="' + DK.royal + '">' + Math.round(top1.value / tot * 100) + '%</text><text x="' + cx + '" y="' + (cy + 17) + '" text-anchor="middle" font-size="9" fill="' + DK.sub + '">' + E(lbl(top1.label, 12)) + '</text>';
+    return s + '</svg>';
+  }
+  function graphSVG(d){ return d.type === 'bar' ? barSVG(d) : d.type === 'pie' ? pieSVG(d) : lineSVG(d); }
+  function isGraph(d){ return d && (d.type === 'bar' || d.type === 'line' || d.type === 'pie'); }
   /* Clean up whatever the model returned so it always draws. */
   function normDiag(d){
     if (!d || typeof d !== 'object') return null;
     var title = String(d.title || (d.root && d.root.label) || 'Diagram').slice(0, 60), t = d.type;
     var txt = function(x){ return String(x == null ? '' : (typeof x === 'object' ? (x.label || x.text || '') : x)).trim(); };
+    var num = function(v){ v = typeof v === 'string' ? parseFloat(v.replace(/[^0-9.\-eE]/g, '')) : +v; return isFinite(v) ? v : null; };
+    if (t === 'bar' || t === 'pie') {
+      var its = (Array.isArray(d.items) ? d.items : []).map(function(x){ return { label: txt(x && (x.label || x.name)).slice(0, 40), value: num(x && (x.value != null ? x.value : x.v)) }; })
+        .filter(function(x){ return x.label && x.value !== null && (t === 'bar' || x.value > 0); }).slice(0, t === 'pie' ? 8 : 12);
+      return its.length >= 2 ? { title: title, type: t, unit: String(d.unit || '').slice(0, 12), items: its } : null;
+    }
+    if (t === 'line') {
+      var sr = (Array.isArray(d.series) ? d.series : (Array.isArray(d.points) ? [{ label: d.y || '', points: d.points }] : [])).slice(0, 4).map(function(x){
+        var pts = ((x && x.points) || []).map(function(p){ return Array.isArray(p) ? [num(p[0]), num(p[1])] : [num(p && (p.x != null ? p.x : p.label)), num(p && (p.y != null ? p.y : p.value))]; })
+          .filter(function(p){ return p[0] !== null && p[1] !== null; }).slice(0, 40).sort(function(a, b){ return a[0] - b[0]; });
+        return { label: txt(x && x.label).slice(0, 30), points: pts };
+      }).filter(function(x){ return x.points.length >= 2; });
+      var mk = (Array.isArray(d.marks) ? d.marks : []).map(function(m){ return { label: txt(m).slice(0, 24), x: num(m && m.x), y: num(m && m.y) }; }).filter(function(m){ return m.x !== null && m.y !== null; }).slice(0, 4);
+      return sr.length ? { title: title, type: 'line', x: String(d.x || '').slice(0, 24), y: String(d.y || '').slice(0, 24), series: sr, marks: mk } : null;
+    }
     if (t === 'cycle' || (!t && Array.isArray(d.items))) {
       var it = (Array.isArray(d.items) ? d.items : []).map(txt).filter(Boolean).slice(0, 8); return it.length >= 2 ? { title: title, type: 'cycle', items: it } : null;
     }
@@ -2269,10 +2455,10 @@
     return '<div style="display:flex;gap:10px">' + col(d.left || {}, '#1e90ff') + col(d.right || {}, '#f7774a') + '</div>' + ((d.shared || []).length ? '<div style="font-size:12px;margin-top:8px;color:var(--ws-sub)">Shared: ' + d.shared.map(E).join(', ') + '</div>' : '');
   }
   function diagHTML(d){
-    try { d = normDiag(d); if (!d) return ''; if (d.type === 'cycle') return cycleSVG(d.items); if (d.type === 'compare') return compareHTML(d); return treeSVG(d.root); } catch(e){ return ''; }
+    try { d = normDiag(d); if (!d) return ''; if (isGraph(d)) return graphSVG(d); if (d.type === 'cycle') return cycleSVG(d.items); if (d.type === 'compare') return compareSVG(d); return treeSVG(d.root); } catch(e){ return ''; }
   }
   function saveDiagram(d){ d = normDiag(d); if (!d) return null; T.diagrams = [d].concat(T.diagrams.filter(function(x){ return x.title !== d.title; })).slice(0, 30); lset('ws-diagrams', T.diagrams); return d; }
-  var DIAG_FMT = 'Diagram JSON formats: {"title":"..","type":"tree","root":{"label":"..","children":[{"label":"..","children":[]}]}} (max 3 levels, max 4 children per node, max 20 nodes in total) or {"title":"..","type":"cycle","items":["..",".."]} or {"title":"..","type":"compare","left":{"label":"..","items":[".."]},"right":{"label":"..","items":[".."]},"shared":[".."]}. Keep labels short, under 30 characters.';
+  var DIAG_FMT = 'Diagram JSON formats: {"title":"..","type":"tree","root":{"label":"..","children":[{"label":"..","children":[]}]}} (max 3 levels, max 4 children per node, max 20 nodes in total) or {"title":"..","type":"cycle","items":["..",".."]} or {"title":"..","type":"compare","left":{"label":"..","items":[".."]},"right":{"label":"..","items":[".."]},"shared":[".."]}. Keep labels short, under 30 characters. Graphs: {"title":"..","type":"bar","unit":"%","items":[{"label":"..","value":12}]} (2 to 10 bars, to compare amounts) or {"title":"..","type":"pie","unit":"","items":[{"label":"..","value":40}]} (2 to 6 parts of one whole) or {"title":"..","type":"line","x":"x-axis name","y":"y-axis name","series":[{"label":"Demand","points":[[1,10],[2,8],[3,6]]}],"marks":[{"label":"Equilibrium","x":3,"y":6}]} (1 to 3 lines on number axes: trends over time, or curves such as demand and supply, cost or growth; points are [x,y] numbers; marks are optional labelled points). Use a graph when the student asks for a graph, chart or curve, or when the idea is about numbers or a relationship between two quantities. Take figures from the sources; when a curve only shows a relationship (such as a downward-sloping demand curve), use simple illustrative numbers.';
 
   /* ----- Chat ----- */
   function msgHTML(m, i){
@@ -2379,7 +2565,7 @@
     /* Earlier turns go as real chat messages (last 16), not pasted into the question */
     var prior = T.msgs.slice(0, -2).filter(function(x){ return !x.busy && !x.err && x.t; }).slice(-16)
       .map(function(x){ return { role: x.r === 'u' ? 'user' : 'assistant', content: x.t }; });
-    var system = SYS + ' Keep answers short: a one-line lead then 2 to 5 bullet points starting with "- ". If a diagram would clearly help (the student asks for a tree, cycle or comparison), append exactly one block <diagram>JSON</diagram>. ' + DIAG_FMT +
+    var system = SYS + ' Keep answers short: a one-line lead then 2 to 5 bullet points starting with "- ". If a diagram or graph would clearly help (the student asks for a tree, cycle, comparison, graph, chart or curve, or the idea is about numbers or how two quantities relate), append exactly one block <diagram>JSON</diagram>. ' + DIAG_FMT +
       '\n\nSOURCES:\n' + chatCtx(list);
     var raf = 0;
     try {
@@ -3145,7 +3331,7 @@
 
   /* Under a tutor answer: explain simpler, another example, draw it, listen */
   window.wsFollow = function(k){
-    var q = { simple: 'Explain that again in simpler words, as if I am new to this.', more: 'Give me another example of that.', draw: 'Draw that as a diagram for me.' }[k];
+    var q = { simple: 'Explain that again in simpler words, as if I am new to this.', more: 'Give me another example of that.', draw: 'Draw that as a diagram or graph for me, whichever explains it best.' }[k];
     if (q) wsAsk(q);
   };
   function wsAnsTools(i){
@@ -3168,7 +3354,7 @@
     h += pathHTML();
     if (!s || s.busy) return h + stageBox();
     if (s.err) return h + errBox(s.err, 'wsRegenSum()', true);
-    var tools = `<div style="margin-top:14px"><button class="filter-pill on" onclick="wsOpenSub('flashcards')">Make flashcards</button><button class="filter-pill" onclick="wsOpenSub('practice')">Practice quiz</button>` +
+    var tools = `<div class="ws-tools"><button class="filter-pill on" onclick="wsOpenSub('flashcards')">Make flashcards</button><button class="filter-pill" onclick="wsOpenSub('practice')">Practice quiz</button>` +
       `<button class="filter-pill" data-say="sum:0" onclick="wsListen('sum',0)">${I('sound', 14)} Listen</button>` +
       `<button class="filter-pill ${isSaved(s) ? 'on' : ''}" onclick="wsSaveSum()">${isSaved(s) ? 'Saved' : 'Save'}</button>` +
       `<button class="filter-pill" onclick="wsDownloadSum('cur')">${I('dl', 14)} Download</button><button class="filter-pill" onclick="wsCopySum()">Copy</button>` +
@@ -3189,7 +3375,7 @@
           return `<div class="ws-blk" id="ws-sec-${i}"><div style="font-size:11px;font-weight:700;color:#1e90ff;margin-bottom:4px" class="ws-gx">SECTION ${i + 1}</div><b style="font-size:16px;font-family:'Montserrat',sans-serif">${E(d.h)}</b><div class="ws-ans" style="margin:6px 0 0">${E(d.t)}${d.s ? chip(d.s) : ''}</div>` +
             tblHTML(d.tbl) +
             (d.why ? `<div style="font-size:13.5px;line-height:1.5;margin-top:8px"><b class="ws-gx">Why it matters:</b> ${E(d.why)}</div>` : '') +
-            (d.eg ? `<div style="font-size:13.5px;line-height:1.5;margin-top:6px;padding:10px 12px;border-radius:14px;background:rgba(30,144,255,.09)"><b class="ws-gx" style="color:#1e90ff">Analogy:</b> ${E(d.eg)}</div>` : '') +
+            (d.eg ? `<div class="ws-note"><b class="ws-gx" style="color:#1e90ff">Analogy:</b> ${E(d.eg)}</div>` : '') +
             (d.k ? `<div style="font-size:14px;line-height:1.5;margin-top:10px"><b class="ws-gx" style="color:#1e90ff">Key takeaway:</b> <b>${E(d.k)}</b></div>` : '') +
             `<div class="ws-secq"><button class="filter-pill" onclick="wsSecAsk(${i},'simple')">Explain simpler</button><button class="filter-pill" onclick="wsSecAsk(${i},'more')">Another example</button><button class="filter-pill" onclick="wsSecAsk(${i},'draw')">Draw it for me</button></div></div>`;
         }).join('') +
@@ -3217,14 +3403,14 @@
           return `<div class="ws-blk"><span style="display:inline-block;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700;color:${c[0]};background:${c[1]}">${E((e.level || 'Practice').toUpperCase())}</span>` +
             `<div style="font-size:15px;line-height:1.5;margin-top:8px"><b>Question ${qi + 1}.</b> ${E(e.q)}</div>` +
             (e.steps || []).map(function(st, si){ return `<div style="display:flex;gap:10px;margin-top:9px;font-size:14px;line-height:1.5"><span style="color:#1e90ff;font-weight:800;min-width:18px">${si + 1}.</span><div>${E(st)}</div></div>`; }).join('') +
-            (e.ans ? `<div style="margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(30,144,255,.09);font-size:14px;line-height:1.5"><b style="color:#1e90ff">Answer:</b> ${E(e.ans)}</div>` : '') + '</div>';
+            (e.ans ? `<div class="ws-note" style="margin-top:10px;font-size:14px"><b style="color:#1e90ff">Answer:</b> ${E(e.ans)}</div>` : '') + '</div>';
         }).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No examples yet. Tap Regenerate.</div>';
       } else {
         h += (x.mistakes || []).length ? x.mistakes.map(function(m){ return `<div class="ws-blk"><b style="font-size:15px;color:#d33a3a">✕ ${E(m.t)}</b>` + (m.fix ? `<div style="font-size:13.5px;line-height:1.5;margin-top:6px"><b style="color:#14804a">Instead:</b> ${E(m.fix)}</div>` : '') + '</div>'; }).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No mistakes listed yet. Tap Regenerate.</div>';
       }
       tools = tools.replace('wsRegenSum()', 'wsRegenExtras()');
     }
-    return h + tools + from;
+    return '<div class="ws-sumpg">' + h + tools + from + '</div>';
   }
 
   // Diagrams
@@ -3238,15 +3424,15 @@
   window.wsDelD = function(i){
     var ds = diagList(), d = ds[i]; if (!d) return; T.diagrams = T.diagrams.filter(function(x){ return x !== d; }); lset('ws-diagrams', T.diagrams); T.openDiag = -1; render();
   };
-  function diagList(){ return T.diagrams.filter(function(d){ return T.dfilter === 'all' || (T.dfilter === 'trees' && d.type === 'tree') || (T.dfilter === 'cycles' && d.type === 'cycle') || (T.dfilter === 'compare' && d.type === 'compare'); }); }
+  function diagList(){ return T.diagrams.filter(function(d){ return T.dfilter === 'all' || (T.dfilter === 'trees' && d.type === 'tree') || (T.dfilter === 'cycles' && d.type === 'cycle') || (T.dfilter === 'compare' && d.type === 'compare') || (T.dfilter === 'graphs' && isGraph(d)); }); }
   function diagramsHTML(){
-    var ds = diagList(), ic = { tree: 'tree', cycle: 'refresh', compare: 'card' }, tc = { tree: '#1e90ff', cycle: '#1fa463', compare: '#f7774a' };
-    var h = header('Diagrams', '', 'wsBackTutor()') + '<div class="ws-chips">' + [['all', 'All'], ['trees', 'Trees'], ['cycles', 'Cycles'], ['compare', 'Compare']].map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (T.dfilter === x[0] ? 'on' : '') + '" onclick="wsDF(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
+    var ds = diagList(), ic = { tree: 'tree', cycle: 'refresh', compare: 'card' }, tc = { tree: '#1e90ff', cycle: '#1e90ff', compare: '#2457c5', bar: '#1e90ff', line: '#1e90ff', pie: '#2457c5' };
+    var h = header('Diagrams', '', 'wsBackTutor()') + '<div class="ws-chips ws-dchips">' + [['all', 'All'], ['graphs', 'Graphs'], ['trees', 'Trees'], ['cycles', 'Cycles'], ['compare', 'Compare']].map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (T.dfilter === x[0] ? 'on' : '') + '" onclick="wsDF(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
     h += '<div class="ws-search ws-dqbar" style="background:var(--ws-card)"><input id="ws-dq" oninput="this.nextElementSibling.classList.toggle(\'on\',!!this.value.trim())" placeholder="Describe a diagram to generate..." onkeydown="if(event.key===\'Enter\')wsGenDiagram()"><button class="ws-send" onclick="wsGenDiagram()" aria-label="Draw">' + I('send', 18) + '</button></div>';
     if (T.dBusy) h += busyBox('Drawing your diagram\u2026');
-    if (T.openDiag > -1 && ds[T.openDiag]) h += '<div class="ws-blk" id="ws-dopen"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>' + E(ds[T.openDiag].title) + '</b><span><a style="color:#1e90ff;font-weight:700;font-size:12px;margin-right:14px" onclick="wsDownloadDiag(' + T.diagrams.indexOf(ds[T.openDiag]) + ')">Download</a><a style="color:#ef4444;font-weight:700;font-size:12px" onclick="wsDelD(' + T.openDiag + ')">Delete</a></span></div>' + diagHTML(ds[T.openDiag]) + '</div>';
-    h += ds.length ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' + ds.map(function(d, i){ var t = d.type || 'tree', n = t === 'tree' ? (function c(x){ return 1 + (x.children || []).reduce(function(a, k){ return a + c(k); }, 0); })(d.root) : t === 'cycle' ? d.items.length : (d.left.items.length + d.right.items.length);
-      return '<div class="ws-card" style="padding:8px;cursor:pointer;' + (T.openDiag === i ? 'border-color:#1e90ff' : '') + '" onclick="wsOpenD(' + i + ')"><div style="background:' + tc[t] + '1f;color:' + tc[t] + ';border-radius:14px;height:78px;display:flex;align-items:center;justify-content:center">' + I(ic[t] || 'tree', 34) + '</div><b style="font-size:13px;display:block;margin:8px 4px 0">' + E(lbl(d.title, 22)) + '</b><small style="color:var(--ws-sub);margin:0 4px 4px;display:block;text-transform:capitalize">' + E(t) + ' \u00b7 ' + n + (t === 'cycle' ? ' steps' : ' items') + '</small></div>'; }).join('') + '</div>' : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No diagrams yet. Describe one above.</div>';
+    if (T.openDiag > -1 && ds[T.openDiag]) h += '<div class="ws-blk ws-dview" id="ws-dopen"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>' + E(ds[T.openDiag].title) + '</b><span><a style="color:#1e90ff;font-weight:700;font-size:12px;margin-right:14px" onclick="wsDownloadDiag(' + T.diagrams.indexOf(ds[T.openDiag]) + ')">Download</a><a style="color:#ef4444;font-weight:700;font-size:12px" onclick="wsDelD(' + T.openDiag + ')">Delete</a></span></div>' + diagHTML(ds[T.openDiag]) + '</div>';
+    h += ds.length ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' + ds.map(function(d, i){ var t = d.type || 'tree', n = isGraph(d) ? (t === 'line' ? d.series.reduce(function(a, x){ return a + x.points.length; }, 0) : d.items.length) : t === 'tree' ? (function c(x){ return 1 + (x.children || []).reduce(function(a, k){ return a + c(k); }, 0); })(d.root) : t === 'cycle' ? d.items.length : (d.left.items.length + d.right.items.length);
+      return '<div class="ws-card" style="padding:8px;cursor:pointer;' + (T.openDiag === i ? 'border-color:#1e90ff' : '') + '" onclick="wsOpenD(' + i + ')"><div class="ws-dthumb" style="color:' + tc[t] + '">' + (diagHTML(d) || I(ic[t] || 'tree', 34)) + '</div><b style="font-size:13px;display:block;margin:8px 4px 0">' + E(lbl(d.title, 22)) + '</b><small style="color:var(--ws-sub);margin:0 4px 4px;display:block;text-transform:capitalize">' + E(t) + ' \u00b7 ' + n + (t === 'cycle' ? ' steps' : t === 'bar' ? ' bars' : t === 'pie' ? ' parts' : t === 'line' ? ' points' : ' items') + '</small></div>'; }).join('') + '</div>' : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No diagrams yet. Describe one above.</div>';
     return h;
   }
 
@@ -3295,7 +3481,7 @@
     var s = sumByRef(ref); if (!s) return; sheetClose();
     var name = 'stitch-summary-' + slug(s.title);
     try {
-      if (fmt === 'txt') { wsSaveBlob(new Blob([sumText(s)], { type: 'text/plain' }), name + '.txt'); toast('Downloaded', name + '.txt'); return; }
+      if (fmt === 'txt') { await wsSaveFile(new Blob([sumText(s)], { type: 'text/plain' }), name + '.txt'); return; }
       toast('Preparing your PDF', 'One moment…');
       var JsPDF = await loadJsPdfLib(), doc = new JsPDF({ unit: 'mm', format: 'a4' }), PW = 210, PH = 297, M = 16, CW = PW - M * 2, y = M;
       var put = function(text, size, bold, col, gap, indent){
@@ -3315,7 +3501,7 @@
       if ((s.exam || []).length) { put('Exam focus', 13, true, BLUE, 2); s.exam.forEach(function(x){ put('- ' + x, 11, false, INK, 2, 3); }); }
       var n = doc.internal.getNumberOfPages();
       for (var i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(GREY[0], GREY[1], GREY[2]); doc.text('Made with Stitch Tutor  ·  page ' + i + ' of ' + n, PW / 2, PH - 8, { align: 'center' }); }
-      doc.save(name + '.pdf'); toast('Downloaded', name + '.pdf');
+      await wsSaveFile(doc.output('blob'), name + '.pdf');
     } catch(e){ toast('Could not download', (e && e.message) || 'Check your connection and try again.'); }
   };
 
@@ -3325,24 +3511,33 @@
     if (cur) out.push(cur); return out.length ? out : [''];
   }
   function compareSVG(d){
-    var cols = [[d.left || {}, '#1e90ff', 5], [d.right || {}, '#f7774a', 175]], LH = 14, hs = [], body = [];
+    /* Two white columns with blue and royal blue headers, a VS badge between them and a shared strip underneath */
+    var W = 340, CW = 160, GX = 20, cols = [[d.left || {}, DK.blue, 0], [d.right || {}, DK.royal, CW + GX]], bodies = [], hs = [];
     cols.forEach(function(c){
-      var y = 26, s = '<text x="' + (c[2] + 10) + '" y="' + y + '" font-size="12" font-weight="700" fill="#111">' + E(lbl(c[0].label, 24)) + '</text>';
-      (c[0].items || []).forEach(function(it){ wrapTxt(it, 25).forEach(function(l, k){ y += LH; s += '<text x="' + (c[2] + 10) + '" y="' + y + '" font-size="10.5" fill="#222">' + (k === 0 ? '• ' : '  ') + E(l) + '</text>'; }); y += 3; });
-      hs.push(y + 12); body.push(s);
+      var hl = dWrap(c[0].label, CW - 24, 12.5, 2), hh = hl.length * 16 + 16, y = hh + 16, b = '';
+      b += '<path d="M' + c[2] + ' ' + hh + 'V16Q' + c[2] + ' 0 ' + (c[2] + 16) + ' 0H' + (c[2] + CW - 16) + 'Q' + (c[2] + CW) + ' 0 ' + (c[2] + CW) + ' 16V' + hh + 'Z" fill="' + c[1] + '"/>' + dText(hl, c[2] + CW / 2, 21, 12.5, '#fff', 700, 'middle');
+      (c[0].items || []).forEach(function(it){
+        var ls = dWrap(it, CW - 34, 11, 3);
+        b += '<circle cx="' + (c[2] + 14) + '" cy="' + (y + 4) + '" r="3" fill="' + c[1] + '"/>' + dText(ls, c[2] + 24, y + 8, 11, DK.ink, 500);
+        y += ls.length * 14 + 9;
+      });
+      hs.push(y + 6); bodies.push(b);
     });
-    var H = Math.max(hs[0], hs[1]), s = '<svg viewBox="0 0 340 ' + (H + ((d.shared || []).length ? 34 : 0)) + '" style="width:100%;height:auto">';
-    cols.forEach(function(c, i){ s += '<rect x="' + c[2] + '" y="0" width="160" height="' + H + '" rx="14" fill="' + c[1] + '" fill-opacity=".13"/>' + body[i]; });
-    if ((d.shared || []).length) wrapTxt('Shared: ' + d.shared.join(', '), 62).slice(0, 2).forEach(function(l, k){ s += '<text x="8" y="' + (H + 18 + k * 13) + '" font-size="10.5" fill="#6b7a99">' + E(l) + '</text>'; });
+    var H = Math.max(hs[0], hs[1]), sh = (d.shared || []), s = '', extra = 0, sl = [];
+    if (sh.length) { sl = dWrap(sh.join('  •  '), W - 28, 11, 4); extra = 12 + 26 + sl.length * 14 + 10; }
+    s = '<svg viewBox="0 0 ' + W + ' ' + (H + extra + 4) + '" style="width:100%;height:auto" font-family="Montserrat, Helvetica, Arial, sans-serif"><defs><filter id="psh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#1e3a8a" flood-opacity=".10"/></filter></defs>';
+    cols.forEach(function(c, i){ s += '<rect x="' + c[2] + '" y="0" width="' + CW + '" height="' + H + '" rx="16" fill="#fff" stroke="' + DK.line + '" stroke-width="1.2" filter="url(#psh)"/>' + bodies[i]; });
+    s += '<circle cx="' + (W / 2) + '" cy="' + Math.round(H / 2) + '" r="13" fill="#fff" stroke="' + DK.line + '" stroke-width="1.2"/><text x="' + (W / 2) + '" y="' + (Math.round(H / 2) + 3.5) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="' + DK.royal + '">VS</text>';
+    if (sh.length) { var y0 = H + 12; s += '<rect x="0" y="' + y0 + '" width="' + W + '" height="' + (extra - 12) + '" rx="14" fill="' + DK.tint + '"/><text x="14" y="' + (y0 + 19) + '" font-size="10.5" font-weight="800" fill="' + DK.blue + '">BOTH</text>' + dText(sl, 14, y0 + 36, 11, DK.ink, 500); }
     return s + '</svg>';
   }
   function diagStandalone(d){
     d = normDiag(d); if (!d) return null;
-    var inner = d.type === 'cycle' ? cycleSVG(d.items) : d.type === 'compare' ? compareSVG(d) : treeSVG(d.root);
-    var m = inner.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), iw = +m[1], ih = +m[2], W = Math.round(iw + 28), H = Math.round(ih + 50 + 30);
-    inner = inner.replace('style="width:100%;height:auto"', 'x="14" y="50" width="' + iw + '" height="' + ih + '"');
+    var inner = isGraph(d) ? graphSVG(d) : d.type === 'cycle' ? cycleSVG(d.items) : d.type === 'compare' ? compareSVG(d) : treeSVG(d.root);
+    var m = inner.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), iw = +m[1], ih = +m[2], W = Math.round(Math.max(iw, 300) + 28), tl = dWrap(d.title, W - 28, 16, 3), top = 24 + tl.length * 21, H = Math.round(ih + top + 34);
+    inner = inner.replace('style="width:100%;height:auto"', 'x="' + Math.round((W - iw) / 2) + '" y="' + top + '" width="' + iw + '" height="' + ih + '"');
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family="Helvetica, Arial, sans-serif"><rect width="' + W + '" height="' + H + '" fill="#ffffff"/>' +
-      '<text x="14" y="32" font-size="16" font-weight="700" fill="#1e90ff">' + E(lbl(d.title, 38)) + '</text>' + inner + '<text x="' + (W - 12) + '" y="' + (H - 10) + '" font-size="9" text-anchor="end" fill="#9fb0cc">Made with Stitch Tutor</text></svg>';
+      dText(tl, 14, 32, 16, '#1e90ff', 700) + inner + '<text x="' + (W - 12) + '" y="' + (H - 10) + '" font-size="9" text-anchor="end" fill="#9fb0cc">Made with Stitch Tutor</text></svg>';
     return { svg: svg, W: W, H: H, title: d.title };
   }
   function svgToPng(o){
@@ -3370,11 +3565,11 @@
     try {
       var o = diagStandalone(d); if (!o) throw new Error('Nothing to download.');
       var name = 'stitch-illustration-' + slug(d.title);
-      if (fmt === 'svg') { wsSaveBlob(new Blob([o.svg], { type: 'image/svg+xml' }), name + '.svg'); toast('Downloaded', name + '.svg'); return; }
+      if (fmt === 'svg') { await wsSaveFile(new Blob([o.svg], { type: 'image/svg+xml' }), name + '.svg'); return; }
       var png = await svgToPng(o);
-      if (fmt === 'png') { wsSaveBlob(png.blob, name + '.png'); toast('Downloaded', name + '.png'); return; }
+      if (fmt === 'png') { await wsSaveFile(png.blob, name + '.png'); return; }
       var JsPDF = await loadJsPdfLib(), doc = new JsPDF({ unit: 'mm', format: 'a4' }), w = 178, h = Math.min(250, w * o.H / o.W);
-      doc.addImage(png.url, 'PNG', 16, 20, h < w * o.H / o.W ? h * o.W / o.H : w, h); doc.save(name + '.pdf'); toast('Downloaded', name + '.pdf');
+      doc.addImage(png.url, 'PNG', 16, 20, h < w * o.H / o.W ? h * o.W / o.H : w, h); await wsSaveFile(doc.output('blob'), name + '.pdf');
     } catch(e){ toast('Could not download', (e && e.message) || 'Try again.'); }
   };
 
@@ -3423,7 +3618,26 @@
   .ws-hn i{width:5px;align-self:stretch;border-radius:4px;flex-shrink:0;background:rgba(250,204,21,.9)}
   .ws-hn i[data-c="g"]{background:#4ade80}.ws-hn i[data-c="b"]{background:#60a5fa}.ws-hn i[data-c="p"]{background:#f472b6}
   .ws-hn button{background:none;border:0;color:var(--ws-sub);padding:2px;flex-shrink:0}
-  .ws-secq{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+  .ws-secq,.ws-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 10px;margin-top:14px}
+  .ws-tools{margin-top:20px;padding-top:16px;border-top:1px solid var(--ws-line)}
+  .ws-secq .filter-pill,.ws-tools .filter-pill{margin:0 !important;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 16px !important;line-height:1.2;white-space:nowrap;vertical-align:middle}
+  .ws-secq .filter-pill svg,.ws-tools .filter-pill svg{flex-shrink:0}
+  /* Summary pages (overview, detailed, cheat sheet...): plain white cards on the white page, no tinted panels */
+  .ws-sumpg .ws-blk{background:var(--ws-bg) !important;border:1px solid var(--ws-line);box-shadow:0 6px 18px rgba(11,31,63,.05);padding:16px 16px 18px;margin-bottom:14px}
+  @supports (corner-shape:squircle){.ws-sumpg .ws-blk{corner-shape:squircle;border-radius:34px}}
+  body.dark-mode .ws-sumpg .ws-blk{background:var(--ws-card) !important;box-shadow:none}
+  .ws-sumpg .ws-chips{gap:10px;padding:2px 0 4px}
+  .ws-sumpg .ws-seg-sum{gap:8px}
+  .ws-chips.ws-dchips{flex-wrap:nowrap !important;overflow-x:auto}
+  .ws-dview{background:var(--ws-bg) !important;border:1px solid var(--ws-line);box-shadow:0 8px 24px rgba(11,31,63,.07);padding:16px}
+  @supports (corner-shape:squircle){.ws-dview{corner-shape:squircle;border-radius:36px}}
+  body.dark-mode .ws-dview{background:#fff !important;color:#0f1f3a}
+  .ws-dthumb{height:96px;border-radius:14px;background:#f5f9ff;border:1px solid #e3eefc;overflow:hidden;padding:8px 10px;position:relative;display:flex;align-items:flex-start;justify-content:center}
+  .ws-dthumb svg{width:100% !important;height:auto;pointer-events:none}
+  .ws-dthumb:after{content:"";position:absolute;left:0;right:0;bottom:0;height:28px;background:linear-gradient(rgba(245,249,255,0),#f5f9ff)}
+  .ws-dthumb>svg[width]{width:34px !important;margin:auto}
+  .ws-note{font-size:13.5px;line-height:1.55;margin-top:10px;padding:2px 0 2px 12px;border-left:3px solid #1e90ff}
+
   .ws-tbl-w{overflow-x:auto;margin-top:10px;border:1px solid var(--ws-line);border-radius:14px}
   .ws-tbl{border-collapse:collapse;width:100%;font-size:13px;line-height:1.45}
   .ws-tbl th{text-align:left;font-weight:700;padding:9px 10px;border-bottom:1px solid var(--ws-line);white-space:nowrap}
@@ -3547,7 +3761,7 @@
   window.wsSecAsk = function(i, k){
     var s = T.sums[sumKey().key], d = s && s.detailed && s.detailed[i]; if (!d) return;
     var about = '"' + (d.h || 'this section') + '"';
-    var q = { simple: 'Explain ' + about + ' again in simpler words, as if I am new to this.', more: 'Give me another example of ' + about + '.', draw: 'Draw ' + about + ' as a diagram for me.' }[k]; if (!q) return;
+    var q = { simple: 'Explain ' + about + ' again in simpler words, as if I am new to this.', more: 'Give me another example of ' + about + '.', draw: 'Draw ' + about + ' as a diagram or graph for me, whichever explains it best.' }[k]; if (!q) return;
     toChat(function(){ wsAsk(q); });
   };
   /* Get to the Chat view (closing the full-screen summary page first), then run cb */
@@ -3825,7 +4039,7 @@
         (r.answer ? '<div class="ws-blk" style="background:rgba(31,164,99,.13)"><b style="color:#14804a;font-size:13px">Answer</b><div style="font-size:15px;line-height:1.55;margin-top:4px">' + E(r.answer) + '</div></div>' : '') +
         (r.learn.length ? '<div class="ws-h2" style="margin-top:14px">Now learn it</div>' + r.learn.map(function(x){ return '<div class="ws-blk"><b style="font-size:15px">' + E(x.c) + '</b><div style="font-size:14px;line-height:1.55;margin-top:4px">' + E(x.d) + '</div>' + (x.eg ? '<div style="font-size:13.5px;line-height:1.5;margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(30,144,255,.09)"><b style="color:#1e90ff">Example:</b> ' + E(x.eg) + '</div>' : '') + '</div>'; }).join('') : '') +
         (r.watch.length ? '<div class="ws-h2" style="margin-top:14px">Watch out for</div><div class="ws-blk">' + r.watch.map(function(w){ return '<div style="display:flex;gap:10px;margin:0 0 8px;font-size:14px;line-height:1.5"><span style="color:#d33a3a;font-weight:800">✕</span><div>' + E(w) + '</div></div>'; }).join('') + '</div>' : '') +
-        (r.check ? '<div class="ws-h2" style="margin-top:14px">Try one yourself</div><div class="ws-blk"><div style="font-size:15px;line-height:1.55">' + E(r.check.q) + '</div>' + (A.reveal ? '<div style="margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(30,144,255,.09);font-size:14px;line-height:1.5"><b style="color:#1e90ff">Answer:</b> ' + E(r.check.a) + '</div>' : '') + '<button class="filter-pill ' + (A.reveal ? 'on' : '') + '" style="margin-top:10px" onclick="wsAsgReveal()">' + (A.reveal ? 'Hide answer' : 'Check my answer') + '</button></div>' : '') +
+        (r.check ? '<div class="ws-h2" style="margin-top:14px">Try one yourself</div><div class="ws-blk"><div style="font-size:15px;line-height:1.55">' + E(r.check.q) + '</div>' + (A.reveal ? '<div class="ws-note" style="margin-top:10px;font-size:14px"><b style="color:#1e90ff">Answer:</b> ' + E(r.check.a) + '</div>' : '') + '<button class="filter-pill ' + (A.reveal ? 'on' : '') + '" style="margin-top:10px" onclick="wsAsgReveal()">' + (A.reveal ? 'Hide answer' : 'Check my answer') + '</button></div>' : '') +
         '<div style="margin-top:14px"><button class="filter-pill on" onclick="wsAsgCards()">Make flashcards</button><button class="filter-pill" data-say="asg:0" onclick="wsListen(\'asg\',0)">' + I('sound', 14) + ' Listen</button><button class="filter-pill" onclick="wsAsgCopy()">Copy</button><button class="filter-pill" onclick="wsAsgNew()">New question</button></div>';
       return h;
     }
@@ -4124,7 +4338,7 @@
       '<div id="lv-tutor" class="lv-tutor"></div><div id="lv-you" class="lv-you"></div></div>' +
       '<div id="lv-tr" class="lv-tr" style="display:none"></div>' +
       '<div class="lv-ft"><div class="lv-btns"><button class="filter-pill" id="lv-mute" onclick="lvMute()">Mute</button><button class="filter-pill" onclick="lvTr()">Transcript</button><button class="filter-pill" onclick="lvEnd();wsOpenSub(\'audio\')">Overview</button></div><div class="ws-talk-ft">Just talk. Speak over the tutor to interrupt it.</div></div>';
-    document.body.appendChild(d); vmStart(); lvListen(); lvSet('listen', '');
+    document.body.appendChild(d); fsPush(); vmStart(); lvListen(); lvSet('listen', '');
     var hi = list.length ? 'Hi, I am ready. We are working from ' + list[0].name.replace(/\.[a-z0-9]{2,4}$/i, '') + '. What would you like to go through?' : 'Hi, I am ready. What would you like to learn today?';
     LV.hist.push({ r: 'a', t: hi }); lvSpeak(hi);
   };
@@ -4135,7 +4349,8 @@
     else { lvListen(); if (LV.st === 'idle') lvSet('listen', ''); else lvSet(LV.st); }
   };
   window.lvTr = function(){ LV.showTr = !LV.showTr; var m = document.querySelector('#ws-live .lv-mid'); if (m) m.style.display = LV.showTr ? 'none' : 'flex'; lvTrPaint(); };
-  function lvEnd(){
+  function lvEnd(fromPop){
+    fsPop(fromPop === true);
     LV.on = false; LV.tok++; clearTimeout(LV.timer); var r = LV.rec; LV.rec = null; if (r) { try { r.abort(); } catch(e){} }
     sayStop(LV.spk); LV.spk = null; vmStop(); vzStop(); VZ.mode = ''; var d = $('ws-live'); if (d) d.remove();
   }
@@ -4157,11 +4372,12 @@
   function ovBuild(){
     var d = document.createElement('div'); d.id = 'ws-ov'; d.className = 'ws-ov';
     var back = '<button class="ws-circ ov-back" onclick="ovClose()" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4" stroke="#1e90ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-    d.innerHTML = '<div class="ov-hdr">' + back + '<div class="ov-crumb"><button onclick="ovClose()">Workspace</button><i>|</i><button onclick="ovClose()">Stitch Tutor</button><i>|</i><b>' + ovTitle() + '</b></div><div class="ov-ht"><b>' + ovTitle() + '</b><span id="ov-sub"></span></div><span class="ov-sp"></span></div>' +
+    d.innerHTML = '<div class="ov-hdr">' + back + '<div class="ov-crumb"><button onclick="ovClose()">Workspace</button><i>|</i><button onclick="ovClose()">Stitch Tutor</button><i>|</i><b>' + ovTitle() + '</b></div><div class="ov-ht"><b>' + ovTitle() + '</b></div><button class="ws-circ ov-more" onclick="ovMenu(event)" aria-label="More options" aria-haspopup="menu">' + I('menu', 22) + '</button></div>' +
+      '<div class="ov-topic" id="ov-sub"></div>' +
       '<div class="ov-scroll" id="ov-scroll"><div class="ov-col"><div id="ov-stage" class="ov-stage"><div class="ov-load"><div class="ws-dots"><span></span><span></span><span></span></div><p>' + (OV.kind === 'video' ? 'Writing your video from your notes...' : 'Your two hosts are preparing...') + '</p></div></div>' +
       '<div id="ov-ctl"></div><div id="ov-tabs" class="ov-tabs"></div><div id="ov-body" class="ov-body"></div></div></div>' +
-      '<div class="ov-comp" id="ov-comp"><textarea id="ov-in" rows="1" placeholder="' + (OV.kind === 'video' ? 'Ask while you watch...' : 'Ask while you listen...') + '" oninput="ovGrow()" onkeydown="ovKey(event)"></textarea><button class="ov-mainb" id="ov-main" data-mode="mic" onclick="ovMain()" aria-label="Voice">' + I('mic', 22) + '</button></div>';
-    document.body.appendChild(d);
+      '<div class="ov-comp" id="ov-comp"><textarea id="ov-in" class="bg-transparent" rows="1" placeholder="' + (OV.kind === 'video' ? 'Ask while you watch...' : 'Ask while you listen...') + '" oninput="ovGrow()" onkeydown="ovKey(event)"></textarea><button class="ov-mainb" id="ov-main" data-mode="mic" onclick="ovMain()" aria-label="Voice">' + I('mic', 22) + '</button></div>';
+    document.body.appendChild(d); fsPush();
   }
   async function ovGenerate(kind, key){
     var my = OV.gen = {}, list = readable(), st = (LSTY[LP.style] || LSTY.simple)[1], sys;
@@ -4206,11 +4422,54 @@
   window.ovJump = function(i){ ovPlay(i); };
   window.ovSeek = function(ev){ var t = ev.currentTarget.getBoundingClientRect(); var f = (ev.clientX - t.left) / Math.max(1, t.width); ovPlay(Math.min(OV.items.length - 1, Math.max(0, Math.floor(f * OV.items.length)))); };
   window.ovTab = function(t){ OV.tab = t; ovTabs(); ovBody(); };
-  function ovClose(){
+  function ovClose(fromPop){
+    fsPop(fromPop === true);
     OV.on = false; OV.gen = null; sayStop(OV.tok); var r = OV.rec; OV.rec = null; if (r) { try { r.abort(); } catch(e){} }
     var d = $('ws-ov'); if (d) d.remove(); OV = { on: false };
   }
   window.ovClose = ovClose;
+  /* Top-right menu on Audio overview and Video lesson, in the same style as the Stitch Tutor menu */
+  var OV_RATES = [0.75, 1, 1.25, 1.5];
+  function ovRateLbl(){ return (LP.rate || 1) + 'x'; }
+  window.ovMenu = function(e){
+    if (e && e.stopPropagation) e.stopPropagation();
+    if ($('ws-menu')) { wsMenuClose(); return; }
+    var btn = (e && e.currentTarget) || document.querySelector('.ov-more'), r = btn.getBoundingClientRect(), ready = !!OV.items.length, other = OV.kind === 'video' ? 'audio' : 'video';
+    var bg = document.createElement('div'); bg.id = 'ws-menu-bg'; bg.className = 'ws-menu-bg ov-menu-bg'; bg.onclick = wsMenuClose;
+    var m = document.createElement('div'); m.id = 'ws-menu'; m.className = 'ws-menu ov-menu';
+    m.style.top = (r.bottom + 4) + 'px'; m.style.right = Math.max(10, window.innerWidth - r.right) + 'px';
+    m.innerHTML = (ready ? '<button onclick="wsMenuClose();ovJump(0)">' + I('refresh', 20) + 'Start from the beginning</button>' +
+        '<button onclick="ovRate()">' + '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13.5l4-4.5"/><circle cx="12" cy="14" r="1.2" fill="currentColor"/></svg>' + 'Playback speed<small id="ov-rate">' + ovRateLbl() + '</small></button><hr>' : '') +
+      '<button onclick="wsMenuClose();ovSwitch(\'' + other + '\')">' + I(other === 'video' ? 'play' : 'wave', 20) + (other === 'video' ? 'Watch as video lesson' : 'Listen as audio overview') + '</button>' +
+      (ready ? '<button onclick="wsMenuClose();ovRemake()">' + I('studio', 20) + 'Make a new version</button><hr>' +
+        '<button onclick="wsMenuClose();ovCopyScript()">' + I('copy', 20) + 'Copy transcript</button>' +
+        '<button onclick="wsMenuClose();ovSaveScript()">' + I('dl', 20) + 'Download transcript</button>' : '');
+    document.body.appendChild(bg); document.body.appendChild(m);
+  };
+  window.ovRate = function(){
+    var k = OV_RATES.indexOf(LP.rate || 1); LP.rate = OV_RATES[(k + 1) % OV_RATES.length]; lpSave();
+    var l = $('ov-rate'); if (l) l.textContent = ovRateLbl();
+    if (OV.playing) ovPlay(OV.i);
+  };
+  /* Swap between audio and video (or remake the same one) without leaving the screen, so Back still returns to Stitch Tutor */
+  window.ovSwitch = function(kind, fresh){
+    if (!OV.on) return; var key = OV.key;
+    sayStop(OV.tok); var r = OV.rec; OV.rec = null; if (r) { try { r.abort(); } catch(e){} }
+    if (fresh && key) delete OVC[key];
+    var d = $('ws-ov'); if (d) d.remove(); OV = { on: false };
+    wsOverview(kind);
+  };
+  window.ovRemake = function(){ ovSwitch(OV.kind, true); };
+  function ovScript(){
+    var t = ((OV.d && OV.d.title) || ovTitle()) + '\n\n';
+    return t + OV.items.map(function(it, k){ return OV.kind === 'video' ? 'Slide ' + (k + 1) + ': ' + it.title + '\n' + it.say : 'Host ' + it.who + ': ' + it.say; }).join('\n\n') + '\n\nMade with Stitch Tutor';
+  }
+  window.ovCopyScript = function(){
+    var t = ovScript();
+    try { navigator.clipboard.writeText(t).then(function(){ toast('Copied', 'The transcript is on your clipboard.'); }, function(){ toast('Could not copy', 'Try Download transcript instead.'); }); }
+    catch(e){ toast('Could not copy', 'Try Download transcript instead.'); }
+  };
+  window.ovSaveScript = function(){ wsSaveFile(new Blob([ovScript()], { type: 'text/plain' }), 'stitch-' + (OV.kind === 'video' ? 'video-lesson' : 'audio-overview') + '-' + slug((OV.d && OV.d.title) || '') + '.txt'); };
   function ovBar(){
     var b = $('ov-bar'), n = OV.items.length || 1, p = Math.min(100, ((OV.i + (OV.ended ? 1 : OV.cf)) / n) * 100); if (b) b.style.width = p + '%';
     var h = $('ov-bar-h'); if (h) h.style.left = 'calc(' + p + '% - 9px)';
@@ -4218,7 +4477,7 @@
   function ovStage(){
     var s = $('ov-stage'); if (!s || !OV.items.length) return; var it = OV.items[OV.i];
     if (OV.kind === 'video') s.innerHTML = '<div class="ov-vid"><small>Slide ' + (OV.i + 1) + ' of ' + OV.items.length + '</small><h3>' + E(it.title) + '</h3><ul>' + it.points.map(function(p, k){ return '<li style="animation-delay:' + (0.2 + k * 0.35) + 's">' + E(p) + '</li>'; }).join('') + '</ul></div>';
-    else s.innerHTML = '<div class="ov-aud' + (OV.playing ? ' on' : '') + '"><div class="ov-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3>' + E((OV.d && OV.d.title) || 'Audio overview') + '</h3><small>' + (OV.ended ? 'Finished' : 'Host ' + it.who + (OV.playing ? ' is speaking' : ' is paused')) + '</small><p>' + E(it.say) + '</p></div>';
+    else s.innerHTML = '<div class="ov-aud' + (OV.playing ? ' on' : '') + '"><div class="ov-bars">' + [0,.14,.28,.07,.21,.35,.1,.24,.03,.31,.17,.38,.12,.26,.05,.33,.19].map(function(t){ return '<i style="animation-delay:' + t + 's"></i>'; }).join('') + '</div><h3>' + E((OV.d && OV.d.title) || 'Audio overview') + '</h3><small>' + (OV.ended ? 'Finished' : 'Host ' + it.who + (OV.playing ? ' is speaking' : ' is paused')) + '</small><p>' + E(it.say) + '</p></div>';
   }
   function ovCtl(){
     var c = $('ov-ctl'); if (!c) return;
@@ -4310,20 +4569,23 @@
     '.ws-live .lv-end.filter-pill{background:#fff1f1 !important;color:#dc2626 !important;border-color:#ef4444 !important;font-weight:600;box-shadow:0 4px 12px rgba(239,68,68,.22) !important}body.dark-mode .ws-live .lv-end.filter-pill{background:rgba(239,68,68,.16) !important;color:#f87171 !important;border-color:#ef4444 !important;box-shadow:0 4px 12px rgba(239,68,68,.22) !important}',
     '.ws-ov{position:fixed;inset:0;z-index:1500;background:var(--ws-bg);color:var(--ws-ink);display:flex;flex-direction:column}',
     '.ov-hdr{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--top-safe-pad,16px) + 4px) 20px 8px}.ov-hdr .ws-circ{margin-left:-11px}.ov-ht{flex:1;text-align:center;line-height:1.15;min-width:0}.ov-ht b{display:block;font-family:Gendy,Montserrat,sans-serif;font-size:17px;font-weight:700}.ov-ht span{font-size:12px;color:var(--ws-sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ov-sp{width:31px}body:not(.dark-mode) .ov-ht b{color:#1e90ff}.ov-crumb{display:none}',
+    '.ov-hdr .ov-more{margin-left:0;margin-right:-11px;color:#1e90ff}.ov-topic{padding:0 20px 12px;text-align:center;font-size:13.5px;line-height:1.4;color:var(--ws-sub);font-weight:500}.ov-topic:empty{display:none}',
+    '.ov-menu{z-index:1601 !important}.ov-menu-bg{z-index:1600 !important}.ov-menu small{margin-left:auto;color:var(--ws-sub);font-size:13px}',
     '.ov-scroll{flex:1;overflow-y:auto;padding:6px 20px 150px}.ov-col{max-width:820px;margin:0 auto}',
     '.ov-stage{min-height:230px}.ov-load{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:230px;border-radius:18px;background:var(--ws-card);color:var(--ws-sub);font-size:14px}.ov-load p{margin-top:12px}',
-    '.ov-vid,.ov-aud{border-radius:18px;background:#0f1a2b;color:#fff;padding:22px 22px 24px;min-height:230px}.ov-vid small,.ov-aud small{font-size:12px;color:#aebbd0}.ov-vid h3,.ov-aud h3{font-family:Gendy,Montserrat,sans-serif;font-size:22px;font-weight:700;margin:8px 0 12px;line-height:1.2}.ov-vid ul{list-style:none;display:grid;gap:10px}.ov-vid li{font-size:15.5px;line-height:1.4;padding-left:16px;position:relative;opacity:0;animation:ovIn .5s ease forwards}.ov-vid li:before{content:"";position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:#6fb4ff}',
+    '.ov-vid,.ov-aud{border-radius:22px;background:var(--ws-bg);color:var(--ws-ink);border:1px solid var(--ws-line);box-shadow:0 12px 32px rgba(11,31,63,.10),0 2px 6px rgba(11,31,63,.05);padding:22px 22px 24px;min-height:230px}@supports (corner-shape:squircle){.ov-vid,.ov-aud{corner-shape:squircle;border-radius:44px}}.ov-vid small,.ov-aud small{font-size:12px;color:var(--ws-sub)}body.dark-mode .ov-vid,body.dark-mode .ov-aud{background:var(--ws-card);box-shadow:0 12px 32px rgba(0,0,0,.35)}.ov-vid h3,.ov-aud h3{font-family:Gendy,Montserrat,sans-serif;font-size:22px;font-weight:700;margin:8px 0 12px;line-height:1.2}.ov-vid ul{list-style:none;display:grid;gap:10px}.ov-vid li{font-size:15.5px;line-height:1.4;padding-left:16px;position:relative;opacity:0;animation:ovIn .5s ease forwards}.ov-vid li:before{content:"";position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:#1e90ff}',
     '@keyframes ovIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
-    '.ov-aud p{font-size:15px;line-height:1.55;color:#e4ebf6;margin-top:10px}.ov-bars{display:flex;align-items:flex-end;gap:6px;height:48px;margin-bottom:6px}.ov-bars i{width:7px;height:12px;border-radius:4px;background:#6fb4ff}.ov-aud.on .ov-bars i{animation:ovBar 1s ease-in-out infinite}.ov-bars i:nth-child(2){animation-delay:.12s}.ov-bars i:nth-child(3){animation-delay:.24s}.ov-bars i:nth-child(4){animation-delay:.36s}.ov-bars i:nth-child(5){animation-delay:.18s}.ov-bars i:nth-child(6){animation-delay:.3s}.ov-bars i:nth-child(7){animation-delay:.06s}@keyframes ovBar{0%,100%{height:10px}50%{height:46px}}',
+    '.ov-aud p{font-size:15px;line-height:1.55;color:var(--ws-ink);margin-top:10px}.ov-bars{display:flex;align-items:center;gap:5px;height:48px;margin-bottom:6px}.ov-bars i{width:2px;height:12px;border-radius:2px;background:#9ca3af}body.dark-mode .ov-bars i{background:#8b95a5}.ov-aud.on .ov-bars i{animation:ovBar 1s ease-in-out infinite}.ov-bars i:nth-child(2){animation-delay:.12s}.ov-bars i:nth-child(3){animation-delay:.24s}.ov-bars i:nth-child(4){animation-delay:.36s}.ov-bars i:nth-child(5){animation-delay:.18s}.ov-bars i:nth-child(6){animation-delay:.3s}.ov-bars i:nth-child(7){animation-delay:.06s}@keyframes ovBar{0%,100%{height:8px}50%{height:40px}}',
     '.ov-ctl{display:flex;align-items:center;gap:6px;margin:14px 0 4px}.ov-ctl button{border:0;background:none;color:var(--ws-ink);width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-shrink:0}.ov-pp{width:46px !important;height:46px !important}',
     '.ov-trk{flex:1;height:6px;border-radius:6px;background:var(--ws-line);position:relative;margin:0 8px;cursor:pointer}.ov-trk i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:#1e90ff}.ov-trk u{position:absolute;top:-6px;left:-9px;width:18px;height:18px;border-radius:50%;background:var(--ws-bg);border:2px solid #1e90ff}.ov-cnt{font-size:12.5px;color:var(--ws-sub);min-width:44px;text-align:right}',
     '.ov-tabs{display:flex;gap:8px;padding:10px 0 12px}.ov-body{font-size:14.5px;line-height:1.6}.ov-line{margin-bottom:12px}.ov-line b{font-weight:700;margin-right:4px}.ov-bub{background:var(--ws-card);border-radius:16px;padding:10px 14px;margin:0 0 12px auto;width:fit-content;max-width:86%}',
     '.ov-tr{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:14px;color:var(--ws-ink);font-size:14px;line-height:1.5;font-family:inherit}.ov-tr.on{background:var(--ws-card)}.ov-tr small{display:block;font-size:11.5px;color:var(--ws-sub);margin-bottom:2px}',
     '.ov-note{border:1px solid var(--ws-line);border-radius:16px;padding:12px 14px;margin-bottom:10px}.ov-note b{font-family:Gendy,Montserrat,sans-serif;font-size:14.5px}.ov-note ul{margin:6px 0 0 18px}',
-    '.ov-comp{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:none;grid-template-columns:1fr auto;align-items:end;column-gap:4px;background:var(--ws-bg);border:1px solid var(--ws-line);border-radius:28px;box-shadow:0 6px 22px rgba(11,31,63,.16);padding:5px}',
+    '.ov-comp{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:none;grid-template-columns:1fr auto;align-items:end;column-gap:4px;background:var(--ws-bg);border:1px solid var(--ws-line);border-radius:22px;box-shadow:0 6px 22px rgba(11,31,63,.16);padding:5px}@supports (corner-shape:squircle){.ov-comp{corner-shape:squircle;border-radius:34px}}',
+    '.ws-ov .ov-comp textarea#ov-in,.ws-ov .ov-comp textarea#ov-in:focus{background:transparent !important;background-color:transparent !important;border:0 !important;outline:0 !important;box-shadow:none !important;border-radius:0 !important;-webkit-appearance:none;appearance:none}',
     '.ov-comp textarea{width:100%;min-height:44px;max-height:120px;resize:none;border:0 !important;outline:0 !important;box-shadow:none !important;border-radius:0 !important;background:transparent !important;color:var(--ws-ink);font:inherit;font-size:16px;line-height:22px;padding:11px 12px}',
     '.ov-mainb{width:44px;height:44px;border-radius:50%;border:0;background:var(--ws-card);color:#475569;display:flex;align-items:center;justify-content:center}.ov-mainb[data-mode="send"]{background:#1e90ff;color:#fff}.ov-mainb[data-mode="rec"]{background:#1e90ff;color:#fff}',
-    '@media (min-width:1100px){.ov-back{display:none}.ov-ht{display:none}.ov-crumb{display:flex;align-items:center;gap:10px;flex:1;font-size:14.5px;font-weight:500}.ov-crumb button{border:0;background:none;color:var(--ws-sub);font:inherit;padding:6px 0}.ov-crumb i{font-style:normal;color:#b6c0cf}.ov-crumb b{font-weight:600}.ov-hdr{border-bottom:1px solid var(--ws-line);padding:calc(var(--top-safe-pad,16px) + 6px) 28px 12px;margin-bottom:16px}.ov-sp{display:none}.ov-stage,.ov-load,.ov-vid,.ov-aud{min-height:340px}.ov-vid h3,.ov-aud h3{font-size:28px}.ov-vid li{font-size:17px}.ov-comp{left:50%;right:auto;width:min(820px,calc(100% - 48px));transform:translateX(-50%);bottom:22px;border-radius:24px;padding:8px}}',
+    '@media (min-width:1100px){.ov-back{display:none}.ov-ht{display:none}.ov-crumb{display:flex;align-items:center;gap:10px;flex:1;font-size:14.5px;font-weight:500}.ov-crumb button{border:0;background:none;color:var(--ws-sub);font:inherit;padding:6px 0}.ov-crumb i{font-style:normal;color:#b6c0cf}.ov-crumb b{font-weight:600}.ov-hdr{border-bottom:1px solid var(--ws-line);padding:calc(var(--top-safe-pad,16px) + 6px) 28px 12px;margin-bottom:12px}.ov-topic{max-width:820px;margin:0 auto;padding:0 0 14px;text-align:left;font-size:15px}.ov-sp{display:none}.ov-stage,.ov-load,.ov-vid,.ov-aud{min-height:340px}.ov-vid h3,.ov-aud h3{font-size:28px}.ov-vid li{font-size:17px}.ov-comp{left:50%;right:auto;width:min(820px,calc(100% - 48px));transform:translateX(-50%);bottom:22px;border-radius:22px;padding:8px}}',
     'body.dark-mode .ov-mainb{color:#d4d4d4}'
   ].join('\n');
   document.head.appendChild(ax);

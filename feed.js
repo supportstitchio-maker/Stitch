@@ -6977,8 +6977,7 @@
             media = `<img alt="Image" src="${first.url}" decoding="async" loading="lazy" onerror="this.style.opacity=0">`;
           }
           return media
-            + (first.isVideo ? `<span class="fn-play">${NEWS_PLAY_SVG}</span><span class="fn-dur"></span>` : '')
-            + (items.length > 1 ? `<span class="fn-count">${items.length}</span>` : '');
+            + (first.isVideo ? `<span class="fn-play">${NEWS_PLAY_SVG}</span><span class="fn-dur"></span>` : '');
         }
         const NEWS_EYE_SVG = '<svg viewBox="0 0 24 24" class="fn-ic" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
         function newsViewsHtml(post, big){
