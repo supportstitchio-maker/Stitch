@@ -9,7 +9,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 module.exports = async function handler(req, res) {
   const raw = String((req.query && req.query.id) || '').trim();
   const id = /^[A-Za-z0-9_-]{1,64}$/.test(raw) ? raw : '';
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'mystitch.vercel.app';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || 'stittch.com';
   const origin = `https://${host}`;
 
   let p = null;
@@ -27,10 +27,10 @@ module.exports = async function handler(req, res) {
     } catch (e) { /* fall back to the generic card */ }
   }
 
-  const author = (p && p.author) || 'Stitch';
-  const title = p ? `${author} on Stitch` : 'Stitch | Thread and Grow';
+  const author = (p && p.author) || 'Stittch';
+  const title = p ? `${author} on Stittch` : 'Stittch | Thread and Grow';
   const body = p && p.body ? String(p.body).trim() : '';
-  const desc = body || (p ? `See ${author}'s post on Stitch.` : 'Join Stitch. Share, connect, study together and discover opportunities.');
+  const desc = body || (p ? `See ${author}'s post on Stittch.` : 'Join Stittch. Share, connect, study together and discover opportunities.');
   const image = p && /^https:\/\//i.test(p.image || '') ? p.image : `${origin}/assets/og-image.jpg`;
   const url = `${origin}/p/${encodeURIComponent(id)}`;
   const target = id ? `/?post=${encodeURIComponent(id)}` : '/';
@@ -42,7 +42,7 @@ module.exports = async function handler(req, res) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="${esc(desc)}">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="Stitch">
+<meta property="og:site_name" content="Stittch">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${esc(image)}">
@@ -53,7 +53,7 @@ module.exports = async function handler(req, res) {
 <meta name="twitter:image" content="${esc(image)}">
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 <script>location.replace(${JSON.stringify(target)});</script>
-</head><body style="font-family:sans-serif;padding:24px"><a href="${esc(target)}">Open this post on Stitch</a></body></html>`;
+</head><body style="font-family:sans-serif;padding:24px"><a href="${esc(target)}">Open this post on Stittch</a></body></html>`;
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
