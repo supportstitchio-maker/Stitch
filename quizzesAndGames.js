@@ -29,7 +29,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           if (!(await ensureChallengeInviteSaved(code))) return;
           const link = buildChallengeInviteLink(code);
           if (navigator.share) {
-            navigator.share({ title: 'Join my Stitch challenge', text: 'Join my challenge on Stitch. Code: ' + code + '\nOr tap to jump straight in:', url: link }).catch(() => {});
+            navigator.share({ title: 'Join my Stittch challenge', text: 'Join my challenge on Stittch. Code: ' + code + '\nOr tap to jump straight in:', url: link }).catch(() => {});
           } else {
             copyChallengeCode(code);
           }

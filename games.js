@@ -1031,7 +1031,7 @@ let userPoints = 0;
           const loginErr = document.getElementById('auth-login-error');
           if (loginErr) loginErr.classList.remove('show');
           document.getElementById('authHeadTitle').textContent = 'Get Started';
-          document.getElementById('authHeadSub').textContent = 'Welcome to the Stitch community';
+          document.getElementById('authHeadSub').textContent = 'Welcome to the Stittch community';
           document.getElementById('authBackBtn').style.display = 'none';
           document.getElementById('authBackToLandingBtn').style.display = 'flex';
           document.getElementById('auth-gate').classList.remove('auth-compact-mode');
@@ -1206,7 +1206,7 @@ let userPoints = 0;
         }
         window.addEventListener('resize', authApplyProfileCard);
         // Shown once, right after the email code is verified, only when this email has no existing
-        // Stitch account yet (see authCheckNeedsProfileSetup)
+        // Stittch account yet (see authCheckNeedsProfileSetup)
         function authShowCompleteProfile(){
           if (window.__stitchInApp) return;
           // A first-time account: its first Home open skips the shimmer skeleton (see renderFeed).
@@ -1242,7 +1242,7 @@ let userPoints = 0;
         // ---- "What brings you here?" chip picker ----
         // Posting and selling are applied for later, from Career Space (not during sign-up)
         const AUTH_INTENT_GROUPS = [
-          { title: 'Using Stitch', items: [['explore','Explore','search'],['network','Network','users']] }
+          { title: 'Using Stittch', items: [['explore','Explore','search'],['network','Network','users']] }
         ];
         const AUTH_POST_KEYS = ['jobs','internships','scholarships','courses','others'];
         const AUTH_PAID_KEYS = ['paidcourses','paidclasses','paidmeetings','paidsessions'];
@@ -2715,7 +2715,7 @@ let userPoints = 0;
         }
 
         function authSignOut(){
-          openAppConfirmModal('Sign out of Stitch?', "You'll need to log back in to access your account.", 'Sign Out', function(){
+          openAppConfirmModal('Sign out of Stittch?', "You'll need to log back in to access your account.", 'Sign Out', function(){
             overlayHistoryPushed = false;
             window.__stitchFreshSignup = false;
             showAuthTransitionLoading('Signing out', 'logout');
@@ -2881,7 +2881,7 @@ let userPoints = 0;
               return;
             }
             authMarkDeviceTrusted(authPendingEmail);
-            // A code was just accepted for this email -- check whether it already has a Stitch profile
+            // A code was just accepted for this email -- check whether it already has a Stittch profile
             let needsProfileSetup = await authCheckNeedsProfileSetup();
             if (needsProfileSetup === null) {
               await authAbortUnverifiedSignIn();
@@ -3059,7 +3059,7 @@ let userPoints = 0;
           let ageNum = nowD.getFullYear() - dobDate.getFullYear();
           if (nowD.getMonth() < dobDate.getMonth() || (nowD.getMonth() === dobDate.getMonth() && nowD.getDate() < dobDate.getDate())) ageNum--;
           if (ageNum < 13) {
-            err.textContent = 'You need to be at least 13 to use Stitch.';
+            err.textContent = 'You need to be at least 13 to use Stittch.';
             err.classList.add('show');
             return;
           }
@@ -3074,12 +3074,12 @@ let userPoints = 0;
             return;
           }
           if (isReservedStitchIdentity(fname) || isReservedStitchIdentity(lname)) {
-            err.textContent = '"Stitch" is reserved and can\'t be used as your name.';
+            err.textContent = '"Stittch" is reserved and can\'t be used as your name.';
             err.classList.add('show');
             return;
           }
           if (isReservedStitchIdentity(username)) {
-            err.textContent = '"Stitch" is reserved and can\'t be used as your username.';
+            err.textContent = '"Stittch" is reserved and can\'t be used as your username.';
             err.classList.add('show');
             return;
           }
@@ -3172,8 +3172,8 @@ let userPoints = 0;
               <p>Register with your email, join or create a space with a space code, and you're set -- upload a document to generate notes, flashcards, and practice questions from it automatically.</p>
               <h3 style="font-weight:700;padding-top:4px;">Common questions</h3>
               <p><strong>How do study groups work?</strong> Anyone in a space can start or lead a group -- no admin approval needed.</p>
-              <p><strong>What are the usage limits?</strong> Every account gets 30 Stitch Bot prompts a day (up to 150 a week and 500 a month). Free accounts also get 3 mock tests, 3 sets of AI-marked written answers and 2 Challenge Arena games a week, and 3 uploads turned into questions a month. Stitch Pro (GHS 5 a day, GHS 20 a week or GHS 50 a month) gives about ten times more of those.</p>
-              <p><strong>Can Stitch Tutor draw diagrams?</strong> Yes. Open Stitch Tutor, tap Studio, then Diagrams, and describe what you want. It draws trees, cycles and comparisons from your sources, and you can download them as PNG, PDF or SVG.</p>
+              <p><strong>What are the usage limits?</strong> Every account gets 30 Stittch Bot prompts a day (up to 150 a week and 500 a month). Free accounts also get 3 mock tests, 3 sets of AI-marked written answers and 2 Challenge Arena games a week, and 3 uploads turned into questions a month. Stittch Pro (GHS 5 a day, GHS 20 a week or GHS 50 a month) gives about ten times more of those.</p>
+              <p><strong>Can Stittch Tutor draw diagrams?</strong> Yes. Open Stittch Tutor, tap Studio, then Diagrams, and describe what you want. It draws trees, cycles and comparisons from your sources, and you can download them as PNG, PDF or SVG.</p>
               <p><strong>My upload didn't generate anything.</strong> This usually means it looked like a duplicate of something you already uploaded. Try again with the original file.</p>
               <p>Didn't find your answer? Reach out below and we'll help directly.</p>
             `
@@ -3183,7 +3183,7 @@ let userPoints = 0;
             html: `
               <p>Have a question, feedback, or just want to say hi? We'd love to hear from you.</p>
               <p style="font-size:15px;font-weight:700;color:#111827;margin-top:10px;">support.stitch.io@gmail.com</p>
-              <p>We read every message and typically reply within 24 hours. For account-specific issues, include the email address on your Stitch account so we can look you up quickly.</p>
+              <p>We read every message and typically reply within 24 hours. For account-specific issues, include the email address on your Stittch account so we can look you up quickly.</p>
             `
           },
           report: {

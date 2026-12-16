@@ -1101,7 +1101,7 @@
             const id = 'dm-' + [String(myId), otherId].sort().join('_');
             convo = convoArrays().flat().find(c => c.id === id);
             if (!convo) {
-              convo = { id, otherUserId: otherId, icon: 'user', avatarBg: u.avatarBg || 'bg-blue-50', name: u.name || 'Stitch member', username: u.username || '', photo: u.photo || null, preview: '', time: 'now', unread: false, read: true };
+              convo = { id, otherUserId: otherId, icon: 'user', avatarBg: u.avatarBg || 'bg-blue-50', name: u.name || 'Stittch member', username: u.username || '', photo: u.photo || null, preview: '', time: 'now', unread: false, read: true };
               primaryConvos.unshift(convo);
             }
             convoMeta[convo.id] = Object.assign({ icon: convo.icon, avatarBg: convo.avatarBg, name: convo.name, username: convo.username, photo: convo.photo, preview: convo.preview, otherUserId: otherId }, convoMeta[convo.id] || {});
@@ -1992,7 +1992,7 @@
           return g.mediaUrl || glimpseLocalPreview[g.id] || '';
         }
         function glimpseUploadLabelText(g){
-          return `Uploading ${g.uploadPct || 0}% - keep Stitch open`;
+          return `Uploading ${g.uploadPct || 0}% - keep Stittch open`;
         }
 
         // ---- Glimpse outbox (IndexedDB) ----
@@ -2262,7 +2262,7 @@
                 || myViewedGlimpseIds.has(String(newestId));
               return {
                 id: userId,
-                name: (profile && (profile.name || profile.username)) || 'Stitch member',
+                name: (profile && (profile.name || profile.username)) || 'Stittch member',
                 icon: first.icon || 'user',
                 bg: profile && profile.photo ? '' : 'bg-blue-50',
                 photo: (profile && profile.photo) || null,
@@ -2441,7 +2441,7 @@
                   </button>
                 </div>` : ''}
                 <div class="px-6 pb-6 text-center text-xs text-gray-400 leading-relaxed" style="${myGlimpses.length > 0 ? 'padding-top:24vh;' : ''}">
-                  Your glimpses are private to your Stitch network and disappear after 24 hours.
+                  Your glimpses are private to your Stittch network and disappear after 24 hours.
                 </div>
                 </div>
               </div>
@@ -2457,9 +2457,9 @@
             : (g.mediaType === 'video' && thumbUrl)
               ? `<video src="${thumbUrl}" class="w-full h-full object-cover" muted ${glimpseVideoAttrs(g.trimStart, g.trimEnd)}></video>`
               : silhouetteIcon(g.icon,'w-6 h-6');
-          // Sub-line under the time: "keep Stitch open" while uploading, the reason when it failed.
+          // Sub-line under the time: "keep Stittch open" while uploading, the reason when it failed.
           const subLine = g.uploading
-            ? `<div id="glimpse-upload-label-${g.id}" class="text-xs mt-0.5" style="color:${ROYAL};">keep Stitch open</div>`
+            ? `<div id="glimpse-upload-label-${g.id}" class="text-xs mt-0.5" style="color:${ROYAL};">keep Stittch open</div>`
             : (g.failed ? `<div class="text-xs mt-0.5" style="color:#ef4444;">Couldn't post - tap the arrow to retry</div>` : '');
           // Right-hand status, between the text and the three dots: progress spinner while
           // uploading, Retry button when it couldn't be posted
@@ -2686,7 +2686,7 @@
             g.viewers = rows.map(r => {
               const p = profileById[r.user_id];
               return {
-                name: (p && (p.name || p.username)) || 'Stitch member',
+                name: (p && (p.name || p.username)) || 'Stittch member',
                 username: (p && p.username) || '',
                 otherUserId: r.user_id,
                 photo: (p && p.photo) || null,
@@ -6712,7 +6712,7 @@
                 })()}</div>
                 <div class="flex-1 min-w-0 cursor-pointer" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">
                   <div class="flex items-center gap-1">
-                    <span class="${nameCls}">${escapeHtml(post.mine ? (profileData.name || post.name) : post.name) || 'Stitch member'}</span>
+                    <span class="${nameCls}">${escapeHtml(post.mine ? (profileData.name || post.name) : post.name) || 'Stittch member'}</span>
                     ${postIsVerified(post) ? verifiedBadge() : ''}
                   </div>
                   <div class="${timeCls}">${formatPostTimeAgo(post)}</div>
@@ -6927,7 +6927,7 @@
           return '';
         }
         function newsAuthorName(post){
-          return escapeHtml(post.mine ? (profileData.name || post.name) : post.name) || 'Stitch member';
+          return escapeHtml(post.mine ? (profileData.name || post.name) : post.name) || 'Stittch member';
         }
         function newsHeadline(post){
           const p = newsCaptionParts(post);
@@ -8653,7 +8653,7 @@
         // profile)
         function openPersonProfileForComment(userId, name, photo){
           if (!userId) return;
-          const fallback = { name: name || 'Stitch member', photo: photo || null };
+          const fallback = { name: name || 'Stittch member', photo: photo || null };
           const ov = document.getElementById('overlay');
           const sheetOpen = !!(ov && ov.querySelector('[id^="comment-sheet-root-"]'));
           if (!sheetOpen) { openPersonProfile(userId, fallback); return; }
@@ -8957,7 +8957,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           return {
             type: 'stitch/post',
             postId: post.id,
-            authorName: post.name || 'Stitch member',
+            authorName: post.name || 'Stittch member',
             caption: (post.body || '').trim(),
             thumbnail: postShareThumbnailUrl(post),
           };
@@ -9157,7 +9157,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           // was a brief flash of the bare feed underneath before the OS share sheet slid up on top
           if (navigator.share) {
             const authorName = (post && post.name) ? post.name : 'this post';
-            navigator.share({ title: 'Stitch', text: `Check out ${authorName}'s post on Stitch`, url: link })
+            navigator.share({ title: 'Stittch', text: `Check out ${authorName}'s post on Stittch`, url: link })
               .then(() => { PostsAPI.share(id).then(() => bumpShareCountDisplay(id)); })
               .catch(() => {})
               .finally(() => closeShareSheet());
@@ -9175,7 +9175,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           const post = findPost(id);
           const link = postShareLink(id);
           const authorName = (post && post.name) ? post.name : 'this post';
-          const text = `Check out ${authorName}'s post on Stitch: ${link}`;
+          const text = `Check out ${authorName}'s post on Stittch: ${link}`;
           PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
           window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
           closeShareSheet();
@@ -9185,7 +9185,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           const post = findPost(id);
           const link = postShareLink(id);
           const authorName = (post && post.name) ? post.name : 'this post';
-          const text = `Check out ${authorName}'s post on Stitch: ${link}`;
+          const text = `Check out ${authorName}'s post on Stittch: ${link}`;
           PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
           window.location.href = `sms:?&body=${encodeURIComponent(text)}`;
           closeShareSheet();
@@ -9195,9 +9195,9 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           const post = findPost(id);
           const link = postShareLink(id);
           const authorName = (post && post.name) ? post.name : 'this post';
-          const body = `Check out ${authorName}'s post on Stitch: ${link}`;
+          const body = `Check out ${authorName}'s post on Stittch: ${link}`;
           PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
-          window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent('Check this out on Stitch')}&body=${encodeURIComponent(body)}`, '_blank');
+          window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent('Check this out on Stittch')}&body=${encodeURIComponent(body)}`, '_blank');
           closeShareSheet();
         }
 
@@ -9205,9 +9205,9 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           const post = findPost(id);
           const link = postShareLink(id);
           const authorName = (post && post.name) ? post.name : 'this post';
-          const body = `Check out ${authorName}'s post on Stitch: ${link}`;
+          const body = `Check out ${authorName}'s post on Stittch: ${link}`;
           PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
-          window.open(`https://outlook.office.com/mail/deeplink/compose?subject=${encodeURIComponent('Check this out on Stitch')}&body=${encodeURIComponent(body)}`, '_blank');
+          window.open(`https://outlook.office.com/mail/deeplink/compose?subject=${encodeURIComponent('Check this out on Stittch')}&body=${encodeURIComponent(body)}`, '_blank');
           closeShareSheet();
         }
 
@@ -9401,7 +9401,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
         function shareGlimpseExternally(id){
           const link = glimpseShareLink(id);
           if (navigator.share) {
-            navigator.share({ title: 'Stitch', text: 'Check out this Glimpse on Stitch', url: link })
+            navigator.share({ title: 'Stittch', text: 'Check out this Glimpse on Stittch', url: link })
               .catch(() => {})
               .finally(() => closeOverlay());
           } else if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -9415,29 +9415,29 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
 
         function shareGlimpseViaWhatsApp(id){
           const link = glimpseShareLink(id);
-          const text = `Check out this Glimpse on Stitch: ${link}`;
+          const text = `Check out this Glimpse on Stittch: ${link}`;
           window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
           closeOverlay();
         }
 
         function shareGlimpseViaSMS(id){
           const link = glimpseShareLink(id);
-          const text = `Check out this Glimpse on Stitch: ${link}`;
+          const text = `Check out this Glimpse on Stittch: ${link}`;
           window.location.href = `sms:?&body=${encodeURIComponent(text)}`;
           closeOverlay();
         }
 
         function shareGlimpseViaGmail(id){
           const link = glimpseShareLink(id);
-          const body = `Check out this Glimpse on Stitch: ${link}`;
-          window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent('Check this out on Stitch')}&body=${encodeURIComponent(body)}`, '_blank');
+          const body = `Check out this Glimpse on Stittch: ${link}`;
+          window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent('Check this out on Stittch')}&body=${encodeURIComponent(body)}`, '_blank');
           closeOverlay();
         }
 
         function shareGlimpseViaOutlook(id){
           const link = glimpseShareLink(id);
-          const body = `Check out this Glimpse on Stitch: ${link}`;
-          window.open(`https://outlook.office.com/mail/deeplink/compose?subject=${encodeURIComponent('Check this out on Stitch')}&body=${encodeURIComponent(body)}`, '_blank');
+          const body = `Check out this Glimpse on Stittch: ${link}`;
+          window.open(`https://outlook.office.com/mail/deeplink/compose?subject=${encodeURIComponent('Check this out on Stittch')}&body=${encodeURIComponent(body)}`, '_blank');
           closeOverlay();
         }
 

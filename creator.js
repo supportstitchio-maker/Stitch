@@ -1,5 +1,5 @@
         // ============================================================
-        // Creator payments (frontend) Plan: "Stitch creator payments: plan and wiring"
+        // Creator payments (frontend) Plan: "Stittch creator payments: plan and wiring"
         // ============================================================
 
         const CREATOR_AMOUNT_DIVISOR = 1;
@@ -247,7 +247,7 @@
               <div class="text-[11px] text-gray-400 mb-3">${escapeHtml(personName(walletState.people, x.buyer_id))} · ${creatorDate(x.paid_at)}</div>
               <div class="grid grid-cols-3 gap-2 text-center">
                 <div><div class="text-[10px] text-gray-400">Student paid</div><div class="text-sm font-semibold">${ghs(x.gross_amount)}</div></div>
-                <div><div class="text-[10px] text-gray-400">Stitch ${stitchShareLabel()}</div><div class="text-sm font-semibold text-gray-500">${ghs(x.stitch_fee)}</div></div>
+                <div><div class="text-[10px] text-gray-400">Stittch ${stitchShareLabel()}</div><div class="text-sm font-semibold text-gray-500">${ghs(x.stitch_fee)}</div></div>
                 <div><div class="text-[10px] text-gray-400">You ${creatorShareLabel()}</div><div class="text-sm font-bold" style="color:${NAVY};">${ghs(x.creator_net)}</div></div>
               </div>
             </div>`).join('');
@@ -389,7 +389,7 @@
             return;
           }
           if (!payoutNameMatchesProfile()) {
-            openAppAlertModal(`The account name must match the name on your Stitch profile (${(profileData && profileData.name) || 'not set'}). Update one of them and try again.`, 'Names do not match');
+            openAppAlertModal(`The account name must match the name on your Stittch profile (${(profileData && profileData.name) || 'not set'}). Update one of them and try again.`, 'Names do not match');
             return;
           }
           try {
@@ -448,7 +448,7 @@
                 ? `<label class="${label}">Network</label><select onchange="setWithdrawField('provider', this.value)" class="${input} mb-3">${CREATOR_MOMO_PROVIDERS.map(p => `<option ${d.provider === p ? 'selected' : ''}>${p}</option>`).join('')}</select>`
                 : `<label class="${label}">Bank name</label><input type="text" value="${escapeHtml(d.provider)}" oninput="setWithdrawField('provider', this.value)" placeholder="e.g. GCB Bank" class="${input} mb-3">`}
               <label class="${label}">Name on the account</label>
-              <input type="text" value="${escapeHtml(d.accountName)}" oninput="setWithdrawField('accountName', this.value)" placeholder="Must match your Stitch profile name" class="${input} mb-3">
+              <input type="text" value="${escapeHtml(d.accountName)}" oninput="setWithdrawField('accountName', this.value)" placeholder="Must match your Stittch profile name" class="${input} mb-3">
               <label class="${label}">${d.method === 'momo' ? 'Mobile money number' : 'Account number'}</label>
               <input type="tel" inputmode="numeric" value="${escapeHtml(d.accountNumber)}" oninput="setWithdrawField('accountNumber', this.value)" class="${input} mb-3">
               <button onclick="saveWithdrawAccount()" class="w-full py-2.5 rounded-full text-white font-semibold text-sm" style="${creatorNavyBtn}">Save account</button>
@@ -788,7 +788,7 @@
                   <button onclick="adminRejectPayout('${id}')" class="flex-1 py-2 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Reject</button>
                 </div>` : `
                 <div class="flex gap-2 mt-3">
-                  <button onclick="creatorAdminRun('approve-payout',{payoutId:'${id}'},'Approve ${ghs(p.amount)}?','Stitch sends it to ${escapeForJsAttr(prof.account_name || 'their account')} to their account.','Approve')" class="flex-1 py-2 rounded-full text-xs font-semibold text-white" style="${creatorNavyBtn}">Approve</button>
+                  <button onclick="creatorAdminRun('approve-payout',{payoutId:'${id}'},'Approve ${ghs(p.amount)}?','Stittch sends it to ${escapeForJsAttr(prof.account_name || 'their account')} to their account.','Approve')" class="flex-1 py-2 rounded-full text-xs font-semibold text-white" style="${creatorNavyBtn}">Approve</button>
                   <button onclick="adminPayoutRejectId='${id}';refreshAdminDashboardDom()" class="flex-1 py-2 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Reject</button>
                 </div>`) : ''}
             </div>`;
@@ -857,7 +857,7 @@
                 <div class="font-bold" style="color:${NAVY};">${ghs(p.gross_amount)}</div>
               </div>
               <div class="text-[11px] text-gray-400 mt-1">${escapeHtml(personName(d.people, p.buyer_id))} → ${escapeHtml(personName(d.people, p.creator_id))} · ${creatorDate(p.paid_at)} ${walletStatusChip(p.status)}</div>
-              <div class="text-[11px] text-gray-500 mt-1">Stitch ${ghs(p.stitch_fee)} · Creator ${ghs(p.creator_net)} · ${escapeHtml(p.paystack_reference || '')}</div>
+              <div class="text-[11px] text-gray-500 mt-1">Stittch ${ghs(p.stitch_fee)} · Creator ${ghs(p.creator_net)} · ${escapeHtml(p.paystack_reference || '')}</div>
               ${p.status === 'paid' ? `<button onclick="creatorAdminRun('refund-payment',{paymentId:'${escapeForJsAttr(p.id)}'},'Refund ${ghs(p.gross_amount)}?','The student is refunded and the creator\\'s wallet is reduced. If they already withdrew it, their wallet goes negative.','Refund')" class="mt-3 text-xs font-semibold text-red-500">Refund</button>` : ''}
             </div>`).join('');
         }
@@ -876,17 +876,17 @@
           const card = (label, value, sub) => `<div class="${creatorCard} p-4"><div class="text-[11px] text-gray-400">${label}</div><div class="text-lg font-bold" style="color:${NAVY};">${value}</div>${sub ? `<div class="text-[11px] text-gray-400 mt-1">${sub}</div>` : ''}</div>`;
           return `<div class="grid grid-cols-2 gap-3">
               ${card('Total sales', ghs(totalSales), paid.length + ' payment' + (paid.length === 1 ? '' : 's'))}
-              ${card('Stitch revenue', ghs(stitchRevenue), stitchShareLabel() + ' of sales')}
+              ${card('Stittch revenue', ghs(stitchRevenue), stitchShareLabel() + ' of sales')}
               ${card('Owed to creators', ghs(owed), 'Pending + available')}
               ${card('Payouts waiting', String(pendingPayouts.length), ghs(pendingPayouts.reduce((n, p) => n + Number(p.amount || 0), 0)))}
             </div>
             <div class="text-[11px] text-gray-400 mt-3">Based on the latest ${d.payments.length} payments. Check totals against your payment records before paying out.</div>`;
         }
 
-        // Why people cancelled Stitch Bot (written by careerCancelSubmit in jobs.js)
+        // Why people cancelled Stittch Bot (written by careerCancelSubmit in jobs.js)
         function adminCancellationsTabHTML(){
           const rows = adminCreatorData.cancels;
-          if (!rows.length) return creatorEmpty('No cancellations yet. Reasons show up here when someone cancels Stitch Bot.', ghostWith(adminCreatorData, 'cancels', [0, 1].map(i => ({ id: 'g' + i, reason_label: 'Too expensive', status: 'new', created_at: GHOST_ISO, user_id: 'gu' + i, detail: 'Placeholder detail text' })), adminCancellationsTabHTML));
+          if (!rows.length) return creatorEmpty('No cancellations yet. Reasons show up here when someone cancels Stittch Bot.', ghostWith(adminCreatorData, 'cancels', [0, 1].map(i => ({ id: 'g' + i, reason_label: 'Too expensive', status: 'new', created_at: GHOST_ISO, user_id: 'gu' + i, detail: 'Placeholder detail text' })), adminCancellationsTabHTML));
           const summary = chartDonutCardHTML('Why people cancel', chartCountBy(rows, r => r.reason_label || 'Skipped'), rows.length, 'cancelled') +
             chartColumnsCardHTML('Cancellations per week', chartTimeline(rows, r => r.created_at, () => 1, 8, 7), '#ef4444', null, 'Last 8 weeks');
           const cards = rows.map(r => `
@@ -944,8 +944,8 @@
             const gross = paid.reduce((n, p) => n + mu(p.gross_amount), 0);
             const fee = paid.reduce((n, p) => n + mu(p.stitch_fee), 0);
             return chartLineCardHTML('Sales per week', chartTimeline(paid, p => p.paid_at, p => mu(p.gross_amount), 8, 7), 'Last 8 weeks') +
-              chartColumnsCardHTML('Stitch revenue per week', chartTimeline(paid, p => p.paid_at, p => mu(p.stitch_fee), 8, 7), '#059669', money, '₵, last 8 weeks') +
-              (gross > 0 ? chartDonutCardHTML('Who gets the money', [{ label: 'Creators', n: Math.max(0, gross - fee), color: '#1e90ff' }, { label: 'Stitch', n: fee, color: '#059669' }], Math.round(fee / gross * 100) + '%', 'Stitch share') : '') +
+              chartColumnsCardHTML('Stittch revenue per week', chartTimeline(paid, p => p.paid_at, p => mu(p.stitch_fee), 8, 7), '#059669', money, '₵, last 8 weeks') +
+              (gross > 0 ? chartDonutCardHTML('Who gets the money', [{ label: 'Creators', n: Math.max(0, gross - fee), color: '#1e90ff' }, { label: 'Stittch', n: fee, color: '#059669' }], Math.round(fee / gross * 100) + '%', 'Stittch share') : '') +
               chartDonutCardHTML('Sales by type', chartCountBy(paid, typeLabel), paid.length, 'payments');
           }
           if (tab === 'audit') {

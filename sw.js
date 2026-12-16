@@ -152,7 +152,7 @@ self.addEventListener('push', (event) => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch (e) {  }
 
-  const title = payload.title || 'Stitch';
+  const title = payload.title || 'Stittch';
   const isCall = payload.data && payload.data.kind === 'call';
 
   // Honour the Settings switches ("New messages", "Reminders and updates") even when the app is closed.

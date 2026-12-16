@@ -1,4 +1,4 @@
-// Stitch analytics (PostHog). Loads before core.js and does nothing until the key is added.
+// Stittch analytics (PostHog). Loads before core.js and does nothing until the key is added.
 // No autocapture, only user ids (no emails), sensitive screens blocked in replays.
 (function () {
   'use strict';

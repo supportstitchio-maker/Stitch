@@ -11,4 +11,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://mystitch.vercel.app/sitemap.xml
+Sitemap: https://stittch.com/sitemap.xml

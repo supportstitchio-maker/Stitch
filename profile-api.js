@@ -9,7 +9,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 module.exports = async function handler(req, res) {
   const raw = String((req.query && req.query.u) || '').trim().replace(/^@/, '');
   const username = /^[A-Za-z0-9._-]{1,40}$/.test(raw) ? raw : '';
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'mystitch.vercel.app';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || 'stittch.com';
   const origin = `https://${host}`;
 
   let p = null;
@@ -27,10 +27,10 @@ module.exports = async function handler(req, res) {
     } catch (e) { /* fall back to the generic card */ }
   }
 
-  const name = (p && (p.name || p.username)) || (username ? '@' + username : 'Stitch');
-  const title = p ? `${name} (@${p.username || username}) on Stitch` : 'Stitch | Thread and Grow';
+  const name = (p && (p.name || p.username)) || (username ? '@' + username : 'Stittch');
+  const title = p ? `${name} (@${p.username || username}) on Stittch` : 'Stittch | Thread and Grow';
   const bio = p && p.bio ? String(p.bio).replace(/\s+/g, ' ').trim().slice(0, 200) : '';
-  const desc = bio || (p ? `Connect with ${name} on Stitch.` : 'Join Stitch. Share, connect, study together and discover opportunities.');
+  const desc = bio || (p ? `Connect with ${name} on Stittch.` : 'Join Stittch. Share, connect, study together and discover opportunities.');
   const image = p && /^https:\/\//i.test(p.photo || '') ? p.photo : `${origin}/assets/og-image.jpg?v=3`;
   const usingFallbackImage = image.indexOf('/assets/og-image.jpg') !== -1;
   const imgMeta = usingFallbackImage
@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="${esc(desc)}">
 <meta property="og:type" content="profile">
-<meta property="og:site_name" content="Stitch">
+<meta property="og:site_name" content="Stittch">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${esc(image)}">
@@ -60,7 +60,7 @@ ${imgMeta}<meta property="og:image:alt" content="${esc(title)}">
 <meta name="twitter:image:alt" content="${esc(title)}">
 <meta http-equiv="refresh" content="0;url=${esc(target)}">
 <script>location.replace(${JSON.stringify(target)});</script>
-</head><body style="font-family:sans-serif;padding:24px"><a href="${esc(target)}">Open ${esc(name)} on Stitch</a></body></html>`;
+</head><body style="font-family:sans-serif;padding:24px"><a href="${esc(target)}">Open ${esc(name)} on Stittch</a></body></html>`;
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');

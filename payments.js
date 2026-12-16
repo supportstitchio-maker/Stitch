@@ -176,7 +176,7 @@
       '<div class="pay-buy-l">' +
         '<div class="pay-card pay-bal"><div class="pay-k">TOKEN BALANCE</div><div class="pay-big">' + num(S.balance) + '</div><div class="pay-sub">tokens available<span class="pay-desk-only"> \u00b7 never expire</span></div>' +
         '<div class="pay-chips"><span>Used this week \u00b7 ' + num(S.usedWeek) + '</span><span>Redeemed \u00b7 ' + num(S.redeemed) + '</span></div></div>' +
-        '<div class="pay-info"><div class="pay-h">What you get with tokens</div><p>Use tokens for Stitch Tutor and Workspace AI.</p></div>' +
+        '<div class="pay-info"><div class="pay-h">What you get with tokens</div><p>Use tokens for Stittch Tutor and Workspace AI.</p></div>' +
       '</div>' +
       '<div class="pay-buy-r"><div class="pay-h">Token packs</div><div class="pay-packs" role="radiogroup">' + cards + '</div></div>' +
       '<div class="pay-cta">' + (typeof stitchSlideHTML === 'function' ? stitchSlideHTML({ id: 'pay-buy-btn', cls: 'pay-go', label: 'Slide to buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price, go: 'payStart(this)', reveal: 'Keep going', ready: 'Let go to pay', why: S.missing ? 'Tokens aren\'t on for your account yet.' : '', whyTitle: 'Tokens unavailable' }) : '<button id="pay-buy-btn" class="pay-go" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price + '</button>') + '</div>' +
@@ -451,7 +451,7 @@
   }
 
   // ---- Receipts ----
-  // The real Stitch logo and wordmark (same artwork the PDFs use), shown in soft grey on the paper
+  // The real Stittch logo and wordmark (same artwork the PDFs use), shown in soft grey on the paper
   function logoSrc(){ return (typeof STITCH_PDF_LOGO_B64 !== 'undefined' && STITCH_PDF_LOGO_B64) ? 'data:image/png;base64,' + STITCH_PDF_LOGO_B64 : ''; }
   function logoImage(){
     return new Promise(function(res){
@@ -490,13 +490,13 @@
     var pk = PACKS.filter(function(p){ return p.tokens === rec.tokens; })[0];
     var name = (pk ? pk.name : rec.title).toUpperCase();
     return { head: 'PAYMENT RECEIPT', ok: 'Payment successful', no: no,
-      item: [name, '\u00d71'], lines: [num(rec.tokens) + ' Stitch tokens', 'Stitch Tutor and Workspace'],
+      item: [name, '\u00d71'], lines: [num(rec.tokens) + ' Stittch tokens', 'Stittch Tutor and Workspace'],
       rows: [['TOKENS ADDED', num(rec.tokens)], ['PAYMENT', String(rec.method || '').toUpperCase()], ['PLAN', 'NONE \u00b7 PAY ONCE'], ['DATE', when], ['REF', rec.reference || '-']].concat(bal ? [['NEW BALANCE', bal]] : []),
       total: ['TOTAL', 'GH' + CEDI + ' ' + Number(rec.amount || 0).toFixed(2)], seed: rec.reference || rec.id, file: 'stitch-receipt-' + no };
   }
   function receiptHTML(m){
     return '<div class="pay-rc-paper" id="pay-rc-paper">' +
-      '<div class="pay-rc-logo">' + (logoSrc() ? '<span class="pay-rc-logo-img" role="img" aria-label="Stitch" style="-webkit-mask-image:url(' + logoSrc() + ');mask-image:url(' + logoSrc() + ')"></span>' : '') + '</div>' +
+      '<div class="pay-rc-logo">' + (logoSrc() ? '<span class="pay-rc-logo-img" role="img" aria-label="Stittch" style="-webkit-mask-image:url(' + logoSrc() + ');mask-image:url(' + logoSrc() + ')"></span>' : '') + '</div>' +
       '<div class="pay-rc-head">' + tw(m.head, m.no + 'h') + '</div><div class="pay-rc-ok">' + tw(m.ok, m.no + 'o') + '</div><hr>' +
       '<div class="pay-rc-item"><span>' + tw(m.item[0], m.no + 'i') + '</span><span>' + tw(m.item[1], m.no + 'q') + '</span></div>' +
       m.lines.map(function(l, li){ return '<div class="pay-rc-line">' + tw(l, m.no + 'l' + li) + '</div>'; }).join('') + '<hr>' +
@@ -594,7 +594,7 @@
       var blob = await receiptBlob();
       var file = new File([blob], currentModel.file + '.png', { type: 'image/png' });
       if (isPhoneOrApp() && navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: 'Stitch receipt' }); } catch (e) { if (!e || e.name !== 'AbortError') savePng(blob, currentModel.file); }
+        try { await navigator.share({ files: [file], title: 'Stittch receipt' }); } catch (e) { if (!e || e.name !== 'AbortError') savePng(blob, currentModel.file); }
       } else savePng(blob, currentModel.file);
     } catch (e) { /* ignore */ }
     printing = false;
@@ -604,7 +604,7 @@
     try {
       var blob = await receiptBlob();
       var file = new File([blob], currentModel.file + '.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Stitch receipt' }); return; }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Stittch receipt' }); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }
     window.payDownloadReceipt();
   };

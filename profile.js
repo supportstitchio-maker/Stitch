@@ -1373,7 +1373,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           return (value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
         }
         function isReservedStitchIdentity(value){
-          return normalizeIdentityValue(value).includes('stitch');
+          const v = normalizeIdentityValue(value); return v.includes('stitch') || v.includes('stittch');
         }
 
         function editProfileHTML(){
@@ -1391,7 +1391,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
                 <button onclick="discardEditProfileChanges()" class="flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
                 <div class="font-semibold text-lg font-display grad-text text-left">Edit Profile</div>
               </div>
-              <div class="text-sm text-gray-500 text-left mt-1">Update how your profile appears on Stitch.</div>
+              <div class="text-sm text-gray-500 text-left mt-1">Update how your profile appears on Stittch.</div>
             </div>
             <div class="flex items-center gap-4 mb-5">
               <button onclick="viewProfilePhoto()" class="relative w-20 h-20 flex-shrink-0">
@@ -1735,8 +1735,8 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           }
         }
 
-        const RESERVED_STITCH_IDENTITY_MESSAGE = '"Stitch" is reserved and can\'t be used as your username.';
-        const RESERVED_STITCH_NAME_MESSAGE = '"Stitch" is reserved and can\'t be used as your name.';
+        const RESERVED_STITCH_IDENTITY_MESSAGE = '"Stittch" is reserved and can\'t be used as your username.';
+        const RESERVED_STITCH_NAME_MESSAGE = '"Stittch" is reserved and can\'t be used as your name.';
 
         function onEditUsernameInput(){
           const el = document.getElementById('edit-username');
@@ -1813,11 +1813,11 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           editUsernameError = '';
           let hasError = false;
           if (newName && isReservedStitchIdentity(newName)){
-            editNameError = '"Stitch" is reserved and can\'t be used as your name.';
+            editNameError = '"Stittch" is reserved and can\'t be used as your name.';
             hasError = true;
           }
           if (newUsername && isReservedStitchIdentity(newUsername)){
-            editUsernameError = '"Stitch" is reserved and can\'t be used as your username.';
+            editUsernameError = '"Stittch" is reserved and can\'t be used as your username.';
             hasError = true;
           } else if (newUsername && USERNAME_INVALID_RE.test(newUsername)){
             editUsernameError = 'Usernames can only contain letters, numbers, periods, and underscores.';
@@ -2115,12 +2115,12 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           const t = qrTheme();
           const mine = codeId === 'profile-qr-code';
           const title = 'Share profile';
-          const hint = mine ? 'Anyone can scan this to open<br>your profile on Stitch' : 'Scan this to open<br>this profile on Stitch';
+          const hint = mine ? 'Anyone can scan this to open<br>your profile on Stittch' : 'Scan this to open<br>this profile on Stittch';
           return `
             <div class="flex-1 flex flex-col overflow-y-auto" style="background:${t.page};">
               ${overlayHeader(title, '20px', null, null, { deskCrumb: [['Profile', 'overlayGoBack()'], [title]] })}
               <div class="flex-1 flex flex-col items-center px-6" style="padding-top:44px;">
-                <div id="${codeId}" role="img" aria-label="${mine ? 'Your Stitch profile QR code' : 'Stitch profile QR code'}" class="relative flex items-center justify-center" style="width:288px;height:288px;max-width:100%;margin:0 auto;">
+                <div id="${codeId}" role="img" aria-label="${mine ? 'Your Stittch profile QR code' : 'Stittch profile QR code'}" class="relative flex items-center justify-center" style="width:288px;height:288px;max-width:100%;margin:0 auto;">
                   <div class="qr-skel skel-shimmer" aria-hidden="true"></div>
                   
                 </div>
@@ -2176,7 +2176,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             if (blob && navigator.share && navigator.canShare) {
               const file = new File([blob], 'stitch-qr.png', { type: 'image/png' });
               if (navigator.canShare({ files: [file] })) {
-                await navigator.share({ files: [file], title: title || 'Stitch', text: text });
+                await navigator.share({ files: [file], title: title || 'Stittch', text: text });
                 return true;
               }
             }
@@ -2219,14 +2219,14 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
 
         function profileQRShareText(){
           const bio = String(profileData.bio || '').trim().slice(0, 200);
-          return `${profileData.name || profileData.username} (@${profileData.username}) on Stitch${bio ? '\n' + bio : ''}\n${profileQRLink()}`;
+          return `${profileData.name || profileData.username} (@${profileData.username}) on Stittch${bio ? '\n' + bio : ''}\n${profileQRLink()}`;
         }
 
         async function shareProfileQR(){
           const link = profileQRLink();
           if (await shareQRCard('profile-qr-code', profileQRShareText(), profileData.name)) return;
           if (navigator.share) {
-            navigator.share({ title: profileData.name, text: `Check out ${escapeHtml(profileData.username)} on Stitch`, url: link }).catch(() => {});
+            navigator.share({ title: profileData.name, text: `Check out ${escapeHtml(profileData.username)} on Stittch`, url: link }).catch(() => {});
           } else {
             copyProfileQRLink();
           }

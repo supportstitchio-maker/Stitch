@@ -2232,7 +2232,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (discoverPeople.some(p => p.id === row.user_id)) return;
           discoverPeople.push({
             id: row.user_id,
-            name: row.name || 'Stitch member',
+            name: row.name || 'Stittch member',
             username: row.username || '',
             sub: row.bio || '',
             icon: 'user',
@@ -2390,7 +2390,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               .filter(row => (row.name || '').trim() || (row.username || '').trim())
               .map(row => ({
                 id: row.user_id,
-                name: row.name || 'Stitch member',
+                name: row.name || 'Stittch member',
                 username: row.username || '',
                 sub: row.bio || '',
                 icon: 'user',
@@ -2769,7 +2769,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             otherUserId: toUserId,
             icon: 'user',
             avatarBg: 'bg-blue-50',
-            name: (p && (p.name || p.username)) || 'Stitch member',
+            name: (p && (p.name || p.username)) || 'Stittch member',
             username: (p && p.username) || '',
             photo: (p && p.photo) || null,
             preview: msg ? `You: "${msg}"` : '',
@@ -2936,7 +2936,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (typeof recordContentInterestAuthor === 'function') recordContentInterestAuthor(userId);
           if (typeof recordProfileView === 'function') recordProfileView(userId);
           viewedProfile = Object.assign({
-            id: userId, name: 'Stitch member', username: '', pronouns: '', bio: '', links: [],
+            id: userId, name: 'Stittch member', username: '', pronouns: '', bio: '', links: [],
             icon: 'user', avatarBg: 'bg-blue-50', photo: null,
             connected: isUserInMyNetwork(userId), requestSent: false, loaded: false,
             network: [], networkLoaded: false, networkCount: null,
@@ -2981,12 +2981,12 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           // photo, members) instead of a person's profile
           if (meta.icon === 'users') { openConvoProfile(); return; }
           if (!meta.otherUserId) return;
-          // The chat list row holds the freshest name/username; convoMeta can still say "Stitch member"
+          // The chat list row holds the freshest name/username; convoMeta can still say "Stittch member"
           let live = null;
           try { live = convoArrays().flat().find(c => c.id === convoId) || null; } catch (e) {}
-          const real = v => (v && v !== 'Stitch member' && v !== 'Someone') ? v : '';
+          const real = v => (v && v !== 'Stittch member' && v !== 'Stitch member' && v !== 'Someone') ? v : '';
           openPersonProfile(meta.otherUserId, {
-            name: real(live && live.name) || real(meta.name) || 'Stitch member',
+            name: real(live && live.name) || real(meta.name) || 'Stittch member',
             username: (live && live.username) || meta.username || '',
             photo: (live && live.photo) || meta.photo,
             icon: meta.icon, avatarBg: meta.avatarBg
@@ -3025,7 +3025,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             const existing = (viewedProfile && viewedProfile.id === userId) ? viewedProfile : null;
             const acceptedEitherWay = [...(fromRows || []), ...(toRows || [])].some(r => r.status === 'accepted');
             const details = {
-              name: (row && row.name) || ((existing && existing.name && existing.name !== 'Stitch member') ? existing.name : '') || (row && row.username) || (existing && existing.name) || 'Stitch member',
+              name: (row && row.name) || ((existing && existing.name && existing.name !== 'Stittch member' && existing.name !== 'Stitch member') ? existing.name : '') || (row && row.username) || (existing && existing.name) || 'Stittch member',
               username: (row && row.username) || (existing && existing.username) || '',
               pronouns: (row && row.pronouns) || (existing && existing.pronouns) || '',
               bio: (row && row.bio) || '',
@@ -3140,7 +3140,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                 const p = profileById[id];
                 return {
                   id,
-                  name: (p && (p.name || p.username)) || 'Stitch member',
+                  name: (p && (p.name || p.username)) || 'Stittch member',
                   username: (p && p.username) || '',
                   photo: (p && p.photo) || null,
                   icon: 'user', avatarBg: 'bg-blue-50',
@@ -3312,13 +3312,13 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               <button onclick="overlayGoBack()">${gradIcon(IconBold('back','w-5 h-5'))}</button>
               <div class="w-10 h-10 ${p.avatarBg || 'bg-blue-50'} rounded-2xl flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${avatarInner}</div>
               <div class="flex-1 min-w-0">
-                <div class="font-semibold text-sm font-display truncate grad-text">${escapeHtml(p.name || 'Stitch member')}</div>
+                <div class="font-semibold text-sm font-display truncate grad-text">${escapeHtml(p.name || 'Stittch member')}</div>
                 <div class="text-xs text-gray-400 truncate">New message request</div>
               </div>
             </div>
             <div class="flex-1 overflow-y-auto px-5 py-5 flex flex-col items-center justify-center text-center gap-2">
               <div class="w-16 h-16 ${p.avatarBg || 'bg-blue-50'} rounded-full flex items-center justify-center text-gray-600 overflow-hidden">${avatarInner}</div>
-              <div class="font-semibold text-sm text-gray-900 mt-1">${escapeHtml(p.name || 'Stitch member')}</div>
+              <div class="font-semibold text-sm text-gray-900 mt-1">${escapeHtml(p.name || 'Stittch member')}</div>
               <div class="text-xs text-gray-400 max-w-[240px]">You're not connected yet. Send a message along with your connect request to say hello.</div>
             </div>
             <div class="flex-shrink-0 px-3 pt-2" style="padding-bottom:20px;">
@@ -3393,7 +3393,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                 otherUserId: id,
                 icon: p.icon || 'user',
                 avatarBg: p.avatarBg || 'bg-blue-50',
-                name: p.name || 'Stitch member',
+                name: p.name || 'Stittch member',
                 username: p.username || '',
                 photo: p.photo || null,
                 preview: '',
@@ -3588,7 +3588,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function personProfileQRHTML(){
           const p = viewedProfile || {};
           const photoHTML = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5 text-white');
-          return qrScreenHTML('person-profile-qr-code', photoHTML, p.username ? '@' + escapeHtml(p.username) : escapeHtml(p.name || 'Stitch member'), 'sharePersonProfileQR()', 'copyPersonProfileQRLink()', 'downloadPersonProfileQR()');
+          return qrScreenHTML('person-profile-qr-code', photoHTML, p.username ? '@' + escapeHtml(p.username) : escapeHtml(p.name || 'Stittch member'), 'sharePersonProfileQR()', 'copyPersonProfileQRLink()', 'downloadPersonProfileQR()');
         }
 
         function initPersonProfileQRCode(){
@@ -3596,19 +3596,19 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!el) return;
           if (typeof QRCode === 'undefined') { qrFail(el, 'initPersonProfileQRCode'); return; }
           Array.from(el.querySelectorAll('canvas, table, img:not([data-qr-logo])')).forEach(n => n.remove());
-          try { const pq = viewedProfile || {}; renderStyledQRInto(el, personProfileQRLink(pq), pq.username || pq.name || 'Stitch member'); } catch (e) { qrFail(el, 'initPersonProfileQRCode'); return; }
+          try { const pq = viewedProfile || {}; renderStyledQRInto(el, personProfileQRLink(pq), pq.username || pq.name || 'Stittch member'); } catch (e) { qrFail(el, 'initPersonProfileQRCode'); return; }
           const pp = viewedProfile || {};
-          prepareQRShare('person-profile-qr-code', personProfileQRLink(pp), pp.username || pp.name || 'Stitch member', pp.photo);
+          prepareQRShare('person-profile-qr-code', personProfileQRLink(pp), pp.username || pp.name || 'Stittch member', pp.photo);
         }
 
         async function sharePersonProfileQR(){
           const p = viewedProfile || {};
           const link = personProfileQRLink(p);
           const bio = String(p.bio || '').trim().slice(0, 200);
-          const text = `${p.name || p.username || 'Stitch member'}${p.username ? ' (@' + p.username + ')' : ''} on Stitch${bio ? '\n' + bio : ''}\n${link}`;
+          const text = `${p.name || p.username || 'Stittch member'}${p.username ? ' (@' + p.username + ')' : ''} on Stittch${bio ? '\n' + bio : ''}\n${link}`;
           if (await shareQRCard('person-profile-qr-code', text, p.name)) return;
           if (navigator.share) {
-            navigator.share({ title: p.name, text: `Check out ${p.username ? escapeHtml(p.username) : (p.name || 'this profile')} on Stitch`, url: link }).catch(() => {});
+            navigator.share({ title: p.name, text: `Check out ${p.username ? escapeHtml(p.username) : (p.name || 'this profile')} on Stittch`, url: link }).catch(() => {});
           } else {
             copyPersonProfileQRLink();
           }
@@ -3689,7 +3689,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               // Desktop: same breadcrumb header as the other pages (section you came from | person); the phone arrow is hidden there
               let section = 'Profile';
               try { const act = document.querySelector('#desktop-nav #dnav-main-list .dnav-item.dnav-active'); const lab = act && act.querySelector('.dside-label'); section = (lab && lab.textContent.trim()) || (act && act.getAttribute('title')) || section; } catch (e) {}
-              return `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="overlayGoBack()">${escapeHtml(section)}</button><i>|</i><b>${escapeHtml(p.name || 'Stitch member')}</b></div></div>
+              return `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="overlayGoBack()">${escapeHtml(section)}</button><i>|</i><b>${escapeHtml(p.name || 'Stittch member')}</b></div></div>
               <div class="px-5 pb-3 flex items-center gap-1 relative pp-mhdr" style="padding-top:var(--top-safe-pad);">
                 <button onclick="overlayGoBack()" class="w-10 h-10 flex items-center justify-center">${gradIcon(IconBold('back','w-5 h-5'))}</button>
               </div>`;
@@ -3697,10 +3697,10 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             <div class="p-5">
               <div class="flex items-center gap-5 mb-4">
                 <div class="relative flex-shrink-0">
-                  <button ${showPhoto ? `onclick="viewProfilePhoto('${escapeForJsAttr(p.photo)}', '${escapeForJsAttr(p.name || 'Stitch member')}')"` : ''} class="w-20 h-20 ${p.avatarBg || 'bg-blue-50'} rounded-full flex items-center justify-center text-gray-600 overflow-hidden">${avatarInner}</button>
+                  <button ${showPhoto ? `onclick="viewProfilePhoto('${escapeForJsAttr(p.photo)}', '${escapeForJsAttr(p.name || 'Stittch member')}')"` : ''} class="w-20 h-20 ${p.avatarBg || 'bg-blue-50'} rounded-full flex items-center justify-center text-gray-600 overflow-hidden">${avatarInner}</button>
                 </div>
                 <div class="flex-1">
-                  <div class="font-bold text-base flex items-center gap-1.5 flex-wrap"><span>${escapeHtml(p.name || 'Stitch member')}</span>${typeof verifiedNameBadge === 'function' ? verifiedNameBadge(p.id) : ''}${p.pronouns ? ` <span class="font-normal text-gray-400">${escapeHtml(p.pronouns)}</span>` : ''}</div>
+                  <div class="font-bold text-base flex items-center gap-1.5 flex-wrap"><span>${escapeHtml(p.name || 'Stittch member')}</span>${typeof verifiedNameBadge === 'function' ? verifiedNameBadge(p.id) : ''}${p.pronouns ? ` <span class="font-normal text-gray-400">${escapeHtml(p.pronouns)}</span>` : ''}</div>
                   ${p.username ? `<div class="ph-username"><span class="nm-inner">${escapeHtml(p.username)}</span></div>` : '<div class="mb-2"></div>'}
                   <div class="flex items-start gap-6">
                     <div class="text-left"><div class="text-base font-bold">${theirPostsCount}</div><div class="text-[11px] text-gray-500 whitespace-nowrap">Posts</div></div>
@@ -3819,7 +3819,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           // Prefer the device's own notification tone (set in the phone's system settings, or the
           // browser's default) over a synthesized beep
           if (typeof playDeviceNotificationSound === 'function') {
-            playDeviceNotificationSound(title || 'Stitch', body || '', opts || {}).then(played => {
+            playDeviceNotificationSound(title || 'Stittch', body || '', opts || {}).then(played => {
               if (!played) playSynthesizedNotifChime();
             });
             return;
@@ -3952,7 +3952,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             icon: opts.icon || 'bell',
             iconBg: opts.iconBg || 'bg-blue-50',
             iconClass: opts.iconClass || 'text-blue-600',
-            name: opts.name || 'Stitch',
+            name: opts.name || 'Stittch',
             message: opts.message || '',
             body: opts.body || null,
             thumb: opts.thumb || null,
@@ -3991,7 +3991,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           try { if (typeof notifAllowedFor === 'function' && !notifAllowedFor(opts)) isOldEvent = true; } catch (e) {}
           if (!isOldEvent) {
             try { showNotifBanner(notifData[0]); } catch (e) {}
-            playNotifChime(opts.name || 'Stitch', opts.message || '', { icon: (typeof notifAvatarFor === 'function' ? notifAvatarFor(opts.otherUserId) : null), iconName: opts.name });
+            playNotifChime(opts.name || 'Stittch', opts.message || '', { icon: (typeof notifAvatarFor === 'function' ? notifAvatarFor(opts.otherUserId) : null), iconName: opts.name });
           }
           queueSaveUserState();
           refreshNotifBadge();
@@ -4597,7 +4597,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const notice = document.getElementById('app-notice-banner');
           if (notice) { try { el.style.top = Math.round(notice.getBoundingClientRect().bottom + 8) + 'px'; } catch (e) {} }
           el.innerHTML = notifAvatar2(n) +
-            `<div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;gap:8px;"><div class="nbn-t">${escapeHtml(n.name || 'Stitch')}</div><div class="nbn-time">now</div></div><div class="nbn-m">${escapeHtml(String(notifPreviewText(n) || '').slice(0, 50))}</div></div>` +
+            `<div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;gap:8px;"><div class="nbn-t">${escapeHtml(n.name || 'Stittch')}</div><div class="nbn-time">now</div></div><div class="nbn-m">${escapeHtml(String(notifPreviewText(n) || '').slice(0, 50))}</div></div>` +
             `<span style="color:#9ca3af;flex-shrink:0;">${RowArrow('w-4 h-4')}</span>`;
           el.addEventListener('click', () => { el.remove(); notifBannerTap(n.id); });
           document.body.appendChild(el);
@@ -4613,7 +4613,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           el.className = 'dn-card';
           el.innerHTML =
             '<button type="button" class="dn-x" aria-label="Close"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
-            '<div class="dn-row"><div class="dn-av">' + notifAvatar2(n) + '</div><div class="dn-main"><div class="dn-top"><div class="dn-name">' + escapeHtml(n.name || 'Stitch') + '</div><div class="dn-time">now</div></div>' +
+            '<div class="dn-row"><div class="dn-av">' + notifAvatar2(n) + '</div><div class="dn-main"><div class="dn-top"><div class="dn-name">' + escapeHtml(n.name || 'Stittch') + '</div><div class="dn-time">now</div></div>' +
             '<div class="dn-msg">' + escapeHtml(String(notifPreviewText(n) || '').slice(0, 140)) + '</div></div></div>' +
             '<div class="dn-btns"><button type="button" class="dn-b1">' + (isChat ? 'Reply' : 'Open') + '</button>' + (n.id != null ? '<button type="button" class="dn-b2">Mark as read</button>' : '') + '</div>' +
             '<div class="dn-bar"></div>';

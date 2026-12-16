@@ -228,7 +228,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             // A chat started before the person's details were known only has a placeholder name
             let nameFixed = false;
             const realName = row && (row.name || row.username);
-            if (realName && (!meta.name || meta.name === 'Stitch member' || meta.name === 'Someone') && convoMeta[convoId]) {
+            if (realName && (!meta.name || meta.name === 'Stittch member' || meta.name === 'Stitch member' || meta.name === 'Someone') && convoMeta[convoId]) {
               convoMeta[convoId].name = realName;
               const ph = convoArrays().flat().find(x => x.id === convoId);
               if (ph) ph.name = realName;
@@ -603,7 +603,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             </div>
             <div class="flex-1 overflow-y-auto px-5" style="padding-top:20px;">
               <div class="text-sm text-gray-500 mb-4">What kind of collaboration do you want to create?</div>
-              ${card('general','General','Open to everyone on Stitch.',['Anyone can find it by searching Messages and Collaborations','Shown on the Collaborations page','Anyone can join, no member limit'],'users')}
+              ${card('general','General','Open to everyone on Stittch.',['Anyone can find it by searching Messages and Collaborations','Shown on the Collaborations page','Anyone can join, no member limit'],'users')}
               ${card('private','Private','Only for people you invite.',[`Up to ${PRIVATE_COLLAB_MAX_MEMBERS} members`,'Never shown in search or on the Collaborations page','Only people with access can see it'],'lock')}
             </div>`;
         }
@@ -759,7 +759,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const newConvo = { id, icon:'users', avatarBg:'bg-emerald-100', name: finalName, photo: finalPhoto, preview:'You created this collaboration', time: formatRequestTime(Date.now()), unread:false };
           collabConvos.unshift(newConvo);
           convoMeta[id] = { icon:'users', avatarBg:'bg-emerald-100', name: finalName, description: finalDescription, photo: finalPhoto, preview:'You created this collaboration', members, createdBy: 'me', membersCanAdd: false, visibility: finalVisibility };
-          conversationMessages[id] = [{ from:'them', text: contacts.length ? `You created "${finalName}" with ${contacts.map(c => c.name).join(', ')}.` : `You created "${finalName}". Anyone on Stitch can find and join it.`, time: Date.now() }];
+          conversationMessages[id] = [{ from:'them', text: contacts.length ? `You created "${finalName}" with ${contacts.map(c => c.name).join(', ')}.` : `You created "${finalName}". Anyone on Stittch can find and join it.`, time: Date.now() }];
           queueSaveUserState();
           inboxFilter = 'collaborations';
           inboxViewFilter = 'all';
@@ -974,7 +974,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const meta = convoMeta[activeConvoId];
           const link = buildCollabInviteLink(activeConvoId);
           if (navigator.share) {
-            navigator.share({ title: meta ? meta.name : 'Stitch collaboration', text: `Join "${(meta && meta.name) || 'this collaboration'}" on Stitch`, url: link }).catch(() => {});
+            navigator.share({ title: meta ? meta.name : 'Stittch collaboration', text: `Join "${(meta && meta.name) || 'this collaboration'}" on Stittch`, url: link }).catch(() => {});
           } else if (navigator.clipboard && navigator.clipboard.writeText) {
             (function(b){ return navigator.clipboard.writeText(link).then(() => stitchCopiedOr(b, () => pushInAppNotification('Link copied', 'Invite link copied to your clipboard.'))); })(window.stitchEventBtn && stitchEventBtn()).catch(() => openAppAlertModal(link));
           } else {
@@ -1024,7 +1024,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             <div id="guest-collab-join-screen" class="flex-1 flex flex-col items-center justify-center px-8 text-center" style="padding-top:var(--top-safe-pad);">
               <div class="w-16 h-16 rounded-full flex items-center justify-center mb-5 overflow-hidden" style="background:rgba(30,144,255,0.1);color:${NAVY};">${guestCollabPreview && guestCollabPreview.photo ? `<img alt="Profile photo" src="${escapeHtml(safeChatUrl(String(guestCollabPreview.photo)))}" class="w-full h-full object-cover">` : Icon('users','w-7 h-7')}</div>
               <div class="text-xl font-bold font-display mb-2">You're invited to join</div>
-              <div class="text-sm text-gray-500 mb-6 leading-relaxed">"${escapeHtml(name)}" wants you to join this collaboration on Stitch.</div>
+              <div class="text-sm text-gray-500 mb-6 leading-relaxed">"${escapeHtml(name)}" wants you to join this collaboration on Stittch.</div>
               <button onclick="submitGuestCollabJoin()" class="w-full max-w-xs font-semibold py-3 rounded-full text-white mb-3" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Join</button>
               <button onclick="cancelGuestCollabJoin()" class="text-sm font-semibold text-gray-400">Cancel</button>
             </div>`;
@@ -1366,7 +1366,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           try {
             window.__nameHydrating = window.__nameHydrating || {};
             convoArrays().flat().forEach(c => {
-              if (c && c.otherUserId && (!c.name || c.name === 'Stitch member') && !window.__nameHydrating[c.id]) {
+              if (c && c.otherUserId && (!c.name || c.name === 'Stittch member' || c.name === 'Stitch member') && !window.__nameHydrating[c.id]) {
                 window.__nameHydrating[c.id] = 1;
                 refreshConvoAvatarFromProfile(c.id);
               }
@@ -2091,7 +2091,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         let connectionRequestsLoaded = false;
         // Requests that arrived while the sender's public profile was not saved yet show up as
-        // "Stitch member"
+        // "Stittch member"
         let healRequestNamesBusy = false;
         let lastHealRequestNamesAt = 0;
         async function healRequestSenderNames(){
@@ -2222,7 +2222,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
             dedupedNewRows.forEach(row => {
               const senderProfile = profileById[row.from_user];
-              const name = (senderProfile && (senderProfile.name || senderProfile.username)) || 'Stitch member';
+              const name = (senderProfile && (senderProfile.name || senderProfile.username)) || 'Stittch member';
               const convoId = row.id;
               const entry = {
                 id: convoId,
@@ -2289,7 +2289,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
             newRows.forEach(row => {
               const profile = profileById[row.from_user];
-              const name = (profile && (profile.name || profile.username)) || 'Stitch member';
+              const name = (profile && (profile.name || profile.username)) || 'Stittch member';
               const convoId = row.id;
               const entry = {
                 id: convoId,
@@ -2435,7 +2435,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
             newRows.forEach(row => {
               const profile = profileById[row.to_user];
-              const name = (profile && (profile.name || profile.username)) || 'Stitch member';
+              const name = (profile && (profile.name || profile.username)) || 'Stittch member';
               const convoId = row.id;
               const entry = {
                 id: convoId,
@@ -2560,7 +2560,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             newRows.forEach(row => {
               if (sentRequestConvos.some(c => c.connectionRequestId === row.id || c.otherUserId === row.to_user)) return;
               const profile = profileById[row.to_user];
-              const name = (profile && (profile.name || profile.username)) || 'Stitch member';
+              const name = (profile && (profile.name || profile.username)) || 'Stittch member';
               const convoId = row.id;
               const entry = {
                 id: convoId,
@@ -3241,7 +3241,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                   ? convoAttachmentPreviewText(row.attachments, false, row.text)
                   : (row.voice_url ? '🎤 Voice message' : (meetingChatParse(row.text).body || 'Attachment'));
                 const rt = row.created_at ? new Date(row.created_at).getTime() : Date.now();
-                const entry = { id: convoId, otherUserId: row.sender_id, icon: 'user', avatarBg: 'bg-blue-50', name: 'Stitch member', username: '', photo: null, preview: prev, time: formatRequestTime(rt), unread: true, read: false, unreadCount: unreadCount || 1, _lastMsgAt: rt };
+                const entry = { id: convoId, otherUserId: row.sender_id, icon: 'user', avatarBg: 'bg-blue-50', name: 'Stittch member', username: '', photo: null, preview: prev, time: formatRequestTime(rt), unread: true, read: false, unreadCount: unreadCount || 1, _lastMsgAt: rt };
                 primaryConvos.unshift(entry);
                 convoMeta[convoId] = { icon: entry.icon, avatarBg: entry.avatarBg, name: entry.name, username: '', photo: null, preview: prev, otherUserId: row.sender_id };
                 if (typeof refreshConvoAvatarFromProfile === 'function') refreshConvoAvatarFromProfile(convoId);
@@ -4272,7 +4272,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           // Someone who isn't a connection replied to my glimpse: no chat exists here yet, so
           // start one with their profile picture and name so it can be opened like any other
           if (!found && !isSysEvent && row.sender_id && String(convoId).indexOf('dm-') === 0) {
-            const entry = { id: convoId, otherUserId: row.sender_id, icon: 'user', avatarBg: 'bg-blue-50', name: 'Stitch member', username: '', photo: null, preview: previewText, time: formatRequestTime(Date.now()), unread: true, read: false, unreadCount: 0 };
+            const entry = { id: convoId, otherUserId: row.sender_id, icon: 'user', avatarBg: 'bg-blue-50', name: 'Stittch member', username: '', photo: null, preview: previewText, time: formatRequestTime(Date.now()), unread: true, read: false, unreadCount: 0 };
             primaryConvos.unshift(entry);
             convoMeta[convoId] = { icon: entry.icon, avatarBg: entry.avatarBg, name: entry.name, username: entry.username, photo: null, preview: previewText, otherUserId: row.sender_id };
             refreshConvoAvatarFromProfile(convoId);
@@ -4303,7 +4303,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               const isGroup = meta.icon === 'users';
               let senderName = meta.name || (c && c.name) || '';
               // No real name known yet (placeholder or empty): look the person up so the alert names them
-              if (!isGroup && (!senderName || senderName === 'Stitch member' || senderName === 'someone')) {
+              if (!isGroup && (!senderName || senderName === 'Stittch member' || senderName === 'Stitch member' || senderName === 'someone')) {
                 try {
                   const uid = meta.otherUserId || (c && c.otherUserId) || row.sender_id;
                   const sb = getSupabaseClient();
@@ -5208,7 +5208,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const link = window.location.origin + '/u/' + encodeURIComponent(u);
           const meta = activeConvoMetaSafe(activeConvoId);
           if (navigator.share) {
-            navigator.share({ title: (meta && meta.name) || u, text: 'Check out @' + u + ' on Stitch', url: link }).catch(() => {});
+            navigator.share({ title: (meta && meta.name) || u, text: 'Check out @' + u + ' on Stittch', url: link }).catch(() => {});
           } else if (navigator.clipboard && navigator.clipboard.writeText) {
             (function(b){ return navigator.clipboard.writeText(link).then(() => stitchCopiedOr(b, () => { try { pushInAppNotification('Link copied', 'Profile link copied to your clipboard.'); } catch (e) {} })); })(window.stitchEventBtn && stitchEventBtn()).catch(() => {});
           }
@@ -6113,7 +6113,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 const outgoing = m.callDir === 'out';
                 const detail = missed ? 'No answer' : (cm[5] ? 'Declined' : (cm[4] || ''));
                 const bad = missed || cm[5] || /^(no answer|call declined|line busy|not connected|cancelled)$/i.test(detail);
-                // WhatsApp-style call card: a darker inset card inside the normal Stitch bubble, a round icon
+                // WhatsApp-style call card: a darker inset card inside the normal Stittch bubble, a round icon
                 // (red for missed, soft for the rest), bold title, plain subtitle, time bottom right
                 const phoneG = '<path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a1 1 0 00-1.02.24l-1.57 1.97a15.05 15.05 0 01-6.59-6.59l1.97-1.58a1 1 0 00.25-1.02A11.36 11.36 0 018.99 3.5a1 1 0 00-1-1H4.5a1 1 0 00-1 1c0 9.39 7.61 17 17 17a1 1 0 001-1v-3.12a1 1 0 00-1-1z" fill="currentColor"/>';
                 const camG = '<path d="M3 7.5A2.5 2.5 0 015.5 5h7A2.5 2.5 0 0115 7.5v9a2.5 2.5 0 01-2.5 2.5h-7A2.5 2.5 0 013 16.5zM16.5 10.2L21 7.6v8.8l-4.5-2.6z" fill="currentColor"/>';
@@ -7276,7 +7276,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <button type="button" onclick="openSharedPostFromChat(${escapeHtml(JSON.stringify(sp.postId))})" class="block text-left overflow-hidden bg-white" style="max-width:230px;width:100%;border-radius:16px;border:1px solid rgba(0,0,0,0.08);">
                   ${sp.thumbnail ? `<img src="${escapeHtml(sp.thumbnail)}" alt="" onerror="this.outerHTML='<div class=&quot;sp-media-fallback&quot; aria-hidden=&quot;true&quot;></div>'" style="width:100%;height:140px;object-fit:cover;display:block;">` : ''}
                   <div style="padding:8px 12px 10px;">
-                    <div class="text-[11px] font-semibold" style="color:${ROYAL};">${sp.tagged ? (mine ? `You tagged &ldquo;${escapeHtml(sp.taggedName || 'them')}&rdquo;` : `${escapeHtml(sp.authorName || 'Stitch member')} tagged you`) : `${escapeHtml(sp.authorName || 'Stitch member')}'s post`}</div>
+                    <div class="text-[11px] font-semibold" style="color:${ROYAL};">${sp.tagged ? (mine ? `You tagged &ldquo;${escapeHtml(sp.taggedName || 'them')}&rdquo;` : `${escapeHtml(sp.authorName || 'Stittch member')} tagged you`) : `${escapeHtml(sp.authorName || 'Stittch member')}'s post`}</div>
                     ${sp.caption ? `<div class="text-[11px] text-gray-700 mt-0.5" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(sp.caption)}</div>` : ''}
                     <div class="text-[10.5px] text-gray-400 mt-1">Tap to view post</div>
                   </div>
@@ -7555,7 +7555,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           return stitchImageGridHTML(images.map(f => ({ src: f.url || f.dataUrl, name: f.name || 'photo.jpg' })), { download: true });
         }
 
-        // ---- Photo grid + swipe gallery (messaging and Stitch Tutor) ----
+        // ---- Photo grid + swipe gallery (messaging and Stittch Tutor) ----
         // Several photos in one message sit in a tidy grid (1, 2, 3 or 2x2 with a "+N" tile). Tapping one opens a
         // full-screen gallery you can swipe through, with a back arrow on top and save / share options.
         const stitchGalleryRegistry = {};
@@ -7705,9 +7705,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         async function stitchGalleryShare(){
           const it = stitchGalleryCurrent(); if (!it) return;
           const m = stitchGallery.modal.querySelector('#sg-menu'); if (m) m.style.display = 'none';
-          // Share a small thumbnail plus the link to Stitch, never the full photo or video itself
+          // Share a small thumbnail plus the link to Stittch, never the full photo or video itself
           const link = window.location.origin + '/';
-          const title = 'Shared on Stitch';
+          const title = 'Shared on Stittch';
           const text = (it.name && !/^photo\.jpg$/i.test(it.name) ? it.name + '\n' : '') + link;
           let thumb = null;
           try {
@@ -7913,7 +7913,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 const id = convoDocChipId(f.url);
                 const state = convoDocDownloadState[f.url] || { status: 'idle' };
                 // The circle is the download control (tap it to fetch/open the raw file);
-                // the filename/caption area opens Stitch's own in-app viewer for previewable types.
+                // the filename/caption area opens Stittch's own in-app viewer for previewable types.
                 return `
                   <div class="flex items-center gap-2.5" style="background:${mine ? 'rgba(0,0,0,.16)' : 'rgba(0,0,0,.06)'};border-radius:15px;padding:10px 12px 9px 10px;">
                     <button type="button" id="${id}-icon" data-mine="${mine ? '1' : '0'}" data-name="${escapeHtml(f.name || '')}" onclick="event.stopPropagation(); convoDownloadDocument('${encUriArg(f.url)}','${encUriArg(f.name || '')}')" class="flex items-center justify-center flex-shrink-0" style="width:46px;height:46px;" aria-label="Download">${convoDocIconHTML(state, mine, f.name || '')}</button>
@@ -10166,7 +10166,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const others = Object.values(callPeers).filter(e => e.connected);
           if (!others.length) {
             const mCode = (isMeetingConvo(callState.convoId) && activeMeeting) ? activeMeeting.code : null;
-            addNotif({ type: 'info', icon: 'users', name: 'Stitch', message: 'No one else is in the call yet', convoId: mCode ? null : callState.convoId, meetingCode: mCode });
+            addNotif({ type: 'info', icon: 'users', name: 'Stittch', message: 'No one else is in the call yet', convoId: mCode ? null : callState.convoId, meetingCode: mCode });
             return;
           }
           callEveryoneMuted = others.some(e => !e.muted);
@@ -11034,7 +11034,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const p = discoverPeople.find(x => String(x.id) === String(id));
             if (!p) return;
             if (meetingDraft.admins.length >= 20) { openAppAlertModal('You can add up to 20 contributors.'); return; }
-            meetingDraft.admins.push({ id: p.id, name: p.name || p.username || 'Stitch member' });
+            meetingDraft.admins.push({ id: p.id, name: p.name || p.username || 'Stittch member' });
           }
           const chips = document.getElementById('meeting-admin-chips');
           if (chips) { chips.innerHTML = meetingAdminChipsHTML(); chips.classList.toggle('hidden', !meetingDraft.admins.length); chips.classList.toggle('mb-5', !!meetingDraft.admins.length); chips.classList.toggle('mt-3', !!meetingDraft.admins.length); }
@@ -11139,7 +11139,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
           const link = buildMeetingLink(m.code);
           const title = m.title || 'Meeting';
-          const details = 'Join on Stitch: ' + link;
+          const details = 'Join on Stittch: ' + link;
           const enc = encodeURIComponent;
           const ua = navigator.userAgent || '';
           const isAndroid = /Android/i.test(ua);
@@ -11159,7 +11159,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (isIOS) {
             // Safari shows the native "Add to Calendar" sheet for a calendar file opened in the page
             const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
-            const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Stitch//Meetings//EN','BEGIN:VEVENT',
+            const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Stittch//Meetings//EN','BEGIN:VEVENT',
               'UID:' + (m.code || Date.now()) + '@stitch','DTSTAMP:' + f(new Date()),'DTSTART:' + f(start),'DTEND:' + f(end),
               'SUMMARY:' + esc(title),'DESCRIPTION:' + esc(details),'URL:' + link,
               'BEGIN:VALARM','TRIGGER:-PT10M','ACTION:DISPLAY','DESCRIPTION:Meeting starting soon','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
@@ -11188,7 +11188,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function meetingShareText(code, title){
-          return `Join "${meetingShareName(code, title)}" on Stitch: ${buildMeetingLink(code)}`;
+          return `Join "${meetingShareName(code, title)}" on Stittch: ${buildMeetingLink(code)}`;
         }
 
         // Native OS share sheet (used in-call, and by the "Share" option in the sheet below)
@@ -11196,7 +11196,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const link = buildMeetingLink(code);
           const name = meetingShareName(code, title);
           if (navigator.share) {
-            navigator.share({ title: name, text: `Join "${name}" on Stitch`, url: link }).catch(() => {});
+            navigator.share({ title: name, text: `Join "${name}" on Stittch`, url: link }).catch(() => {});
           } else {
             copyMeetingLink(code);
           }
@@ -11341,7 +11341,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         function shareMeetingVia(kind){
           const text = meetingShareText(meetingShareCode, meetingShareTitle);
-          const subject = `Join "${meetingShareTitle}" on Stitch`;
+          const subject = `Join "${meetingShareTitle}" on Stittch`;
           let url;
           if (kind === 'whatsapp') url = 'https://wa.me/?text=' + encodeURIComponent(text);
           else if (kind === 'sms') url = 'sms:?&body=' + encodeURIComponent(text);
@@ -11356,7 +11356,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           openCallShareSheet({ kind: 'meeting', link: buildMeetingLink(activeMeeting.code), title: meetingShareName(activeMeeting.code, activeMeeting.title) });
         }
 
-        // ---- In-call share sheet: send a call/session link to your Stitch chats (or out of the app) ----
+        // ---- In-call share sheet: send a call/session link to your Stittch chats (or out of the app) ----
         // Mounted as its own layer above the call, so the live call / session underneath is never
         // torn down or re-rendered.
         let callShareState = { link: '', text: '', title: '', kind: 'meeting', selected: new Set() };
@@ -11370,8 +11370,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             title,
             kind,
             text: kind === 'session'
-              ? `Join the live session "${title}" on Stitch: ${opts.link}`
-              : `Join "${title}" on Stitch: ${opts.link}`,
+              ? `Join the live session "${title}" on Stittch: ${opts.link}`
+              : `Join "${title}" on Stittch: ${opts.link}`,
             selected: new Set(),
           };
           closeCallShareSheet(true);
@@ -11499,7 +11499,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const st = callShareState;
           closeCallShareSheet();
           if (navigator.share) {
-            navigator.share({ title: st.title, text: `Join "${st.title}" on Stitch`, url: st.link }).catch(() => {});
+            navigator.share({ title: st.title, text: `Join "${st.title}" on Stittch`, url: st.link }).catch(() => {});
           } else {
             copyTextToClipboardSimple(st.link);
           }
@@ -11518,7 +11518,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         function callShareVia(kind){
           const st = callShareState;
-          const subject = `Join "${st.title}" on Stitch`;
+          const subject = `Join "${st.title}" on Stittch`;
           let url;
           if (kind === 'whatsapp') url = 'https://wa.me/?text=' + encodeURIComponent(st.text);
           else if (kind === 'sms') url = 'sms:?&body=' + encodeURIComponent(st.text);
@@ -12027,7 +12027,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         // ---- Swipe to reply in normal chats (same hidden-quote trick as the call chat) ----
         let convoReply = null;
-        // Turn web addresses in a message into tappable links. Stitch links (?post=, ?meeting=, ?joinCollab=,
+        // Turn web addresses in a message into tappable links. Stittch links (?post=, ?meeting=, ?joinCollab=,
         // ?joinLecture=, ?glimpse=) open inside the app; anything else opens in a new tab.
         function linkifyChatText(text){
           const esc = escapeHtml(String(text == null ? '' : text));

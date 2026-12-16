@@ -423,7 +423,7 @@ let studyFabMenuOpen = false;
         function currentMonthKey(){
           return new Date().toISOString().slice(0, 7);
         }
-        // ISO week key (year + week number) so the weekly Stitch Bot cap resets on a consistent
+        // ISO week key (year + week number) so the weekly Stittch Bot cap resets on a consistent
         // Mon-Sun boundary rather than a rolling 7-day window
         function currentWeekKey(){
           const d = new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
@@ -434,7 +434,7 @@ let studyFabMenuOpen = false;
           return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
         }
 
-        // ---- Stitch Bot prompt usage/rate limiting (daily + weekly + monthly) ----
+        // ---- Stittch Bot prompt usage/rate limiting (daily + weekly + monthly) ----
         const AI_PROMPT_LIMITS = { daily: 30, weekly: 150, monthly: 500 };
         let aiPromptCount = 0;
         let aiPromptDate = null;     // 'YYYY-MM-DD'
@@ -533,7 +533,7 @@ let studyFabMenuOpen = false;
 
         // Whatever goes wrong behind the scenes, the person only ever sees a short, friendly line.
         // (The real reason is still sent to reportError for us.)
-        const AI_BUSY_TEXT = "Stitch AI isn't available right now. Please try again in a moment.";
+        const AI_BUSY_TEXT = "Stittch AI isn't available right now. Please try again in a moment.";
         const AI_OFFLINE_TEXT = "Can't connect right now. Check your internet and try again.";
         // Never show server setup details (secret names, "not configured") to people, even if they arrive as answer text
         function aiLeaksBackend(t){ return /\(missing [A-Z0-9_]+ secret\)|[A-Z][A-Z0-9]*_API_KEY|AI service is not configured/.test(String(t || '')); }
@@ -548,10 +548,10 @@ let studyFabMenuOpen = false;
           return err;
         }
 
-        // Out of Stitch tokens (ai-proxy / tutor-media answer 402 {code:'low_tokens'}): say so and open the top-up screen once.
+        // Out of Stittch tokens (ai-proxy / tutor-media answer 402 {code:'low_tokens'}): say so and open the top-up screen once.
         let stitchLowTokensShownAt = 0;
         function stitchLowTokens(data){
-          const e = new Error((data && data.error) || "You're out of Stitch tokens for now. Your 10 free tokens refresh every day, or you can top up to keep going.");
+          const e = new Error((data && data.error) || "You're out of Stittch tokens for now. Your 10 free tokens refresh every day, or you can top up to keep going.");
           e.lowTokens = true; e.cost = data && data.cost;
           if (Date.now() - stitchLowTokensShownAt > 4000) {
             stitchLowTokensShownAt = Date.now();
@@ -566,13 +566,13 @@ let studyFabMenuOpen = false;
         }
         window.stitchLowTokens = stitchLowTokens;
 
-        // Stitch Tutor voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
+        // Stittch Tutor voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
         // Charges the prices in token_costs on the server and saves each overview to tutor_overviews.
         async function callTutorMedia(payload){
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Stitch AI.');
+            if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/tutor-media`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken, 'apikey': SUPABASE_ANON_KEY },
@@ -597,7 +597,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Stitch AI.');
+            if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
             const body = { systemPrompt, userPrompt, task: task || 'chat' };
             if (Array.isArray(images) && images.length) body.images = images;
             if (purpose) body.purpose = purpose;
@@ -635,7 +635,7 @@ let studyFabMenuOpen = false;
           }
         }
 
-        // Streaming chat for Stitch Tutor. Sends earlier turns as real `messages`, asks ai-proxy for a
+        // Streaming chat for Stittch Tutor. Sends earlier turns as real `messages`, asks ai-proxy for a
         // server-sent-event stream ({ stream: true }) and calls opts.onDelta(textSoFar) as the answer arrives.
         // Resolves with the full text. Limit errors carry flags: err.chatLimit (+ err.limitWindow) or err.featureLimit.
         async function callClaudeChat(systemPrompt, userPrompt, opts){
@@ -643,7 +643,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Stitch AI.');
+            if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
             const body = { systemPrompt, userPrompt, task: 'chat', stream: true };
             if (Array.isArray(opts.messages) && opts.messages.length) body.messages = opts.messages;
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
@@ -662,7 +662,7 @@ let studyFabMenuOpen = false;
               // Not a stream: either an error from ai-proxy, or (rarely) a plain { text } answer.
               let data = null; try { data = await res.json(); } catch { data = null; }
               if (res.status === 429 && data && data.code === 'chat_limit') {
-                const e = new Error(data.error || "You've reached your Stitch Tutor limit. Please try again later.");
+                const e = new Error(data.error || "You've reached your Stittch Tutor limit. Please try again later.");
                 e.chatLimit = true; e.limitWindow = data.window || 'daily';
                 throw e;
               }
@@ -709,13 +709,13 @@ let studyFabMenuOpen = false;
           }
         }
 
-        // Career AI (Match with CV / Stitch Bot). Prompts live on the server (ai-proxy), the browser only
+        // Career AI (Match with CV / Stittch Bot). Prompts live on the server (ai-proxy), the browser only
         // sends an action name and plain data. Needs a subscription (err.code 'subscription_required').
         async function callCareerAI(action, data){
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Stitch AI.');
+            if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
@@ -729,7 +729,7 @@ let studyFabMenuOpen = false;
             let body;
             try { body = await res.json(); } catch { body = null; }
             if (res.status === 402 || (body && body.code === 'subscription_required')) {
-              const e = new Error((body && body.error) || 'Your Stitch Bot subscription is not active.');
+              const e = new Error((body && body.error) || 'Your Stittch Bot subscription is not active.');
               e.code = 'subscription_required';
               throw e;
             }
@@ -749,7 +749,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Stitch AI.');
+            if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
@@ -762,9 +762,9 @@ let studyFabMenuOpen = false;
             if (res.status === 401) throw new Error('Your session expired. Please log in again.');
             let data;
             try { data = await res.json(); } catch { data = null; }
-            if (!res.ok) throw new Error((data && data.error) || "Stitch can't create pictures. It can draw graphs, charts and diagrams instead.");
+            if (!res.ok) throw new Error((data && data.error) || "Stittch can't create pictures. It can draw graphs, charts and diagrams instead.");
             if (data && data.error) throw new Error(data.error);
-            if (!data || !data.image) throw new Error("Stitch can't create pictures. It can draw graphs, charts and diagrams instead.");
+            if (!data || !data.image) throw new Error("Stittch can't create pictures. It can draw graphs, charts and diagrams instead.");
             return { image: data.image, mediaType: data.mediaType || 'image/png' };
           } catch (err) {
             if (err instanceof TypeError && /fetch/i.test(err.message)) {
@@ -1317,7 +1317,7 @@ let studyFabMenuOpen = false;
               <div class="${rowCls}" style="${rowStyle}">
                 <div class="flex-1 min-w-0">
                   <div class="font-semibold text-sm truncate">${escapeHtml(r.name)}</div>
-                  <div class="text-xs text-amber-600">Scanning with Stitch Bot: building flashcards &amp; questions…</div>
+                  <div class="text-xs text-amber-600">Scanning with Stittch Bot: building flashcards &amp; questions…</div>
                 </div>
               </div>`;
           }
@@ -1737,7 +1737,7 @@ let studyFabMenuOpen = false;
 
 
         // =====================================================================
-        // Stitch Pro: Free / Daily / Weekly / Monthly plans for Practice and Challenge Arena.
+        // Stittch Pro: Free / Daily / Weekly / Monthly plans for Practice and Challenge Arena.
         // The real limits live on the server (table feature_limits, functions feature_take / feature_status,
         // the ai-proxy function and a database trigger on challenge_invites). The numbers below are for display only.
         // Keep prices in sync with PRO_PLANS in the paystack-verify and paystack-webhook functions.
@@ -1754,7 +1754,7 @@ let studyFabMenuOpen = false;
           { key: 'arena',       label: 'Challenge Arena games',         per: 'week',  free: 2, pro: 20, daily: 8 },
           { key: 'ai_generate', label: 'Uploads turned into questions', per: 'month', free: 3, pro: 30, daily: 5 }
         ];
-        // Stitch Tutor works like Stitch Bot: the free caps are the same as AI_PROMPT_LIMITS (30 a day, 150 a week, 500 a month).
+        // Stittch Tutor works like Stittch Bot: the free caps are the same as AI_PROMPT_LIMITS (30 a day, 150 a week, 500 a month).
         // Each Pro plan shows only its own cap, like the other rows. Display only: the server enforces the real ones.
         const TUTOR_CAPS = {
           free: { daily: 30,  weekly: 150,  monthly: 500  },
@@ -1802,14 +1802,14 @@ let studyFabMenuOpen = false;
           const usage = PRO_FEATURES.map(f => { const u = proState.features && proState.features[f.key]; return u ? row(escapeHtml(f.label), u.used + ' of ' + u.limit + (u.period === 'day' ? ' today' : ' this ' + (u.period === 'month' ? 'month' : 'week'))) : ''; }).join('');
           return `
             ${proHeaderHTML('Your subscription')}
-            <div class="pro3-sub">${proState.cancelled ? 'Cancelled. You keep Stitch Pro until ' + end + '.' : 'Stitch Pro is active.'}</div>
+            <div class="pro3-sub">${proState.cancelled ? 'Cancelled. You keep Stittch Pro until ' + end + '.' : 'Stittch Pro is active.'}</div>
             <div class="mb-3">
               ${row('Plan', escapeHtml(plan.label) + ' · GH₵' + plan.price + ' per ' + plan.unit)}
               ${proState.startedAt ? row('Last paid', escapeHtml(proPlanDateLabel(proState.startedAt))) : ''}
               ${row(proState.cancelled ? 'Ends on' : 'Access until', end)}
               ${row('Status', proState.cancelled ? 'Cancelled' : 'Active')}
             </div>
-            <div class="text-xs text-gray-400 mb-3">Stitch Pro does not renew by itself, so you are never charged again unless you pay again. You can cancel at any time and keep access until the date above.</div>
+            <div class="text-xs text-gray-400 mb-3">Stittch Pro does not renew by itself, so you are never charged again unless you pay again. You can cancel at any time and keep access until the date above.</div>
             <div class="mb-4">${usage}</div>
             <div class="pro3-bar">
               ${proState.cancelled
@@ -1848,7 +1848,7 @@ let studyFabMenuOpen = false;
             await refreshProStatus();
             proView = 'auto';
             proRender();
-            openAppAlertModal('Cancelled. You keep Stitch Pro until ' + proPlanDateLabel(proState.expiresAt) + '.', 'Subscription cancelled');
+            openAppAlertModal('Cancelled. You keep Stittch Pro until ' + proPlanDateLabel(proState.expiresAt) + '.', 'Subscription cancelled');
             if (typeof stgRefreshProRow === 'function') stgRefreshProRow();
           } catch (err) {
             if (btn) { btn.disabled = false; btn.style.opacity = ''; }
@@ -1856,7 +1856,7 @@ let studyFabMenuOpen = false;
           }
         }
         function proSheetHTML(reason){
-          const head = (typeof overlayHeader === 'function') ? `<div class="-mx-5" style="margin-left:-20px;margin-right:-20px;">${overlayHeader('Stitch Pro', 'var(--top-safe-pad)', 'closeCareerSubscribeSheet()')}</div>` : '';
+          const head = (typeof overlayHeader === 'function') ? `<div class="-mx-5" style="margin-left:-20px;margin-right:-20px;">${overlayHeader('Stittch Pro', 'var(--top-safe-pad)', 'closeCareerSubscribeSheet()')}</div>` : '';
           let body;
           if (isProActive() && proView !== 'plans') return `<div class="pro-page-body pro3">${proManageHTML()}${proView === 'cancel' ? proCancelHTML() : ''}</div>`;
           return `<div class="pro-page-body pro4">${proPlansHTML(reason)}</div>`;
@@ -1888,13 +1888,13 @@ let studyFabMenuOpen = false;
             </div>`;
           }).join('') + `<div class="pro4-row">
               <span class="pro4-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M6 17v-3h12v3"/></svg></span>
-              <div class="pro4-rm"><div class="pro4-rn">Stitch Tutor</div><div class="pro4-rs">Ask questions and study from your own sources. Free: ${TUTOR_CAPS.free[proPlanChoice] || TUTOR_CAPS.free.monthly} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</div></div>
+              <div class="pro4-rm"><div class="pro4-rn">Stittch Tutor</div><div class="pro4-rs">Ask questions and study from your own sources. Free: ${TUTOR_CAPS.free[proPlanChoice] || TUTOR_CAPS.free.monthly} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</div></div>
               <span class="pro4-rv">${(TUTOR_CAPS.pro[proPlanChoice] || TUTOR_CAPS.pro.monthly).toLocaleString('en-US')} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</span>
             </div>`;
           const chosen = PRO_PLANS[proPlanChoice] || PRO_PLANS.monthly;
           const notes = { daily: '24 hours of Pro. No auto-renew.', weekly: '7 days of Pro. No auto-renew.', monthly: 'Pay month by month. Cancel any time.', yearly: 'About GH\u20b5' + Math.round(PRO_PLANS.yearly.price / 12) + ' a month. Billed once a year.' };
           const tiles = ['daily', 'weekly', 'monthly'].map(id => { const p = PRO_PLANS[id]; return `<button type="button" onclick="setProPlan('${id}')" class="pro4-tile${proPlanChoice === id ? ' on' : ''}"><span class="pro4-tn">${p.label}</span><span class="pro4-tp">GH\u20b5${p.price}</span><span class="pro4-tu">per ${p.unit}</span></button>`; }).join('');
-          const blurb = active ? 'Your plan is active until ' + escapeHtml(proPlanDateLabel(proState.expiresAt)) + '.' : (why ? why + ' Pro gives you about ten times more.' : 'About ten times more Practice, Challenge Arena and Stitch Tutor.');
+          const blurb = active ? 'Your plan is active until ' + escapeHtml(proPlanDateLabel(proState.expiresAt)) + '.' : (why ? why + ' Pro gives you about ten times more.' : 'About ten times more Practice, Challenge Arena and Stittch Tutor.');
           return `
             ${proHeaderHTML(active ? 'Extend your plan' : 'Pro subscription')}
             <div class="pro4-card"><div class="pro4-price">GH\u20b5${chosen.price} <small>per ${chosen.unit}</small></div><div class="pro4-blurb">${blurb}</div></div>
@@ -1975,7 +1975,7 @@ let studyFabMenuOpen = false;
             closeCareerSubscribeSheet();
             await refreshProStatus();
             proView = 'auto';
-            openAppAlertModal('Stitch Pro is active until ' + proPlanDateLabel(proState.expiresAt) + '.', 'Payment confirmed');
+            openAppAlertModal('Stittch Pro is active until ' + proPlanDateLabel(proState.expiresAt) + '.', 'Payment confirmed');
             if (typeof stgRefreshProRow === 'function') stgRefreshProRow();
           } catch (err) {
             proPayBusy = false;
