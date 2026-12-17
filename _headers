@@ -1,0 +1,51 @@
+# Cloudflare Pages headers (moved from vercel.json)
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(self), microphone=(self), payment=(self)
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://browser.sentry-cdn.com https://js.paystack.co https://checkout.paystack.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://cdn.pixabay.com https://*.googleusercontent.com https://*.supabase.co; media-src 'self' blob: data: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.ingest.de.sentry.io https://api.paystack.co https://formspree.io https://browser.sentry-cdn.com https://*.i.posthog.com; frame-src https://js.paystack.co https://checkout.paystack.com
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/core.js
+  Cache-Control: public, max-age=31536000, immutable
+/courses.js
+  Cache-Control: public, max-age=31536000, immutable
+/chat.js
+  Cache-Control: public, max-age=31536000, immutable
+/feed.js
+  Cache-Control: public, max-age=31536000, immutable
+/games.js
+  Cache-Control: public, max-age=31536000, immutable
+/jobs.js
+  Cache-Control: public, max-age=31536000, immutable
+/overlays.js
+  Cache-Control: public, max-age=31536000, immutable
+/profile.js
+  Cache-Control: public, max-age=31536000, immutable
+/quizzesAndGames.js
+  Cache-Control: public, max-age=31536000, immutable
+/settings.js
+  Cache-Control: public, max-age=31536000, immutable
+/study.js
+  Cache-Control: public, max-age=31536000, immutable
+/styles.css
+  Cache-Control: public, max-age=31536000, immutable
+/favicon.ico
+  Cache-Control: public, max-age=3600, must-revalidate
+/assets/favicon-*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600, must-revalidate
+/index.html
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+/sitemap.xml
+  Content-Type: application/xml
+/
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+/offline.html
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+/sw.js
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+/404.html
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0

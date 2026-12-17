@@ -1,0 +1,19 @@
+# Daily wake-up call so the free Supabase project is never paused for being idle.
+# (Replaces the Vercel cron. Runs on GitHub for free; nothing to set up after you add this file.)
+name: Supabase keep-alive
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        run: |
+          curl -s -o /dev/null -w "status %{http_code}\n" -X POST \
+            "https://ljhitfxfnbvxovdkboyw.supabase.co/rest/v1/rpc/get_public_profile_preview" \
+            -H "apikey: sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7" \
+            -H "Authorization: Bearer sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7" \
+            -H "Content-Type: application/json" \
+            -d '{"p_username":"mister_festus"}'

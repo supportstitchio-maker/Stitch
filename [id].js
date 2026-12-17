@@ -1,0 +1,62 @@
+// Cloudflare Pages Function. Serves the page behind a shared post link (/p/<id>).
+// Link-preview bots (WhatsApp, iMessage, Telegram, X ...) read the og: tags to show the post's thumbnail and caption;
+// real visitors are sent straight on to the app at /?post=<id>.
+const SUPABASE_URL = 'https://ljhitfxfnbvxovdkboyw.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7';
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export async function onRequestGet(context) {
+  const { request, params } = context;
+  const raw = String(params.id || '').trim();
+  const id = /^[A-Za-z0-9_-]{1,64}$/.test(raw) ? raw : '';
+  const origin = new URL(request.url).origin;
+
+  let p = null;
+  if (id) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_post_preview`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_id: id }),
+      });
+      if (r.ok) {
+        const j = await r.json();
+        p = Array.isArray(j) ? j[0] : j;
+      }
+    } catch (e) { /* fall back to the generic card */ }
+  }
+
+  const author = (p && p.author) || 'Stittch';
+  const title = p ? `${author} on Stittch` : 'Stittch | Thread and Grow';
+  const body = p && p.body ? String(p.body).trim() : '';
+  const desc = body || (p ? `See ${author}'s post on Stittch.` : 'Join Stittch. Share, connect, study together and discover opportunities.');
+  const image = p && /^https:\/\//i.test(p.image || '') ? p.image : `${origin}/assets/og-image.jpg`;
+  const url = `${origin}/p/${encodeURIComponent(id)}`;
+  const target = id ? `/?post=${encodeURIComponent(id)}` : '/';
+
+  const html = `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>${esc(title)}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Stittch">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(image)}">
+<meta property="og:url" content="${esc(url)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(image)}">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+<script>location.replace(${JSON.stringify(target)});</script>
+</head><body style="font-family:sans-serif;padding:24px"><a href="${esc(target)}">Open this post on Stittch</a></body></html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600', 'X-Robots-Tag': 'noindex' },
+  });
+}
