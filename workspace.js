@@ -2047,7 +2047,7 @@
     };
     var c = (typeof curCls === 'function') ? curCls() : null;
     var nm = c && (c.name || c.title);
-    var msg = (nm ? 'Leave "' + nm + '"?' : 'Leave this space?') + '\nYou can join anytime from the Workspace.';
+    var msg = (nm ? 'Leave "' + nm + '"? ' : '') + 'You can join anytime from the Workspace.';
     if (typeof openLeaveClassModal === 'function') { openLeaveClassModal(go, 'Leave this space?', msg); var me = document.getElementById('leaveClassModalMessage'); if (me) me.style.whiteSpace = 'pre-line'; }
     else go();
   }
@@ -4852,6 +4852,14 @@
     });
     setTimeout(function(){ if (document.getElementById('delete-confirm-toast') === el) closeConfirmToast(); }, 12000);
   }
+  // Bottom sheet (grey Cancel + black confirm, same as sign out) for the bigger decisions. Falls back to the top notice.
+  var SHEET_DELETE = { deletePost: 1, deleteRepost: 1, deleteCurrentClasswork: 1 };
+  function askSheet(title, body, onYes, label, busyLabel){
+    var f = window.__stitchSheetConfirm;
+    if (typeof f !== 'function') return askToDelete(title, body, onYes, { busyLabel: busyLabel });
+    if (pending) return;
+    f(title, body, label || 'Delete', function(){ busyInfo = { label: busyLabel || busyText(label || 'Delete'), rowId: null }; onYes(); if (!pending) busyInfo = null; });
+  }
   window.runDelayedDelete = function(fn){ if (bypass > 0) return fn(); runDelayed(fn); };
 
   // 1) delete buttons that used to act right away
@@ -4870,7 +4878,9 @@
     window[name] = function(){
       if (bypass > 0) return orig.apply(this, arguments);
       var ctx = this, args = Array.prototype.slice.call(arguments);
-      askToDelete('Delete ' + (/^(the|these|this)\b/.test(DIRECT[name]) ? '' : 'this ') + DIRECT[name] + '?', "This can't be undone.", function(){ runDelayed(orig, ctx, args); },
+      var dTitle = 'Delete ' + (/^(the|these|this)\b/.test(DIRECT[name]) ? '' : 'this ') + DIRECT[name] + '?';
+      if (SHEET_DELETE[name]) return askSheet(dTitle, "This can't be undone.", function(){ runDelayed(orig, ctx, args); }, 'Delete', 'Deleting\u2026');
+      askToDelete(dTitle, "This can't be undone.", function(){ runDelayed(orig, ctx, args); },
         { busyLabel: 'Deleting\u2026', rowId: name === 'deleteMyGlimpse' && args[0] != null ? 'glimpse-row-' + args[0] : null });
     };
   });
@@ -4891,12 +4901,12 @@
     window.wsDeleteCurrent = function(){
       if (bypass > 0) return origWsDel.apply(this, arguments);
       var ctx = this;
-      askToDelete('Delete this chat?', "This can't be undone.", function(){
+      askSheet('Delete this chat?', "This can't be undone.", function(){
         runDelayed(function(){
           var oc = window.confirm; window.confirm = function(){ return true; };
           try { return origWsDel.apply(ctx, []); } finally { window.confirm = oc; }
         });
-      });
+      }, 'Delete', 'Deleting\u2026');
     };
   }
 
@@ -4906,12 +4916,12 @@
     window.wsDelChat = function(id){
       if (bypass > 0) return origWsDelChat.apply(this, arguments);
       var ctx = this;
-      askToDelete('Delete this chat?', "This can't be undone.", function(){
+      askSheet('Delete this chat?', "This can't be undone.", function(){
         runDelayed(function(){
           var oc = window.confirm; window.confirm = function(){ return true; };
           try { return origWsDelChat.apply(ctx, [id]); } finally { window.confirm = oc; }
         });
-      });
+      }, 'Delete', 'Deleting\u2026');
     };
   }
 
@@ -4919,12 +4929,13 @@
   var DESTRUCTIVE = /delet|remov|clear/i;
   if (typeof openAppConfirmModal === 'function') {
     var origOpenConfirm = window.openAppConfirmModal;
+    window.__stitchSheetConfirm = origOpenConfirm;
     window.openAppConfirmModal = function(title, message, confirmLabel, action){
       if (bypass > 0 || typeof action !== 'function' || !DESTRUCTIVE.test(confirmLabel || '')) return origOpenConfirm.apply(this, arguments);
       askToDelete(title || 'Are you sure?', message, function(){ runDelayed(action); }, { busyLabel: busyText(confirmLabel, 'Deleting\u2026') });
     };
     // 2b) non-delete confirms (leave, withdraw, cancel, end, sign out, freeze, block) use the same top notice
-    var SOFT = /^(leave|withdraw|cancel|end|freeze|unfreeze|block)/i; /* sign out keeps the bottom sheet */
+    var SOFT = /^(?!)/; /* non-delete confirms (withdraw, cancel, end, freeze, block, leave) now use the bottom sheet like sign out */ /* sign out keeps the bottom sheet */
     var SOFT_SKIP = /permanent|account/i;
     var SOFT_DELAY = 500;
     var wrappedConfirm = window.openAppConfirmModal;
@@ -4938,9 +4949,8 @@
     window.openLeaveClassModal = function(action, title, message, icon){
       if (bypass > 0 || typeof action !== 'function') return origOpenLeave.apply(this, arguments);
       if (icon !== 'trash') {
-        // leave / cancel enrollment: same top notice, with the action as the button
-        var lbl = /^cancel/i.test(title || '') ? 'Cancel' : 'Leave';
-        return askToDelete(title || 'Leave this space?', message, function(){ runDelayed(action, null, null, 500); }, { yesLabel: lbl, busyLabel: busyText(lbl) });
+        // leave / cancel enrollment: bottom sheet with the grey + black pills, same as sign out
+        return origOpenLeave.apply(this, arguments);
       }
       askToDelete(title || 'Are you sure?', message, function(){ runDelayed(action); }, { busyLabel: /^delete/i.test(title || '') ? 'Deleting\u2026' : 'Removing\u2026' });
     };

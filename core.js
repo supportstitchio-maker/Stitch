@@ -2318,10 +2318,11 @@
   <div id="leaveClassModal" class="hidden absolute inset-0 z-40 flex items-end justify-center confirm-sheet-wrap" style="background:rgba(0,0,0,0.5);" onclick="if(event.target===this) closeLeaveClassModal()">
     <div class="bg-white w-full p-6 text-center confirm-sheet" style="max-width:640px;border-radius:24px 24px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,0.2);"><div style="width:40px;height:4px;border-radius:9999px;background:rgba(10,37,64,0.18);margin:-8px auto 16px;"></div>
       <div class="sheet-top-icon w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4" id="leaveClassModalIcon" style="background:rgba(107,114,128,0.16);color:#6b7280;">${IconBold('back','w-5 h-5')}</div>
+      <div class="text-lg font-bold text-[${NAVY}] font-display mb-2" id="leaveClassModalTitle">Leave this space?</div>
       <div class="text-sm text-gray-500 mb-6" id="leaveClassModalMessage">You'll be removed from this space and its materials until you rejoin.</div>
       <div class="flex gap-3">
-        <button onclick="closeLeaveClassModal()" class="sheet-pill flex-1 py-3 rounded-2xl text-sm">No</button>
-        <button onclick="confirmLeaveClassroomYes()" class="sheet-pill sheet-pill-go flex-1 py-3 rounded-2xl text-sm">Yes</button>
+        <button onclick="closeLeaveClassModal()" id="leaveClassModalCancelBtn" class="sheet-pill flex-1 py-3 rounded-2xl text-sm">Cancel</button>
+        <button onclick="confirmLeaveClassroomYes()" id="leaveClassModalConfirmBtn" class="sheet-pill sheet-pill-go flex-1 py-3 rounded-2xl text-sm">Leave</button>
       </div>
     </div>
   </div>
@@ -3619,6 +3620,13 @@
           if (titleEl) titleEl.textContent = title || 'Leave this space?';
           if (messageEl) messageEl.textContent = message || "You'll be removed from this space and its materials until you rejoin.";
           if (iconEl) iconEl.innerHTML = IconBold(icon || 'back', 'w-5 h-5');
+          // Same two pills as the sign-out sheet: grey dismiss, black confirm.
+          const yesBtn = document.getElementById('leaveClassModalConfirmBtn');
+          const noBtn = document.getElementById('leaveClassModalCancelBtn');
+          const isCancel = /^cancel/i.test(title || '');
+          const isDelete = icon === 'trash' || /^(delete|remove)/i.test(title || '');
+          if (yesBtn) yesBtn.textContent = isCancel ? 'Cancel enrollment' : isDelete ? 'Delete' : 'Leave';
+          if (noBtn) noBtn.textContent = isCancel ? 'Keep' : 'Cancel';
           if (modal) modal.classList.remove('hidden');
           if (typeof pushModalBackHandler === 'function') pushModalBackHandler(fromPopState => closeLeaveClassModal(fromPopState));
         }
