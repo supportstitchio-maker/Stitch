@@ -14386,8 +14386,12 @@ html body .ws-cc.ws-crs > *{ position:relative; z-index:1; }
 html body .ws-cc.ws-crs > .bd{ position:absolute; }
 
 /* ===== Course header: solid bar in the page colour (same as other headers); long titles end in dots ===== */
-html body #overlay .cx-hdr-w{ background:var(--ws-bg,#ffffff) !important; position:sticky; top:0; z-index:20; }
-html body.dark-mode #overlay .cx-hdr-w{ background:#121212 !important; }
+html body #overlay:has(.cx-hdr-w) .cx-hdr-w{ background:var(--ws-bg,#ffffff) !important; position:sticky; top:0; z-index:20; transition:transform .25s ease; }
+html body.dark-mode #overlay:has(.cx-hdr-w) .cx-hdr-w{ background:#121212 !important; }
+/* fills the gap above the header too, so nothing shows through behind the status bar */
+html body #overlay:has(.cx-hdr-w) .cx-hdr-w::after{ content:""; position:absolute; left:0; right:0; bottom:100%; height:240px; background:inherit; pointer-events:none; }
+/* hides when you scroll down, comes back when you scroll up */
+html body #overlay:has(.cx-hdr-w) .cx-hdr-w.cx-hdr-hide{ transform:translateY(calc(-100% - 40px)); }
 html body #overlay .cx-hdr-w h1{ flex:1 1 auto; min-width:0; max-width:none !important; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 html body #overlay .cx-hdr-w .hdr-circ{ flex-shrink:0; }
 

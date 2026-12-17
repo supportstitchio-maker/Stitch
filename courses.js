@@ -1727,6 +1727,22 @@ try {
           newCourseDraft = { title:'', description:'', deliveryType:'uploaded', modules:[], resources:[], finalItems:[], photo:null, welcomeVideo:null, learn:[], audience:'', price:'', currency:'GHS' };
         }
 
+        // Course pages: the header slides away when you scroll down and comes back when you scroll up
+        (function(){
+          const last = new WeakMap();
+          document.addEventListener('scroll', function(e){
+            const sc = e.target;
+            if (!sc || !sc.querySelector) return;
+            const h = sc.querySelector(':scope > .cx-hdr-w, :scope > * > .cx-hdr-w');
+            if (!h) return;
+            const y = sc.scrollTop, prev = last.has(sc) ? last.get(sc) : 0;
+            if (Math.abs(y - prev) < 6) return;
+            last.set(sc, y);
+            if (y > prev && y > 80) h.classList.add('cx-hdr-hide');
+            else h.classList.remove('cx-hdr-hide');
+          }, true);
+        })();
+
         // Step 3 "+ Add": a bottom sheet with Module, Video, Quiz, Assignment and Project
         function openCourseAddSheet(cid){
           closeCourseAddSheet();
