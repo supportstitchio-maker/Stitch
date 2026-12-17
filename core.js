@@ -3497,20 +3497,19 @@
             <div class="ws-dsk-only wd">
             <div class="wd-top"><div style="flex:1;">${b('36%', 44, 'border-radius:12px;')}${b('30%', 15, 'margin-top:10px;')}</div>${b('172px', 50, 'border-radius:16px;')}</div>
             <div class="wd-stats">${stat}${stat}${stat}${stat}</div>
-            <div class="wd-two">
-              <div class="wd-card wd-flowcard wd-fcard" style="${np}">${cardH('46%', '58%', '34px')}${row}${row}${row}${row}${row}</div>
+            <div class="wd-two wd-one">
               <div class="wd-card wd-cont wd-flowcard wd-fcard" style="${np}">
                 <div class="wd-cont-r"><div style="flex:1;">${b('38%', 32, 'border-radius:10px;')}${b('34%', 14, 'margin-top:8px;')}</div>${b('118px', 44, 'border-radius:16px;flex-shrink:0;')}</div>
                 ${b('34%', 15, 'margin:26px 0 12px;')}
-                <div class="wd-pills">${pill}${pill}${pill}${pill}</div>
-                <div class="wd-links">${link('70px')}${link('44px')}${link('60px')}${link('94px')}${link('46px')}</div>
+                <div class="wd-pills">${pill.repeat(12)}</div>
               </div>
             </div>
-            ${b('270px', 22, 'margin:30px 0 14px;border-radius:8px;')}
-            <div class="wd-acts">${act}${act}${act}${act}${act}${act}</div>
-            <div class="wd-two wd-two-eq">
+            <div class="wd-two wd-two-eq wd-pair">
+              <div class="wd-card wd-fcard" style="${np}">${cardH('48%', '62%', '34px')}${row}${row}${row}${row}</div>
               <div class="wd-card wd-fcard" style="${np}">${cardH('48%', '62%', '62px')}${row}${row}${row}${row}</div>
-              <div class="wd-card wd-fcard" style="${np}">${cardH('40%', '70%', '72px')}${row}${row}${row}${row}</div>
+            </div>
+            <div class="wd-two wd-one wd-chats">
+              <div class="wd-card wd-fcard" style="${np}">${cardH('40%', '70%', '72px')}${row}${row}${row}</div>
             </div>
             </div>
           </div></div>`;

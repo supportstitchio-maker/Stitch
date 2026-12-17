@@ -420,6 +420,10 @@
     .wd-stat:active{transform:scale(.985)}
     .wd-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:18px;margin-bottom:6px}
     .wd-two-eq{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:22px}
+    .wd-two.wd-one{grid-template-columns:minmax(0,1fr)}
+    .wd-two.wd-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+    .wd-two.wd-chats{margin-top:22px}
+    .wd-card-h button{white-space:nowrap;flex-shrink:0}
     .wd-card{padding:22px 24px}
     .wd-cont{background:#fff}
     .wd-eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;color:#14a37f}
@@ -428,7 +432,7 @@
     .wd-cont p{margin:6px 0 0;color:var(--ws-sub);font-size:14px}
     .wd-cont .wd-pick{margin:26px 0 12px;font-size:15px}
     .wd-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-    .wd-pill{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:16px;border:1px solid var(--ws-line);border-radius:18px;background:#fff;font-family:'Gendy','Montserrat',sans-serif;font-weight:600;font-size:15px;color:var(--ws-ink);text-align:left;transition:transform .2s ease,box-shadow .2s ease}
+    .wd-pill{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--ws-line);border-radius:18px;background:#fff;font-family:'Gendy','Montserrat',sans-serif;font-weight:600;font-size:15px;color:var(--ws-ink);text-align:left;transition:transform .2s ease,box-shadow .2s ease}
     .wd-pill i{display:flex;font-style:normal}
     .wd-pill:hover,.wd-act:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(30,60,140,.1)}
     .wd-links{display:flex;gap:22px;margin-top:20px;padding-top:16px;border-top:1px solid var(--ws-line)}
@@ -467,7 +471,8 @@
   @media (min-width:1100px) and (max-width:1399px){
     .wd-two{grid-template-columns:1fr}
     .wd-acts{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .wd-pills{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .wd-pills{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .wd-two.wd-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   body.dark-mode .wd-stat,body.dark-mode .wd-card,body.dark-mode .wd-act,body.dark-mode .wd-pill{background:#1e1e1e;border-color:#2b2b2b;box-shadow:none}
   /* Continue and Join buttons: the app's dark navy (the dark-mode selected-blue surfaces), the same in light and dark mode */
@@ -1618,24 +1623,25 @@
       '<div class="wd-acts"><button class="wd-cta wd-cta-alt" onclick="wsCreateJoin(\'join\')">' + PI(18) + 'Join space</button><button class="wd-cta" onclick="wsCreateJoin(\'create\')">' + I('plus', 18) + 'Create space</button></div></div>' +
       '<div class="wd-stats">' + stat('Spaces', cs.length, 'Active spaces', 'users', '#1e90ff', "wsGo('spaces')") + stat('Courses', nCrs, 'You are enrolled in', 'courses', '#1fa463', "wsGo('courses')") +
         stat('Sources', nSrc, 'In your library', 'book', '#f59e0b', "wsSources()") + stat('Quizzes', nSaved, 'Practice questions', 'pen', '#8b6cf0', "wsQuiz()") + '</div>' +
-      '<div class="wd-two">' +
-        '<div class="wd-card wd-flowcard wd-fcard"><div class="wd-card-h"><div><h3>Your spaces</h3><small>Jump back in</small></div>' + (cs.length ? '<button onclick="wsGo(\'spaces\')">All ' + I('back', 14) + '</button>' : '') + '</div>' + spaces + '</div>' +
+      '<div class="wd-two wd-one">' +
         '<div class="wd-card wd-cont wd-flowcard wd-fcard wd-tap" onclick="if(!event.target.closest(\'button\'))wsContinue()">' +
-          '<div class="wd-cont-r"><div><h2>' + E(last ? last.title : 'Stittch') + '</h2><p>' + (last ? 'Continue where you stopped.' : 'Add your sources and start studying.') + '</p></div>' +
+          '<div class="wd-cont-r"><div><h2>' + E(last ? last.title : 'Stittch Tutor') + '</h2><p>' + (last ? 'Continue where you stopped.' : 'Add your sources and start studying.') + '</p></div>' +
           '<button class="wd-cta wd-cta-s ws-navy" onclick="wsContinue()">Continue</button></div>' +
           '<p class="wd-pick">Pick how you want to study today.</p>' +
-          '<div class="wd-pills">' + pill('wsSources()', 'book', '#1e90ff', 'Resources') + pill('wsOpenSub(\'flashcards\')', 'card', '#f7774a', 'Flashcards') +
-            pill('wsGo(\'tutor\')', 'studio', '#1fa463', 'Studio') + pill('wsQuiz()', 'pen', '#8b6cf0', 'Quiz me') + '</div>' +
-          '<div class="wd-links"><button onclick="wsOpenSub(\'summary\')">' + I('lines', 16) + 'Summaries</button><button onclick="wsOpenSub(\'saved\')">' + I('folder', 16) + 'Saved</button><button onclick="wsOpenSub(\'diagrams\')">' + I('tree', 16) + 'Diagrams</button><button onclick="wsOpenSub(\'cheat\')">' + I('lines', 16) + 'Quick revision</button><button onclick="wsOpenSub(\'video\')">' + I('play', 16) + 'Video</button></div></div>' +
+          '<div class="wd-pills">' +
+            pill('wsSources()', 'book', '#1e90ff', 'Resources') + pill('wsOpenSub(\'flashcards\')', 'card', '#f7774a', 'Flashcards') +
+            pill('wsGo(\'tutor\')', 'studio', '#1fa463', 'Studio') + pill('wsQuiz()', 'pen', '#8b6cf0', 'Quiz me') +
+            pill('wsOpenSub(\'summary\')', 'lines', '#14a3b8', 'Summaries') + pill('wsOpenSub(\'saved\')', 'folder', '#f59e0b', 'Saved') +
+            pill('wsOpenSub(\'diagrams\')', 'tree', '#e0488c', 'Diagrams') + pill('wsOpenSub(\'cheat\')', 'lines', '#b4286f', 'Quick revision') +
+            pill('wsOpenSub(\'video\')', 'play', '#e24d3f', 'Video') + pill('wsGo(\'tutor\')', 'board', '#8b6cf0', 'Talk to Stittch') +
+            pill('wsSources()', 'upload', '#f59e0b', 'Add sources') + pill('wsGo(\'courses\')', 'courses', '#14a3b8', 'Browse courses') +
+          '</div></div>' +
       '</div>' +
-      '<h3 class="wd-h3">What would you like to do?</h3>' +
-      '<div class="wd-acts">' +
-        act('wsGo(\'tutor\')', 'board', '#fff', '#8b6cf0', 'Talk to Stittch', 'Ask anything, step by step') +
-        act('wsSources()', 'upload', '#fff', '#f59e0b', 'Add sources', 'Notes, slides and PDFs') +
-        act('wsGo(\'courses\')', 'courses', '#fff', '#14a3b8', 'Browse courses', 'Learn something new') +
-      '</div>' +
-      '<div class="wd-two wd-two-eq">' +
+      '<div class="wd-two wd-two-eq wd-pair">' +
+        '<div class="wd-card wd-fcard"><div class="wd-card-h"><div><h3>Your spaces</h3><small>Jump back in</small></div>' + (cs.length ? '<button onclick="wsGo(\'spaces\')">All ' + I('back', 14) + '</button>' : '') + '</div>' + spaces + '</div>' +
         '<div class="wd-card wd-fcard"><div class="wd-card-h"><div><h3>Recently added</h3><small>Files you added lately</small></div><button onclick="wsSources()">Library ' + I('back', 14) + '</button></div>' + recent + '</div>' +
+      '</div>' +
+      '<div class="wd-two wd-one wd-chats">' +
         '<div class="wd-card wd-fcard"><div class="wd-card-h"><div><h3>Past chats</h3><small>Pick up an earlier conversation</small></div><button onclick="wsGo(\'tutor\')">New chat ' + I('back', 14) + '</button></div>' + chats + '</div>' +
       '</div></div>';
   }
