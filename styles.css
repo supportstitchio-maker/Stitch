@@ -14852,7 +14852,6 @@ body.dark-mode .cxq-start p{ color:#c4c9d2; }
 body.dark-mode .cxq-timer{ background:#2f2f32; }
 body.dark-mode .cxq-timer.low{ background:#b91c1c; }
 body.dark-mode .cqi-tl-note{ color:#9aa3b2; }
-#overlay .overflow-y-auto:has(#cxq-timer){ padding-bottom:110px !important; }
 /* Quiz result: same shape as the Stittch Tutor card on Workspace. Title and detail, the score in a round
    button on the right, then a row of three cells split by thin lines (pass mark, course grade, Retake/Continue) */
 .cxq-card{ margin:8px 0 10px; background:#fff; border:1px solid #e9edf2; border-radius:22px; box-shadow:0 4px 16px rgba(11,31,63,.06); overflow:hidden; }
@@ -15129,3 +15128,10 @@ body.dark-mode #overlay button.cq-on{ border-color:#f2f2f2 !important; box-shado
   html body #auth-gate.auth-cp-card .auth-cp-desk-head{ margin-bottom:22px; }
   html body #auth-gate.auth-cp-card #auth-panel-complete-profile .auth-onboarding-footer{ position:static !important; padding-top:20px !important; }
 }
+
+/* Quiz countdown lives in the top pill (next to the quiz type) */
+.cxs-pill.cxq-pilltimer b{ font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.2px; }
+.cxs-pill.cxq-pilltimer span{ opacity:.7; font-weight:500; }
+.cxs-pill.cxq-pilltimer.low{ background:#fee2e2; color:#dc2626; animation:cxqPillPulse 1s ease-in-out infinite; }
+body.dark-mode .cxs-pill.cxq-pilltimer.low{ background:#4c1d1d; color:#f87171; }
+@keyframes cxqPillPulse{ 50%{ opacity:.65; } }

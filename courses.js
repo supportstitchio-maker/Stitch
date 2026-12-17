@@ -4338,7 +4338,11 @@ try {
             <div class="flex-1 flex flex-col overflow-hidden relative">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5" style="padding-bottom:${isQuiz ? '40' : '110'}px;">
 <div class="-mx-5 ov-sticky-wrap cx-hdr-w cx-hdr-c">${menuOverlayHeader(escapeHtml(item.title), courseItemMenuOpen, 'toggleCourseItemMenu', courseItemMenuHTML(course, item), {backFn: 'courseItemGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(course.id, item.title)})}</div>
-                <div style="display:flex;gap:8px;margin:2px 0 14px;"><span class="cxs-pill">${escapeHtml(courseItemTypeLabel(item.type))}</span>${item.duration ? `<span class="cxs-pill">${cxIcon('clock', 13, 2.4)} ${escapeHtml(item.duration)}</span>` : ''}${done ? `<span class="cxs-pill cxs-pdone">${cxIcon('check', 13, 2.6)} Completed</span>` : ''}</div>
+                <div style="display:flex;gap:8px;margin:2px 0 14px;"><span class="cxs-pill">${escapeHtml(courseItemTypeLabel(item.type))}</span>${(() => {
+                  const tEnd = isQuiz && courseQuizTimed(course, item) ? courseQuizDeadline(item.id) : 0;
+                  if (tEnd) { const tl = Math.max(0, Math.ceil((tEnd - Date.now()) / 1000)); return `<span class="cxs-pill cxq-pilltimer${tl <= 60 ? ' low' : ''}" id="cxq-timer" data-end="${tEnd}" data-item="${item.id}">${cxIcon('clock', 13, 2.4)} <b>${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}</b><span>left</span></span>`; }
+                  return item.duration ? `<span class="cxs-pill">${cxIcon('clock', 13, 2.4)} ${escapeHtml(item.duration)}</span>` : '';
+                })()}${done ? `<span class="cxs-pill cxs-pdone">${cxIcon('check', 13, 2.6)} Completed</span>` : ''}</div>
                 ${item.type === 'video' ? `
                   ${media('aspect-ratio:16/9;')}
                     ${item.mediaUrl
@@ -4399,7 +4403,7 @@ try {
           const questions = idxs.map(i => all[i]);
           const qEnd = qc0 && courseQuizTimed(qc0, item) ? courseQuizDeadline(item.id) : 0;
           const qLeft = qEnd ? Math.max(0, Math.ceil((qEnd - Date.now()) / 1000)) : 0;
-          return `${qEnd ? `<div class="cxq-timer ${qLeft <= 60 ? 'low' : ''}" id="cxq-timer" data-end="${qEnd}" data-item="${item.id}">${cxIcon('clock', 16, 2.4)}<b>${Math.floor(qLeft / 60)}:${String(qLeft % 60).padStart(2, '0')}</b><span>left</span></div>` : ''}
+          return `
             ${idxs.map((qi, k) => { const q = all[qi]; return `
               <div class="bg-white rounded-3xl p-5 shadow-sm mb-3">
                 <div class="font-semibold text-gray-800 mb-3">${k + 1}. ${escapeHtml(q.text)}</div>

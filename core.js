@@ -5172,15 +5172,22 @@ function coverPickerHTML(o){
 (function(){
   try {
     var origPlay = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function(){
+    // Put back a source that the sweep below released. Native <video controls> buttons do not go through
+    // play() from script, so this is also called when the video scrolls back into view, is tapped, or the tab returns.
+    function restoreSrc(v){
       try {
-        if (this.__stitchSrc && !this.getAttribute('src') && !this.srcObject) {
-          var self = this, t = this.__stitchTime || 0;
-          this.setAttribute('src', this.__stitchSrc);
-          this.__stitchSrc = null;
-          if (t > 0) this.addEventListener('loadedmetadata', function(){ try { self.currentTime = t; } catch (e) {} }, { once: true });
+        if (v && v.__stitchSrc && !v.getAttribute('src') && !v.srcObject) {
+          var t = v.__stitchTime || 0, src = v.__stitchSrc;
+          v.__stitchSrc = null;
+          v.setAttribute('src', src);
+          if (t > 0) v.addEventListener('loadedmetadata', function(){ try { v.currentTime = t; } catch (e) {} }, { once: true });
+          try { v.load(); } catch (e) {}
         }
       } catch (e) {}
+    }
+    window.__restoreStitchVideo = restoreSrc;
+    HTMLMediaElement.prototype.play = function(){
+      restoreSrc(this);
       return origPlay.apply(this, arguments);
     };
     function onScreen(el){
@@ -5204,6 +5211,7 @@ function coverPickerHTML(o){
           if (v.tagName !== 'VIDEO' || v.srcObject || v.currentTime < 0.5 || !v.getAttribute('src')) continue;
           if (v.closest && v.closest('#call-screen, [id^="call-"]')) continue;
           if (onScreen(v)) continue;
+          if (v.hasAttribute('data-thumb') && v.closest && v.closest('#overlay')) continue; // lesson/course videos keep their picture
           v.__stitchSrc = v.getAttribute('src');
           v.__stitchTime = v.currentTime;
           v.pause();
@@ -5212,8 +5220,22 @@ function coverPickerHTML(o){
         }
       } catch (e) {}
     }
-    setInterval(sweep, 2000);
-    document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') setTimeout(sweep, 400); });
+    function restoreVisible(){
+      try {
+        var all = document.querySelectorAll('video');
+        for (var i = 0; i < all.length; i++) { if (all[i].__stitchSrc && !all[i].getAttribute('src') && onScreen(all[i])) restoreSrc(all[i]); }
+      } catch (e) {}
+    }
+    var rvRaf = 0;
+    function queueRestore(){ if (rvRaf) return; rvRaf = requestAnimationFrame(function(){ rvRaf = 0; restoreVisible(); }); }
+    setInterval(function(){ restoreVisible(); sweep(); }, 2000);
+    window.addEventListener('scroll', queueRestore, true);
+    window.addEventListener('resize', queueRestore);
+    document.addEventListener('pointerdown', function(e){ var t = e.target; if (t && t.tagName === 'VIDEO') restoreSrc(t); }, true);
+    document.addEventListener('visibilitychange', function(){
+      if (document.visibilityState === 'hidden') setTimeout(sweep, 400);
+      else restoreVisible();
+    });
   } catch (e) {}
 })();
 
