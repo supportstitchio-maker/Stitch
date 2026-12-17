@@ -266,6 +266,19 @@
       html:not(.dark-mode) #app-splash { background: #ffffff; }
       html.dark-mode #app-splash { background: #121212; }
       html.dark-mode #app-splash .app-splash-logo { filter: brightness(0) invert(1); }
+      /* Splash: the clap animation (1.5 s) */
+      #app-splash .stx-clap{ width:112px; height:auto; overflow:visible; }
+      #app-splash .stx-clap .pl{ transform-box:view-box; transform-origin:210px 380px; animation:stxL 1.5s cubic-bezier(.3,.7,.2,1) both; }
+      #app-splash .stx-clap .pr{ transform-box:view-box; transform-origin:510px 380px; animation:stxR 1.5s cubic-bezier(.3,.7,.2,1) both; }
+      #app-splash .stx-clap .drop{ opacity:0; animation:stxDrop 1.5s linear both; }
+      #app-splash .stx-clap .dot{ transform-box:view-box; transform-origin:360px 400px; animation:stxDot 1.5s cubic-bezier(.3,1.5,.5,1) both; }
+      #app-splash .stx-clap .burst line{ stroke:#1e90ff; stroke-width:16; stroke-linecap:round; opacity:0; transform-box:view-box; transform-origin:360px 110px; animation:stxBurst 1.5s ease-out both; }
+      @keyframes stxL{0%{transform:translateX(-120px) rotate(-14deg);opacity:0}18%{opacity:1}42%{transform:translateX(-120px) rotate(-14deg)}52%{transform:translateX(6px) rotate(2deg)}60%{transform:translateX(0) rotate(0)}100%{transform:none;opacity:1}}
+      @keyframes stxR{0%{transform:translateX(120px) rotate(14deg);opacity:0}18%{opacity:1}42%{transform:translateX(120px) rotate(14deg)}52%{transform:translateX(-6px) rotate(-2deg)}60%{transform:translateX(0) rotate(0)}100%{transform:none;opacity:1}}
+      @keyframes stxDrop{0%,50%{opacity:0}53%,100%{opacity:1}}
+      @keyframes stxBurst{0%,50%{opacity:0;transform:scale(.6)}56%{opacity:1;transform:scale(1)}72%{opacity:0;transform:scale(1.35)}100%{opacity:0}}
+      @keyframes stxDot{0%,58%{transform:translateY(-130px) scale(0);opacity:0}60%{opacity:1}78%{transform:translateY(0) scale(1.12)}88%{transform:translateY(-8px) scale(.96)}100%{transform:none;opacity:1}}
+      @media (prefers-reduced-motion: reduce){ #app-splash .stx-clap *{ animation-duration:.01s !important; } }
     </style>
     <!-- Content-Security-Policy: only lets scripts, styles, connections and media load from the origins
          this app uses (CDNs, Google Fonts, Supabase, Sentry, Formspree, Paystack, Pixabay). -->
@@ -365,8 +378,8 @@
     </script>
     <!-- While the splash is showing, load the big stylesheet without blocking the first paint, so the
          splash appears at once. Without a splash it stays blocking, so nothing unstyled ever shows. -->
-    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261217sp"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261217sp"></noscript>
+    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261217sc"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261217sc"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -374,7 +387,18 @@
     <div id="app-splash" aria-hidden="true">
       <div class="app-splash-inner">
         <!-- Plain screen first (no logo), then the logo animates in. -->
-        <img src="assets/landing-1.png" id="app-splash-logo" alt="" class="app-splash-logo" style="width:92px;height:auto;">
+        <!-- The two people swing in and high-five; the exclamation drop appears where their arms meet, then the dot drops out. Drawn as SVG so it is sharp on every screen. -->
+        <svg id="app-splash-logo" class="stx-clap" viewBox="0 0 720 640" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <path id="stxBodyL" d="M130 295 H205 C252 295 278 268 278 222 V190 A82 82 0 0 1 442 190 V208 C442 300 404 368 360 405 C318 440 262 460 208 460 H130 A82.5 82.5 0 0 1 130 295 Z"/>
+            <clipPath id="stxClipL"><use href="#stxBodyL"/></clipPath>
+          </defs>
+          <g class="pl"><circle cx="127" cy="172" r="96" fill="#a8d1ff"/><use href="#stxBodyL" fill="#a8d1ff"/></g>
+          <g class="pr"><circle cx="593" cy="172" r="96" fill="#5fafff"/><use href="#stxBodyL" fill="#5fafff" transform="translate(720 0) scale(-1 1)"/></g>
+          <g class="drop" clip-path="url(#stxClipL)"><use href="#stxBodyL" fill="#1e90ff" transform="translate(720 0) scale(-1 1)"/></g>
+          <g class="burst"><line x1="360" y1="60" x2="360" y2="20"/><line x1="300" y1="80" x2="270" y2="52"/><line x1="420" y1="80" x2="450" y2="52"/></g>
+          <circle class="dot" cx="360" cy="537" r="55" fill="#1e90ff"/>
+        </svg>
       </div>
     </div>
     <!-- Shared gradient definition (Dodger Blue -> Royal Blue) referenced by any icon that
@@ -1249,19 +1273,19 @@
     </script>
     <script src="vendor-posthog.js?v=1435_8"></script>
     <script src="analytics.js?v=20261113g"></script>
-    <script src="core.js?v=20261217sp"></script>
+    <script src="core.js?v=20261217sc"></script>
     <script src="feed.js?v=20261212b"></script>
     <script src="chat.js?v=20261212b"></script>
     <script src="study.js?v=20261203a"></script>
-    <script src="courses.js?v=20261217sp"></script>
+    <script src="courses.js?v=20261217sc"></script>
     <script src="quizzesAndGames.js?v=20261208a"></script>
-    <script src="jobs.js?v=20261217sp"></script>
+    <script src="jobs.js?v=20261217sc"></script>
     <script src="creator.js?v=20261208a"></script>
     <script src="settings.js?v=20261201a"></script>
     <script src="profile.js?v=20261210a"></script>
     <script src="overlays.js?v=20261211b"></script>
-    <script src="games.js?v=20261208a"></script>
-    <script src="workspace.js?v=20261217sp"></script>
+    <script src="games.js?v=20261217sc"></script>
+    <script src="workspace.js?v=20261217sc"></script>
     <script src="payments.js?v=20261208a"></script>
     <script src="sky-dome.js?v=20261205d" defer></script>
 </body>

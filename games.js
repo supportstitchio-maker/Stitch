@@ -3439,7 +3439,7 @@ let userPoints = 0;
         } else {
           // One splash for every launch: short, and only lifted once the stylesheet and the Welcome backdrop are in,
           // so the fade always lands on a finished screen.
-          const splashWait = 900;    // short beat (.15s) + logo animation (.5s) + a brief hold
+          const splashWait = 1750;   // the clap animation (1.5s) + a brief hold
           const splashT0 = Date.now();
           window.__stitchBgReady = true;   // no Welcome backdrop image to wait for
           const liftSplash = () => {
