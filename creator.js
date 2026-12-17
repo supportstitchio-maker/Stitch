@@ -200,17 +200,13 @@
         function setWalletTab(t){ walletTab = t; creatorRerender('creatorWallet'); }
 
         function walletStatusChip(status, reason){
-          const map = {
-            pending_approval: ['Waiting for approval', 'bg-amber-50 text-amber-600'],
-            approved: ['Approved', 'bg-blue-50 text-blue-600'],
-            processing: ['On its way', 'bg-blue-50 text-blue-600'],
-            paid: ['Paid', 'bg-emerald-50 text-emerald-600'],
-            failed: ['Failed', 'bg-red-50 text-red-500'],
-            rejected: ['Declined', 'bg-red-50 text-red-500'],
-            refunded: ['Refunded', 'bg-gray-100 text-gray-500'],
-          };
-          const [label, cls] = map[status] || [status || '', 'bg-gray-100 text-gray-500'];
-          return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${cls}">${label}</span>`;
+          const map = { pending_approval: ['Waiting', ''], approved: ['Approved', ''], processing: ['On its way', ''], paid: ['Paid', 'grn'], failed: ['Failed', 'red'], rejected: ['Declined', 'red'], refunded: ['Refunded', 'gry'] };
+          const [label, cls] = map[status] || [status || '', 'gry'];
+          return `<span class="op-st ${cls}">${label}</span>`;
+        }
+        // Flat list row used across the wallet and receipts
+        function walletRowHTML(icon, title, sub, right){
+          return `<div class="op-prow"><span class="op-ric">${typeof opIcon === 'function' ? opIcon(icon) : ''}</span><span class="tx"><b>${title}</b><small>${sub}</small></span>${right || ''}</div>`;
         }
 
         function walletStudentsHTML(){
@@ -220,37 +216,16 @@
           paid.forEach(x => { (groups[x.product_type + ':' + x.product_id] = groups[x.product_type + ':' + x.product_id] || []).push(x); });
           return Object.keys(groups).map(k => {
             const rows = groups[k];
-            const first = rows[0];
-            return `
-              <div class="${creatorCard} p-4 mb-3">
-                <div class="flex items-center justify-between mb-2">
-                  <div class="font-semibold text-sm truncate pr-3" style="color:${NAVY};">${escapeHtml(creatorProductName(first.product_type, first.product_id))}</div>
-                  <div class="text-xs text-gray-400 flex-shrink-0">${rows.length} student${rows.length === 1 ? '' : 's'}</div>
-                </div>
-                ${rows.map(r => `
-                  <div class="flex items-center justify-between py-2 border-t border-gray-100 text-sm">
-                    <div class="min-w-0"><div class="truncate">${escapeHtml(personName(walletState.people, r.buyer_id))}</div><div class="text-[11px] text-gray-400">Joined ${creatorDate(r.paid_at)}</div></div>
-                    <div class="font-semibold flex-shrink-0">${ghs(r.gross_amount)}</div>
-                  </div>`).join('')}
-              </div>`;
+            return `<div class="op-sec op-sec-row">${escapeHtml(creatorProductName(rows[0].product_type, rows[0].product_id))}<span class="op-sub">${rows.length} student${rows.length === 1 ? '' : 's'}</span></div>` +
+              rows.map(r => walletRowHTML('users', escapeHtml(personName(walletState.people, r.buyer_id)), 'Joined ' + creatorDate(r.paid_at), `<span class="op-amt">${ghs(r.gross_amount)}</span>`)).join('');
           }).join('');
         }
 
         function walletPaymentsHTML(){
           if (!walletState.payments.length) return creatorEmpty('No sales yet.', ghostWith(walletState, 'payments', ghostPay(2), walletPaymentsHTML));
-          return walletState.payments.map(x => `
-            <div class="${creatorCard} p-4 mb-3">
-              <div class="flex items-center justify-between mb-1">
-                <div class="font-semibold text-sm truncate pr-3">${escapeHtml(creatorProductName(x.product_type, x.product_id))}</div>
-                ${walletStatusChip(x.status)}
-              </div>
-              <div class="text-[11px] text-gray-400 mb-3">${escapeHtml(personName(walletState.people, x.buyer_id))} · ${creatorDate(x.paid_at)}</div>
-              <div class="grid grid-cols-3 gap-2 text-center">
-                <div><div class="text-[10px] text-gray-400">Student paid</div><div class="text-sm font-semibold">${ghs(x.gross_amount)}</div></div>
-                <div><div class="text-[10px] text-gray-400">Stittch ${stitchShareLabel()}</div><div class="text-sm font-semibold text-gray-500">${ghs(x.stitch_fee)}</div></div>
-                <div><div class="text-[10px] text-gray-400">You ${creatorShareLabel()}</div><div class="text-sm font-bold" style="color:${NAVY};">${ghs(x.creator_net)}</div></div>
-              </div>
-            </div>`).join('');
+          return walletState.payments.map(x => walletRowHTML('money', escapeHtml(creatorProductName(x.product_type, x.product_id)),
+            `${escapeHtml(personName(walletState.people, x.buyer_id))} · ${creatorDate(x.paid_at)}<br>Paid ${ghs(x.gross_amount)} · Stittch ${ghs(x.stitch_fee)} · you <b class="op-inl">${ghs(x.creator_net)}</b>`,
+            walletStatusChip(x.status))).join('');
         }
 
         // Wallet cards share the classroom call card's look: a white card, title and small line on
@@ -268,14 +243,15 @@
               ${o.foot ? `<div class="call-min-actions flex items-center border-t border-gray-100"><div class="flex-1 py-2.5 px-4 text-xs font-semibold" style="color:${o.footColor || '#6b7280'};">${o.foot}</div></div>` : ''}
             </div>`;
         }
-        function walletBalanceCardHTML(b){
+        function walletBalanceCardHTML(b, opts){
+          opts = opts || {};
           const note = (typeof creatorWithdrawalNote === 'function') ? creatorWithdrawalNote() : '';
-          return walletCallCardHTML({
-            title: dashMoney(b.available),
-            sub: 'Available to withdraw',
-            right: `<button onclick="openCreatorWithdraw()" class="text-xs font-bold px-4 py-2 rounded-full text-white flex-shrink-0" style="background:${NAVY};">Withdraw</button>`,
-            foot: note,
-          });
+          const up = (walletState.payments || []).filter(x => x.status === 'paid' && x.release_at && new Date(x.release_at) > new Date()).sort((a, c) => new Date(a.release_at) - new Date(c.release_at))[0];
+          const cells = opts.cells || [[dashMoney(b.pending), 'Pending'], [up ? creatorDate(up.release_at) : '—', 'Next release'], [dashMoney(b.lifetime), 'Lifetime']];
+          const acts = [`<button class="act" onclick="openCreatorWithdraw()">Withdraw</button>`].concat(opts.seeWallet ? [`<button class="act" onclick="${opts.seeWallet}">See wallet</button>`] : []);
+          return `<div class="cxq-card op-card"><div class="top"><span class="tx"><b>${opts.title || 'Available'}</b><small>${escapeHtml(note || ('Your ' + creatorShareLabel() + ' of every sale'))}</small></span><span class="pc op-big">${dashMoney(b.available)}</span></div>
+            <div class="row">${cells.map(([v, l]) => `<div class="cell"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+            <div class="op-acts">${acts.join('')}</div></div>`;
         }
         function walletPayoutStatusText(status){
           const map = { pending_approval: ['Waiting for approval', '#d97706'], approved: ['Approved', '#1E90FF'], processing: ['On its way', '#1E90FF'], paid: ['Paid', '#059669'], failed: ['Failed', '#dc2626'], rejected: ['Declined', '#dc2626'], refunded: ['Refunded', '#6b7280'] };
@@ -285,13 +261,9 @@
 
         function walletWithdrawalsHTML(){
           if (!walletState.payouts.length) return creatorEmpty('No withdrawals yet.', ghostWith(walletState, 'payouts', [{ id: 'g1', amount: 100, status: 'paid', requested_at: GHOST_ISO, paid_at: GHOST_ISO }, { id: 'g2', amount: 100, status: 'paid', requested_at: GHOST_ISO, paid_at: GHOST_ISO }], walletWithdrawalsHTML));
-          return walletState.payouts.map(o => walletCallCardHTML({
-            title: dashMoney(o.amount),
-            sub: `Requested ${creatorDate(o.requested_at)}${o.paid_at ? ' · Paid ' + creatorDate(o.paid_at) : ''}`,
-            right: walletPayoutStatusText(o.status),
-            foot: (o.status === 'failed' || o.status === 'rejected') ? escapeHtml(o.failure_reason || (o.status === 'rejected' ? 'An admin declined this request.' : 'The transfer failed. The money is back in your wallet.')) : '',
-            footColor: '#dc2626',
-          })).join('');
+          return walletState.payouts.map(o => walletRowHTML('money', dashMoney(o.amount),
+            `Requested ${creatorDate(o.requested_at)}${o.paid_at ? ' · Paid ' + creatorDate(o.paid_at) : ''}${(o.status === 'failed' || o.status === 'rejected') ? `<br><span class="op-red">${escapeHtml(o.failure_reason || (o.status === 'rejected' ? 'An admin declined this request.' : 'The transfer failed. The money is back in your wallet.'))}</span>` : ''}`,
+            walletStatusChip(o.status))).join('');
         }
 
         function creatorWalletHTML(){
@@ -320,29 +292,12 @@
             : walletState.missing ? creatorEmpty('Your wallet is not set up yet. It will switch on once creator payments launch.')
             : walletTab === 'students' ? walletStudentsHTML() : walletTab === 'payments' ? walletPaymentsHTML() : walletWithdrawalsHTML();
           const tabs = [['students', 'Students'], ['payments', 'Payments'], ['withdrawals', 'Withdrawals']];
-          return `
+          return `<div class="op-pg">
                 ${currentUserCreatorStatus === 'suspended' ? `<div class="bg-red-50 text-red-600 text-xs rounded-2xl p-3 mb-3">Your creator access is paused. You can still see your history. Contact support to find out why.</div>` : ''}
                 ${creatorPayoutsHeld ? `<div class="bg-amber-50 text-amber-700 text-xs rounded-2xl p-3 mb-3">Withdrawals are on hold while a report is reviewed.</div>` : ''}
                 ${walletBalanceCardHTML(b)}
-                <div class="grid grid-cols-2 gap-3 mb-2">
-                  <div class="${creatorCard} p-4">
-                    <div class="text-[11px] text-gray-400">Pending</div>
-                    <div class="text-lg font-bold" style="color:${NAVY};">${ghs(b.pending)}</div>
-                    <div class="text-[11px] text-gray-400 mt-1">${nextRelease ? 'Next release ' + creatorDate(nextRelease.release_at) : 'Nothing waiting'}</div>
-                  </div>
-                  <div class="${creatorCard} p-4">
-                    <div class="text-[11px] text-gray-400">Lifetime earnings</div>
-                    <div class="text-lg font-bold" style="color:${NAVY};">${ghs(b.lifetime)}</div>
-                    <div class="text-[11px] text-gray-400 mt-1">Your ${creatorShareLabel()} of every sale</div>
-                  </div>
-                </div>
-                ${walletChartsHTML(b)}
-                ${upcoming.length ? `
-                  <div class="text-[11px] text-gray-400 mb-4 px-1">${upcoming.slice(0, 3).map(x => `${ghs(x.creator_net)} on ${creatorDate(x.release_at)}`).join(' · ')}</div>` : '<div class="mb-4"></div>'}
-                <div class="seg-bar seg-soft mb-4">
-                  ${tabs.map(([k, label]) => `<button onclick="setWalletTab('${k}')" class="seg-btn ${walletTab === k ? 'on' : ''}">${label}</button>`).join('')}
-                </div>
-                ${body}`;
+                <div class="op-pills" style="margin:16px 0 4px;">${tabs.map(([k, label]) => `<button onclick="setWalletTab('${k}')" class="op-pill op-tab${walletTab === k ? ' on' : ''}">${label}</button>`).join('')}</div>
+                ${body}</div>`;
         }
 
         // ============================================================
@@ -586,17 +541,14 @@
           const body = receiptsState.loading && !receiptsState.loaded ? `<div class="text-center text-gray-400 text-sm py-8">Loading…</div>`
             : receiptsState.missing ? creatorEmpty('Receipts are not set up yet.', ghostSample(() => { const m = receiptsState.missing; receiptsState.missing = false; const h = ghostWith(receiptsState, 'rows', ghostPay(3), receiptsBodyHTML); receiptsState.missing = m; return h; }))
             : !rows.length ? creatorEmpty('No purchases yet. Receipts for paid spaces show up here.', ghostWith(receiptsState, 'rows', ghostPay(3), receiptsBodyHTML))
-            : rows.map(r => `
-              <div class="${creatorCard} p-4 mb-3">
-                <div class="flex items-center justify-between mb-1">
-                  <div class="font-semibold text-sm truncate pr-3">${escapeHtml(creatorProductName(r.product_type, r.product_id))}</div>
-                  <div class="font-bold text-sm" style="color:${NAVY};">${ghs(r.gross_amount)}</div>
-                </div>
-                <div class="flex items-center justify-between text-[11px] text-gray-400">
-                  <span>${creatorDate(r.paid_at)} ${walletStatusChip(r.status)}</span>
-                  <button onclick="copyReceiptRef('${escapeForJsAttr(r.paystack_reference || '')}', this)" class="font-semibold" style="color:${ROYAL};">Copy reference</button>
-                </div>
-              </div>`).join('');
+            : (() => {
+                const paid = rows.filter(r => r.status === 'paid'), refunds = rows.filter(r => r.status === 'refunded');
+                const spent = paid.reduce((n, r) => n + Number(r.gross_amount || 0), 0);
+                return `<div class="op-pg"><div class="cxq-card op-card" style="margin-top:4px;"><div class="top"><span class="tx"><b>Your purchases</b><small>${paid.length} paid · all in Ghana cedis</small></span></div>
+                  <div class="row"><div class="cell"><b>${ghs(spent)}</b><span>Spent</span></div><div class="cell"><b>${rows.length}</b><span>${rows.length === 1 ? 'Receipt' : 'Receipts'}</span></div><div class="cell"><b>${refunds.length}</b><span>${refunds.length === 1 ? 'Refund' : 'Refunds'}</span></div></div></div>` +
+                  rows.map(r => walletRowHTML('doc', escapeHtml(creatorProductName(r.product_type, r.product_id)), `${creatorDate(r.paid_at)} · ${ghs(r.gross_amount)}${r.status && r.status !== 'paid' ? ' · ' + walletStatusChip(r.status).replace(/<[^>]+>/g, '') : ''}`,
+                    `<button onclick="copyReceiptRef('${escapeForJsAttr(r.paystack_reference || '')}', this)" class="op-link">Copy ref</button>`)).join('') + '</div>';
+              })();
           return body;
         }
 

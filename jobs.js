@@ -992,6 +992,8 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         // Reached only from an explicit "I want to post" action (the Career Space menu's "Apply to
         // post" item, or trying to post without permission)
         function openPosterApplicationForm(){
+          const kept = window.__posterAppKept; window.__posterAppKept = null;
+          if (kept && kept.draft) { posterAppDraft = kept.draft; posterAppStageIdx = kept.idx || 0; openOverlay('posterApplication'); return; }
           resetPosterAppDraft();
           posterAppDraft.intent = 'post';
           posterAppStageIdx = 0;
@@ -1244,7 +1246,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           const fieldCls = 'w-full bg-gray-100 border border-gray-300 flow-outline rounded-2xl px-4 py-3 text-sm outline-none';
           const skipLink = `<a href="#" onclick="posterAppNext(); return false;" style="font-size:12px;color:#9ca3af;display:block;margin-top:10px;">Skip for now</a>`;
           if (stage === 'plan') {
-            return POSTER_PLAN_GROUPS.map(g => `<div class="pa-lab" style="margin-top:14px;text-transform:uppercase;letter-spacing:.05em;">${g.title}</div>` + stitchChipRowHTML(g.items, k => (d.postPicks || []).includes(k), 'togglePosterAppPlan')).join('') + '<div class="pa-hint" style="margin-top:16px;">Paid options add a few questions about pricing and payouts.</div>';
+            return POSTER_PLAN_GROUPS.map(g => `<div class="pa-lab" style="margin-top:14px;">${g.title}</div>` + stitchChipRowHTML(g.items, k => (d.postPicks || []).includes(k), 'togglePosterAppPlan')).join('') + '<div class="pa-hint" style="margin-top:16px;">Paid options add a few questions about pricing and payouts.</div>';
           }
           if (stage === 'role') {
             return stitchChipRowHTML(POSTER_ROLE_OPTIONS, k => d.role===k, 'setPosterAppRole');
@@ -1485,6 +1487,12 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           await submitPosterApplicationOverlay();
         }
 
+        function togglePosterAppMenu(){
+          if (document.getElementById('op-menu')) return closeOpMenu();
+          const rows = [{ onclick: "closeOpMenu();if(!posterAppDraft.paidOnly){window.__posterAppKept={draft:posterAppDraft,idx:posterAppStageIdx};if(typeof showToast==='function')showToast('Kept. Open Apply to post again to carry on');}posterAppExit()", icon: 'bookmark', label: 'Finish later' }];
+          if (posterAppStageIdx > 0) rows.push({ onclick: 'closeOpMenu();posterAppStageIdx=0;posterAppRenderStage()', icon: 'refresh', label: 'Back to the first step' });
+          openOpMenu('Apply to post', rows);
+        }
         // Header arrow: leaves the whole "Apply to post" form from any question.
         function posterAppExit(){
           if (posterAppSubmitInFlight) return;
@@ -1646,19 +1654,15 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           const hint = (!isWelcome && page.stages.length === 1 && page.id !== 'review') ? posterAppStageHint(stage0) : '';
           const deniedBanner = (idx <= 1 && currentUserPosterStatus === 'denied') ? `
             <div class="bg-rose-50 border border-rose-100 text-rose-600 rounded-2xl p-3 text-xs mb-5">Your previous application wasn't approved. Feel free to update the details below and reapply.</div>` : '';
-          const segs = isWelcome ? '' : `
-            <div class="w-full px-5" style="margin-top:12px;"><div class="max-w-2xl mx-auto" style="display:flex;gap:5px;">
-              ${stepPages.map((pg, i) => `<i style="flex:1;height:2px;border-radius:9px;background:${i < stepNo ? `linear-gradient(90deg, ${NAVY}, ${ROYAL})` : 'rgba(120,130,150,0.30)'};"></i>`).join('')}
-            </div></div>`;
+          const segs = '';
           const goLabel = isWelcome ? 'Start application' : (isLast ? posterApplicationFormHTML_submitBtnLabel() : 'Continue');
           return `
             ${bg}
-            <div id="poster-app-stage-scroll" class="flex-1 overflow-y-auto pa-flow">
+            <div id="poster-app-stage-scroll" class="flex-1 overflow-y-auto pa-flow op-newl">
             <div class="pa-sticky">
-            ${overlayHeader(posterAppHeaderTitle(), '20px', 'posterAppExit()', null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', pb:'0px', deskCrumb: [['Opportunities', "closeOverlay()"], ['Apply to post']] })}
-            ${segs}
-            ${isWelcome ? '' : `<div class="px-5" style="padding-top:18px;padding-bottom:12px;"><div class="max-w-2xl mx-auto">
-              <div class="pa-kick">Step ${stepNo} of ${stepPages.length}${page.kicker ? ' · ' + page.kicker : ''}</div>
+            ${menuOverlayHeader(posterAppHeaderTitle(), false, 'togglePosterAppMenu', '', { center: true, menuIcon: 'dashesMid', shortDashes: false, backFn: 'posterAppExit', deskCrumb: [['Opportunities', "closeOverlay()"], ['Apply to post']] })}
+            ${isWelcome ? '' : `<div class="px-5" style="padding-top:4px;padding-bottom:10px;"><div class="max-w-2xl mx-auto op-pg">
+              <div class="op-step"><span class="op-pill op-tab on">Step ${stepNo} of ${stepPages.length}</span>${page.kicker ? `<span class="op-sub">${escapeHtml(page.kicker)}</span>` : ''}</div>
               <h2 class="pa-h2">${title}</h2>
               <div class="pa-sub">${sub}</div>
             </div></div>`}
@@ -3134,35 +3138,27 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         }
         function dashboardOverviewBodyHTML(){
           const isCreator = typeof currentUserCreatorStatus !== 'undefined' && (currentUserCreatorStatus === 'approved' || currentUserCreatorStatus === 'suspended');
-          const card = 'background:#fff;border-radius:24px;box-shadow:0 4px 16px rgba(15,23,42,.06);border:1px solid rgba(0,0,0,.04);';
-          const tile = (k, v, sub) => `<div class="dash-pill" style="${card}flex:1;padding:14px;min-width:0;"><div class="text-[10px] font-bold uppercase tracking-wide text-gray-400">${k}</div><div style="font-size:20px;font-weight:800;line-height:1.2;margin-top:2px;" class="text-gray-900">${v}</div>${sub ? `<div class="text-[11px] text-gray-400" style="margin-top:2px;">${sub}</div>` : ''}</div>`;
           let html = '';
           if (isCreator && typeof walletState !== 'undefined') {
-            const loading = walletState.loading && !walletState.loaded;
             const b = walletState.loaded ? walletBalances() : { available: 0, pending: 0, lifetime: 0 };
             const paid = (walletState.payments || []).filter(x => x.status === 'paid');
             const weekAgo = Date.now() - 7 * 86400000;
             const week = paid.filter(x => x.paid_at && new Date(x.paid_at).getTime() >= weekAgo).reduce((n, x) => n + Number(x.creator_net || 0), 0);
-            html += `
-              ${walletBalanceCardHTML(b)}
-              <div style="display:flex;gap:10px;margin-bottom:12px;">${tile('This week', dashMoney(week))}${tile('Pending', dashMoney(b.pending))}${tile('Lifetime', dashMoney(b.lifetime))}</div>`;
+            html += walletBalanceCardHTML(b, { title: 'Wallet', cells: [[dashMoney(week), 'This week'], [dashMoney(b.pending), 'Pending'], [dashMoney(b.lifetime), 'Lifetime']], seeWallet: "setDashboardTab('wallet')" });
             if (walletState.loaded) {
-              try { html += chartColumnsCardHTML('Your earnings per week', chartTimeline(paid, x => x.paid_at, x => Number(x.creator_net || 0) / CREATOR_AMOUNT_DIVISOR, 8, 7), '#1e90ff', chartCompact, '₵, last 8 weeks'); } catch (e) {}
+              try { const ch = chartColumnsCardHTML('', chartTimeline(paid, x => x.paid_at, x => Number(x.creator_net || 0) / CREATOR_AMOUNT_DIVISOR, 8, 7), '#1e90ff', chartCompact, 'Last 8 weeks'); if (ch) html += `<div class="op-sec">Your earnings</div>` + ch; } catch (e) {}
               const recent = paid.slice(0, 3);
-              if (recent.length) html += `<div class="text-[11px] font-bold uppercase tracking-wide text-gray-400" style="margin:16px 0 4px;">Recent sales</div>` + recent.map(x => `
-                <div class="flex items-center gap-3" style="padding:11px 0;border-bottom:1px solid rgba(0,0,0,.06);">
-                  <div class="min-w-0 flex-1"><div class="text-sm font-semibold text-gray-800 truncate">${escapeHtml(typeof creatorProductName === 'function' ? creatorProductName(x.product_type, x.product_id) : 'Sale')}</div><div class="text-xs text-gray-400">${typeof creatorDate === 'function' && x.paid_at ? creatorDate(x.paid_at) : ''}</div></div>
-                  <div class="text-sm font-bold" style="color:#059669;">+${dashMoney(x.creator_net)}</div>
-                </div>`).join('');
+              if (recent.length) html += `<div class="op-sec">Recent sales</div>` + recent.map(x => walletRowHTML('money', escapeHtml(typeof creatorProductName === 'function' ? creatorProductName(x.product_type, x.product_id) : 'Sale'), `${escapeHtml(personName(walletState.people || {}, x.buyer_id))} · ${creatorDate(x.paid_at)}`, `<span class="op-st grn">+${dashMoney(x.creator_net)}</span>`)).join('');
             }
           }
           if (canSeePosterDashboard()) {
-            const mine = allJobs().filter(j => j.mine);
-            html += `<div class="text-[11px] font-bold uppercase tracking-wide text-gray-400" style="margin:16px 0 8px;">Your listings</div>
-              <div style="display:flex;gap:10px;">${tile('Posted', String(mine.length))}${tile('Open', String(mine.filter(j => !j.closed && j.status !== 'closed').length))}</div>
-              <button onclick="${currentOverlayKind === 'adminDashboard' ? 'setAdminMyDashTab' : 'setDashboardTab'}('listings')" class="text-xs font-bold" style="color:#1E90FF;margin-top:10px;">See all listings</button>`;
+            const mine = myPostedJobs();
+            const open = mine.filter(j => !(j.type !== 'Course' && isOpportunityDeadlinePassed(j)));
+            const views = mine.reduce((n, j) => n + oppViewsOf(j.id), 0), people = mine.reduce((n, j) => n + (j.applicants || []).length, 0);
+            const fresh = mine.reduce((n, j) => n + (j.type === 'Course' ? 0 : (j.applicants || []).filter(a => (a.status || 'applied') === 'applied').length), 0);
+            html += `<div class="op-sec">Your listings</div><button class="op-prow" onclick="${currentOverlayKind === 'adminDashboard' ? 'setAdminMyDashTab' : 'setDashboardTab'}('listings')"><span class="op-ric">${opIcon('briefcase')}</span><span class="tx"><b>${open.length} open · ${mine.length - open.length} closed</b><small>${views} views · ${people} ${people === 1 ? 'applicant' : 'applicants'}</small></span>${fresh ? `<span class="op-st">${fresh} new</span>` : ''}<span class="op-chev">${opIcon('chev')}</span></button>`;
           }
-          return html || '<div class="text-center text-gray-400 text-sm py-8">Nothing to show yet.</div>';
+          return html ? `<div class="op-pg">${html}</div>` : '<div class="op-empty">Nothing to show yet.</div>';
         }
         function openDashboard(tab){
           posterDashboardRange = 14;
@@ -3286,8 +3282,8 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             : dashboardTab === 'wallet' ? creatorWalletBodyHTML()
             : receiptsBodyHTML();
           const pills = tabs.length > 1 ? `
-            <div class="seg-bar seg-soft mb-5">
-              ${tabs.map(([k, label]) => `<button onclick="setDashboardTab('${k}')" class="seg-btn ${dashboardTab === k ? 'on' : ''}">${label}</button>`).join('')}
+            <div class="op-pills" style="margin:0 0 6px;">
+              ${tabs.map(([k, label]) => `<button onclick="setDashboardTab('${k}')" class="op-pill op-tab${dashboardTab === k ? ' on' : ''}">${label}</button>`).join('')}
             </div>` : '';
           return `
             <div class="flex-1 overflow-y-auto px-5 flex flex-col bg-white dash-page" style="padding-bottom:60px;">
@@ -3306,7 +3302,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         function dashboardAnalyticsSectionHTML(title, sub, inner){
           return `
             <div style="margin-top:26px;padding-top:20px;border-top:1px solid #eef0f4;">
-              <div class="uppercase font-semibold" style="font-size:11px;letter-spacing:.12em;color:${ROYAL};">${title}</div>
+              <div class="op-sec" style="margin:0;">${title}</div>
               ${sub ? `<div class="text-xs text-gray-400" style="margin:3px 0 14px;">${sub}</div>` : '<div style="height:14px;"></div>'}
               ${inner}
             </div>`;
@@ -3429,8 +3425,8 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           try { courses = dashboardCourseCardsHTML(); } catch (e) {}
           try { spaces = dashboardSpaceCardsHTML(); } catch (e) {}
           return `
-            <div class="dash-flat" style="margin-top:40px;">
-              <div class="font-display font-bold" style="font-size:24px;color:${NAVY};line-height:1.1;">Analytics</div>
+            <div class="dash-flat op-pg" style="margin-top:34px;">
+              <div class="op-title">Analytics</div>
               <div class="text-xs" style="color:#6b7280;line-height:1.55;margin-top:6px;">Everything you do on Stittch, charted in one place: how your posts perform, how your courses and spaces are going, and how your time and money are spent.</div>
               ${dashboardAnalyticsSectionHTML('Your activity', 'Posts, reactions, profile views, jobs and time on Stittch.', activity)}
               ${courses}
@@ -4098,8 +4094,9 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           const qaRest = qa.filter(x => x !== roleItem);
           const age = jobAgeFromISO(a.dob);
           const sub = [a.location || '', age !== '' ? age + ' years old' : '', a.appliedAt ? 'applied ' + fmtJobDate(a.appliedAt) : ''].filter(Boolean).join(' · ');
-          const info = (ic, v, l) => v ? `<div class="op-row"><span class="ic">${Icon(ic, 'w-5 h-5')}</span><span class="tx"><b>${escapeHtml(v)}</b><small>${l}</small></span></div>` : '';
-          const contact = info('mail', a.email, 'Email') + info('phone', a.phone, 'Phone') + info('calendar', a.dob ? isoToTypedDate(a.dob) : '', 'Date of birth');
+          const info = (ic, v, l, link) => v ? `<div class="op-row"><span class="ic">${opIcon(ic)}</span><span class="tx"><b>${escapeHtml(v)}</b><small>${l}</small></span>${link || ''}</div>` : '';
+          const tel = String(a.phone || '').replace(/[^0-9+]/g, '');
+          const contact = info('mail', a.email, 'Email', a.email ? `<a class="op-link" href="mailto:${encodeURIComponent(a.email).replace(/%40/g, '@')}">Email</a>` : '') + info('phone', a.phone, 'Phone', tel ? `<a class="op-link" href="tel:${tel}">Call</a>` : '') + info('pin', a.location, 'Location') + info('calendar', a.dob ? isoToTypedDate(a.dob) : '', 'Date of birth');
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
               <div class="flex-1 overflow-y-auto px-5">
@@ -4112,16 +4109,16 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
                   ${roleItem ? `<div class="op-pills">${opPill('Role: ' + roleItem.v)}</div>` : ''}
                   ${jobApplicantStatusCardHTML(job, a)}
                   ${jobInterviewCardHTML(job, a, true)}
-                  ${contact ? `<div class="op-lbl">Contact</div><div class="op-rows">${contact}</div>` : ''}
-                  ${qaRest.length ? `<div class="op-lbl">Their answers</div>${qaRest.map(x => `${x.q ? `<div class="op-q">${escapeHtml(x.q)}</div>` : ''}<div class="op-body" style="margin-bottom:10px;">${escapeHtml(x.v)}</div>`).join('')}` : ''}
-                  <div class="op-lbl">Documents</div>
+                  ${contact ? `<div class="op-sec">Contact</div><div class="op-rows">${contact}</div>` : ''}
+                  ${qaRest.length ? `<div class="op-sec">Their answers</div>${qaRest.map(x => `${x.q ? `<div class="op-q">${escapeHtml(x.q)}</div>` : ''}<div class="op-body" style="margin-bottom:10px;">${escapeHtml(x.v)}</div>`).join('')}` : ''}
+                  <div class="op-sec">Documents</div>
                   <div class="op-rows">
                     ${docKeys.map(id => jobApplicantDocRowHTML(job, a, jobDocLabel(id), docs[id].fileName, id, true)).join('')}
                     ${extra.map((d, i) => jobApplicantDocRowHTML(job, a, 'Other document', d.fileName, 'extra:' + i, true)).join('')}
-                    ${missing.map(id => `<div class="op-row"><span class="ic" style="color:#dc2626">${opIcon('doc')}</span><span class="tx"><b>${escapeHtml(jobDocLabel(id))}</b><small style="color:#dc2626">Required, but not attached</small></span></div>`).join('')}
+                    ${missing.map(id => `<div class="op-row"><span class="ic" style="color:#dc2626">${opIcon('doc')}</span><span class="tx"><b>${escapeHtml(jobDocLabel(id))}</b><small>Required</small></span><span class="op-red" style="font-size:13px;flex-shrink:0;">Not sent</span></div>`).join('')}
                     ${(!docKeys.length && !extra.length && !missing.length) ? `<div class="op-body" style="padding:10px 0;color:#9ca3af;">No documents were attached.</div>` : ''}
                   </div>
-                  <div class="op-lbl">Message ${escapeHtml((a.name || 'the applicant').split(' ')[0])}</div>
+                  <div class="op-sec">Message ${escapeHtml((a.name || 'the applicant').split(' ')[0])}</div>
                   <textarea id="job-applicant-msg" rows="3" maxlength="500" placeholder="Write a message, for example what to bring..." oninput="onJobApplicantMsgInput(this)" class="op-in bg-transparent">${escapeHtml(typeof jobApplicantMsgDraft !== 'undefined' ? jobApplicantMsgDraft || '' : '')}</textarea>
                   <button onclick="posterSendApplicantMessage('${job.id}','${a.id}')" class="op-btn" style="margin-top:10px;">Send message</button>
                   <div style="padding:10px 0 40px;">${jobMessagesListHTML(a, '')}</div>
@@ -4317,6 +4314,11 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             money: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
             doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>', briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/>',
             users: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0 0-6M21 20c0-2-1-4-3-4.5"/>', check: '<path d="M5 12l5 5L20 7"/>', book: '<path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM20 19v2H6"/>',
+            mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>', phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+            bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/>',
+            quiz: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/>', book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+            bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>', plus: '<path d="M12 5v14M5 12h14"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+            image: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
             graduate: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>', chev: '<path d="M9 6l6 6-6 6"/>' };
           return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[name] || P.check}</svg>`;
         }
@@ -6525,25 +6527,18 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         // ---- Documents page ----
         function careerDocumentsHTML(){
           const p = careerBotEnsure();
-          const cv = p && p.resumeFileName ? `
-            <div class="bg-white rounded-3xl p-4 mb-5 shadow-sm">
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400" style="margin-bottom:6px;">Your CV</div>
-              <div class="text-sm font-semibold text-gray-800 truncate">${escapeHtml(p.resumeFileName)}</div>
-              <div class="flex items-center gap-2" style="margin-top:10px;">
-                ${p.resumeDataUrl ? `<button onclick="careerViewResume()" class="flex-1 text-center text-sm rounded-full jb-pill" style="padding:9px 0;background:#eceef1;color:#4b5563; font-weight:500;">View</button><button onclick="careerDownloadResume()" class="flex-1 text-center text-sm rounded-full jb-pill" style="padding:9px 0;background:#eceef1;color:#4b5563; font-weight:500;">Download</button>` : ''}
-                <input type="file" id="career-profile-resume-input" accept=".pdf,.doc,.docx" class="hidden" onchange="handleCareerProfileResumeReplace(event)">
-                <button onclick="document.getElementById('career-profile-resume-input').click()" class="flex-1 text-center text-sm rounded-full jb-pill" style="padding:9px 0;background:#eceef1;color:#4b5563; font-weight:500;">Edit</button>
-              </div>
-            </div>` : `
-            <div class="bg-white rounded-3xl p-4 mb-5 shadow-sm text-sm text-gray-500">No CV attached yet.
-              <input type="file" id="career-profile-resume-input" accept=".pdf,.doc,.docx" class="hidden" onchange="handleCareerProfileResumeReplace(event)">
-              <button onclick="document.getElementById('career-profile-resume-input').click()" class="block font-semibold" style="color:${NAVY};margin-top:6px;">Attach CV</button>
-            </div>`;
+          const input = `<input type="file" id="career-profile-resume-input" accept=".pdf,.doc,.docx" class="hidden" onchange="handleCareerProfileResumeReplace(event)">`;
+          const pick = "document.getElementById('career-profile-resume-input').click()";
+          const nDocs = (typeof CAREER_BOT_DOC_SLOTS !== 'undefined') ? CAREER_BOT_DOC_SLOTS.reduce((n, sl) => n + careerBotDocList(sl.id).length, 0) : 0;
+          const nApps = allJobs().filter(j => isJobApplied(j) && j.type !== 'Course').length;
+          const cv = `${input}<div class="cxq-card op-card" style="margin-top:6px;"><div class="top"><span class="tx"><b>Your CV</b><small>${p && p.resumeFileName ? escapeHtml(p.resumeFileName) : 'No CV attached yet'}</small></span></div>
+              <div class="row"><div class="cell"><b>${nApps}</b><span>${nApps === 1 ? 'Application' : 'Applications'}</span></div><div class="cell"><b>${nDocs}</b><span>${nDocs === 1 ? 'Document' : 'Documents'}</span></div><div class="cell"><b>${p && p.resumeFileName ? 'Ready' : 'Missing'}</b><span>Status</span></div></div>
+              <div class="op-acts">${p && p.resumeFileName ? `${p.resumeDataUrl ? `<button class="act" onclick="careerViewResume()">View</button>` : ''}<button class="act" onclick="${pick}">Replace</button>` : `<button class="act" onclick="${pick}">Attach CV</button>`}</div></div>`;
           return `
             <div class="flex-1 overflow-y-auto aa-flow" style="padding-bottom:30px;">
               ${careerSubPageHeaderHTML('Documents')}
-              <div class="px-5" style="padding-top:20px;">
-                <div class="text-xs text-gray-400 px-1" style="margin-bottom:12px;">Files Stittch Bot uses when it applies for you.</div>
+              <div class="px-5 op-pg" style="padding-top:8px;">
+                <div class="op-sub" style="margin-bottom:4px;">Files used when you apply.</div>
                 ${cv}
                 ${careerBotDocsCardHTML()}
               </div>
@@ -7067,13 +7062,24 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               ${foot ? `<div class="pa-hint" style="margin-top:8px;">${foot}</div>` : ''}
             </div>`;
         }
+        let careerSavedFilter = 'all';
+        function setCareerSavedFilter(k){ careerSavedFilter = k; const ov = document.getElementById('overlay'); if (ov && currentOverlayKind === 'careerSaved') ov.innerHTML = careerSavedPageHTML(); }
         function careerSavedPageHTML(){
           const saved = allExploreCards().filter(c => c.saved && !c.isCatalogCourse);
+          const types = [];
+          saved.forEach(j => { const t = j.type || 'Other'; if (types.indexOf(t) === -1) types.push(t); });
+          if (careerSavedFilter !== 'all' && types.indexOf(careerSavedFilter) === -1) careerSavedFilter = 'all';
+          const list = careerSavedFilter === 'all' ? saved : saved.filter(j => (j.type || 'Other') === careerSavedFilter);
+          const plural = t => ({ Job: 'Jobs', Internship: 'Internships', Scholarship: 'Scholarships', Course: 'Courses', 'Part-time': 'Part-time', Other: 'Other' })[t] || t;
+          const row = j => {
+            const when = j.type === 'Course' ? 'course' : ((j.type !== 'Course' && isOpportunityDeadlinePassed(j)) ? 'closed' : 'closes ' + ((j.deadline || '').replace(/^Deadline\s+/i, '') || '—'));
+            return `<div class="op-prow"><button class="tx" style="text-align:left;background:none;padding:0;" onclick="openJobDetail('${j.id}')"><b>${escapeHtml(j.title)}</b><small>${escapeHtml([j.org || j.company, when].filter(Boolean).join(' · '))}</small></button><button class="op-save on" aria-label="Remove from saved" onclick="toggleSaveJob('${j.id}')">${opIcon('bookmark')}</button></div>`;
+          };
           return `
             <div class="flex-1 overflow-y-auto" style="padding-bottom:30px;">
               ${overlayHeader('Saved', '20px', 'overlayGoBack()', null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Saved']] })}
-              <div class="px-5" style="padding-top:20px;">
-                ${saved.length ? saved.map(jobCard).join('') : `<div class="bg-white rounded-3xl p-8 text-center text-gray-500 text-sm shadow-sm">Nothing saved yet. Tap the bookmark on a card to keep it here.</div>`}
+              <div class="px-5 op-pg" style="padding-top:6px;">
+                ${saved.length ? `${types.length > 1 ? `<div class="op-pills" style="margin:4px 0 6px;"><button class="op-pill op-tab${careerSavedFilter === 'all' ? ' on' : ''}" onclick="setCareerSavedFilter('all')">All ${saved.length}</button>${types.map(t => `<button class="op-pill op-tab${careerSavedFilter === t ? ' on' : ''}" onclick="setCareerSavedFilter('${t}')">${escapeHtml(plural(t))}</button>`).join('')}</div>` : ''}${list.map(row).join('')}` : `<div class="op-empty">Nothing saved yet. Tap the bookmark on a listing to keep it here.</div>`}
               </div>
             </div>`;
         }
@@ -7901,23 +7907,11 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             const list = careerBotDocList(s.id); const busy = careerBotDocBusy === s.id;
             const full = list.length >= CAREER_BOT_MAX_FILES;
             const sub = busy ? 'Saving…' : list.length ? `${list.length} file${list.length === 1 ? '' : 's'} added` : s.hint;
-            return `
-              <div style="padding:12px 0;border-top:1px solid rgba(128,128,128,0.15);">
-                <div class="flex items-center gap-3">
-                  <div class="flex-1 min-w-0"><div class="text-sm font-semibold text-gray-800">${s.label}</div><div class="text-xs text-gray-400 truncate" style="margin-top:2px;">${sub}</div></div>
-                  <input type="file" multiple id="career-bot-doc-${s.id}" accept="${s.id === 'idDocument' ? '.pdf,.jpg,.jpeg,.png' : '.pdf,.doc,.docx'}" class="hidden" onchange="handleCareerBotDoc(event,'${s.id}')">
-                  <button ${(busy || full) ? 'disabled' : ''} onclick="document.getElementById('career-bot-doc-${s.id}').click()" class="flex-shrink-0 rounded-full text-sm jb-pill" style="background:#eceef1;color:#4b5563; padding:7px 14px;font-weight:500;${full ? 'opacity:.5;' : ''}">${full ? 'Limit reached' : list.length ? 'Add more' : 'Upload'}</button>
-                </div>
-                ${list.map((d, i) => `
-                  <div class="flex items-center gap-2" style="padding:8px 0 0;">
-                    <span class="flex-shrink-0" style="color:#6b7280;">${Icon('doc','w-4 h-4')}</span>
-                    <div class="flex-1 min-w-0 text-xs text-gray-700 truncate">${escapeHtml(d.fileName)}</div>
-                    <button onclick="careerViewDoc('${s.id}',${i})" class="text-xs font-semibold" style="color:${NAVY};">View</button>
-                    <button onclick="careerDownloadDoc('${s.id}',${i})" class="text-xs font-semibold" style="color:${NAVY};margin-left:10px;">Download</button>
-                    <button onclick="careerDocEdit('${s.id}',${i})" class="text-xs font-semibold" style="color:#374151;margin-left:10px;">Edit</button>
-                    <button onclick="removeCareerBotDoc('${s.id}',${i})" class="text-xs font-semibold" style="color:#ef4444;margin-left:10px;">Remove</button>
-                  </div>`).join('')}
-              </div>`;
+            const acc = s.id === 'idDocument' ? '.pdf,.jpg,.jpeg,.png' : '.pdf,.doc,.docx';
+            return `<div class="op-prow" style="align-items:flex-start;"><span class="op-ric" style="margin-top:2px;">${opIcon('doc')}</span><span class="tx"><b>${s.label}</b><small>${sub}</small>
+                ${list.map((d, i) => `<span class="op-file"><span>${escapeHtml(d.fileName)}</span><button onclick="careerViewDoc('${s.id}',${i})">View</button><button onclick="careerDocEdit('${s.id}',${i})">Edit</button><button class="r" onclick="removeCareerBotDoc('${s.id}',${i})">Remove</button></span>`).join('')}</span>
+                <input type="file" multiple id="career-bot-doc-${s.id}" accept="${acc}" class="hidden" onchange="handleCareerBotDoc(event,'${s.id}')">
+                ${(busy || full) ? '' : `<button class="op-link" onclick="document.getElementById('career-bot-doc-${s.id}').click()">Add</button>`}</div>`;
           }).join('');
           // The phone number was already checked (with its country code) on the last step of Match
           // with CV, so it is only shown here
@@ -7926,7 +7920,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             ? `<div class="flex items-center justify-between text-sm py-2"><span class="text-gray-500">Phone</span><span class="font-semibold text-gray-800">${escapeHtml(phoneNow.display)}</span></div>`
             : `<div class="text-xs mb-1" style="color:#ef4444;">Add your phone number with its country code so Stittch Bot can apply for you.</div>
                <input type="tel" value="${escapeHtml(p.botContact.phone || '')}" onchange="setCareerBotPhone(this.value)" placeholder="e.g. +233 24 123 4567" class="w-full min-w-0 bg-gray-100 flow-outline text-sm rounded-2xl px-3 py-2 mb-1" style="outline:none;">`;
-          const H = (t) => `<div style="font-family:'Montserrat',system-ui,sans-serif;font-weight:600;font-size:16px;color:#1f2937;margin:22px 0 10px;">${t}</div>`;
+          const H = (t) => `<div class="op-sec">${t}</div>`;
           return `
             <div class="mb-5">
               ${H('Your details')}
@@ -7937,7 +7931,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               </div>
               ${H('Documents')}
               <div class="text-xs text-gray-400" style="margin:-4px 0 8px;">Stittch Bot uses these, plus your CV. Posts that ask for other documents are skipped until you add them.</div>
-              <div class="bg-white rounded-3xl shadow-sm" style="padding:0 16px;">${rows}</div>
+              <div>${rows}</div>
             </div>`;
         }
         function careerBotUpdatesCardHTML(){

@@ -4956,18 +4956,22 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           });
           const restOpts = Object.assign({ groupCounts, groupUnread }, base);
           if (!pinned.length) return notifCards(reps, restOpts);
-          const lab = t => `<div class="text-[11px] font-extrabold uppercase" style="letter-spacing:.08em;color:#94a3b8;padding:2px 4px 6px;">${t}</div>`;
+          const lab = t => `<div class="op-sec nb-lab">${t}</div>`;
           return lab('Pinned') + notifCards(pinned, base) + (reps.length ? `<div style="height:10px;"></div>` + lab('Earlier') + notifCards(reps, restOpts) : '');
         }
 
         function renderClassAnnouncementsTab(){
           const ov = document.getElementById('overlay');
-          const classroomNotifs = notifData.filter(n => n.source === 'classroom');
+          const allNotices = notifData.filter(n => n.source === 'classroom');
+          const hasPinned = allNotices.some(n => n.pinned);
+          if (!hasPinned) window.__nbFilter = 'all';
+          const classroomNotifs = window.__nbFilter === 'pinned' ? allNotices.filter(n => n.pinned) : allNotices;
+          const nbPills = hasPinned ? `<div class="op-pills" style="margin:0 0 6px;"><button class="op-pill op-tab${window.__nbFilter !== 'pinned' ? ' on' : ''}" onclick="window.__nbFilter='all';renderClassAnnouncementsTab()">All</button><button class="op-pill op-tab${window.__nbFilter === 'pinned' ? ' on' : ''}" onclick="window.__nbFilter='pinned';renderClassAnnouncementsTab()">Pinned</button></div>` : '';
           const stitchCard = (typeof latestAppNotice !== 'undefined' && latestAppNotice && latestAppNotice.message) ? `
             <div class="nstitch mb-4" onclick="openAppNoticeDetail()">
               <div class="flex items-center justify-center flex-shrink-0" style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#1e90ff,#4169e1);color:#fff;">${NotifIcon('bell','w-5 h-5')}</div>
               <div class="flex-1 min-w-0">
-                <div class="text-[11px] font-bold" style="color:#1e90ff;">FROM STITCH</div>
+                <div class="text-[12px]" style="color:#1e90ff;font-family:'Gendy','Montserrat',sans-serif;">From Stittch</div>
                 <div class="font-extrabold text-[15px] truncate nrow-t">${escapeHtml(latestAppNotice.title || 'Notice')}</div>
                 <div class="nrow-m">${escapeHtml(latestAppNotice.message)}</div>
               </div>
@@ -4977,8 +4981,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50 nb-page">
               <div class="notif-wrap nb-head"><div class="nb-crumb"><button type="button" onclick="closeOverlay();if(window.wsGo)wsGo('home')">Workspace</button><i>|</i><b>Notice Board</b></div>${menuOverlayHeader('Notice Board', noticeBoardMenuOpen, 'toggleNoticeBoardMenu', notifActionsDropdownHTML('handleNoticeAction', { align: 'right', sheetToggle: 'toggleNoticeBoardMenu' }), { dotsMenuIcon: true, titleSize: 'text-xl', deskBack: true })}</div>
               <div class="p-5 notif-wrap">
+                ${nbPills}
                 ${stitchCard}
-                <div class="space-y-2">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="text-sm text-gray-400 text-center py-6">No space announcements yet.</div>'}</div>
+                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">No space announcements yet.</div>'}</div>
               </div>
             </div>`;
           attachMenuScrollCloser(ov.querySelector('.overflow-y-auto'), noticeBoardMenuOpen, 'toggleNoticeBoardMenu');

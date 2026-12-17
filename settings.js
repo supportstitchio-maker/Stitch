@@ -452,27 +452,19 @@ let appPrefs = {
         }
         function helpFAQRow(item){
           const open = helpFAQOpenIds.has(item.id);
-          return `
-            <div class="sp-faq-item">
-              <button onclick="toggleHelpFAQ('${item.id}')" class="sp-faq-q">
-                <span>${escapeHtml(item.q)}</span>
-                <span class="sp-chev" style="transform:rotate(${open ? '180deg' : '0deg'});">${Icon('chevronDown','w-4 h-4')}</span>
-              </button>
-              ${open ? `<div class="sp-faq-a">${escapeHtml(item.a)}</div>` : ''}
+          return `<div class="sp-faq-item op-faq${open ? ' open' : ''}">
+              <button onclick="toggleHelpFAQ('${item.id}')" class="op-prow"><span class="tx"><b>${escapeHtml(item.q)}</b></span><span class="op-chev">${typeof opIcon === 'function' ? opIcon('chev') : ''}</span></button>
+              ${open ? `<div class="op-body op-faq-a">${escapeHtml(item.a)}</div>` : ''}
             </div>`;
         }
         function helpResultsHTML(){
           const items = helpVisibleItems();
           const searching = !!helpSearchText.trim();
           if (!items.length) {
-            return `<div class="sp-empty">
-              <div class="sp-empty-t">No answers for "${escapeHtml(helpSearchText.trim())}"</div>
-              <div class="sp-empty-s">Try other words, or ask us directly. A real person will reply.</div>
-              <button onclick="openOverlayFrom('helpCenter','contactUs')" class="sp-cta sp-cta-sm">Contact support</button>
-            </div>`;
+            return `<div class="op-empty">No answers for "${escapeHtml(helpSearchText.trim())}". Try other words, or <button class="op-link" style="padding:0;" onclick="openOverlayFrom('helpCenter','contactUs')">ask us directly</button>. A real person will reply.</div>`;
           }
           const head = searching ? `${items.length} ${items.length === 1 ? 'answer' : 'answers'}` : (helpCategory === 'All' ? 'Popular questions' : helpCategory);
-          return `<div class="sp-sec">${escapeHtml(head)}</div><div class="sp-faq">${items.map(helpFAQRow).join('')}</div>`;
+          return `<div class="op-sec">${escapeHtml(head)}</div><div>${items.map(helpFAQRow).join('')}</div>`;
         }
         function renderHelpResults(){
           const el = document.getElementById('help-results');
@@ -493,19 +485,13 @@ let appPrefs = {
           const cats = ['All'].concat(helpFAQData.map(s => s.category));
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader('Help Center', '20px', "openOverlay('profileMenu')", null, { hideOnScroll:true, right: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], ['Help Center']] })}
-            <div class="sp-wrap">
-              <label class="sp-search">${Icon('search','w-4 h-4')}<input type="search" value="${escapeHtml(helpSearchText)}" oninput="setHelpSearch(this.value)" placeholder="Search help, e.g. payment, calls, profile" autocomplete="off"></label>
-              <div class="sp-two">
-                <button onclick="openOverlayFrom('helpCenter','contactUs')" class="sp-qa"><b>Contact support</b><span>We reply within 24 hours</span></button>
-                <button onclick="openOverlayFrom('helpCenter','reportIssue')" class="sp-qa"><b>Report an issue</b><span>Bugs, safety, content</span></button>
-              </div>
-              <div class="sp-chips">${cats.map(c => `<button onclick="setHelpCategory(this.dataset.c)" data-c="${escapeHtml(c)}" class="outline-pill sp-chip${helpCategory === c ? ' on' : ''}">${escapeHtml(c)}</button>`).join('')}</div>
+            ${overlayHeader('Help Center', '20px', "openOverlay('profileMenu')", null, { hideOnScroll:true, center: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], ['Help Center']] })}
+            <div class="px-5 op-pg op-sup" style="padding-bottom:50px;">
+              <label class="op-search">${Icon('search','w-4 h-4')}<input type="search" value="${escapeHtml(helpSearchText)}" oninput="setHelpSearch(this.value)" placeholder="Search help, e.g. payment, calls, profile" autocomplete="off"></label>
+              <div class="cxq-card op-card"><div class="top"><span class="tx"><b>Need a person?</b><small>A real person replies, usually within 24 hours</small></span></div>
+                <div class="op-acts"><button class="act" onclick="openOverlayFrom('helpCenter','contactUs')">Contact support</button><button class="act" onclick="openOverlayFrom('helpCenter','reportIssue')">Report an issue</button></div></div>
+              <div class="op-pills" style="margin:14px 0 2px;">${cats.map(c => `<button onclick="setHelpCategory(this.dataset.c)" data-c="${escapeHtml(c)}" class="op-pill op-tab${helpCategory === c ? ' on' : ''}">${escapeHtml(c)}</button>`).join('')}</div>
               <div id="help-results">${helpResultsHTML()}</div>
-              <button onclick="openOverlayFrom('helpCenter','contactUs')" class="sp-still">
-                <span><b>Still stuck?</b><span>Talk to a real person</span></span>
-                <span class="sp-go">${RowArrow('w-4 h-4')}</span>
-              </button>
             </div>
             </div>`;
         }
@@ -564,20 +550,22 @@ let appPrefs = {
         function supportHeaderBack(){ return "overlayGoBack()"; }
         function supportSentHTML(title, sub, ref){
           return `
+            <div class="flex-1 flex flex-col overflow-hidden relative">
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader(title, '20px', "openOverlay('profileMenu')", null, { hideOnScroll:true, right: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], [title]] })}
-            <div class="sp-wrap" style="text-align:center;">
-              <div class="sp-ok">${IconBold('check','w-8 h-8')}</div>
-              <div class="sp-done-t">Thanks, we have it</div>
-              <div class="sp-done-s">${sub}</div>
-              <div class="sp-ref"><span>Reference</span><b>${ref}</b></div>
-              <div class="sp-steps">
-                <div><i>1</i><span><b>We review it</b>Usually within 24 hours</span></div>
-                <div><i>2</i><span><b>We reply by email</b>If you left an address</span></div>
-                <div><i>3</i><span><b>You see the fix</b>We note it in the app update</span></div>
-              </div>
-              <button onclick="openOverlay('helpCenter')" class="sp-cta" style="margin-top:22px;">Back to Help Center</button>
+            ${overlayHeader(title, '20px', "openOverlay('profileMenu')", null, { hideOnScroll:true, center: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], [title]] })}
+            <div class="px-5 op-pg op-sup" style="padding-bottom:120px;">
+              <div class="op-title" style="text-align:center;margin-top:26px;">Thanks, we have it</div>
+              <div class="op-sub" style="text-align:center;margin:6px 0 6px;">${sub}</div>
+              <div class="cxq-card op-card"><div class="top"><span class="tx"><b>Reference ${ref}</b><small>Quote this if you write to us again</small></span></div>
+                <div class="row"><div class="cell"><b>24 hrs</b><span>Usual reply</span></div><div class="cell"><b>Email</b><span>How we reply</span></div><div class="cell"><b>1 of 3</b><span>Received</span></div></div>
+                <div class="op-acts"><button class="act" onclick="try{navigator.clipboard.writeText('${ref}');if(typeof showToast==='function')showToast('Reference copied')}catch(e){}">Copy reference</button></div></div>
+              <div class="op-sec">What happens next</div>
+              <div class="op-prow"><span class="tx"><b>We review it</b><small>Usually within 24 hours</small></span><span class="op-st">Now</span></div>
+              <div class="op-prow"><span class="tx"><b>We reply by email</b><small>If you left an address</small></span><span class="op-st gry">Next</span></div>
+              <div class="op-prow"><span class="tx"><b>You see the fix</b><small>We note it in the app update</small></span><span class="op-st gry">Later</span></div>
             </div>
+            </div>
+            <div class="op-foot"><button onclick="openOverlay('helpCenter')" class="op-btn">Back to Help Center</button></div>
             </div>`;
         }
         let supportSent = null;
@@ -636,41 +624,40 @@ let appPrefs = {
         function contactUsHTML(){
           const d = contactFormDraft;
           return `
+            <div class="flex-1 flex flex-col overflow-hidden relative">
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader('Contact Support', '20px', null, null, { hideOnScroll:true, right: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], ['Contact us']] })}
-            <div class="sp-wrap">
-              <div class="sp-hero">
-                <span class="sp-qa-ic sp-b1">${Icon('mail','w-5 h-5')}</span>
-                <span class="sp-hero-t"><b>support.stitch.io@gmail.com</b><span>We usually reply within 24 hours</span></span>
-              </div>
-              <div class="sp-lab" style="margin-top:4px;">What is it about?</div>
-              <div class="sp-chips" id="contact-topics" style="margin:0;">${contactTopics.map(t => `<button onclick="setContactTopic(this.dataset.t)" data-t="${t}" class="outline-pill sp-chip${d.topic === t ? ' on' : ''}">${t}</button>`).join('')}</div>
-              <div class="sp-lab">Name</div>
-              <input type="text" value="${escapeHtml(d.name)}" oninput="updateContactField('name', this.value)" placeholder="Your name" class="sp-fld" autocomplete="name">
-              <div class="sp-lab">Email for our reply</div>
-              <input type="email" value="${escapeHtml(d.email)}" oninput="updateContactField('email', this.value)" placeholder="your@email.com" class="sp-fld" autocomplete="email">
-              <div class="sp-lab">Message</div>
-              <textarea oninput="updateContactField('message', this.value)" placeholder="Tell us what you need help with..." rows="6" maxlength="1000" class="sp-fld" style="resize:none;">${escapeHtml(d.message)}</textarea>
-              <div class="sp-count" id="contact-count">${d.message.length} / 1000</div>
-              <div class="sp-note">${Icon('lock','w-3.5 h-3.5')}<span>We attach your account ID and app version so we can find your account faster. Nothing else.</span></div>
-              <button id="contact-send-btn" onclick="submitContactForm()" class="sp-cta">Send message</button>
+            ${overlayHeader('Contact support', '20px', null, null, { hideOnScroll:true, center: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], ['Contact us']] })}
+            <div class="px-5 op-pg op-sup" style="padding-bottom:120px;">
+              <div class="cxq-card op-card"><div class="top"><span class="tx"><b>support.stitch.io@gmail.com</b><small>We usually reply within 24 hours</small></span></div></div>
+              <label class="op-flab">What is it about?</label>
+              <div class="op-pills" id="contact-topics" style="margin:0;">${contactTopics.map(t => `<button onclick="setContactTopic(this.dataset.t)" data-t="${t}" class="op-pill op-tab sp-chip${d.topic === t ? ' on' : ''}">${t}</button>`).join('')}</div>
+              <label class="op-flab">Name</label>
+              <input type="text" value="${escapeHtml(d.name)}" oninput="updateContactField('name', this.value)" placeholder="Your name" class="op-in bg-transparent" autocomplete="name">
+              <label class="op-flab">Email for our reply</label>
+              <input type="email" value="${escapeHtml(d.email)}" oninput="updateContactField('email', this.value)" placeholder="your@email.com" class="op-in bg-transparent" autocomplete="email">
+              <label class="op-flab">Message</label>
+              <textarea oninput="updateContactField('message', this.value)" placeholder="Tell us what you need help with..." rows="6" maxlength="1000" class="op-in bg-transparent" style="resize:none;">${escapeHtml(d.message)}</textarea>
+              <div class="op-sub" id="contact-count" style="text-align:right;margin-top:4px;">${d.message.length} / 1000</div>
+              <div class="op-prow" style="border-bottom:0;"><span class="op-ric">${Icon('lock','w-5 h-5')}</span><span class="tx"><b>Account ID and app version attached</b><small>So we find your account faster. Nothing else.</small></span></div>
             </div>
+            </div>
+            <div class="op-foot"><button id="contact-send-btn" onclick="submitContactForm()" class="op-btn">Send message</button></div>
             </div>`;
         }
 
         // ---- Report an issue ----
         const reportIssueTypes = [
-          { id: 'bug', icon: 'alertTriangle', label: 'Bug / Something Broken', title: 'Something broken', sub: 'Bugs and crashes' },
-          { id: 'safety', icon: 'shield', label: 'Safety Concern', title: 'Safety concern', sub: 'A person or situation' },
-          { id: 'content', icon: 'block', label: 'Inappropriate Content', title: 'Inappropriate content', sub: 'Posts, messages' },
-          { id: 'feature', icon: 'rocket', label: 'Feature Request', title: 'Idea', sub: 'Feature request' },
+          { id: 'bug', icon: 'alertTriangle', ico: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>', label: 'Bug / Something Broken', title: 'Something broken', sub: 'Bugs and crashes' },
+          { id: 'safety', icon: 'shield', ico: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', label: 'Safety Concern', title: 'Safety concern', sub: 'A person or situation' },
+          { id: 'content', icon: 'block', ico: '<path d="M5 21V4h11l-2 4 2 4H5"/>', label: 'Inappropriate Content', title: 'Inappropriate content', sub: 'Posts, messages' },
+          { id: 'feature', icon: 'rocket', ico: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.5.4.5 1 .5 1.1h6c0-.1 0-.7.5-1.1A6 6 0 0 0 12 3z"/>', label: 'Feature Request', title: 'Idea', sub: 'Feature request' },
         ];
         const reportAreas = ['Chat', 'Calls', 'Courses', 'Feed', 'Payments', 'Profile', 'Other'];
         let reportIssueDraft = { type: null, area: null, description: '', email: '', device: true };
         function resetReportIssueDraft(){ reportIssueDraft = { type: null, area: null, description: '', email: supportMyEmail(), device: true }; }
         function setReportIssueType(id){
           reportIssueDraft.type = id;
-          document.querySelectorAll('#report-types .sp-tp').forEach(b => b.classList.toggle('on', b.dataset.t === id));
+          document.querySelectorAll('#report-types .op-choice').forEach(b => b.classList.toggle('on', b.dataset.t === id));
         }
         function setReportArea(a){
           reportIssueDraft.area = reportIssueDraft.area === a ? null : a;
@@ -679,7 +666,7 @@ let appPrefs = {
         function toggleReportDevice(){
           reportIssueDraft.device = !reportIssueDraft.device;
           const sw = document.getElementById('report-device-sw');
-          if (sw) { sw.classList.toggle('off', !reportIssueDraft.device); sw.classList.remove('sw-go'); void sw.offsetWidth; sw.classList.add('sw-go'); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
+          if (sw) { sw.classList.toggle('on', !!reportIssueDraft.device); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
         }
         function updateReportIssueField(field, value){ reportIssueDraft[field] = value; }
         async function submitIssueReport(){
@@ -723,25 +710,25 @@ let appPrefs = {
         }
         function reportIssueHTML(){
           const d = reportIssueDraft;
+          const svg = p => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
           return `
+            <div class="flex-1 flex flex-col overflow-hidden relative">
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader('Report an Issue', '20px', null, null, { hideOnScroll:true, right: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], ['Report an issue']] })}
-            <div class="sp-wrap">
-              <div class="sp-lab" style="margin-top:0;">What kind of issue?</div>
-              <div class="sp-grid2" id="report-types">
-                ${reportIssueTypes.map(t => `
-                  <button onclick="setReportIssueType(this.dataset.t)" data-t="${t.id}" class="outline-pill sp-tp${d.type === t.id ? ' on' : ''}">
-                    <b>${t.title}</b><small>${t.sub}</small>
-                  </button>`).join('')}
+            ${overlayHeader('Report an issue', '20px', null, null, { hideOnScroll:true, center: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], ['Report an issue']] })}
+            <div class="px-5 op-pg op-sup" style="padding-bottom:120px;">
+              <label class="op-flab" style="margin-top:4px;">What kind of issue?</label>
+              <div id="report-types">
+                ${reportIssueTypes.map(t => `<button onclick="setReportIssueType(this.dataset.t)" data-t="${t.id}" class="op-prow op-choice${d.type === t.id ? ' on' : ''}"><span class="tx"><b>${t.title}</b><small>${t.sub}</small></span><span class="op-rd"></span></button>`).join('')}
               </div>
-              <div class="sp-lab">Where did it happen? (optional)</div>
-              <div class="sp-chips" id="report-areas" style="margin:0;">${reportAreas.map(a => `<button onclick="setReportArea(this.dataset.a)" data-a="${a}" class="outline-pill sp-chip${d.area === a ? ' on' : ''}">${a}</button>`).join('')}</div>
-              <div class="sp-lab">What happened?</div>
-              <textarea oninput="updateReportIssueField('description', this.value)" placeholder="What you did, what you expected, and what you saw instead..." rows="5" class="sp-fld" style="resize:none;">${escapeHtml(d.description)}</textarea>
-              <div class="sp-lab">Email for follow-up (optional)</div>
-              <input type="email" value="${escapeHtml(d.email)}" oninput="updateReportIssueField('email', this.value)" placeholder="your@email.com" class="sp-fld" autocomplete="email">
-              <button type="button" onclick="toggleReportDevice()" class="sp-tg"><span>Include device details<small>Browser, screen size and app version</small></span><span id="report-device-sw" class="sp-sw${d.device ? '' : ' off'}"></span></button>
-              <button id="issue-send-btn" onclick="submitIssueReport()" class="sp-cta">Submit report</button>
+              <label class="op-flab">Where did it happen? (optional)</label>
+              <div class="op-pills" id="report-areas" style="margin:0;">${reportAreas.map(a => `<button onclick="setReportArea(this.dataset.a)" data-a="${a}" class="op-pill op-tab sp-chip${d.area === a ? ' on' : ''}">${a}</button>`).join('')}</div>
+              <label class="op-flab">What happened?</label>
+              <textarea oninput="updateReportIssueField('description', this.value)" placeholder="What you did, what you expected, and what you saw instead..." rows="5" class="op-in bg-transparent" style="resize:none;">${escapeHtml(d.description)}</textarea>
+              <label class="op-flab">Email for follow-up (optional)</label>
+              <input type="email" value="${escapeHtml(d.email)}" oninput="updateReportIssueField('email', this.value)" placeholder="your@email.com" class="op-in bg-transparent" autocomplete="email">
+              <div class="op-prow" style="border-bottom:0;margin-top:6px;"><span class="tx"><b>Include device details</b><small>Browser, screen size and app version</small></span><button type="button" id="report-device-sw" class="op-tg${d.device ? ' on' : ''}" onclick="toggleReportDevice()"><i></i></button></div>
             </div>
+            </div>
+            <div class="op-foot"><button id="issue-send-btn" onclick="submitIssueReport()" class="op-btn">Submit report</button></div>
             </div>`;
         }

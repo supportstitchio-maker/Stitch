@@ -2464,24 +2464,25 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden relative">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5" style="padding-bottom:110px;">
-                <div class="-mx-5 cx-hdr-w">${overlayHeader('Enroll', '20px', `openOverlay('courseDetail')`, null, { titleClass: 'truncate min-w-0 flex-1', deskCrumb: courseDeskCrumb(c.id, 'Enroll') })}</div>
-                <div class="opp-fcard" style="padding:16px 18px;margin:6px 4px 14px;cursor:default;"><div class="ttl" style="font-size:16px;font-weight:700;line-height:1.3;color:var(--cx-ink,inherit);">${escapeHtml(c.title)}</div><div class="meta" style="margin-top:3px;font-size:13px;color:var(--cx-sub);">${escapeHtml(stitchOrgName(c.org))} · ${total} lesson${total === 1 ? '' : 's'}</div></div>
-                <div class="cx-stats"><div class="cx-stat cx-t-green"><small>Price</small><b>${escapeHtml(coursePriceLabel(c))}</b></div><div class="cx-stat cx-t-purple"><small>Modules</small><b>${(c.modules || []).length}</b></div></div>
-                <div style="font-size:14px;color:var(--cx-sub);line-height:1.5;">Add your details and accept the course terms to unlock all modules.</div>
-
-                <label class="cx-lab" for="cx-enroll-name">Full name</label>
-                <input id="cx-enroll-name" type="text" value="${escapeHtml(d.name)}" oninput="updateCourseEnrollField('name', this.value)" placeholder="Your full name" class="cx-inp">
-                <label class="cx-lab" for="cx-enroll-email">Email <span style="font-weight:500;color:var(--cx-mut);">(optional)</span></label>
-                <input id="cx-enroll-email" type="email" value="${escapeHtml(d.email)}" oninput="updateCourseEnrollField('email', this.value)" placeholder="you@example.com" class="cx-inp">
-
-                <button onclick="toggleCourseEnrollAgree()" class="cx-check" style="margin-top:18px;">
-                  <span class="bx ${d.agreed ? 'on' : ''}">${d.agreed ? cxIcon('check', 14, 3.2) : ''}</span>
-                  <span style="font-size:13px;line-height:1.5;color:var(--cx-sub);">I agree to complete coursework honestly, follow ${escapeHtml(stitchOrgName(c.org))}'s community guidelines, and understand my progress may be visible to the course's organizers. I can end my enrollment at any time from the course page.</span>
-                </button>
+                <div class="-mx-5 cx-hdr-w">${overlayHeader('Enroll', '20px', `openOverlay('courseDetail')`, null, { center: true, deskCrumb: courseDeskCrumb(c.id, 'Enroll') })}</div>
+                <div class="op-pg">
+                <div class="cxq-card op-card" style="margin-top:6px;"><div class="top"><span class="tx"><b>${escapeHtml(c.title)}</b><small>${escapeHtml(stitchOrgName(c.org))} · ${(c.modules || []).length} ${(c.modules || []).length === 1 ? 'module' : 'modules'}</small></span></div>
+                  <div class="row"><div class="cell"><b>${escapeHtml(coursePriceLabel(c))}</b><span>Price</span></div><div class="cell"><b>${(c.modules || []).length}</b><span>Modules</span></div><div class="cell"><b>${total}</b><span>Parts</span></div></div></div>
+                <div class="op-sec">Your details</div>
+                <div class="op-sub" style="margin-bottom:4px;">Add your details and accept the course terms to unlock all modules.</div>
+                <label class="op-flab" for="cx-enroll-name">Full name</label>
+                <input id="cx-enroll-name" type="text" value="${escapeHtml(d.name)}" oninput="updateCourseEnrollField('name', this.value)" placeholder="Your full name" class="op-in bg-transparent">
+                <label class="op-flab" for="cx-enroll-email">Email (optional)</label>
+                <input id="cx-enroll-email" type="email" value="${escapeHtml(d.email)}" oninput="updateCourseEnrollField('email', this.value)" placeholder="you@example.com" class="op-in bg-transparent">
+                <div class="op-row" style="margin-top:14px;border-bottom:0;align-items:flex-start;">
+                  <span class="tx"><b>I agree to the course terms</b><small style="line-height:1.5;">Complete coursework honestly, follow ${escapeHtml(stitchOrgName(c.org))}'s community guidelines, and understand my progress may be visible to the course team.</small></span>
+                  <button type="button" class="op-tg${d.agreed ? ' on' : ''}" aria-pressed="${!!d.agreed}" onclick="this.classList.toggle('on');setTimeout(toggleCourseEnrollAgree,320)"><i></i></button>
+                </div>
+                </div>
               </div>
               <div class="cx-fl">
                 <button onclick="openOverlay('courseDetail')" class="cx-btn w" style="width:110px;">Back</button>
-                <button onclick="submitCourseEnroll()" ${canSubmit ? '' : 'disabled'} data-why="Add your name and agree to the terms to continue." class="cx-btn p" style="${canSubmit ? '' : 'opacity:.4;'}">Confirm</button>
+                <button onclick="submitCourseEnroll()" ${canSubmit ? '' : 'disabled'} data-why="Add your name and agree to the terms to continue." class="cx-btn p" style="${canSubmit ? '' : 'opacity:.4;'}">Enroll</button>
               </div>
             </div>`;
         }
@@ -2757,7 +2758,7 @@ try {
           const announcements = c.announcements || [];
           const resources = c.resources || [];
           const tint = cxTint(c);
-          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="${tab === k ? 'on' : ''}">${label}</button>`;
+          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="op-pill op-tab${tab === k ? ' on' : ''}">${label}</button>`;
           const act = (label, fn, icon, t) => `<button onclick="${fn}" class="cx-act cx-t-${t}"><span class="cx-chip">${cxIcon(icon, 21)}</span><span>${label}</span></button>`;
           const worst = A.modules.length ? A.modules.reduce((m, x, i) => (x.pct < A.modules[m].pct ? i : m), 0) : -1;
           let body;
@@ -2814,7 +2815,7 @@ try {
                   <button onclick="openCourseAnnounceSheet('${c.id}')">${cxIcon('megaphone', 20)}<span>Announce</span></button>
                   <button onclick="shareCourseLink('${c.id}')">${cxIcon('share', 20)}<span>Share</span></button>
                 </div>
-                <div class="cx-seg">${tabBtn('content', 'Content')}${tabBtn('resources', 'Resources' + (resources.length ? ' (' + resources.length + ')' : ''))}${tabBtn('engage', 'Updates' + (announcements.length ? ' (' + announcements.length + ')' : ''))}</div>
+                <div class="op-pills cx-tabs">${tabBtn('content', 'Content')}${tabBtn('resources', 'Resources' + (resources.length ? ' (' + resources.length + ')' : ''))}${tabBtn('engage', 'Updates' + (announcements.length ? ' (' + announcements.length + ')' : ''))}</div>
                 ${body}
               </div>
               <div class="cx-fl"><button onclick="startCoursePreview()" class="cx-btn p">${cxIcon('eye', 18)} Preview as a student</button></div>
@@ -2829,7 +2830,7 @@ try {
           const sessions = (c.liveSessions || []).filter(l => !lectureIsExpired(l)).sort((a, b) => (b.status === 'live') - (a.status === 'live') || (a.date + a.time).localeCompare(b.date + b.time));
           const ls = sessions[0];
           const banner = ls ? courseSessionCardHTML(c, ls, false, true) : '';
-          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="${tab === k ? 'on' : ''}">${label}</button>`;
+          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="op-pill op-tab${tab === k ? ' on' : ''}">${label}</button>`;
           const S = courseStatsOf(c);
           const items = S.items;
           const sv = (w, sw) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round">`;
@@ -2909,7 +2910,7 @@ try {
               <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-8 cxs-page">
                 <div class="-mx-5 ov-sticky-wrap cx-hdr-w cx-hdr-c">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', menu, {backFn: 'overlayGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
                 ${banner}
-                <div class="cx-seg" style="margin-top:6px;">${tabBtn('lessons', 'Lessons')}${tabBtn('progress', 'Progress')}${tabBtn('resources', 'Resources')}${tabBtn('engage', 'Updates' + (announcements.length ? ' (' + announcements.length + ')' : ''))}</div>
+                <div class="op-pills cx-tabs" style="margin-top:6px;">${tabBtn('lessons', 'Lessons')}${tabBtn('progress', 'Progress')}${tabBtn('resources', 'Resources')}${tabBtn('engage', 'Updates' + (announcements.length ? ' (' + announcements.length + ')' : ''))}</div>
                 ${body}
                 <div style="height:24px;"></div>
               </div>
@@ -2977,7 +2978,7 @@ try {
           const stats = [[String(mods.length), mods.length === 1 ? 'Module' : 'Modules', 'purple'], [totMin ? courseMinutesLabel(totMin) : String(total), totMin ? 'Total' : 'Parts', 'blue'], [String(c.enrolledCount || 0), 'Enrolled', 'green']];
           const learnPts = (c.learn || []).filter(Boolean);
           const learnHTML = learnPts.length ? `<div class="cxs-learn"><h4>What you'll learn</h4>${learnPts.map(x => `<div class="li"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>${escapeHtml(x)}</span></div>`).join('')}${c.audience ? `<div class="cxs-mut" style="margin-top:8px;">For: ${escapeHtml(c.audience)}</div>` : ''}</div>` : '';
-          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="${tab === k ? 'on' : ''}">${label}</button>`;
+          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="op-pill op-tab${tab === k ? ' on' : ''}">${label}</button>`;
           const modRow = (m, i) => {
             const n = (m.items || []).length;
             return `
@@ -3037,7 +3038,7 @@ try {
                   </div>
                 </div>
                 <div class="cx-stats">${stats.map(([v, l, t]) => `<div class="cx-stat cx-t-${t}"><small>${l}</small><b>${escapeHtml(v)}</b></div>`).join('')}</div>
-                <div class="cx-seg">${tabBtn('overview', 'Overview')}${tabBtn('syllabus', 'Syllabus')}${tabBtn('resources', 'Resources')}</div>
+                <div class="op-pills cx-tabs">${tabBtn('overview', 'Overview')}${tabBtn('syllabus', 'Syllabus')}${tabBtn('resources', 'Resources')}</div>
                 ${body}
               </div>
               <div class="cx-fl">
@@ -3300,56 +3301,33 @@ try {
         function courseEngageQuizAssignmentSectionHTML(course){
           if (!canManageCourse(course)) return '';
           const items = courseEngageItems(course);
-          const typeIcon = { video:'video', image:'camera', audio:'mic', reading:'book', assignment:'doc', project:'book', practiceQuiz:'help', gradedQuiz:'help' };
+          const typeIcon = { video:'video', image:'image', audio:'mic', reading:'book', assignment:'doc', project:'book', practiceQuiz:'quiz', gradedQuiz:'quiz' };
+          const add = (label, js) => `<button onclick="${js}" class="op-pill op-add">${opIcon('plus')}${label}</button>`;
           return `
-            <div class="grid grid-cols-2 gap-2 mb-4">
-              <button onclick="openEngageAddModule('${course.id}')" class="flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold border border-dashed border-gray-300 text-gray-500">${Icon('plus','w-3.5 h-3.5')} Add Module</button>
-              <button onclick="openEngageAddItem('${course.id}','video')" class="flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold border border-dashed border-gray-300 text-gray-500">${Icon('plus','w-3.5 h-3.5')} Add Part</button>
-              <button onclick="openEngageAddItem('${course.id}','gradedQuiz')" class="flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold border border-dashed border-gray-300 text-gray-500">${Icon('plus','w-3.5 h-3.5')} Add Quiz</button>
-              <button onclick="openEngageAddItem('${course.id}','assignment')" class="flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold border border-dashed border-gray-300 text-gray-500">${Icon('plus','w-3.5 h-3.5')} Add Assignment</button>
-              <button onclick="openEngageAddItem('${course.id}','project')" class="flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold border border-dashed border-gray-300 text-gray-500 col-span-2">${Icon('plus','w-3.5 h-3.5')} Add Project</button>
+            <div class="op-pills" style="margin:4px 0 6px;">
+              ${add('Module', `openEngageAddModule('${course.id}')`)}${add('Part', `openEngageAddItem('${course.id}','video')`)}${add('Quiz', `openEngageAddItem('${course.id}','gradedQuiz')`)}${add('Assignment', `openEngageAddItem('${course.id}','assignment')`)}${add('Project', `openEngageAddItem('${course.id}','project')`)}
             </div>
-            <div class="text-sm font-bold text-gray-700 mb-2">Parts, Quizzes, Assignments &amp; Projects</div>
-            ${items.length ? `<div class="cxl-list">${items.map(({ mi, ii, moduleTitle, item }) => `
-              <button onclick="openEngageItem('${course.id}', ${mi}, ${ii})" class="cxl-row">
-                <span class="ic">${courseItemIsQuiz(item.type) ? cxIcon('quiz', 20) : Icon(typeIcon[item.type] || 'doc', 'w-5 h-5')}</span>
-                <span class="tx"><b>${escapeHtml(item.title || 'Untitled')}</b><small>${[courseItemTypeLabel(item.type), item.duration].filter(Boolean).map(escapeHtml).join(' · ')} · ${escapeHtml(moduleTitle)}</small></span>
-                <span class="ar">${RowArrow('w-4 h-4')}</span>
-              </button>`).join('')}</div>` : `
-              <div class="bg-gray-50 border border-dashed border-gray-300 rounded-3xl p-6 text-center text-gray-500 text-sm mb-2">No parts, quizzes, assignments, or projects yet -- add one above.</div>`}
-            <div class="text-sm font-bold text-gray-700 mt-5 mb-2">Announcements</div>`;
+            <div class="op-sec">Parts, quizzes and projects</div>
+            ${items.length ? items.map(({ mi, ii, moduleTitle, item }) => `
+              <button onclick="openEngageItem('${course.id}', ${mi}, ${ii})" class="op-prow">
+                <span class="op-ric">${opIcon(courseItemIsQuiz(item.type) ? 'quiz' : (typeIcon[item.type] || 'doc'))}</span>
+                <span class="tx"><b>${escapeHtml(item.title || 'Untitled')}</b><small>${[courseItemTypeLabel(item.type), item.duration, moduleTitle].filter(Boolean).map(escapeHtml).join(' · ')}</small></span>
+                <span class="op-chev">${opIcon('chev')}</span>
+              </button>`).join('') : `<div class="op-empty">No parts, quizzes, assignments or projects yet. Add one above.</div>`}`;
         }
 
         function courseEngageTabHTML(course){
           const list = course.announcements || [];
           const isAdmin = canManageCourse(course);
-          return `
+          const when = ts => { try { return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
+          return `<div class="op-pg">
             ${courseEngageQuizAssignmentSectionHTML(course)}
-            ${isAdmin ? `
-              <div class="bg-white rounded-3xl p-4 mb-4 shadow-sm border border-gray-100">
-                <textarea id="course-announcement-input" oninput="courseAnnouncementDraft=this.value" placeholder="Share an update with everyone browsing this course..." class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none resize-none" rows="3">${escapeHtml(courseAnnouncementDraft)}</textarea>
-                <button onclick="postCourseAnnouncement('${course.id}')" class="w-full mt-2 flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">
-                  ${Icon('plus','w-4 h-4')} Post Announcement
-                </button>
-              </div>` : ''}
+            <div class="op-sec op-sec-row">Announcements${isAdmin ? `<button class="op-link" onclick="openCourseAnnounceSheet('${course.id}')">New</button>` : ''}</div>
             ${list.length ? list.slice().reverse().map((a, revIdx) => {
-              const i = list.length - 1 - revIdx; 
-              return `
-                <div class="bg-white rounded-3xl p-4 mb-3 shadow-sm border border-gray-100">
-                  <div class="flex items-center justify-between gap-2 mb-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                      <div class="w-8 h-8 rounded-2xl flex items-center justify-center flex-shrink-0 text-white text-xs font-bold" style="background:${NAVY};">${Icon('bellOutline','w-4 h-4')}</div>
-                      <div class="min-w-0">
-                        <div class="text-sm font-bold text-gray-800 truncate">${escapeHtml(TEAM_STITCH_TEACHER)}</div>
-                        <div class="text-xs text-gray-400">${escapeHtml(new Date(a.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</div>
-                      </div>
-                    </div>
-                    ${isAdmin ? `<button onclick="deleteCourseAnnouncement('${course.id}', ${i})" class="text-gray-400 flex-shrink-0">${Icon('trash','w-4 h-4')}</button>` : ''}
-                  </div>
-                  <div class="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">${escapeHtml(a.text)}</div>
-                </div>`;
-            }).join('') : `
-              <div class="bg-gray-50 border border-dashed border-gray-300 rounded-3xl p-8 text-center text-gray-500 text-sm">No announcements yet. ${isAdmin ? 'Post one above and it will show up here for everyone.' : 'Check back for updates from ' + escapeHtml(TEAM_STITCH_TEACHER) + '.'}</div>`}`;
+              const i = list.length - 1 - revIdx;
+              return `<div class="op-prow op-ann"><span class="op-ric">${opIcon('bell')}</span><span class="tx"><b>${escapeHtml(a.text)}</b><small>${escapeHtml(isAdmin ? 'You' : TEAM_STITCH_TEACHER)} · ${escapeHtml(when(a.timestamp))}</small></span>${isAdmin ? `<button class="op-link" onclick="deleteCourseAnnouncement('${course.id}', ${i})">Delete</button>` : ''}</div>`;
+            }).join('') : `<div class="op-empty">No announcements yet.${isAdmin ? ' Tap New to post one for everyone in the course.' : ''}</div>`}
+          </div>`;
         }
 
         // ---- Standalone "Add Module" page (opened from the Engage tab) ----
@@ -12310,6 +12288,7 @@ try {
                 ${note ? `<span class="tk-note">${escapeHtml(note)}</span>` : ''}
               </span>
               ${chip ? `<span class="tk-chip ${chip[1]}">${escapeHtml(chip[0])}</span>` : ''}
+              <span class="op-chev">${opIcon('chev')}</span>
             </button>`;
         }
 
@@ -12321,6 +12300,11 @@ try {
             </section>`;
         }
 
+        function setClassworkFilter(k){
+          window.__cwFilter = k;
+          const cls = myClasses.find(c => c.id === currentClassId); if (!cls) return;
+          const w = document.querySelector('.cw-wrap'); if (w) w.outerHTML = classClassworkTabHTML(cls);
+        }
         function classClassworkTabHTML(cls){
           const isTeacher = cls.role === 'teacher';
           const materials = cls.classwork.filter(w => w.type === 'material');
@@ -12342,14 +12326,19 @@ try {
                 ${classworkCreateMenuOptionRow('file','Material','Share a file or reading, nothing to hand in', "openNewMaterialOverlay()", true)}
               </div>`;
           }
-          return `
-            ${classworkSectionHTML('Assigned work', work.length, work.map(w => classworkTaskRow(w, isTeacher)).join(''),
+          const f = window.__cwFilter || 'all';
+          const isDone = w => { const c = classworkStatusChip(w, false); return !!(c && c[1] !== 'idle'); };
+          const shown = isTeacher || f === 'all' ? work : work.filter(w => f === 'done' ? isDone(w) : !isDone(w));
+          const pillsHTML = (!isTeacher && work.length) ? `<div class="op-pills" style="margin:4px 0 2px;">${[['all', 'All'], ['todo', 'To do'], ['done', 'Done']].map(([k, l]) => `<button class="op-pill op-tab${f === k ? ' on' : ''}" onclick="setClassworkFilter('${k}')">${l}${k === 'todo' ? ' ' + work.filter(w => !isDone(w)).length : ''}</button>`).join('')}</div>` : '';
+          return `<div class="cw-wrap">
+            ${pillsHTML}
+            ${classworkSectionHTML('Assigned work', shown.length, shown.map(w => classworkTaskRow(w, isTeacher)).join(''),
               'Nothing assigned yet',
               isTeacher ? 'Tap + to post an assignment, quiz, question or poll.' : 'When your moderator posts work, it will show up here.')}
             ${classworkSectionHTML('Study materials', materials.length, materials.map(w => classworkTaskRow(w, isTeacher)).join(''),
               'No study materials yet',
               isTeacher ? 'Slides, notes and readings you add will live here.' : "Your moderator hasn't shared any yet.")}
-            ${isTeacher ? `<div style="height:60px;"></div>${createFab}` : ''}`;
+            ${isTeacher ? `<div style="height:60px;"></div>${createFab}` : ''}</div>`;
         }
 
         function openClassworkCreateMenu(){
