@@ -3966,6 +3966,8 @@ window.addEventListener('online', () => { realOfflineCheck(); });
     try {
       if (!document.body || !(size >= MIN_BYTES)) return null;
       if (!lastPick || Date.now() - lastPick.t > 90000 || lastPick.id === 'glimpse-media-input') return null;
+      // Course editor uploads show a spinner in their own Uploading button instead of this line
+      if (/^course-/.test(lastPick.id || '')) return null;
       var bar = document.createElement('div');
       bar.setAttribute('data-upload-bar', '1');
       bar.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:99px;background:rgba(30,144,255,.18);overflow:hidden;pointer-events:none;z-index:5;transition:opacity .25s';

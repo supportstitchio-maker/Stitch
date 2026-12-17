@@ -1757,6 +1757,14 @@ try {
           document.addEventListener('pause', e => rec(e, true), true);
         })();
 
+        // Phones only allow a limited number of video players at once. When a page is replaced, clear the
+        // old <video> elements so their players are freed; otherwise later videos stop loading.
+        (function(){
+          const free = n => { try { if (n.tagName === 'VIDEO') { n.pause(); n.removeAttribute('src'); n.load(); } else if (n.querySelectorAll) n.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); } catch (e) {} };
+          const start = () => { const ov = document.getElementById('overlay'); if (!ov) return setTimeout(start, 500); new MutationObserver(ms => ms.forEach(m => m.removedNodes.forEach(n => { if (n.nodeType === 1 && !n.isConnected) free(n); }))).observe(ov, { childList: true, subtree: true }); };
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+        })();
+
         // Course pages: the header slides away when you scroll down and comes back when you scroll up
         (function(){
           const last = new WeakMap();
@@ -3144,15 +3152,12 @@ try {
               <button onclick="openEngageAddItem('${course.id}','project')" class="flex items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold border border-dashed border-gray-300 text-gray-500 col-span-2">${Icon('plus','w-3.5 h-3.5')} Add Project</button>
             </div>
             <div class="text-sm font-bold text-gray-700 mb-2">Parts, Quizzes, Assignments &amp; Projects</div>
-            ${items.length ? items.map(({ mi, ii, moduleTitle, item }) => `
-              <button onclick="openEngageItem('${course.id}', ${mi}, ${ii})" class="w-full flex items-center gap-3 bg-white rounded-3xl p-4 mb-3 shadow-sm border border-gray-100 text-left">
-                <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden" style="background:rgba(30,144,255,0.12);color:#1E90FF;">${(item.mediaUrl && item.mediaType === 'image') ? `<img src="${escapeHtml(item.mediaUrl)}" alt="" class="w-full h-full object-cover">` : (item.mediaUrl && item.mediaType === 'video') ? `<video src="${escapeHtml(item.mediaUrl)}#t=0.1" class="w-full h-full object-cover" muted playsinline preload="metadata" style="pointer-events:none;"></video>` : Icon(typeIcon[item.type] || 'doc','w-5 h-5')}</div>
-                <div class="flex-1 min-w-0">
-                  <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(item.title || 'Untitled')}</div>
-                  <div class="text-xs text-gray-400 truncate">${courseItemTypeLabel(item.type)} · ${escapeHtml(moduleTitle)}</div>
-                </div>
-                <span class="text-gray-300 flex-shrink-0">${RowArrow('w-4 h-4')}</span>
-              </button>`).join('') : `
+            ${items.length ? `<div class="cxl-list">${items.map(({ mi, ii, moduleTitle, item }) => `
+              <button onclick="openEngageItem('${course.id}', ${mi}, ${ii})" class="cxl-row">
+                <span class="ic">${Icon(typeIcon[item.type] || 'doc', 'w-5 h-5')}</span>
+                <span class="tx"><b>${escapeHtml(item.title || 'Untitled')}</b><small>${[courseItemTypeLabel(item.type), item.duration].filter(Boolean).map(escapeHtml).join(' · ')} · ${escapeHtml(moduleTitle)}</small></span>
+                <span class="ar">${RowArrow('w-4 h-4')}</span>
+              </button>`).join('')}</div>` : `
               <div class="bg-gray-50 border border-dashed border-gray-300 rounded-3xl p-6 text-center text-gray-500 text-sm mb-2">No parts, quizzes, assignments, or projects yet -- add one above.</div>`}
             <div class="text-sm font-bold text-gray-700 mt-5 mb-2">Announcements</div>`;
         }
@@ -3840,7 +3845,7 @@ try {
                     ${d.mediaType === 'image'
                       ? `<img alt="Post image" src="${d.mediaUrl}" class="w-full h-full object-cover">`
                       : `<video src="${d.mediaUrl}#t=1" data-thumb="1" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video>`}
-                    ${d.mediaUploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-semibold">Uploading...</div>` : ''}
+                    ${d.mediaUploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center gap-2 text-white text-xs font-semibold"><span class="cx-btn-spin"></span>Uploading...</div>` : ''}
                     <button onclick="removeCourseItemPageMedia()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">${IconBold('close','w-4 h-4')}</button>
                   </div>` : `
                   <button onclick="document.getElementById('course-item-page-media-input').click()" class="w-full flex items-center justify-center gap-2 rounded-2xl py-4 font-semibold text-sm border border-dashed border-gray-300 text-gray-500">
@@ -3881,7 +3886,7 @@ try {
             </div>
             ${isQuiz && courseQuizImport
               ? (courseQuizImport.busy ? courseEditorFooterHTML('Reading...', '') : (n => courseEditorFooterHTML(n ? 'Add ' + n + ' question' + (n === 1 ? '' : 's') : 'Tick questions to add', 'addCourseQuizImport()'))(courseQuizImport.items.filter(q => q.sel && q.correct !== null).length))
-              : courseEditorFooterHTML(d.mediaUploading ? 'Uploading...' : (isEditing ? 'Save Changes' : 'Add ' + courseItemTypeLabel(d.type)), 'confirmCourseItemPage()')}`;
+              : courseEditorFooterHTML(d.mediaUploading ? '<span class="cx-btn-spin"></span>Uploading...' : (isEditing ? 'Save Changes' : 'Add ' + courseItemTypeLabel(d.type)), d.mediaUploading ? '' : 'confirmCourseItemPage()')}`;
         }
 
         function postCourseAnnouncement(courseId){
@@ -5194,7 +5199,7 @@ try {
                   ${wv && wv.url ? `
                     <div class="relative rounded-2xl overflow-hidden bg-black" style="aspect-ratio:16/9;">
                       <video src="${escapeHtml(wv.url)}#t=1" data-thumb="1" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video>
-                      ${wv.uploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-semibold">Uploading...</div>` : ''}
+                      ${wv.uploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center gap-2 text-white text-xs font-semibold"><span class="cx-btn-spin"></span>Uploading...</div>` : ''}
                       <button onclick="removeCourseWelcomeVideo()" aria-label="Remove welcome video" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">${IconBold('close','w-4 h-4')}</button>
                     </div>` : `
                     <button onclick="document.getElementById('course-welcome-input').click()" class="w-full flex items-center justify-center gap-2 rounded-2xl py-4 font-semibold text-sm border border-dashed text-gray-500" style="border-color:${err ? '#ef4444' : '#d1d5db'};${err ? 'color:#ef4444;' : ''}">
@@ -5388,7 +5393,7 @@ try {
                     ${d.mediaType === 'image'
                       ? `<img alt="Post image" src="${d.mediaUrl}" class="w-full h-full object-cover">`
                       : `<video src="${d.mediaUrl}#t=1" data-thumb="1" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video>`}
-                    ${d.mediaUploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-semibold">Uploading...</div>` : ''}
+                    ${d.mediaUploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center gap-2 text-white text-xs font-semibold"><span class="cx-btn-spin"></span>Uploading...</div>` : ''}
                     <button onclick="removeAddingItemMedia()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">${IconBold('close','w-4 h-4')}</button>
                   </div>` : `
                   <button onclick="document.getElementById('adding-item-media-input').click()" class="w-full flex items-center justify-center gap-2 rounded-xl py-3 font-semibold text-xs border border-dashed border-gray-300 text-gray-500 bg-white mb-2">
