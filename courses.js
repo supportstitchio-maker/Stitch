@@ -2034,8 +2034,9 @@ try {
           if (!courseItemIsQuiz(it.type) || !courseQuizSubmitted[it.id]) return null;
           const qs = it.questions || [], ans = courseQuizAnswers[it.id] || [];
           if (!qs.length) return null;
-          let n = 0; qs.forEach((q, i) => { if (ans[i] === q.correct) n++; });
-          return { right: n, total: qs.length };
+          const idxs = courseQuizQIdx(it);
+          let n = 0; idxs.forEach(i => { if (ans[i] === qs[i].correct) n++; });
+          return { right: n, total: idxs.length };
         }
         function courseStatsOf(c){
           const items = courseAllItems(c);
@@ -3236,7 +3237,12 @@ try {
           const c = courseForEditorPages(courseAddModuleCourseId);
           const d = courseAddModuleDraft;
           if (!c || !d || !d.moduleId) return { c, m: null, mi: -1 };
-          const mi = (c.modules || []).findIndex(m => m.id === d.moduleId);
+          let mi = (c.modules || []).findIndex(m => m.id === d.moduleId);
+          if (mi < 0 && d.step === 2) {   // a refresh replaced the course: put the new module back
+            if (!c.modules) c.modules = [];
+            c.modules.push({ id: d.moduleId, title: (d.title || '').trim(), description: (d.description || '').trim(), items: [] });
+            mi = c.modules.length - 1;
+          }
           return { c, m: mi > -1 ? c.modules[mi] : null, mi };
         }
         function cancelCourseAddModule(){
@@ -3244,7 +3250,7 @@ try {
           if (d && d.step === 2) { d.step = 1; const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseAddModuleHTML(); return; }
           // leaving before saving: drop the module made at step 1 if it still has no parts
           const t = courseAddModuleTarget();
-          if (t.m && !(t.m.items || []).length) t.c.modules.splice(t.mi, 1);
+          if (t.m && !(t.m.items || []).length) { t.c.modules.splice(t.mi, 1); if (courseAddModuleCourseId !== DRAFT_COURSE_ID) postCourseInsertRemote(t.c); }
           courseAddModuleReturn = false;
           returnToCourseEngage(courseAddModuleCourseId);
         }
@@ -3285,7 +3291,9 @@ try {
             d.moduleId = 'mod' + Date.now() + Math.random().toString(36).slice(2,6);
             c.modules.push({ id: d.moduleId, title: d.title.trim(), description: (d.description || '').trim(), items: [] });
           }
-          // step 2: add the parts before the module is saved
+          // save it now so a background refresh can't drop it while parts are being added
+          if (courseAddModuleCourseId !== DRAFT_COURSE_ID) postCourseInsertRemote(c);
+          // step 2: add the parts
           d.step = 2;
           const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseAddModuleHTML();
           const sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = 0;
@@ -3356,6 +3364,7 @@ try {
         let courseItemPageDraft = null;
 
         function openCourseAddItemPage(courseId, type){
+          courseQuizImport = null; courseItemPageShowAllQs = false;
           courseItemPageMenuOpen = false;
           if (!canManageCourse(courseId)) return;
           const c = courseForEditorPages(courseId);
@@ -3367,11 +3376,12 @@ try {
           courseItemPageModuleIndex = c.modules.length - 1;
           courseItemPageOriginalModuleIndex = null;
           courseItemPageOriginalItemIndex = null;
-          courseItemPageDraft = { title:'', type: type || 'video', duration:'', description:'', questions:[], mediaUrl:null, mediaType:null, mediaFileName:null, mediaUploading:false };
+          courseItemPageDraft = { title:'', type: type || 'video', duration:'', description:'', questions:[], randomCount:0, mediaUrl:null, mediaType:null, mediaFileName:null, mediaUploading:false };
           openOverlay('courseAddItemPage');
         }
 
         function openCourseEditItemPage(courseId, mi, ii){
+          courseQuizImport = null; courseItemPageShowAllQs = false;
           courseItemPageMenuOpen = false;
           if (!canManageCourse(courseId)) return;
           const c = courseForEditorPages(courseId);
@@ -3389,6 +3399,7 @@ try {
             duration: it.duration || '',
             description: it.description || '',
             questions: (it.questions || []).map(q => ({ text:q.text || '', options:(q.options || ['', '', '', '']).slice(), correct:q.correct || 0 })),
+            randomCount: parseInt(it.randomCount, 10) || 0,
             mediaUrl: it.mediaUrl || null,
             mediaType: it.mediaType || null,
             mediaFileName: it.mediaFileName || null,
@@ -3419,6 +3430,22 @@ try {
 
         function setCourseItemPageModule(value){
           courseItemPageModuleIndex = parseInt(value, 10);
+        }
+        // The app's own picker for the module (instead of the phone's dropdown)
+        function openCourseModulePicker(){
+          const c = courseForEditorPages(courseItemPageCourseId); if (!c) return;
+          closeCourseAddSheet();
+          const dim = document.createElement('div'); dim.className = 'cc-sheet-dim'; dim.id = 'cc-sheet-dim'; dim.onclick = closeCourseAddSheet;
+          const sh = document.createElement('div'); sh.className = 'cc-sheet cx-opt-sheet'; sh.id = 'cc-sheet'; sh.setAttribute('role', 'dialog');
+          sh.innerHTML = '<div class="grab"></div><h3>Choose a module</h3>' + (c.modules || []).map((m, mi) =>
+            '<button type="button" class="it cx-pick-row' + (mi === courseItemPageModuleIndex ? ' on' : '') + '" onclick="pickCourseItemPageModule(' + mi + ')"><span class="n">' + (mi + 1) + '</span><span class="t">' + escapeHtml(m.title || 'Module ' + (mi + 1)) + '</span>' +
+            (mi === courseItemPageModuleIndex ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>' : '') + '</button>').join('');
+          document.body.appendChild(dim); document.body.appendChild(sh);
+        }
+        function pickCourseItemPageModule(mi){
+          courseItemPageModuleIndex = mi;
+          closeCourseAddSheet();
+          const ov = document.getElementById('overlay'); if (ov) { const sc = ov.querySelector('.overflow-y-auto'); const y = sc ? sc.scrollTop : 0; ov.innerHTML = courseAddItemPageHTML(); const sc2 = ov.querySelector('.overflow-y-auto'); if (sc2) sc2.scrollTop = y; }
         }
 
         function handleCourseItemPageMediaSelected(e){
@@ -3452,6 +3479,218 @@ try {
           d.mediaFileName = null;
           d.mediaUploading = false;
           rerenderCourseItemPage();
+        }
+
+        // ===================== Quiz import from a file, question bank, project brief import =====================
+        // Which questions a student gets. With a question bank (randomCount), each student gets their own fixed
+        // random mix, seeded by their id and the quiz id so it stays the same every time they open it.
+        function courseQuizQIdx(item, uid){
+          const n = (item.questions || []).length;
+          const all = Array.from({ length: n }, (_, i) => i);
+          const k = parseInt(item.randomCount, 10) || 0;
+          if (!k || k >= n) return all;
+          let h = 2166136261; const seed = String(uid || currentUserId || 'guest') + '|' + item.id;
+          for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+          const rnd = () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+          for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+          return all.slice(0, k).sort((a, b) => a - b);
+        }
+
+        // ---- reading a file into plain text ----
+        function courseLoadLib(globalName, src){
+          return new Promise((res, rej) => {
+            if (window[globalName]) return res(window[globalName]);
+            let waited = 0;
+            const poll = setInterval(() => { waited += 150; if (window[globalName]) { clearInterval(poll); res(window[globalName]); } else if (waited > 4000) { clearInterval(poll); load(); } }, 150);
+            function load(){
+              const s = document.createElement('script'); s.src = src;
+              s.onload = () => { if (globalName === 'pdfjsLib' && window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; window[globalName] ? res(window[globalName]) : rej(new Error('load')); };
+              s.onerror = () => rej(new Error('load')); document.head.appendChild(s);
+            }
+          });
+        }
+        async function courseFileToText(file){
+          const name = (file.name || '').toLowerCase();
+          if (/\.docx$/.test(name)) {
+            const m = await courseLoadLib('mammoth', 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js');
+            const r = await m.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+            return r.value || '';
+          }
+          if (/\.pdf$/.test(name)) {
+            const p = await courseLoadLib('pdfjsLib', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+            const pdf = await p.getDocument({ data: await file.arrayBuffer() }).promise;
+            let out = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+              const pg = await pdf.getPage(i); const tc = await pg.getTextContent();
+              let line = '', lastY = null;
+              tc.items.forEach(t => { const y = t.transform ? Math.round(t.transform[5]) : null; if (lastY !== null && y !== null && Math.abs(y - lastY) > 2) { out += line.trim() + '\n'; line = ''; } line += t.str + (t.hasEOL ? '\n' : ' '); lastY = y; });
+              out += line.trim() + '\n\n';
+            }
+            return out;
+          }
+          if (/\.doc$/.test(name)) throw new Error('old-doc');
+          return await file.text();
+        }
+
+        // ---- the free reader: numbered questions, lettered options, an "Answer:" line (or a * on the right option) ----
+        function courseParseQuestions(text){
+          const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.replace(/\u00a0/g, ' ').trim()).filter(Boolean);
+          const qs = []; let cur = null;
+          const qRe = /^(?:q(?:uestion)?\s*)?(\d{1,3})\s*[\.\):\-]\s*(.+)$/i;
+          const oRe = /^\(?([a-hA-H])[\.\)\]:\-]\s*(.+)$/;
+          const aRe = /^(?:correct\s+)?(?:answer|ans|key)\s*[:\-=]?\s*\(?([a-hA-H])\)?(?:[\.\)\s].*)?$/i;
+          const push = () => { if (cur && cur.text && cur.options.length >= 2) qs.push(cur); cur = null; };
+          lines.forEach(l => {
+            let m;
+            if ((m = l.match(aRe)) && cur) { cur.correct = m[1].toUpperCase().charCodeAt(0) - 65; return; }
+            if ((m = l.match(oRe)) && cur) {
+              let t = m[2].trim(); let star = false;
+              if (/\(correct\)\s*$|\*\s*$|✓\s*$|✔\s*$/i.test(t)) { star = true; t = t.replace(/\s*(\(correct\)|\*|✓|✔)\s*$/i, ''); }
+              if (/^\*/.test(t)) { star = true; t = t.replace(/^\*\s*/, ''); }
+              if (star) cur.correct = cur.options.length;
+              cur.options.push(t); return;
+            }
+            if ((m = l.match(qRe))) { push(); cur = { text: m[2].trim(), options: [], correct: null }; return; }
+            if (cur && !cur.options.length) cur.text += ' ' + l;   // question running onto the next line
+          });
+          push();
+          qs.forEach(q => { if (q.correct !== null && (q.correct < 0 || q.correct >= q.options.length)) q.correct = null; });
+          return qs;
+        }
+
+        // ---- the AI reader for files in any layout (uses the poster's Stittch tokens) ----
+        async function courseAiParseQuestions(text){
+          const system = 'You turn a teacher\'s question file into multiple-choice quiz questions. Reply with JSON only, no other text: ' +
+            '{"questions":[{"text":"question","options":["option",...],"correct":index or null}]}. Keep the wording. Use 2 to 6 options. ' +
+            'correct is the 0-based index of the right option, or null if the file does not say. Skip anything that is not a question.';
+          const raw = await callClaude(system, String(text).slice(0, 60000), 'materials');
+          const js = String(raw || '').replace(/^```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+          const start = js.indexOf('{'), end = js.lastIndexOf('}');
+          const data = JSON.parse(js.slice(start, end + 1));
+          return (data.questions || []).filter(q => q && q.text && Array.isArray(q.options) && q.options.length >= 2)
+            .map(q => ({ text: String(q.text).trim(), options: q.options.map(o => String(o).trim()).slice(0, 6), correct: (Number.isInteger(q.correct) && q.correct >= 0 && q.correct < q.options.length) ? q.correct : null }));
+        }
+
+        // ---- import flow on the quiz page ----
+        let courseQuizImport = null;   // { fileName, items:[{ text, options, correct, sel }], busy, text }
+        function pickCourseQuizImportFile(){ const el = document.getElementById('course-quiz-import-input'); if (el) { el.value = ''; el.click(); } }
+        async function handleCourseQuizImportFile(e){
+          const file = e.target.files && e.target.files[0]; if (!file) return;
+          courseQuizImport = { fileName: file.name, items: [], busy: 'Reading your file...' };
+          rerenderCourseItemPage();
+          let text = '';
+          try { text = await courseFileToText(file); }
+          catch (err) {
+            courseQuizImport = null; rerenderCourseItemPage();
+            openAppAlertModal(err && err.message === 'old-doc' ? 'This is an old Word file (.doc). Open it in Word and save it as .docx, then upload it again.' : "We couldn't read that file. Try a Word (.docx), PDF or text file.");
+            return;
+          }
+          const found = courseParseQuestions(text);
+          const marked = found.filter(q => q.correct !== null).length;
+          if (found.length && marked >= Math.ceil(found.length * 0.6)) { courseQuizImportShow(found); return; }
+          // the file isn't in the simple layout: offer the AI reader
+          courseQuizImport = { fileName: file.name, items: found.map(q => Object.assign(q, { sel: q.correct !== null })), text };
+          courseQuizAskAi(found.length);
+        }
+        function courseQuizImportShow(found){
+          courseQuizImport.items = found.map(q => Object.assign(q, { sel: q.correct !== null }));
+          courseQuizImport.busy = null;
+          if (!found.length) { courseQuizImport = null; rerenderCourseItemPage(); openAppAlertModal('No questions were found in that file.'); return; }
+          rerenderCourseItemPage();
+          const sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = 0;
+        }
+        function courseQuizAskAi(n){
+          closeCourseAddSheet();
+          const dim = document.createElement('div'); dim.className = 'cc-sheet-dim'; dim.id = 'cc-sheet-dim'; dim.onclick = () => { closeCourseAddSheet(); courseQuizAiNo(); };
+          const sh = document.createElement('div'); sh.className = 'cc-sheet cx-opt-sheet cqi-ask'; sh.id = 'cc-sheet';
+          sh.innerHTML = '<div class="grab"></div><h3>Read this file with AI?</h3><p>' + (n ? 'Only ' + n + ' question' + (n === 1 ? '' : 's') + ' could be read with answers in the simple layout.' : "This file isn't in the simple layout, so the free reader couldn't find the questions.") +
+            ' Stittch AI can read it in any layout. This uses some of your Stittch tokens.</p>' +
+            '<button type="button" class="go" onclick="closeCourseAddSheet();courseQuizAiYes()">Use AI</button><button type="button" class="no" onclick="closeCourseAddSheet();courseQuizAiNo()">' + (n ? 'Use the ' + n + ' found' : 'Cancel') + '</button>';
+          document.body.appendChild(dim); document.body.appendChild(sh);
+        }
+        async function courseQuizAiYes(){
+          if (!courseQuizImport) return;
+          courseQuizImport.busy = 'Stittch AI is reading your file...';
+          rerenderCourseItemPage();
+          try { courseQuizImportShow(await courseAiParseQuestions(courseQuizImport.text || '')); }
+          catch (err) {
+            const had = (courseQuizImport.items || []).length;
+            courseQuizImport.busy = null;
+            if (!had) courseQuizImport = null;
+            rerenderCourseItemPage();
+            if (!(err && err.lowTokens)) openAppAlertModal((err && err.message) || "Stittch AI couldn't read that file. Please try again.");
+          }
+        }
+        function courseQuizAiNo(){ if (!courseQuizImport) return; if (!(courseQuizImport.items || []).length) { courseQuizImport = null; rerenderCourseItemPage(); return; } courseQuizImportShow(courseQuizImport.items); }
+        function cancelCourseQuizImport(){ courseQuizImport = null; rerenderCourseItemPage(); }
+        function toggleCourseQuizImportItem(i){
+          const it = courseQuizImport && courseQuizImport.items[i]; if (!it) return;
+          if (it.correct === null) { pickCourseQuizImportAnswer(i); return; }
+          it.sel = !it.sel; rerenderCourseItemPage();
+        }
+        function selectAllCourseQuizImport(){
+          if (!courseQuizImport) return;
+          const ok = courseQuizImport.items.filter(q => q.correct !== null);
+          const allOn = ok.every(q => q.sel);
+          ok.forEach(q => q.sel = !allOn); rerenderCourseItemPage();
+        }
+        function pickCourseQuizImportAnswer(i){
+          const q = courseQuizImport && courseQuizImport.items[i]; if (!q) return;
+          closeCourseAddSheet();
+          const dim = document.createElement('div'); dim.className = 'cc-sheet-dim'; dim.id = 'cc-sheet-dim'; dim.onclick = closeCourseAddSheet;
+          const sh = document.createElement('div'); sh.className = 'cc-sheet cx-opt-sheet'; sh.id = 'cc-sheet';
+          sh.classList.add('cqi-ans'); sh.innerHTML = '<div class="grab"></div><h3>Which answer is right?</h3><p class="cqi-q">' + escapeHtml(q.text) + '</p>' +
+            q.options.map((o, oi) => '<button type="button" class="it cx-pick-row' + (q.correct === oi ? ' on' : '') + '" onclick="setCourseQuizImportAnswer(' + i + ',' + oi + ')"><span class="n">' + String.fromCharCode(65 + oi) + '</span><span class="t">' + escapeHtml(o) + '</span></button>').join('');
+          document.body.appendChild(dim); document.body.appendChild(sh);
+        }
+        function setCourseQuizImportAnswer(i, oi){ const q = courseQuizImport.items[i]; q.correct = oi; q.sel = true; closeCourseAddSheet(); rerenderCourseItemPage(); }
+        function addCourseQuizImport(){
+          if (!courseQuizImport) return;
+          const picked = courseQuizImport.items.filter(q => q.sel && q.correct !== null);
+          if (!picked.length) { openAppAlertModal('Tick at least one question to add.'); return; }
+          const d = courseItemPageDraft;
+          d.questions = d.questions.filter(q => (q.text || '').trim() || (q.options || []).some(o => (o || '').trim()));   // drop empty starter questions
+          picked.forEach(q => d.questions.push({ text: q.text, options: q.options.slice(), correct: q.correct }));
+          courseQuizImport = null;
+          rerenderCourseItemPage();
+        }
+        function courseQuizImportHTML(){
+          const st = courseQuizImport;
+          const doc = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>';
+          if (st.busy) return `<div class="cqi-file"><span class="ic">${doc}</span><span><b>${escapeHtml(st.fileName)}</b><small class="busy">${st.busy}</small></span></div><div class="cqi-spin"></div>`;
+          const ok = st.items.filter(q => q.correct !== null), sel = st.items.filter(q => q.sel && q.correct !== null).length, miss = st.items.length - ok.length;
+          const tick = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
+          return `
+            <div class="cqi-file"><span class="ic">${doc}</span><span><b>${escapeHtml(st.fileName)}</b><small>${st.items.length} question${st.items.length === 1 ? '' : 's'} found</small></span></div>
+            <div class="cqi-sel"><span>${sel} selected</span><button type="button" onclick="selectAllCourseQuizImport()">${ok.length && ok.every(q => q.sel) ? 'Clear all' : 'Select all'}</button></div>
+            ${st.items.filter(q => q.correct !== null).map(q => { const i = st.items.indexOf(q); return `<button type="button" class="cqi-row" onclick="toggleCourseQuizImportItem(${i})"><span class="cb ${q.sel ? 'on' : ''}">${q.sel ? tick : ''}</span><span class="tx"><b>${escapeHtml(q.text)}</b><small><em>✓</em> Answer: ${escapeHtml(q.options[q.correct] || '')}</small></span></button>`; }).join('')}
+            ${miss ? `<div class="cqi-warn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><span>${miss} question${miss === 1 ? ' has' : 's have'} no answer marked. Tap ${miss === 1 ? 'it' : 'them'} to pick the right answer, or leave ${miss === 1 ? 'it' : 'them'} out.</span></div>
+              ${st.items.filter(q => q.correct === null).map(q => { const i = st.items.indexOf(q); return `<button type="button" class="cqi-row" onclick="pickCourseQuizImportAnswer(${i})"><span class="cb"></span><span class="tx"><b>${escapeHtml(q.text)}</b><small class="no">No answer marked</small></span></button>`; }).join('')}` : ''}
+            <button type="button" class="cqi-cancel" onclick="cancelCourseQuizImport()">Cancel import</button>`;
+        }
+        function openCourseQuizFormatHelp(){
+          openAppAlertModal('Number each question, put each option on its own line starting with A, B, C or D, and add an "Answer:" line after the options. For example:\n\n1. What is scarcity?\nA. Too much of everything\nB. Limited resources, unlimited wants\nC. Free goods\nAnswer: B\n\nFiles in any other layout can still be read with Stittch AI.');
+        }
+        // question bank
+        function setCourseItemPageRandom(on){ const d = courseItemPageDraft; d.randomCount = on ? Math.min(10, Math.max(1, d.questions.length - 1)) : 0; rerenderCourseItemPage(); }
+        function stepCourseItemPageRandom(delta){ const d = courseItemPageDraft; d.randomCount = Math.min(Math.max(1, (d.randomCount || 1) + delta), Math.max(1, d.questions.length - 1)); rerenderCourseItemPage(); }
+        let courseItemPageShowAllQs = false;
+        function toggleCourseItemPageAllQs(){ courseItemPageShowAllQs = !courseItemPageShowAllQs; rerenderCourseItemPage(); }
+
+        // ---- project / assignment / reading: fill the instructions from a file ----
+        function pickCourseBriefFile(){ const el = document.getElementById('course-brief-input'); if (el) { el.value = ''; el.click(); } }
+        async function handleCourseBriefFile(e){
+          const file = e.target.files && e.target.files[0]; if (!file) return;
+          try {
+            const text = (await courseFileToText(file)).replace(/\n{3,}/g, '\n\n').trim();
+            if (!text) { openAppAlertModal('That file has no text we can use.'); return; }
+            const d = courseItemPageDraft;
+            const go = () => { d.description = text; if (!d.title.trim()) d.title = file.name.replace(/\.[^.]+$/, ''); rerenderCourseItemPage(); };
+            if ((d.description || '').trim()) openAppConfirmModal('Replace the instructions?', 'The text from ' + file.name + ' will replace what is written now.', 'Replace', go, 'doc');
+            else go();
+          } catch (err) {
+            openAppAlertModal(err && err.message === 'old-doc' ? 'This is an old Word file (.doc). Open it in Word and save it as .docx, then upload it again.' : "We couldn't read that file. Try a Word (.docx), PDF or text file.");
+          }
         }
 
         function addCourseItemPageQuestion(){
@@ -3513,7 +3752,11 @@ try {
             mediaType: (d.type === 'video' || d.type === 'image') ? d.mediaType : null,
             mediaFileName: (d.type === 'video' || d.type === 'image') ? (d.mediaFileName || null) : null,
           };
-          if (isQuiz) item.questions = d.questions.map(q => ({ text:q.text.trim(), options:q.options.map(o => o.trim()), correct:q.correct }));
+          if (isQuiz) {
+            item.questions = d.questions.map(q => ({ text:q.text.trim(), options:q.options.map(o => o.trim()), correct:q.correct }));
+            const rc = parseInt(d.randomCount, 10) || 0;
+            if (rc && rc < item.questions.length) item.randomCount = rc;
+          }
           if (courseItemPageOriginalItemIndex !== null) {
             const existing = c.modules[courseItemPageOriginalModuleIndex].items[courseItemPageOriginalItemIndex];
             item.id = existing.id;
@@ -3531,19 +3774,18 @@ try {
         }
 
         function courseItemPageQuestionHTML(q, qi){
+          // Question card as in the concept: "1. question", then the options with a round tick for the right one
           return `
-            <div class="bg-gray-100 rounded-2xl p-3 mb-2">
-              <div class="flex items-center gap-2 mb-3">
-                <input type="text" value="${escapeHtml(q.text)}" oninput="updateCourseItemPageQuestionText(${qi}, this.value)" placeholder="Question ${qi + 1}" class="flex-1 min-w-0 bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none">
-                <button onclick="removeCourseItemPageQuestion(${qi})" class="text-red-500 flex-shrink-0">${Icon('close','w-3.5 h-3.5')}</button>
-              </div>
+            <div class="cqe">
+              <div class="cqe-top"><span class="num">${qi + 1}.</span>
+                <textarea rows="1" class="bg-transparent" oninput="updateCourseItemPageQuestionText(${qi}, this.value);this.style.height='auto';this.style.height=this.scrollHeight+'px'" placeholder="Type the question">${escapeHtml(q.text)}</textarea>
+                <button type="button" onclick="removeCourseItemPageQuestion(${qi})" class="x" aria-label="Remove question"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
               ${q.options.map((opt, oi) => `
-                <div class="flex items-center gap-2 mb-2">
-                  <button onclick="setCourseItemPageCorrect(${qi},${oi})" class="flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center ${q.correct === oi ? 'border-emerald-600' : 'border-gray-300'}">
-                    ${q.correct === oi ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>' : ''}
-                  </button>
-                  <input type="text" value="${escapeHtml(opt)}" oninput="updateCourseItemPageOption(${qi},${oi}, this.value)" placeholder="Option ${oi + 1}" class="flex-1 min-w-0 bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none">
+                <div class="cqe-opt">
+                  <button type="button" onclick="setCourseItemPageCorrect(${qi},${oi})" class="rd ${q.correct === oi ? 'ok' : ''}" aria-label="Mark as the right answer"></button>
+                  <input type="text" class="bg-transparent" value="${escapeHtml(opt)}" oninput="updateCourseItemPageOption(${qi},${oi}, this.value)" placeholder="Option ${String.fromCharCode(65 + oi)}">
                 </div>`).join('')}
+              <div class="cqe-hint">${q.correct !== null && q.correct !== undefined && (q.options[q.correct] || '').trim() ? 'Right answer: ' + String.fromCharCode(65 + q.correct) : 'Tap the circle next to the right answer'}</div>
             </div>`;
         }
 
@@ -3588,9 +3830,7 @@ try {
               </div>
               <div class="mb-4">
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Module</label>
-                <select onchange="setCourseItemPageModule(this.value)" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none border border-gray-200">
-                  ${c.modules.map((m, mi) => `<option value="${mi}" ${courseItemPageModuleIndex === mi ? 'selected' : ''}>${escapeHtml(m.title || 'Module ' + (mi + 1))}</option>`).join('')}
-                </select>
+                <button type="button" onclick="openCourseModulePicker()" class="cx-pick w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none border border-gray-200"><span>${escapeHtml((c.modules[courseItemPageModuleIndex] || {}).title || 'Module ' + (courseItemPageModuleIndex + 1))}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
               </div>
               ${isMedia ? `
                 <input type="file" id="course-item-page-media-input" accept="${d.type === 'video' ? 'video/*' : 'image/*'}" class="hidden" onchange="handleCourseItemPageMediaSelected(event)">
@@ -3611,6 +3851,10 @@ try {
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Duration <span class="normal-case font-medium text-gray-400">(optional)</span></label>
                 <input type="text" value="${escapeHtml(d.duration)}" oninput="updateCourseItemPageField('duration', this.value)" placeholder="e.g. 5 min" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none">
               </div>
+              ${!isQuiz && ['project', 'assignment', 'reading'].includes(d.type) ? `
+                <input type="file" id="course-brief-input" accept=".docx,.pdf,.txt,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain" class="hidden" onchange="handleCourseBriefFile(event)">
+                <div class="cqi-imp" style="margin-bottom:18px;"><div class="row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><span><b>Import the ${d.type === 'reading' ? 'reading' : 'brief'}</b><small>Upload a Word, PDF or text file and its text fills in the ${d.type === 'reading' ? 'reading' : 'instructions'}. You can still edit it.</small></span></div>
+                  <button type="button" class="cqi-up" onclick="pickCourseBriefFile()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Upload a file</button></div>` : ''}
               ${!isQuiz ? `
                 <div class="mb-5">
                   <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">${d.type === 'reading' ? 'Reading content' : isMedia ? 'Description' : 'Content / instructions'} <span style="color:#ef4444;">*</span></label>
@@ -3619,14 +3863,25 @@ try {
                   ${descCounterHTML('course-item-page-desc-count', d.description)}
                 </div>` : `
                 <div class="mb-5">
-                  <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2 block">Questions</label>
-                  ${d.questions.map((q, qi) => courseItemPageQuestionHTML(q, qi)).join('')}
-                  <button onclick="addCourseItemPageQuestion()" class="w-full flex items-center justify-center gap-1.5 rounded-2xl py-2.5 font-semibold text-xs border border-dashed border-gray-300 text-gray-500">${Icon('plus','w-3.5 h-3.5')} Add Question</button>
+                  <input type="file" id="course-quiz-import-input" accept=".docx,.pdf,.txt,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain" class="hidden" onchange="handleCourseQuizImportFile(event)">
+                  <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2 block">Questions${d.questions.length > 1 ? ' · ' + d.questions.length : ''}</label>
+                  ${courseQuizImport ? courseQuizImportHTML() : `
+                  <div class="cqi-imp"><div class="row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><span><b>Import from a file</b><small>Upload a Word, PDF or text file of questions. Stittch reads them and makes the quiz for you.</small></span></div>
+                    <button type="button" class="cqi-up" onclick="pickCourseQuizImportFile()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Upload a file</button>
+                    <button type="button" class="cqi-help" onclick="openCourseQuizFormatHelp()">How should my file look?</button></div>
+                  ${d.questions.length >= 3 ? `<div class="cqi-bank"><div class="row"><span><b>Pick questions at random</b><small>Each student gets a different mix from your ${d.questions.length} questions.</small></span><button type="button" class="cqi-tg ${d.randomCount ? 'on' : ''}" onclick="setCourseItemPageRandom(${d.randomCount ? 'false' : 'true'})" aria-label="Pick questions at random"></button></div>
+                    ${d.randomCount ? `<div class="stp"><button type="button" onclick="stepCourseItemPageRandom(-1)">−</button><b>${Math.min(d.randomCount, d.questions.length - 1)}</b><button type="button" onclick="stepCourseItemPageRandom(1)">+</button><small>questions per student</small></div>` : ''}</div>` : ''}
+                  <div class="cqi-or"><i></i>${d.questions.length ? 'YOUR QUESTIONS' : 'OR WRITE THEM HERE'}<i></i></div>
+                  ${(d.questions.length > 8 && !courseItemPageShowAllQs ? d.questions.slice(0, 5) : d.questions).map((q, qi) => courseItemPageQuestionHTML(q, qi)).join('')}
+                  ${d.questions.length > 8 ? `<button type="button" onclick="toggleCourseItemPageAllQs()" class="cqi-all">${courseItemPageShowAllQs ? 'Show fewer' : 'Show all ' + d.questions.length + ' questions'}</button>` : ''}`}
+                  ${courseQuizImport ? '' : `<button onclick="addCourseItemPageQuestion()" class="w-full flex items-center justify-center gap-1.5 rounded-2xl py-2.5 font-semibold text-xs border border-dashed border-gray-300 text-gray-500">${Icon('plus','w-3.5 h-3.5')} Add Question</button>`}
                 </div>`}
 
             </div>
             </div>
-            ${courseEditorFooterHTML(d.mediaUploading ? 'Uploading...' : (isEditing ? 'Save Changes' : 'Add ' + courseItemTypeLabel(d.type)), 'confirmCourseItemPage()')}`;
+            ${isQuiz && courseQuizImport
+              ? (courseQuizImport.busy ? courseEditorFooterHTML('Reading...', '') : (n => courseEditorFooterHTML(n ? 'Add ' + n + ' question' + (n === 1 ? '' : 's') : 'Tick questions to add', 'addCourseQuizImport()'))(courseQuizImport.items.filter(q => q.sel && q.correct !== null).length))
+              : courseEditorFooterHTML(d.mediaUploading ? 'Uploading...' : (isEditing ? 'Save Changes' : 'Add ' + courseItemTypeLabel(d.type)), 'confirmCourseItemPage()')}`;
         }
 
         function postCourseAnnouncement(courseId){
@@ -3835,7 +4090,13 @@ try {
               </div>
               ${!isQuiz ? `<div class="cx-fl">
                 <button onclick="openCourseDetail('${course.id}')" class="cx-btn w" style="width:110px;">Back</button>
-                <button onclick="markCourseItemComplete()" class="cx-btn p ${done ? 'ok' : ''}">${done ? cxIcon('check', 16, 2.8) + ' Completed' : 'Mark as complete'}</button>
+                ${(() => {
+                  if (!done) return `<button onclick="markCourseItemComplete()" class="cx-btn p">Mark as complete</button>`;
+                  // finished: the button moves you on to the next lesson
+                  const all = courseAllItems(course); const k = all.findIndex(x => x.id === item.id); const nx = k > -1 ? all[k + 1] : null;
+                  return nx ? `<button onclick="openCourseItemDetail('${course.id}','${nx.id}')" class="cx-btn p cx-next">Next${cxIcon('right', 18, 2.6)}</button>`
+                    : `<button onclick="openCourseDetail('${course.id}')" class="cx-btn p cx-next">Back to course</button>`;
+                })()}
               </div>` : ''}
             </div>`;
         }
@@ -3843,14 +4104,16 @@ try {
         function courseQuizFormHTML(item){
           const submitted = !!courseQuizSubmitted[item.id];
           const answers = courseQuizAnswers[item.id] || [];
-          const questions = item.questions || [];
-          if (!questions.length) return `<div class="bg-gray-50 rounded-3xl p-5 text-sm text-gray-500 text-center mb-5">No questions were added to this quiz yet.</div>`;
+          const all = item.questions || [];
+          if (!all.length) return `<div class="bg-gray-50 rounded-3xl p-5 text-sm text-gray-500 text-center mb-5">No questions were added to this quiz yet.</div>`;
+          const idxs = courseQuizQIdx(item);   // this student's questions (a random mix when the quiz is a question bank)
           let score = 0;
-          if (submitted) questions.forEach((q, i) => { if (answers[i] === q.correct) score++; });
+          if (submitted) idxs.forEach(i => { if (answers[i] === all[i].correct) score++; });
+          const questions = idxs.map(i => all[i]);
           return `
-            ${questions.map((q, qi) => `
+            ${idxs.map((qi, k) => { const q = all[qi]; return `
               <div class="bg-white rounded-3xl p-5 shadow-sm mb-3">
-                <div class="font-semibold text-gray-800 mb-3">${qi + 1}. ${escapeHtml(q.text)}</div>
+                <div class="font-semibold text-gray-800 mb-3">${k + 1}. ${escapeHtml(q.text)}</div>
                 ${q.options.map((opt, oi) => {
                   const selected = answers[qi] === oi;
                   const isCorrectOpt = submitted && oi === q.correct;
@@ -3861,7 +4124,7 @@ try {
                   else if (selected) cls = `border-[${NAVY}]`;
                   return `<button ${submitted ? 'disabled' : `onclick="selectQuizAnswer(${qi},${oi})"`} class="w-full text-left px-4 py-2.5 rounded-2xl border mb-2 text-sm font-medium ${cls}">${escapeHtml(opt)}</button>`;
                 }).join('')}
-              </div>`).join('')}
+              </div>`; }).join('')}
             ${submitted
               ? `<div class="text-center font-bold text-gray-700 mb-4">Score: ${score}/${questions.length}</div>`
               : `<button onclick="submitCourseQuiz()" class="ink-btn w-full flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm text-white mb-4">Submit</button>`}
@@ -4391,7 +4654,8 @@ try {
             const quiz = {};
             items.filter(it => courseItemIsQuiz(it.type) && courseQuizSubmitted[it.id]).forEach(it => {
               const qs = it.questions || [], ans = courseQuizAnswers[it.id] || [];
-              if (qs.length) quiz[it.id] = Math.round((qs.filter((q, i) => ans[i] === q.correct).length / qs.length) * 100);
+              const idxs = courseQuizQIdx(it);
+              if (idxs.length) quiz[it.id] = Math.round((idxs.filter(i => ans[i] === qs[i].correct).length / idxs.length) * 100);
             });
             u.quiz = quiz;
             courseReportSelf(courseId, 'progress', { progress: u.progress, done: u.done, doneIds: u.doneIds, quiz: u.quiz });

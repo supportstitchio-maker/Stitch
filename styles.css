@@ -11404,8 +11404,8 @@ body.dark-mode #auth-gate.has-sky.auth-verify-mode{background:#bfe3f8 !important
   width:110px;height:33px;
   pointer-events:none;
   background:linear-gradient(135deg,#1e90ff 0%,#4169e1 100%);
-  -webkit-mask:url('assets/stitch-wordmark.png?v=2') left center / contain no-repeat;
-  mask:url('assets/stitch-wordmark.png?v=2') left center / contain no-repeat;
+  -webkit-mask:url('assets/stitch-wordmark.png?v=3') left center / contain no-repeat;
+  mask:url('assets/stitch-wordmark.png?v=3') left center / contain no-repeat;
 }
 @media (min-width:700px){
   #auth-gate .auth-brand-mark{top:32px;left:44px;width:124px;height:37px;}
@@ -14651,3 +14651,102 @@ html body .cxw-top .tt{ margin:0 !important; }
 .cam-step i b.done{ background:#1e90ff; }
 body.dark-mode .cam-step{ background:#2c2c2e; color:#c7c9ce; }
 .cam-title{ flex:1; text-align:center; padding-right:44px; }
+/* Lesson page: "Next" after a lesson is done */
+.cx-btn.cx-next{ display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+/* Module picker (the app's own, not the phone's dropdown) */
+.cx-pick{ display:flex !important; align-items:center; justify-content:space-between; gap:10px; text-align:left; color:#111827; }
+.cx-pick span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cx-pick svg{ flex-shrink:0; color:#6b7280; }
+body.dark-mode .cx-pick{ color:#f2f2f2; }
+html body .cx-opt-sheet button.cx-pick-row{ gap:14px; }
+html body .cx-opt-sheet button.cx-pick-row .n{ flex:0 0 22px; text-align:center; color:#9ca3af; font-family:'Gendy','Montserrat',sans-serif; }
+html body .cx-opt-sheet button.cx-pick-row .t{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body .cx-opt-sheet button.cx-pick-row.on .t{ color:#1e90ff; }
+html body .cx-opt-sheet button.cx-pick-row svg{ width:20px !important; height:20px !important; }
+
+/* ===== Quiz / project: import from a file (sits on the page, not in a card) ===== */
+.cqi-imp{ padding:2px 0 4px; }
+.cqi-imp .row, .cqi-file{ display:flex; align-items:center; gap:12px; }
+.cqi-imp .ic, .cqi-file .ic{ flex:0 0 44px; height:44px; border-radius:14px; background:#eceff3; color:#111827; display:flex; align-items:center; justify-content:center; }
+.cqi-imp b, .cqi-file b{ display:block; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:16.5px; color:#111827; }
+.cqi-imp small, .cqi-file small{ display:block; font-size:12.5px; color:#6b7a90; margin-top:2px; line-height:1.4; }
+.cqi-file small{ color:#16a34a; font-weight:600; }
+.cqi-file small.busy{ color:#1e90ff; }
+.cqi-file{ margin:2px 0 14px; }
+.cqi-up{ width:100%; margin-top:12px; height:44px; border-radius:15px; background:#1e90ff; color:#fff; font-family:'Gendy','Montserrat',sans-serif; font-size:15px; display:flex; align-items:center; justify-content:center; gap:8px; }
+@supports (corner-shape:squircle){ .cqi-up{ corner-shape:squircle; border-radius:22px; } }
+.cqi-help{ display:block; width:100%; margin-top:10px; font-size:12.5px; color:#1e90ff; font-weight:600; text-align:center; background:none; }
+.cqi-or{ display:flex; align-items:center; gap:10px; margin:16px 0 12px; color:#9ca3af; font-size:11.5px; font-weight:700; letter-spacing:.04em; }
+.cqi-or i{ flex:1; height:1px; background:#e5e7eb; }
+.cqi-bank{ margin:16px 0 0; padding:0 0 14px; border-bottom:1px solid #e9edf2; }
+.cqi-bank .row{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.cqi-bank b{ display:block; font-size:14.5px; color:#111827; }
+.cqi-bank small{ display:block; font-size:12.5px; color:#6b7a90; margin-top:3px; line-height:1.4; }
+.cqi-tg{ flex:0 0 46px; width:46px; height:28px; border-radius:14px; background:#d6dbe3; position:relative; transition:background .2s; }
+.cqi-tg::after{ content:""; position:absolute; left:3px; top:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.2); transition:left .2s; }
+.cqi-tg.on{ background:#1e90ff; } .cqi-tg.on::after{ left:21px; }
+.cqi-bank .stp{ display:flex; align-items:center; gap:12px; margin-top:12px; }
+.cqi-bank .stp button{ width:36px; height:36px; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(10,37,64,.08); font-size:18px; color:#111827; }
+.cqi-bank .stp b{ font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:22px; min-width:28px; text-align:center; }
+.cqi-bank .stp small{ margin:0; }
+.cqi-all, .cqi-cancel{ display:block; width:100%; margin:6px 0 10px; padding:10px; text-align:center; font-size:13px; font-weight:600; color:#6b7280; border:1.5px dashed #d1d5db; border-radius:16px; background:none; }
+.cqi-cancel{ border:0; color:#6b7a90; margin-top:12px; }
+.cqi-sel{ display:flex; justify-content:space-between; align-items:center; margin:0 0 4px; font-size:13px; color:#6b7a90; }
+.cqi-sel button{ color:#1e90ff; font-weight:600; background:none; font-size:13px; }
+.cqi-row{ display:flex; gap:12px; width:100%; text-align:left; padding:12px 2px; border-bottom:1px solid #e9edf2; background:none; }
+.cqi-row .cb{ flex:0 0 22px; height:22px; border-radius:7px; border:2px solid #cbd5e1; background:#fff; color:#fff; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+.cqi-row .cb.on{ background:#1e90ff; border-color:#1e90ff; }
+.cqi-row .tx{ flex:1; min-width:0; }
+.cqi-row b{ display:block; font-size:13.5px; color:#111827; font-weight:600; }
+.cqi-row small{ display:block; font-size:12px; color:#6b7a90; margin-top:3px; }
+.cqi-row small em{ font-style:normal; color:#16a34a; font-weight:700; }
+.cqi-row small.no{ color:#c2410c; }
+.cqi-warn{ display:flex; gap:10px; align-items:flex-start; margin:14px 0 4px; background:#fff7ed; border-radius:16px; padding:11px 12px; font-size:12.5px; color:#9a3412; }
+.cqi-warn svg{ flex-shrink:0; margin-top:1px; }
+.cqi-spin{ width:34px; height:34px; margin:18px auto; border-radius:50%; border:3px solid #dbe9fb; border-top-color:#1e90ff; animation:cqiSpin .8s linear infinite; }
+@keyframes cqiSpin{ to{ transform:rotate(360deg); } }
+.cqi-ask p, .cx-opt-sheet .cqi-q{ font-size:14px; color:#6b7a90; line-height:1.5; margin:0 6px 14px; }
+.cqi-ask .go{ width:100%; height:50px; border-radius:18px; background:#1e90ff; color:#fff; font-family:'Gendy','Montserrat',sans-serif; font-size:16px; }
+.cqi-ask .no{ width:100%; height:44px; margin-top:6px; color:#6b7a90; font-family:'Gendy','Montserrat',sans-serif; font-size:15px; background:none; }
+body.dark-mode .cqi-imp .ic, body.dark-mode .cqi-file .ic{ background:#2c2c2e; color:#f2f2f2; }
+body.dark-mode .cqi-imp b, body.dark-mode .cqi-file b, body.dark-mode .cqi-bank b, body.dark-mode .cqi-row b{ color:#f2f2f2; }
+body.dark-mode .cqi-row, body.dark-mode .cqi-bank{ border-color:#2b2b2b; }
+body.dark-mode .cqi-row .cb{ background:#1e1e1e; border-color:#444; }
+body.dark-mode .cqi-bank .stp button{ background:#2a2a2a; color:#f2f2f2; box-shadow:none; }
+body.dark-mode .cqi-warn{ background:#3a2412; color:#fdba74; }
+html body .cqi-ans button.cx-pick-row .t{ white-space:normal !important; line-height:1.35; }
+/* Quiz question editor: white card, numbered question, round tick for the right answer */
+.cqe{ background:#fff; border:1.5px solid #e5e7eb; border-radius:18px; padding:12px 14px 10px; margin-bottom:10px; }
+.cqe-top{ display:flex; align-items:flex-start; gap:6px; margin-bottom:4px; }
+.cqe-top .num{ font-size:14px; font-weight:600; color:#111827; line-height:22px; }
+.cqe-top textarea{ flex:1; min-width:0; resize:none; border:0; outline:none; background:transparent; font-size:14px; font-weight:600; color:#111827; line-height:22px; padding:0; overflow:hidden; font-family:inherit; }
+.cqe-top .x{ flex:0 0 26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#ef4444; background:none; }
+.cqe-opt{ display:flex; align-items:center; gap:10px; padding:7px 0; border-top:1px solid #f0f2f5; }
+.cqe-opt .rd{ flex:0 0 18px; width:18px; height:18px; border-radius:50%; border:2px solid #cbd5e1; background:#fff; }
+.cqe-opt .rd.ok{ border-color:#16a34a; background:radial-gradient(#16a34a 42%, #fff 46%); }
+.cqe-opt input{ flex:1; min-width:0; border:0; outline:none; background:transparent; font-size:13.5px; color:#4b5563; padding:2px 0; }
+.cqe-hint{ font-size:11.5px; color:#9ca3af; margin-top:4px; }
+body.dark-mode .cqe{ background:#1e1e1e; border-color:#2b2b2b; }
+body.dark-mode .cqe-top .num, body.dark-mode .cqe-top textarea{ color:#f2f2f2; }
+body.dark-mode .cqe-opt{ border-color:#2b2b2b; }
+body.dark-mode .cqe-opt input{ color:#c7c9ce; }
+body.dark-mode .cqe-opt .rd{ background:#1e1e1e; border-color:#555; }
+body.dark-mode .cqe-opt .rd.ok{ background:radial-gradient(#22c55e 42%, #1e1e1e 46%); border-color:#22c55e; }
+
+/* Course page headers take the colour of the page behind them */
+html body #overlay{ --cx-page-bg:#ffffff; }
+html body #overlay .bg-gray-50{ --cx-page-bg:#f9fafb; }
+html body.dark-mode #overlay, html body.dark-mode #overlay .bg-gray-50{ --cx-page-bg:#121212; }
+html body #overlay:has(.cx-hdr-w) .cx-hdr-w{ background:var(--cx-page-bg) !important; }
+@media (min-width:1100px){
+  html body #overlay, html body #overlay .bg-gray-50{ --cx-page-bg:var(--pn-bg); }
+  html body.dark-mode #overlay, html body.dark-mode #overlay .bg-gray-50{ --cx-page-bg:#222222; }
+}
+html body.dark-mode #overlay:has(.cx-hdr-w) .cx-hdr-w{ background:var(--cx-page-bg) !important; }
+.cqe-top textarea{ field-sizing:content; min-height:22px; }
+html body .cqe input, html body .cqe textarea{ background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; outline:none !important; }
+html body .cqe input{ padding:2px 0 !important; height:auto !important; min-height:0 !important; }
+html body .cqe textarea{ padding:0 !important; }
+html body #overlay .cqe input, html body #overlay .cqe textarea{ background:transparent !important; background-color:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; outline:none !important; }
+html body #overlay .cqe input{ padding:2px 0 !important; height:auto !important; min-height:0 !important; }
+html body #overlay .cqe textarea{ padding:0 !important; }
