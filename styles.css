@@ -14781,4 +14781,8 @@ body.dark-mode .cx-hdr-w button.hdr-circ[onclick*="Menu"] svg,
 body.dark-mode .cx-hdr-w button.hdr-circ[onclick*="Menu"] svg *{ fill:#f2f2f2 !important; stroke:none !important; }
 /* Course "Add" pills: squircle */
 html body .cx-pill.cx-pill.cx-pill.cx-pill{ border-radius:14px !important; }
-@supports (corner-shape:squircle){ html body .cx-pill.cx-pill.cx-pill.cx-pill{ border-radius:22px !important; corner-shape:squircle; } }
+@supports (corner-shape:squircle){ html body .cx-pill.cx-pill.cx-pill.cx-pill{ border-radius:999px !important; corner-shape:squircle !important; } }
+
+/* Lesson page "Completed" pill: same squircle shape and size as the Video / 7 min pills */
+html body .cx-tag.cx-tag.cx-tag.cxs-sq{ border-radius:13px !important; padding:6px 13px !important; font-size:13px; align-self:center; }
+@supports (corner-shape:squircle){ html body .cx-tag.cx-tag.cx-tag.cxs-sq{ border-radius:999px !important; corner-shape:squircle !important; } }

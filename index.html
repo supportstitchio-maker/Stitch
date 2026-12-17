@@ -266,6 +266,11 @@
       html:not(.dark-mode) #app-splash { background: #ffffff; }
       html.dark-mode #app-splash { background: #121212; }
       html.dark-mode #app-splash .app-splash-logo { filter: brightness(0) invert(1); }
+      /* Dark mode splash: the clap mark in whites and light greys, no blue */
+      html.dark-mode #app-splash .stx-clap .pl circle, html.dark-mode #app-splash .stx-clap .pl use{ fill:#b8b8b8; }
+      html.dark-mode #app-splash .stx-clap .pr circle, html.dark-mode #app-splash .stx-clap .pr use{ fill:#dcdcdc; }
+      html.dark-mode #app-splash .stx-clap .drop use, html.dark-mode #app-splash .stx-clap .dot{ fill:#ffffff; }
+      html.dark-mode #app-splash .stx-clap .burst line{ stroke:#ffffff; }
       /* Splash: the clap animation (1.5 s) */
       #app-splash .stx-clap{ width:112px; height:auto; overflow:visible; }
       #app-splash .stx-clap .pl{ transform-box:view-box; transform-origin:210px 380px; animation:stxL 1.5s cubic-bezier(.3,.7,.2,1) both; }
@@ -378,8 +383,8 @@
     </script>
     <!-- While the splash is showing, load the big stylesheet without blocking the first paint, so the
          splash appears at once. Without a splash it stays blocking, so nothing unstyled ever shows. -->
-    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261217sq"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261217sq"></noscript>
+    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261217sw"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261217sw"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -1273,19 +1278,19 @@
     </script>
     <script src="vendor-posthog.js?v=1435_8"></script>
     <script src="analytics.js?v=20261113g"></script>
-    <script src="core.js?v=20261217sq"></script>
+    <script src="core.js?v=20261217sw"></script>
     <script src="feed.js?v=20261212b"></script>
     <script src="chat.js?v=20261212b"></script>
     <script src="study.js?v=20261203a"></script>
-    <script src="courses.js?v=20261217sq"></script>
+    <script src="courses.js?v=20261217sw"></script>
     <script src="quizzesAndGames.js?v=20261208a"></script>
-    <script src="jobs.js?v=20261217sq"></script>
+    <script src="jobs.js?v=20261217sw"></script>
     <script src="creator.js?v=20261208a"></script>
     <script src="settings.js?v=20261201a"></script>
     <script src="profile.js?v=20261210a"></script>
     <script src="overlays.js?v=20261211b"></script>
-    <script src="games.js?v=20261217sq"></script>
-    <script src="workspace.js?v=20261217sq"></script>
+    <script src="games.js?v=20261217sw"></script>
+    <script src="workspace.js?v=20261217sw"></script>
     <script src="payments.js?v=20261208a"></script>
     <script src="sky-dome.js?v=20261205d" defer></script>
 </body>
