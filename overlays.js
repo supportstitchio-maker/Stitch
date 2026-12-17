@@ -208,6 +208,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         let settingsMenuSavedScrollTop = 0;
         let profileInsightsSavedScrollTop = 0;
         function openOverlay(kind){
+          // A running quiz holds the student on it (opening another lesson/course is guarded in those functions)
+          if (kind !== 'courseItemDetail' && kind !== 'courseDetail' && kind !== 'classworkDetail' && typeof courseQuizLeaveGuard === 'function' && courseQuizLeaveGuard(function(){ openOverlay(kind); })) return;
           try { if (typeof closeEmojiPicker === 'function' && typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'create') closeEmojiPicker(); } catch (e) {}
           // Composing while only the cached (pre-reconnect) feed is on screen would look like it
           // worked and then either fail to send or post against stale state once a connection comes
@@ -488,6 +490,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           dtopOpenFromHere('myFullProfile', function(){ openOverlay('myFullProfile'); });
         }
         function closeOverlay(fromPopState){
+          if (typeof courseQuizLeaveGuard === 'function' && courseQuizLeaveGuard(function(){ closeOverlay(false); }, fromPopState)) return;
           try { if (typeof storyListenStop === 'function') storyListenStop(); } catch (e) {}
           try { if (typeof closeEmojiPicker === 'function' && currentOverlayKind === 'create') closeEmojiPicker(); } catch (e) {}
           if (dtopReturnKind && currentOverlayKind === dtopViaKind) {

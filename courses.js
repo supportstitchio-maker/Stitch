@@ -2349,6 +2349,7 @@ try {
         }
 
         function openCourseDetail(id){
+          if (courseQuizLeaveGuard(function(){ openCourseDetail(id); })) return;
           courseAddModuleReturn = false;
           currentCourseId = id;
           courseActiveModule = 0;
@@ -4120,6 +4121,7 @@ try {
         }
 
         function openCourseItemDetail(courseId, itemId){
+          if (courseQuizLeaveGuard(function(){ openCourseItemDetail(courseId, itemId); })) return;
           const gc = allCourses.find(x => x.id === courseId);
           const blk = gc && enrolledCourseIds.includes(courseId) ? courseItemBlocker(gc, itemId) : null;
           if (blk) {
@@ -4254,15 +4256,81 @@ try {
           const a = courseQuizAnswers[item.id] || [];
           return courseQuizDeadline(item.id) > 0 || a.some(x => x !== undefined && x !== null);
         }
+        // ---- Quiz lock: once a quiz has been started, the student stays on it. Any way out (back arrow, breadcrumbs,
+        // the nav, opening another page, the browser's back button, closing the tab) ends the quiz and hands it in. ----
+        // Which quiz (if any) is running on screen right now: 'course', 'space' (Spaces classwork) or ''.
+        function quizLockKind(){
+          try {
+            const ov = document.getElementById('overlay');
+            if (!ov || ov.classList.contains('hidden')) return '';
+            if (currentOverlayKind === 'courseItemDetail') return courseQuizInProgress() ? 'course' : '';
+            if (currentOverlayKind === 'classworkDetail') {
+              const w = currentClasswork();
+              return w && w.type === 'quiz' && spaceQuizDeadline(w.id) > 0 && !myClassworkQuizSubmission(w) ? 'space' : '';
+            }
+          } catch (e) {}
+          return '';
+        }
+        function courseQuizLocked(){ return !!quizLockKind(); }
+        function courseQuizQuitKey(itemId){ return 'stx-qquit-' + (currentUserId || 'guest') + '-' + itemId; }
+        function spaceQuizQuitKey(wid){ return 'stx-sqquit-' + (myClassworkUserId() || 'guest') + '-' + wid; }
+        // Hands in whatever quiz is running, with the answers picked so far
+        function endLockedQuiz(kind){
+          kind = kind || quizLockKind();
+          if (kind === 'course') submitCourseQuiz(true);
+          else if (kind === 'space') submitClassworkQuiz(currentClassworkId, true);
+        }
+        // Returns true when the quiz is running and the move was held back; `proceed` runs only if the student confirms.
+        function courseQuizLeaveGuard(proceed, fromPopState){
+          const kind = quizLockKind();
+          if (!kind) return false;
+          if (fromPopState) { try { history.pushState(history.state, ''); } catch (e) {} }
+          const m = document.getElementById('appConfirmModal');
+          if (m && !m.classList.contains('hidden')) return true;   // already asking
+          openAppConfirmModal('End the quiz?', 'You can’t leave a quiz that has started. If you leave now, it ends and your answers so far are handed in and scored.', 'End quiz', function(){
+            courseItemMenuOpen = false;
+            endLockedQuiz(kind);
+            if (typeof proceed === 'function') proceed();
+          }, null, 'Keep going');
+          return true;
+        }
+        // Closing the tab or the app also ends it: the clock is stopped on the spot, so the quiz is handed in the next time it opens.
+        window.addEventListener('beforeunload', function(e){
+          if (quizLockKind()) { e.preventDefault(); e.returnValue = ''; return ''; }
+        });
+        window.addEventListener('pagehide', function(ev){
+          try {
+            if (ev && ev.persisted) return;
+            const kind = quizLockKind(); if (!kind) return;
+            if (kind === 'course') { const id = currentCourseItemId; localStorage.setItem(courseQuizQuitKey(id), '1'); localStorage.setItem(courseQuizClockKey(id), String(Date.now() - 1000)); }
+            else { const id = currentClasswork().id; localStorage.setItem(spaceQuizQuitKey(id), '1'); localStorage.setItem(spaceQuizClockKey(id), String(Date.now() - 1000)); }
+          } catch (e) {}
+        });
+        // Switching to another browser tab or app: after 10 seconds away the quiz ends and is handed in.
+        (function(){
+          const AWAY_MS = 10000; let awayAt = 0, awayTimer = null, awayMsg = false;
+          function endForAway(){
+            const kind = quizLockKind(); if (!kind) return;
+            awayMsg = true; endLockedQuiz(kind);
+          }
+          function tellAway(){
+            if (!awayMsg) return; awayMsg = false;
+            try { openAppAlertModal('Your quiz ended because you left the page for more than 10 seconds. It was handed in with the answers you had picked.'); } catch (e) {}
+          }
+          document.addEventListener('visibilitychange', function(){
+            if (document.visibilityState === 'hidden') {
+              awayAt = Date.now(); clearTimeout(awayTimer);
+              if (quizLockKind()) awayTimer = setTimeout(function(){ if (document.visibilityState === 'hidden') endForAway(); }, AWAY_MS);
+            } else {
+              clearTimeout(awayTimer);
+              if (awayAt && Date.now() - awayAt > AWAY_MS && quizLockKind()) endForAway();
+              awayAt = 0; tellAway();
+            }
+          });
+        })();
         function courseItemGoBack(){
           courseItemMenuOpen = false;
-          if (courseQuizInProgress()) {
-            openAppConfirmModal('Leave the quiz?', 'Your answers so far will be handed in and scored.', 'Leave', function(){
-              submitCourseQuiz(true);
-              openCourseDetail(currentCourseId);
-            });
-            return;
-          }
+          if (courseQuizLeaveGuard(function(){ openCourseDetail(currentCourseId); })) return;
           openCourseDetail(currentCourseId);
         }
         function courseItemWhere(c, itemId){
@@ -4394,7 +4462,7 @@ try {
               right: cxIcon('clock', 26, 2.2), rightCls: 'icn',
               cells: [[courseMinutesLabel(secs / 60), 'Time limit'], [String(nq), nq === 1 ? 'Question' : 'Questions'], [item.type === 'gradedQuiz' ? coursePassMarkOf(item) + '%' : '—', item.type === 'gradedQuiz' ? 'To pass' : 'Practice']],
               act: `<button onclick="startCourseQuiz()" class="act">Start quiz</button>` }); }
-            if (Date.now() >= end) setTimeout(() => { if (!courseQuizSubmitted[item.id] && currentCourseItemId === item.id) { submitCourseQuiz(); openAppAlertModal("Time's up. Your quiz was handed in with the answers you had picked."); } }, 50);
+            if (Date.now() >= end) setTimeout(() => { if (!courseQuizSubmitted[item.id] && currentCourseItemId === item.id) { let quit = false; try { quit = !!localStorage.getItem(courseQuizQuitKey(item.id)); localStorage.removeItem(courseQuizQuitKey(item.id)); } catch (e) {} submitCourseQuiz(); openAppAlertModal(quit ? 'Your quiz ended when you left it. It was handed in with the answers you had picked.' : "Time's up. Your quiz was handed in with the answers you had picked."); } }, 50);
             else setTimeout(courseQuizClockRun, 0);
           }
           const idxs = courseQuizQIdx(item);   // this student's questions (a random mix when the quiz is a question bank)
@@ -12953,6 +13021,7 @@ try {
 
         // ---- Classwork detail (view/submit/grade) ----
         function openClassworkDetail(id){
+          if (id !== currentClassworkId && courseQuizLeaveGuard(function(){ openClassworkDetail(id); })) return;
           currentClassworkId = id;
           classworkDetailMenuOpen = false;
           openOverlay('classworkDetail');
@@ -13252,8 +13321,9 @@ try {
         }
         function spaceQuizTimeUp(wid){
           const w = currentClasswork(); if (!w || w.id !== wid || myClassworkQuizSubmission(w)) return;
+          let quit = false; try { quit = !!localStorage.getItem(spaceQuizQuitKey(wid)); localStorage.removeItem(spaceQuizQuitKey(wid)); } catch (e) {}
           submitClassworkQuiz(wid, true);
-          openAppAlertModal("Time's up. Your quiz was handed in with the answers you had picked.");
+          openAppAlertModal(quit ? 'Your quiz ended when you left it. It was handed in with the answers you had picked.' : "Time's up. Your quiz was handed in with the answers you had picked.");
         }
         let spaceQuizClockIv = null;
         function spaceQuizClockRun(){

@@ -3223,6 +3223,7 @@
           switchTab(n);
         }
         function switchTab(n, fromPopState) {
+          if (typeof courseQuizLeaveGuard === 'function' && courseQuizLeaveGuard(function(){ switchTab(n, false); }, fromPopState)) return;
           try { if (n !== currentTab) deskPageAnim(); } catch (e) {}
           // Tabs are locked while the Home skeleton is still loading after login/sign-up
           const lockedShell = document.getElementById('app-shell');
