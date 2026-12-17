@@ -14414,3 +14414,23 @@ body.dark-mode .cc-sheet .it small{ color:#9aa3b2; }
 body.dark-mode .cc-sheet button.it:active{ background:#2a2a2a; }
 @keyframes ccUp{ from{ transform:translateY(100%); } to{ transform:none; } }
 @keyframes ccDim{ from{ opacity:0; } to{ opacity:1; } }
+
+/* ===== Course page: Announce + Share as two white buttons (Students, Analytics, Edit live in the menu) ===== */
+.cx-acts2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 4px; }
+.cx-acts2 button{ display:flex; align-items:center; justify-content:center; gap:10px; background:#fff; border-radius:20px; padding:14px 0; box-shadow:0 6px 16px rgba(10,37,64,.06); font-weight:700; font-size:15px; color:#111827; }
+.cx-acts2 button:active{ transform:scale(.98); }
+body.dark-mode .cx-acts2 button{ background:#1e1e1e; color:#f2f2f2; box-shadow:none; border:1px solid #2b2b2b; }
+@media (min-width:1100px){ #app-shell #overlay .cx-page > .cx-acts2{ max-width:520px; } }
+
+/* ===== Course options sheet ===== */
+.cx-opt-sheet .it{ display:flex; align-items:center; gap:16px; width:100%; text-align:left; padding:14px 6px; border-radius:14px; background:none; font-size:16px; font-weight:500; color:#111827; }
+.cx-opt-sheet .it svg{ flex:0 0 22px; }
+.cx-opt-sheet .it.red{ color:#ef4444; }
+.cx-opt-sheet .it:active{ background:#f3f5f8; }
+.cx-opt-sheet .sep{ height:1px; background:#eef0f3; margin:6px 6px; }
+body.dark-mode .cx-opt-sheet .it{ color:#f2f2f2; }
+body.dark-mode .cx-opt-sheet .it.red{ color:#f87171; }
+body.dark-mode .cx-opt-sheet .sep{ background:#2b2b2b; }
+/* while the menu is open the header sits above everything (the Preview button included) and stays in view */
+html body #overlay:has(.cx-opt-sheet) .cx-hdr-w{ z-index:12000 !important; transform:none !important; }
+html body #overlay:has(.cx-opt-sheet) .cx-fl{ visibility:hidden; }

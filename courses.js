@@ -1720,12 +1720,21 @@ try {
         function courseWelcomeVideoBlockHTML(c){
           const wv = c && c.welcomeVideo;
           if (!wv || !wv.url) return '';
-          return `<div class="rounded-3xl overflow-hidden bg-black mb-4" style="aspect-ratio:16/9;"><video src="${escapeHtml(wv.url)}" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video></div>`;
+          return `<div class="rounded-3xl overflow-hidden bg-black mb-4" style="aspect-ratio:16/9;"><video src="${escapeHtml(wv.url)}#t=1" data-thumb="1" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video></div>`;
         }
 
         function resetNewCourseDraft(){
           newCourseDraft = { title:'', description:'', deliveryType:'uploaded', modules:[], resources:[], finalItems:[], photo:null, welcomeVideo:null, learn:[], audience:'', price:'', currency:'GHS' };
         }
+
+        // Course videos show a real frame from the video (1 second in) before you press play, instead of a blank box.
+        // When you press play the first time it starts from the beginning.
+        document.addEventListener('play', function(e){
+          const v = e.target;
+          if (!v || v.tagName !== 'VIDEO' || !v.dataset || !v.dataset.thumb || v.dataset.started) return;
+          v.dataset.started = '1';
+          try { if (v.currentTime > 0 && v.currentTime < 1.5) v.currentTime = 0; } catch (err) {}
+        }, true);
 
         // Course pages: the header slides away when you scroll down and comes back when you scroll up
         (function(){
@@ -2193,12 +2202,22 @@ try {
           if (ov) ov.innerHTML = courseDetailHTML();
         }
 
+        // Course options sheet: a title, plain rows, then the red row set apart at the bottom. Sits above the Preview button.
+        function courseOptionsSheetHTML(rows){
+          const sv = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+          const ic = { edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', personPlus: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0 0-6M21 20c0-2-1-4-3-4.5"/>', chart: '<path d="M4 20V4M4 20h16M9 16v-5M14 16V8M19 16v-3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>' };
+          const row = r => '<button type="button" class="it' + (r.red ? ' red' : '') + '" onclick="' + r.onclick + '">' + sv + (ic[r.icon] || '') + '</svg><span>' + r.label + '</span></button>';
+          const plain = rows.filter(r => !r.red), red = rows.filter(r => r.red);
+          return '<div class="cc-sheet-dim cx-opt-dim" onclick="toggleCourseDetailMenu()" ontouchmove="event.preventDefault()"></div>' +
+            '<div class="cc-sheet cx-opt-sheet" role="dialog"><div class="grab"></div><h3>Course options</h3>' + plain.map(row).join('') +
+            (red.length ? '<div class="sep"></div>' + red.map(row).join('') : '') + '</div>';
+        }
         function courseDetailMenuDropdownHTML(courseId){
-          return classMenuSheetHTML('toggleCourseDetailMenu', [
-            { onclick: `courseDetailMenuOpen=false; openEditCourse('${courseId}')`, icon: 'edit', label: 'Edit Course' },
+          return courseOptionsSheetHTML([
+            { onclick: `courseDetailMenuOpen=false; openEditCourse('${courseId}')`, icon: 'edit', label: 'Edit course' },
             { onclick: `courseDetailMenuOpen=false; openCourseEnrolledPeople('${courseId}')`, icon: 'personPlus', label: 'People' },
             { onclick: `courseDetailMenuOpen=false; openCourseAnalytics('${courseId}')`, icon: 'chart', label: 'Course analytics' },
-            { onclick: `courseDetailMenuOpen=false; deleteCourse('${courseId}')`, icon: 'trash', label: 'Delete', cls: 'text-red-500' }
+            { onclick: `courseDetailMenuOpen=false; deleteCourse('${courseId}')`, icon: 'trash', label: 'Delete course', red: true }
           ]);
         }
 
@@ -2390,7 +2409,7 @@ try {
               <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-8">
                 <div class="-mx-5 ov-sticky-wrap">
                   ${canManageCourse(c)
-                    ? menuOverlayHeader('Dashboard', courseDetailMenuOpen, 'toggleCourseDetailMenu', courseDetailMenuDropdownHTML(c.id), {backFn: 'overlayGoBack', shortDashes: true, deskCrumb: courseDeskCrumb(c.id, 'Dashboard')})
+                    ? menuOverlayHeader('Dashboard', courseDetailMenuOpen, 'toggleCourseDetailMenu', courseDetailMenuDropdownHTML(c.id), {backFn: 'overlayGoBack', shortDashes: true, dotsMenuIcon: true, deskCrumb: courseDeskCrumb(c.id, 'Dashboard')})
                     : overlayHeader(escapeHtml(c.title), '20px', null, null, { deskCrumb: courseDeskCrumb(c.id) })}
                 </div>
                 <div class="relative overflow-hidden rounded-3xl mb-4" style="height:190px;margin-top:10px;background:${courseFallbackGrad(c)};">
@@ -2588,19 +2607,16 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden relative">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5 cx-page" style="padding-bottom:110px;">
-                <div class="-mx-5 ov-sticky-wrap cx-hdr-w">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', courseDetailMenuDropdownHTML(c.id), {backFn: 'overlayGoBack', shortDashes: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
+                <div class="-mx-5 ov-sticky-wrap cx-hdr-w">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', courseDetailMenuDropdownHTML(c.id), {backFn: 'overlayGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
                 <div class="cx-stats" style="margin-top:6px;">
                   ${courseTileHTML('Earned', `<span class="js-course-earned" data-course="${c.id}">${earned === null ? '—' : courseMoneyShort(earned)}</span>`)}
                   ${courseTileHTML('Students', String(users.length || c.enrolledCount || 0))}
                   ${courseTileHTML('Completed', A.completionRate + '%')}
                 </div>
                 ${courseLiveSectionHTML(c)}
-                <div class="cx-acts">
-                  ${act('Students', `openCourseEnrolledPeople('${c.id}')`, 'users', 'purple')}
-                  ${act('Announce', `setCourseDetailTab('engage')`, 'megaphone', 'blue')}
-                  ${act('Analytics', `openCourseAnalytics('${c.id}')`, 'chart', 'green')}
-                  ${act('Share', `shareCourseLink('${c.id}')`, 'share', 'orange')}
-                  ${act('Edit', `openEditCourse('${c.id}')`, 'pencil', 'blue')}
+                <div class="cx-acts2">
+                  <button onclick="setCourseDetailTab('engage')">${cxIcon('megaphone', 20)}<span>Announce</span></button>
+                  <button onclick="shareCourseLink('${c.id}')">${cxIcon('share', 20)}<span>Share</span></button>
                 </div>
                 <div class="cx-seg">${tabBtn('content', 'Content')}${tabBtn('resources', 'Resources' + (resources.length ? ' (' + resources.length + ')' : ''))}${tabBtn('engage', 'Updates' + (announcements.length ? ' (' + announcements.length + ')' : ''))}</div>
                 ${body}
@@ -2641,16 +2657,16 @@ try {
             const parts = (c.modules || []).map((m, mi) => [ 'Module ' + (mi + 1) + ' · ' + escapeHtml(m.title || ''), m.items || [] ]).concat([[ 'Final project', c.finalItems || [] ]]).filter(x => x[1].length);
             body = courseWelcomeVideoBlockHTML(c) + (parts.length ? parts.map(x => modCard(x[0], x[1])).join('') : empty('No lessons have been added to this course yet.'));
           }
-          const menu = classMenuSheetHTML('toggleCourseDetailMenu', [
+          const menu = courseOptionsSheetHTML([
             { onclick: `courseDetailMenuOpen=false; openReportClass('course','${escapeForJsAttr(c.id)}','${escapeForJsAttr(c.title)}')`, icon: 'flag', label: 'Report this course' },
-            { onclick: `courseDetailMenuOpen=false; leaveCourse('${c.id}')`, icon: 'logout', label: 'End enrollment', cls: 'text-red-500' }
+            { onclick: `courseDetailMenuOpen=false; leaveCourse('${c.id}')`, icon: 'logout', label: 'End enrollment', red: true }
           ]);
           const total2 = total || 0;
           const lessonNo = Math.min(total2, done + 1);
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-8">
-                <div class="-mx-5 ov-sticky-wrap cx-hdr-w">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', menu, {backFn: 'overlayGoBack', shortDashes: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
+                <div class="-mx-5 ov-sticky-wrap cx-hdr-w">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', menu, {backFn: 'overlayGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
                 <div class="cx-hero cx-t-${cxCoverTint(c)}" style="margin-top:6px;min-height:200px;">
                   ${courseCoverOf(c) ? `<img class="photo" src="${escapeHtml(courseCoverOf(c))}" alt=""><div class="shade"></div>` : CX_WAVE}
                   <span class="cx-badge">${pct === 100 ? 'Completed' : 'Enrolled'}</span>
@@ -3350,7 +3366,7 @@ try {
                   <div class="relative rounded-2xl overflow-hidden bg-black" style="aspect-ratio:16/9;">
                     ${d.mediaType === 'image'
                       ? `<img alt="Post image" src="${d.mediaUrl}" class="w-full h-full object-cover">`
-                      : `<video src="${d.mediaUrl}" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline></video>`}
+                      : `<video src="${d.mediaUrl}#t=1" data-thumb="1" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video>`}
                     ${d.mediaUploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-semibold">Uploading...</div>` : ''}
                     <button onclick="removeCourseItemPageMedia()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">${IconBold('close','w-4 h-4')}</button>
                   </div>` : `
@@ -3418,7 +3434,7 @@ try {
               <div class="relative w-full bg-black overflow-hidden" style="aspect-ratio:16/9;border-radius:24px;">
                 ${item.mediaType === 'image'
                   ? `<img src="${item.mediaUrl}" class="w-full h-full object-cover" alt="">`
-                  : `<video src="${item.mediaUrl}" class="w-full h-full object-cover" muted playsinline preload="metadata"></video>`}
+                  : `<video src="${item.mediaUrl}#t=1" class="w-full h-full object-cover" muted playsinline preload="metadata"></video>`}
                 ${item.mediaType === 'video' ? `<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><div style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.94);color:#0F1F33;display:flex;align-items:center;justify-content:center;">${cxIcon('play', 20)}</div></div>` : ''}
                 ${done ? `<span class="cx-done" style="position:absolute;top:10px;right:10px;">${cxIcon('check', 15, 2.8)}</span>` : ''}
               </div>
@@ -3490,7 +3506,7 @@ try {
                 ${item.type === 'video' ? `
                   ${media('aspect-ratio:16/9;')}
                     ${item.mediaUrl
-                      ? `<video id="course-video-${item.id}" src="${item.mediaUrl}" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline onloadedmetadata="checkCourseVideoAudio(this)"></video>`
+                      ? `<video id="course-video-${item.id}" src="${item.mediaUrl}#t=1" data-thumb="1" preload="metadata" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline onloadedmetadata="checkCourseVideoAudio(this)"></video>`
                       : `<span class="text-white">${Icon('video','w-10 h-10')}</span>`}
                   </div>
                   <div id="course-video-noaudio-${item.id}" class="hidden text-xs text-amber-600 font-semibold mb-3">This video file has no audio track -- the sound is missing from the upload itself, not a playback setting.</div>
@@ -4609,7 +4625,7 @@ try {
                   <input type="file" id="course-welcome-input" accept="video/*" class="hidden" onchange="handleCourseWelcomeSelected(event)">
                   ${wv && wv.url ? `
                     <div class="relative rounded-2xl overflow-hidden bg-black" style="aspect-ratio:16/9;">
-                      <video src="${escapeHtml(wv.url)}" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video>
+                      <video src="${escapeHtml(wv.url)}#t=1" data-thumb="1" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video>
                       ${wv.uploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-semibold">Uploading...</div>` : ''}
                       <button onclick="removeCourseWelcomeVideo()" aria-label="Remove welcome video" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">${IconBold('close','w-4 h-4')}</button>
                     </div>` : `
@@ -4803,7 +4819,7 @@ try {
                   <div class="relative rounded-xl overflow-hidden mb-2 bg-black" style="aspect-ratio:16/9;">
                     ${d.mediaType === 'image'
                       ? `<img alt="Post image" src="${d.mediaUrl}" class="w-full h-full object-cover">`
-                      : `<video src="${d.mediaUrl}" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline></video>`}
+                      : `<video src="${d.mediaUrl}#t=1" data-thumb="1" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video>`}
                     ${d.mediaUploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs font-semibold">Uploading...</div>` : ''}
                     <button onclick="removeAddingItemMedia()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">${IconBold('close','w-4 h-4')}</button>
                   </div>` : `
