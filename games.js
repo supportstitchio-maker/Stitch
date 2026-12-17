@@ -3035,7 +3035,10 @@ let userPoints = 0;
           const fname = document.getElementById('auth-cp-fname').value.trim();
           const lname = document.getElementById('auth-cp-lname').value.trim();
           const username = document.getElementById('auth-cp-username').value.trim();
-          const ageRaw = (document.getElementById('auth-cp-age') || { value: '' }).value.trim();
+          const dobTyped = (document.getElementById('auth-cp-age') || { value: '' }).value.trim();
+          // Typed as DD/MM/YYYY; kept as YYYY-MM-DD from here on
+          const dobParsed = /^\d{2}\/\d{2}\/\d{4}$/.test(dobTyped) ? parseTypedDateDDMMYYYY(dobTyped, { allowFuture: true }) : { iso: '' };
+          const ageRaw = dobParsed.iso || (dobTyped ? 'x' : '');
           const err = document.getElementById('auth-complete-profile-error');
           if (!fname || !lname || !username || !ageRaw) {
             err.textContent = 'Please fill in all fields.';
@@ -3047,7 +3050,7 @@ let userPoints = 0;
           const dobDate = dobMatch ? new Date(+dobMatch[1], +dobMatch[2] - 1, +dobMatch[3]) : null;
           const dobOk = !!dobDate && dobDate.getFullYear() === +dobMatch[1] && dobDate.getMonth() === +dobMatch[2] - 1 && dobDate.getDate() === +dobMatch[3];
           if (!dobOk) {
-            err.textContent = 'Enter your date of birth.';
+            err.textContent = 'Enter your date of birth as DD/MM/YYYY (e.g. 07/02/2004).';
             err.classList.add('show');
             return;
           }

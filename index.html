@@ -383,8 +383,8 @@
     </script>
     <!-- While the splash is showing, load the big stylesheet without blocking the first paint, so the
          splash appears at once. Without a splash it stays blocking, so nothing unstyled ever shows. -->
-    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261217wb"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261217wb"></noscript>
+    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261217wc"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261217wc"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -569,13 +569,13 @@
                     </div>
                   </div>
                   <div class="auth-field auth-field-age">
-                    <label for="auth-cp-age">Age</label>
+                    <label for="auth-cp-age">Date of birth</label>
                     <div class="auth-icfield">
                       <svg class="auth-icfield-ic" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                      <input id="auth-cp-age" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="e.g. 21" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                      <input id="auth-cp-age" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" autocomplete="bday" oninput="this.value=formatTypedDateDigits(this.value)">
                     </div>
                   </div>
-                  <div class="auth-cp-note">Your age is private. It is never shown on your profile.</div>
+                  <div class="auth-cp-note">Your date of birth is private. It is never shown on your profile.</div>
                   <!-- Pushed to the bottom to match where the poster-app panel's Continue/Next button sits
                        (see .auth-onboarding-layout and .auth-onboarding-footer in styles.css). -->
                   <div class="auth-onboarding-footer">
@@ -1278,19 +1278,19 @@
     </script>
     <script src="vendor-posthog.js?v=1435_8"></script>
     <script src="analytics.js?v=20261113g"></script>
-    <script src="core.js?v=20261217wb"></script>
+    <script src="core.js?v=20261217wc"></script>
     <script src="feed.js?v=20261212b"></script>
     <script src="chat.js?v=20261212b"></script>
     <script src="study.js?v=20261203a"></script>
-    <script src="courses.js?v=20261217wb"></script>
+    <script src="courses.js?v=20261217wc"></script>
     <script src="quizzesAndGames.js?v=20261208a"></script>
-    <script src="jobs.js?v=20261217wb"></script>
+    <script src="jobs.js?v=20261217wc"></script>
     <script src="creator.js?v=20261208a"></script>
     <script src="settings.js?v=20261201a"></script>
     <script src="profile.js?v=20261210a"></script>
     <script src="overlays.js?v=20261211b"></script>
-    <script src="games.js?v=20261217wb"></script>
-    <script src="workspace.js?v=20261217wb"></script>
+    <script src="games.js?v=20261217wc"></script>
+    <script src="workspace.js?v=20261217wc"></script>
     <script src="payments.js?v=20261208a"></script>
     <script src="sky-dome.js?v=20261205d" defer></script>
 </body>

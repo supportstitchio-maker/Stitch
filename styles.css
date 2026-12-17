@@ -15018,3 +15018,17 @@ html body #overlay .cx-hdr-w h1{ position:static !important; transform:none !imp
 .cx-ann-sheet textarea{ display:block; width:100%; min-height:120px; border:1px solid #e3e7ed; border-radius:16px; padding:12px 14px; font-size:15px; outline:none; resize:none; background:transparent; color:#111827; margin:4px 0 12px; }
 body.dark-mode .cx-ann-sheet textarea{ border-color:#2f2f32; color:#f2f2f2; }
 .cx-ann-sheet .op-btn:disabled{ opacity:.5; }
+/* "Almost there" (phones): plain white page, no blue showing at the corners */
+@media (max-width: 767px){
+  html body #auth-gate:has(#auth-panel-complete-profile.active),
+  html body #auth-gate:has(#auth-panel-complete-profile.active) .auth-stage,
+  html body #auth-gate:has(#auth-panel-complete-profile.active) .auth-scroll-inner{ background:#fff !important; background-image:none !important; border-radius:0 !important; box-shadow:none !important; }
+  html body #auth-gate:has(#auth-panel-complete-profile.active)::before,
+  html body #auth-gate:has(#auth-panel-complete-profile.active)::after,
+  html body #auth-gate:has(#auth-panel-complete-profile.active) .auth-stage::before,
+  html body #auth-gate:has(#auth-panel-complete-profile.active) .auth-stage::after,
+  html body #auth-gate:has(#auth-panel-complete-profile.active) .auth-scroll-inner::before{ display:none !important; }
+  html body.dark-mode #auth-gate:has(#auth-panel-complete-profile.active),
+  html body.dark-mode #auth-gate:has(#auth-panel-complete-profile.active) .auth-stage,
+  html body.dark-mode #auth-gate:has(#auth-panel-complete-profile.active) .auth-scroll-inner{ background:#121212 !important; }
+}
