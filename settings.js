@@ -221,7 +221,7 @@ let appPrefs = {
         // Single source of truth: the in-app pages (Profile -> Terms / Privacy) AND the pre-login
         // Terms modal + footer Privacy modal (games.js) all render from these section lists.
         const LEGAL_LAST_UPDATED = 'December 2026';
-        const LEGAL_SUPPORT_EMAIL = 'support.stitch.io@gmail.com';
+        const LEGAL_SUPPORT_EMAIL = 'support@stittch.com';
         function legalPlanPricesText(){
           try {
             if (typeof CAREER_PLANS !== 'undefined') return `GHS ${CAREER_PLANS.daily.price} per day, GHS ${CAREER_PLANS.weekly.price} per week or GHS ${CAREER_PLANS.monthly.price} per month`;
@@ -487,7 +487,7 @@ let appPrefs = {
             <div class="flex-1 overflow-y-auto no-scrollbar">
             ${overlayHeader('Help Center', '20px', "openOverlay('profileMenu')", null, { hideOnScroll:true, center: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], ['Help Center']] })}
             <div class="px-5 op-pg op-sup" style="padding-bottom:50px;">
-              <label class="op-search">${Icon('search','w-4 h-4')}<input type="search" value="${escapeHtml(helpSearchText)}" oninput="setHelpSearch(this.value)" placeholder="Search help, e.g. payment, calls, profile" autocomplete="off"></label>
+              <label class="op-search">${Icon('search','w-4 h-4')}<input type="search" class="bg-transparent" value="${escapeHtml(helpSearchText)}" oninput="setHelpSearch(this.value)" placeholder="Search help, e.g. payment, calls, profile" autocomplete="off"></label>
               <div class="cxq-card op-card"><div class="top"><span class="tx"><b>Need a person?</b><small>A real person replies, usually within 24 hours</small></span></div>
                 <div class="op-acts"><button class="act" onclick="openOverlayFrom('helpCenter','contactUs')">Contact support</button><button class="act" onclick="openOverlayFrom('helpCenter','reportIssue')">Report an issue</button></div></div>
               <div class="op-pills" style="margin:14px 0 2px;">${cats.map(c => `<button onclick="setHelpCategory(this.dataset.c)" data-c="${escapeHtml(c)}" class="op-pill op-tab${helpCategory === c ? ' on' : ''}">${escapeHtml(c)}</button>`).join('')}</div>
@@ -628,7 +628,7 @@ let appPrefs = {
             <div class="flex-1 overflow-y-auto no-scrollbar">
             ${overlayHeader('Contact support', '20px', null, null, { hideOnScroll:true, center: true, deskCrumb: [['Settings', "openOverlay('profileMenu')"], ['Contact us']] })}
             <div class="px-5 op-pg op-sup" style="padding-bottom:120px;">
-              <div class="cxq-card op-card"><div class="top"><span class="tx"><b>support.stitch.io@gmail.com</b><small>We usually reply within 24 hours</small></span></div></div>
+              <div class="cxq-card op-card"><div class="top"><span class="tx"><b>We read every message</b><small>We reply by email, usually within 24 hours</small></span></div></div>
               <label class="op-flab">What is it about?</label>
               <div class="op-pills" id="contact-topics" style="margin:0;">${contactTopics.map(t => `<button onclick="setContactTopic(this.dataset.t)" data-t="${t}" class="op-pill op-tab sp-chip${d.topic === t ? ' on' : ''}">${t}</button>`).join('')}</div>
               <label class="op-flab">Name</label>
@@ -638,7 +638,7 @@ let appPrefs = {
               <label class="op-flab">Message</label>
               <textarea oninput="updateContactField('message', this.value)" placeholder="Tell us what you need help with..." rows="6" maxlength="1000" class="op-in bg-transparent" style="resize:none;">${escapeHtml(d.message)}</textarea>
               <div class="op-sub" id="contact-count" style="text-align:right;margin-top:4px;">${d.message.length} / 1000</div>
-              <div class="op-prow" style="border-bottom:0;"><span class="op-ric">${Icon('lock','w-5 h-5')}</span><span class="tx"><b>Account ID and app version attached</b><small>So we find your account faster. Nothing else.</small></span></div>
+              <div class="op-prow" style="border-bottom:0;"><span class="tx"><b>Account ID and app version attached</b><small>So we find your account faster. Nothing else.</small></span></div>
             </div>
             </div>
             <div class="op-foot"><button id="contact-send-btn" onclick="submitContactForm()" class="op-btn">Send message</button></div>

@@ -3166,7 +3166,7 @@ let userPoints = 0;
             get html(){
               return (typeof legalPrivacySections === 'function')
                 ? legalDateLineHTML('plain') + legalRenderHTML(legalPrivacySections(), 'plain')
-                : '<p>Questions about privacy? Email support.stitch.io@gmail.com.</p>';
+                : '<p>Questions about privacy? Email support@stittch.com.</p>';
             }
           },
           help: {
@@ -3186,7 +3186,7 @@ let userPoints = 0;
             title: 'Contact Us',
             html: `
               <p>Have a question, feedback, or just want to say hi? We'd love to hear from you.</p>
-              <p style="font-size:15px;font-weight:700;color:#111827;margin-top:10px;">support.stitch.io@gmail.com</p>
+              <p style="font-size:15px;font-weight:700;color:#111827;margin-top:10px;">support@stittch.com</p>
               <p>We read every message and typically reply within 24 hours. For account-specific issues, include the email address on your Stittch account so we can look you up quickly.</p>
             `
           },
@@ -3194,7 +3194,7 @@ let userPoints = 0;
             title: 'Report an Issue',
             html: `
               <p>Run into a bug, broken feature, or something that just doesn't look right? Let us know and we'll take a look.</p>
-              <p style="font-size:15px;font-weight:700;color:#111827;margin-top:10px;">support.stitch.io@gmail.com</p>
+              <p style="font-size:15px;font-weight:700;color:#111827;margin-top:10px;">support@stittch.com</p>
               <p>To help us fix it fast, include: what you were trying to do, what happened instead, and the device/browser you're using. Screenshots help a lot too.</p>
               <p>If it's an urgent safety or abuse concern involving another user, mention that clearly in your subject line so we can prioritize it.</p>
             `

@@ -2358,7 +2358,6 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             <div class="flex-1 overflow-y-auto">
               ${overlayHeader('Settings', '20px', null, null, { hideOnScroll:true, right:true, titleClass:'stg-head-title', deskCrumb: [['Settings']] })}
               <div class="px-5 stg-main" style="padding-bottom:28px;">
-              ${stgProfileCardHTML()}
               ${stgGroup('Account', `
                 ${stgProRowHTML()}
                 ${stgRow('bars', 'Activity', 'Posts, likes', "openOverlayFrom('profileMenu','profileAnalytics')")}

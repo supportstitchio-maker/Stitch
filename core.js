@@ -2513,7 +2513,7 @@
         });
 
         const FORMSPREE_FORM_ID = 'xaqrgkkv';
-        const SUGGESTIONS_EMAIL = 'support.stitch.io@gmail.com';
+        const SUGGESTIONS_EMAIL = 'support@stittch.com';
 
         let currentTab = 0;
         let studySub = 'resources';

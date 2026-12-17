@@ -15108,3 +15108,10 @@ body.dark-mode .op-faq-a{ border-color:#262628; }
 body.dark-mode .op-rd{ border-color:#4a4a4e; } body.dark-mode .op-choice.on .op-rd{ border-color:#f2f2f2; }
 .op-sup textarea.op-in{ min-height:120px; }
 html body .op-search input{ -webkit-appearance:none; appearance:none; border:0 !important; box-shadow:none !important; padding:0 !important; height:auto !important; background:transparent !important; }
+/* Help Center search: one box only, no shape around the text */
+html body #overlay .op-search input[type=search], html body.dark-mode #overlay .op-search input[type=search]{ -webkit-appearance:none !important; appearance:none !important; border:0 !important; outline:0 !important; box-shadow:none !important; background:transparent !important; border-radius:0 !important; padding:0 !important; height:auto !important; }
+html body #overlay .op-search input[type=search]::-webkit-search-decoration, html body #overlay .op-search input[type=search]::-webkit-search-cancel-button{ -webkit-appearance:none; }
+/* Chosen topic shows in dark mode too */
+html body.dark-mode #overlay .op-sup .op-pill.sp-chip.on{ background:#f2f2f2 !important; color:#111 !important; }
+html body:not(.dark-mode) #overlay .op-sup .op-pill.sp-chip.on{ background:linear-gradient(135deg,#1e90ff,#4169e1) !important; color:#fff !important; }
+html body #overlay .op-search input[type=search]:not(#_):not(#__):not(#___){ border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important; padding:0 !important; height:auto !important; outline:0 !important; }
