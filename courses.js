@@ -4164,13 +4164,14 @@ try {
           { const { course: qc, item: qi } = findCourseItem(); if (qi && courseQuizTimed(qc, qi)) { const end = courseQuizDeadline(qi.id); if (!end || Date.now() >= end) return; } }
           if (!courseQuizAnswers[currentCourseItemId]) courseQuizAnswers[currentCourseItemId] = [];
           courseQuizAnswers[currentCourseItemId][qIndex] = optIndex;
-          pauseAllOverlayMedia();
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = courseItemDetailHTML();
+          // Mark the pick in place, so the page doesn't redraw or move
+          const btns = document.querySelectorAll(`#overlay [data-cq="${qIndex}"]`);
+          if (btns.length) btns.forEach(b => { const on = +b.dataset.opt === optIndex; b.classList.toggle('cq-on', on); b.classList.toggle('border-gray-200', !on); });
+          else { const ov = document.getElementById('overlay'); const sc = ov && ov.querySelector('.overflow-y-auto'); const top = sc ? sc.scrollTop : 0; if (ov) { ov.innerHTML = courseItemDetailHTML(); const s2 = ov.querySelector('.overflow-y-auto'); if (s2) s2.scrollTop = top; } }
           queueSaveUserState();
         }
 
-        function submitCourseQuiz(){
+        function submitCourseQuiz(quiet){
           try { localStorage.removeItem(courseQuizClockKey(currentCourseItemId)); } catch(e){}
           courseQuizSubmitted[currentCourseItemId] = true;
           const { item } = findCourseItem();
@@ -4183,7 +4184,7 @@ try {
           if (ov) ov.innerHTML = courseItemDetailHTML();
           queueSaveUserState();
           syncMyCourseProgress(currentCourseId);
-          if (item && !wasDone) setTimeout(() => showCourseLessonDone(allCourses.find(x => x.id === currentCourseId), item), 900);
+          if (item && !wasDone && !quiet) setTimeout(() => showCourseLessonDone(allCourses.find(x => x.id === currentCourseId), item), 900);
         }
 
         // ---- Quiz time limit: the Duration of a quiz is enforced. The clock starts when the student taps Start,
@@ -4246,7 +4247,24 @@ try {
         // ---- Lesson page: three-dots menu ----
         let courseItemMenuOpen = false;
         function toggleCourseItemMenu(){ courseItemMenuOpen = !courseItemMenuOpen; const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseItemDetailHTML(); }
-        function courseItemGoBack(){ courseItemMenuOpen = false; openCourseDetail(currentCourseId); }
+        function courseQuizInProgress(){
+          const { course, item } = findCourseItem();
+          if (!course || !item || !courseItemIsQuiz(item.type) || courseQuizSubmitted[item.id]) return false;
+          if (typeof courseIsStudentView === 'function' && !courseIsStudentView(course)) return false;
+          const a = courseQuizAnswers[item.id] || [];
+          return courseQuizDeadline(item.id) > 0 || a.some(x => x !== undefined && x !== null);
+        }
+        function courseItemGoBack(){
+          courseItemMenuOpen = false;
+          if (courseQuizInProgress()) {
+            openAppConfirmModal('Leave the quiz?', 'Your answers so far will be handed in and scored.', 'Leave', function(){
+              submitCourseQuiz(true);
+              openCourseDetail(currentCourseId);
+            });
+            return;
+          }
+          openCourseDetail(currentCourseId);
+        }
         function courseItemWhere(c, itemId){
           for (let mi = 0; mi < (c.modules || []).length; mi++) { const ii = (c.modules[mi].items || []).findIndex(x => x.id === itemId); if (ii > -1) return [mi, ii]; }
           return null;
@@ -4394,8 +4412,8 @@ try {
                   let cls = 'border-gray-200';
                   if (isCorrectOpt) cls = 'border-emerald-600 bg-emerald-50 text-emerald-700';
                   else if (isWrongPick) cls = 'border-red-400 bg-red-50 text-red-600';
-                  else if (selected) cls = `border-[${NAVY}]`;
-                  return `<button ${submitted ? 'disabled' : `onclick="selectQuizAnswer(${qi},${oi})"`} class="w-full text-left px-4 py-2.5 rounded-2xl border mb-2 text-sm font-medium ${cls}">${escapeHtml(opt)}</button>`;
+                  else if (selected) cls = 'cq-on';
+                  return `<button ${submitted ? 'disabled' : `onclick="selectQuizAnswer(${qi},${oi})" data-cq="${qi}" data-opt="${oi}"`} class="w-full text-left px-4 py-2.5 rounded-2xl border mb-2 text-sm font-medium ${cls}">${escapeHtml(opt)}</button>`;
                 }).join('')}
               </div>`; }).join('')}
             ${submitted
@@ -4418,10 +4436,10 @@ try {
                     : cell(score + '/' + questions.length, 'Right') + cell('Practice', 'Not graded') + act;
                   const improve = ok && graded && st && !st.gradeOk ? `<button onclick="retryCourseQuiz()" class="cxq-lnk">Your course grade is below the ${st.need}% the certificate needs. Retake to raise it</button>` : '';
                   return `<div class="cxq-card"><div class="top"><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="pc ${graded ? (ok ? 'ok' : 'no') : ''}">${pct}%</span></div><div class="row">${cells}</div></div>
-                    ${!ok ? `<p class="cxq-tip">You need ${pm}% to pass this quiz. Go over the lesson again, then retake it.</p>` : ''}${improve}`;
+                    ${!ok ? `<p class="cxq-tip">You need ${pm}% to pass this quiz. Go over the lesson again, then retake it.</p>` : ''}${improve}${ok && !improve ? `<button onclick="retryCourseQuiz()" class="cxq-lnk">Retake this quiz</button>` : ''}`;
                 })()
               : `<button onclick="submitCourseQuiz()" class="ink-btn w-full flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm text-white mb-4">Submit</button>`}
-            ${courseQuizSubmissionHTML(item)}`;
+`;
         }
 
         function courseQuizSubmissionHTML(item){

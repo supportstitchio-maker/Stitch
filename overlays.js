@@ -188,6 +188,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function courseNavHasBack(){ return courseNavStack.length > 0; }
 
         function overlayGoBack(){
+          // A course quiz in progress: leaving hands it in (asks first)
+          if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'courseItemDetail' && typeof courseQuizInProgress === 'function' && courseQuizInProgress()) { courseItemGoBack(); return; }
           if (overlayReturnTo) {
             const target = overlayReturnTo;
             overlayReturnTo = null;

@@ -15115,3 +15115,6 @@ html body #overlay .op-search input[type=search]::-webkit-search-decoration, htm
 html body.dark-mode #overlay .op-sup .op-pill.sp-chip.on{ background:#f2f2f2 !important; color:#111 !important; }
 html body:not(.dark-mode) #overlay .op-sup .op-pill.sp-chip.on{ background:linear-gradient(135deg,#1e90ff,#4169e1) !important; color:#fff !important; }
 html body #overlay .op-search input[type=search]:not(#_):not(#__):not(#___){ border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important; padding:0 !important; height:auto !important; outline:0 !important; }
+/* Course quiz: picked answer */
+#overlay button.cq-on{ border-color:#1e90ff !important; box-shadow:0 0 0 1px #1e90ff inset; }
+body.dark-mode #overlay button.cq-on{ border-color:#f2f2f2 !important; box-shadow:0 0 0 1px #f2f2f2 inset; }
