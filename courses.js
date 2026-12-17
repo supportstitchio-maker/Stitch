@@ -2310,6 +2310,14 @@ try {
         }
 
         // ---- Course enrollment form ----
+        // Lesson page Next: people who haven't enrolled must enrol before moving on
+        function courseLessonNext(courseId, nextId){
+          const c = (typeof allCourses !== 'undefined' ? allCourses : []).find(x => x.id === courseId);
+          const enrolled = enrolledCourseIds.includes(courseId) || (c && typeof canManageCourse === 'function' && canManageCourse(c));
+          if (!enrolled) { openCourseEnrollForm(courseId); return; }
+          openCourseItemDetail(courseId, nextId);
+        }
+
         function openCourseEnrollForm(courseId){
           courseEnrollDraft = {
             courseId,
@@ -3013,14 +3021,19 @@ try {
           }
           return addResourceButton + resources.map(r => `
             <a href="${r.url ? escapeHtml(r.url) : '#'}" target="_blank" rel="noopener" class="flat-row flex items-center gap-3 bg-white rounded-3xl p-4 mb-3 shadow-sm border border-gray-100 ${r.url ? '' : 'pointer-events-none opacity-60'}">
-              <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background:rgba(10,37,64,0.08);color:${NAVY};">${Icon(r.type === 'audio' ? 'mic' : 'video','w-5 h-5')}</div>
+              <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background:rgba(10,37,64,0.08);color:${NAVY};">${Icon(courseResInfo(r.type)[2],'w-5 h-5')}</div>
               <div class="flex-1 min-w-0">
                 <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(r.title || 'Untitled resource')}</div>
-                <div class="text-xs text-gray-400">${r.type === 'audio' ? 'Audio' : 'Video'}${r.duration ? ' · ' + escapeHtml(r.duration) : ''}${r.url ? '' : ' · No link added yet'}</div>
+                <div class="text-xs text-gray-400">${courseResInfo(r.type)[1]}${r.fileName ? ' · ' + escapeHtml(r.fileName) : ''}${r.duration ? ' · ' + escapeHtml(r.duration) : ''}${r.url ? '' : ' · No link added yet'}</div>
               </div>
               ${r.url ? `<span class="text-gray-400 flex-shrink-0">${Icon('download','w-4 h-4')}</span>` : ''}
             </a>`).join('');
         }
+
+        // Resource kinds: Video, Audio, Book, Notes, File. Book / Notes / File can be an uploaded document or a link.
+        const COURSE_RES_TYPES = [['video','Video','video'],['audio','Audio','mic'],['book','Book','book'],['notes','Notes','doc'],['file','File','file']];
+        function courseResInfo(type){ return COURSE_RES_TYPES.find(t => t[0] === type) || COURSE_RES_TYPES[0]; }
+        function courseResIsDoc(type){ return type === 'book' || type === 'notes' || type === 'file'; }
 
         function openEngageAddResource(courseId){
           if (!canManageCourse(courseId)) return;
@@ -3042,8 +3055,8 @@ try {
           const existing = (editIndex !== undefined && editIndex !== null) ? (c.resources || [])[editIndex] : null;
           courseResourcePageEditIndex = existing ? editIndex : null;
           courseResourcePageDraft = existing
-            ? { title: existing.title || '', type: existing.type === 'audio' ? 'audio' : 'video', url: existing.url || '', duration: existing.duration || '' }
-            : { title: '', type: 'video', url: '', duration: '' };
+            ? { title: existing.title || '', type: courseResInfo(existing.type)[0], url: existing.url || '', duration: existing.duration || '', fileName: existing.fileName || '', uploading: false }
+            : { title: '', type: 'video', url: '', duration: '', fileName: '', uploading: false };
           openOverlay('courseAddResource');
         }
 
@@ -3055,12 +3068,31 @@ try {
         function setCourseResourcePageType(type){
           if (!courseResourcePageDraft) return;
           courseResourcePageDraft.type = type;
-          document.querySelectorAll('#overlay [data-res-type]').forEach(btn => {
-            const on = btn.getAttribute('data-res-type') === type;
-            btn.className = 'flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-full text-xs font-bold ' + (on ? 'text-white' : 'bg-gray-100 text-gray-500');
-            btn.style.background = on ? NAVY : '';
+          rerenderCourseResourcePage();
+        }
+        function rerenderCourseResourcePage(){
+          const ov = document.getElementById('overlay'); if (!ov) return;
+          const sc = ov.querySelector('.overflow-y-auto'); const top = sc ? sc.scrollTop : 0;
+          ov.innerHTML = courseAddResourcePageHTML();
+          const sc2 = ov.querySelector('.overflow-y-auto'); if (sc2) sc2.scrollTop = top;
+        }
+        function pickCourseResourceFile(){ const i = document.getElementById('course-res-file-input'); if (i) { i.value = ''; i.click(); } }
+        function handleCourseResourceFile(e){
+          const file = e.target.files && e.target.files[0];
+          const d = courseResourcePageDraft;
+          if (!file || !d) return;
+          if (file.size > 50 * 1024 * 1024) { openAppAlertModal('This file is bigger than 50 MB. Please upload a smaller file or add a link instead.'); return; }
+          d.fileName = file.name; d.uploading = true; d.url = '';
+          if (!d.title.trim()) d.title = file.name.replace(/\.[^.]+$/, '');
+          rerenderCourseResourcePage();
+          uploadCourseItemMediaToStorage(file, 'res' + Date.now() + Math.random().toString(36).slice(2,6)).then(url => {
+            if (courseResourcePageDraft !== d) return;
+            d.uploading = false;
+            if (url) d.url = url; else { d.fileName = ''; openAppAlertModal("We couldn't upload that file. Check your connection and try again."); }
+            rerenderCourseResourcePage();
           });
         }
+        function removeCourseResourceFile(){ const d = courseResourcePageDraft; if (!d) return; d.fileName = ''; d.url = ''; d.uploading = false; rerenderCourseResourcePage(); }
 
         function cancelCourseResourcePage(){
           returnToCourseEngage(courseResourcePageCourseId, 'resources');
@@ -3070,10 +3102,11 @@ try {
           const d = courseResourcePageDraft;
           const c = courseForEditorPages(courseResourcePageCourseId);
           if (!d || !c) return;
+          if (d.uploading) { openAppAlertModal('Your file is still uploading. Please wait a moment.'); return; }
           if (!d.title.trim()) { openAppAlertModal('Please add a title for this resource.'); return; }
           const isDraft = courseResourcePageCourseId === DRAFT_COURSE_ID;
           if (!c.resources) c.resources = [];
-          const clean = { title: d.title.trim(), type: d.type, url: (d.url || '').trim(), duration: (d.duration || '').trim() };
+          const clean = { title: d.title.trim(), type: d.type, url: (d.url || '').trim(), duration: courseResIsDoc(d.type) ? '' : (d.duration || '').trim(), fileName: courseResIsDoc(d.type) ? (d.fileName || '') : '' };
           if (courseResourcePageEditIndex !== null && c.resources[courseResourcePageEditIndex]) {
             c.resources[courseResourcePageEditIndex] = Object.assign({}, c.resources[courseResourcePageEditIndex], clean);
           } else {
@@ -3087,6 +3120,7 @@ try {
           const d = courseResourcePageDraft;
           if (!d || !courseForEditorPages(courseResourcePageCourseId)) { setTimeout(closeOverlay, 0); return '<div class="flex-1"></div>'; }
           const isEditing = courseResourcePageEditIndex !== null;
+          const isDoc = courseResIsDoc(d.type);
           const typeBtn = (key, label, icon) => `<button data-res-type="${key}" onclick="setCourseResourcePageType('${key}')" class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-full text-xs font-bold ${d.type === key ? 'text-white' : 'bg-gray-100 text-gray-500'}" style="${d.type === key ? `background:${NAVY};` : ''}">${Icon(icon,'w-3.5 h-3.5')} ${label}</button>`;
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
@@ -3098,19 +3132,29 @@ try {
               </div>
               <div class="mb-4">
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Type</label>
-                <div class="flex gap-2">${typeBtn('video', 'Video', 'video')}${typeBtn('audio', 'Audio', 'mic')}</div>
+                <div class="cx-res-types">${COURSE_RES_TYPES.map(t => typeBtn(t[0], t[1], t[2])).join('')}</div>
               </div>
               <div class="mb-4">
+                ${isDoc ? `
+                <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">File</label>
+                <input type="file" id="course-res-file-input" class="hidden" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip" onchange="handleCourseResourceFile(event)">
+                ${d.fileName ? `<div class="cx-res-file"><span class="ic">${Icon(courseResInfo(d.type)[2],'w-5 h-5')}</span><span class="tx"><b>${escapeHtml(d.fileName)}</b><small>${d.uploading ? '<span class="cx-btn-spin dk"></span>Uploading...' : 'Uploaded'}</small></span>${d.uploading ? '' : `<button type="button" onclick="removeCourseResourceFile()" class="rm">Remove</button>`}</div>`
+                  : `<button type="button" onclick="pickCourseResourceFile()" class="cx-res-up">${Icon('upload','w-5 h-5')}<span><b>Upload a file</b><small>PDF, Word, PowerPoint, Excel or text · up to 50 MB</small></span></button>`}
+              </div>
+              ${d.fileName ? '' : `<div class="mb-4">
+                <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Or add a link</label>
+                <input type="text" value="${escapeHtml(d.url)}" oninput="updateCourseResourcePageField('url', this.value)" placeholder="Link to the book, notes or file" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none" autocapitalize="none" autocorrect="off">
+              </div>`}` : `
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Link</label>
                 <input type="text" value="${escapeHtml(d.url)}" oninput="updateCourseResourcePageField('url', this.value)" placeholder="Link (video, direct file, etc.)" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none" autocapitalize="none" autocorrect="off">
               </div>
               <div class="mb-4">
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Duration <span class="normal-case font-medium text-gray-400">(optional)</span></label>
                 <input type="text" value="${escapeHtml(d.duration)}" oninput="updateCourseResourcePageField('duration', this.value)" placeholder="e.g. 12 min" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none">
-              </div>
+              </div>`}
             </div>
             </div>
-            ${courseEditorFooterHTML(isEditing ? 'Save Changes' : 'Add Resource', 'confirmCourseResourcePage()')}`;
+            ${courseEditorFooterHTML(d.uploading ? '<span class="cx-btn-spin"></span>Uploading...' : (isEditing ? 'Save Changes' : 'Add Resource'), d.uploading ? '' : 'confirmCourseResourcePage()')}`;
         }
 
         // ---- Course "Engage" tab (posts, quizzes, assignments) ----
@@ -4066,7 +4110,7 @@ try {
             <div class="flex-1 flex flex-col overflow-hidden relative">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5" style="padding-bottom:${isQuiz ? '40' : '110'}px;">
 <div class="-mx-5 ov-sticky-wrap cx-hdr-w cx-hdr-c">${menuOverlayHeader(escapeHtml(item.title), courseItemMenuOpen, 'toggleCourseItemMenu', courseItemMenuHTML(course, item), {backFn: 'courseItemGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(course.id, item.title)})}</div>
-                <div style="display:flex;gap:8px;margin:2px 0 14px;"><span class="cxs-pill">${escapeHtml(courseItemTypeLabel(item.type))}</span>${item.duration ? `<span class="cxs-pill">${cxIcon('clock', 13, 2.4)} ${escapeHtml(item.duration)}</span>` : ''}${done ? `<span class="cx-tag cx-t-green cxs-sq">${cxIcon('check', 12, 2.8)} Completed</span>` : ''}</div>
+                <div style="display:flex;gap:8px;margin:2px 0 14px;"><span class="cxs-pill">${escapeHtml(courseItemTypeLabel(item.type))}</span>${item.duration ? `<span class="cxs-pill">${cxIcon('clock', 13, 2.4)} ${escapeHtml(item.duration)}</span>` : ''}${done ? `<span class="cxs-pill cxs-done">${cxIcon('check', 13, 2.6)} Completed</span>` : ''}</div>
                 ${item.type === 'video' ? `
                   ${media('aspect-ratio:16/9;')}
                     ${item.mediaUrl
@@ -4099,7 +4143,7 @@ try {
                   if (!done) return `<button onclick="markCourseItemComplete()" class="cx-btn p">Mark as complete</button>`;
                   // finished: the button moves you on to the next lesson
                   const all = courseAllItems(course); const k = all.findIndex(x => x.id === item.id); const nx = k > -1 ? all[k + 1] : null;
-                  return nx ? `<button onclick="openCourseItemDetail('${course.id}','${nx.id}')" class="cx-btn p cx-next">Next${cxIcon('right', 18, 2.6)}</button>`
+                  return nx ? `<button onclick="courseLessonNext('${course.id}','${nx.id}')" class="cx-btn p cx-next">Next${cxIcon('right', 18, 2.6)}</button>`
                     : `<button onclick="openCourseDetail('${course.id}')" class="cx-btn p cx-next">Back to course</button>`;
                 })()}
               </div>` : ''}
@@ -4245,10 +4289,10 @@ try {
           return `
             <div class="flex items-center justify-between gap-2 py-3 mb-1" style="border-bottom:1px solid rgba(107,114,128,0.18);">
               <button onclick="openCourseAddResource('${DRAFT_COURSE_ID}', ${ri})" class="min-w-0 flex-1 flex items-center gap-3 text-left">
-                <div class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(10,37,64,0.08);color:${NAVY};">${Icon(r.type === 'audio' ? 'mic' : 'video','w-4 h-4')}</div>
+                <div class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(10,37,64,0.08);color:${NAVY};">${Icon(courseResInfo(r.type)[2],'w-4 h-4')}</div>
                 <div class="min-w-0">
                   <div class="text-sm font-semibold text-gray-800 truncate">${escapeHtml(r.title || 'Untitled resource')}</div>
-                  <div class="text-xs text-gray-400 truncate">${r.type === 'audio' ? 'Audio' : 'Video'}${r.duration ? ' · ' + escapeHtml(r.duration) : ''}${r.url ? '' : ' · No link yet'}</div>
+                  <div class="text-xs text-gray-400 truncate">${courseResInfo(r.type)[1]}${r.fileName ? ' · ' + escapeHtml(r.fileName) : ''}${r.duration ? ' · ' + escapeHtml(r.duration) : ''}${r.url ? '' : ' · No link yet'}</div>
                 </div>
               </button>
               <div class="flex items-center gap-1 flex-shrink-0">
