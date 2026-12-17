@@ -14551,3 +14551,12 @@ html body #ws-kchips .filter-pill{ border-radius:14px !important; }
 html body .ws-cc.ws-crs .ws-crs-pr .ws-bar{ height:3px !important; border-radius:2px !important; background:#4b5563 !important; }
 html body.dark-mode .ws-cc.ws-crs .ws-crs-pr .ws-bar{ background:#5b6270 !important; }
 html body .ws-cc.ws-crs .ws-crs-pr .ws-bar i{ border-radius:2px !important; }
+/* Bottom panels: row words in Gendy */
+html body .cx-opt-sheet button.it, html body .cx-opt-sheet button.it span,
+html body .cc-sheet button.it b{ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; letter-spacing:.01em; }
+html body .cx-opt-sheet button.it{ font-size:17px !important; }
+/* Course videos: no black gradient behind the phone's video controls */
+#overlay video::-webkit-media-controls-panel{ background-image:none !important; background:transparent !important; }
+#overlay video::-webkit-media-controls-enclosure{ background:transparent !important; }
+#overlay video::-webkit-media-controls-current-time-display,
+#overlay video::-webkit-media-controls-time-remaining-display{ text-shadow:0 1px 3px rgba(0,0,0,.55); }
