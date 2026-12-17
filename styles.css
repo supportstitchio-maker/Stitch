@@ -10962,6 +10962,8 @@ html body.dark-mode #challengeModalContent .ar-root .ar-chip.on{ background:#1e9
 /* Desktop: dialogs, sheets and notices dim/blur only the page, never the nav bar or the page header. The nav bar stays sharp but cannot be clicked while one is open. */
 @media (min-width:1100px){
   html body :is(#challengeModal, #app-toast-scrim, .confirm-sheet-wrap, #callNotesModal, #lectureAddModal, #notifDetailModal, .convo-sheet-scrim.items-end, .dsk-scrim-dim, #delete-delay-overlay){
+    /* fixed to the window: when absolute, left was measured from #app-shell (already pushed right by the nav bar), so the dim started far too late and the right panel was left bright */
+    position:fixed !important;
     left:var(--scrim-left,0px) !important; top:var(--scrim-top,0px) !important; right:0 !important; bottom:0 !important;
     width:auto !important; height:auto !important;
   }
