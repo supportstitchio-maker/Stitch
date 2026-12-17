@@ -2816,6 +2816,23 @@ try {
         // "What is inside" card state (per course): which cards are closed, and whether every module is shown
         const courseWiClosed = {}, courseWiAll = {};
         function rerenderCourseDetail(){ const ov = document.getElementById('overlay'); if (ov) { const sc = ov.querySelector('.overflow-y-auto'); const y = sc ? sc.scrollTop : 0; ov.innerHTML = courseDetailHTML(); const sc2 = ov.querySelector('.overflow-y-auto'); if (sc2) sc2.scrollTop = y; } }
+        // Tapping a module card (or a lesson in it) opens it. The free first module opens for everyone; the rest need enrolling.
+        function courseWiCanOpen(c, i){ return i === 0 || enrolledCourseIds.includes(c.id) || (canManageCourse(c) && !coursePreviewAsStudent); }
+        function courseWiLocked(c){
+          if (coursePreviewAsStudent) { openAppAlertModal('Students open this module after they enroll. The first module is the free preview.'); return; }
+          openCourseEnrollForm(c.id);
+        }
+        function openCourseWi(cid, i){
+          const c = allCourses.find(x => x.id === cid); if (!c) return;
+          const m = (c.modules || [])[i]; const first = m && (m.items || [])[0];
+          if (!courseWiCanOpen(c, i)) { courseWiLocked(c); return; }
+          if (first) openCourseItemDetail(cid, first.id);
+        }
+        function openCourseWiItem(cid, i, itemId){
+          const c = allCourses.find(x => x.id === cid); if (!c) return;
+          if (!courseWiCanOpen(c, i)) { courseWiLocked(c); return; }
+          openCourseItemDetail(cid, itemId);
+        }
         function toggleCourseWi(cid, i){ const k = cid + ':' + i; courseWiClosed[k] = !courseWiClosed[k]; rerenderCourseDetail(); }
         function toggleCourseWiAll(cid){ courseWiAll[cid] = !courseWiAll[cid]; rerenderCourseDetail(); }
 
@@ -2849,8 +2866,8 @@ try {
             const closed = !!courseWiClosed[c.id + ':' + i];
             const sub = its.length + ' lesson' + (its.length === 1 ? '' : 's') + (min ? ' · ' + courseMinutesLabel(min) : '');
             return `<div class="cxw-card">
-              <button type="button" class="cxw-top" onclick="toggleCourseWi('${c.id}',${i})"><span class="num">${i + 1}</span><span class="tx"><b><span class="tt">${escapeHtml(m.title || 'Untitled')}</span>${i === 0 ? '<span class="free">Free preview</span>' : ''}</b><small>${sub}</small></span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${closed ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M6 15l6-6 6 6"/>'}</svg></span></button>
-              ${closed || !its.length ? '' : `<div class="cxw-ls">${its.map(it => `<div class="li"${i === 0 ? ` onclick="openCourseItemDetail('${c.id}','${it.id}')" style="cursor:pointer;"` : ''}><span>${escapeHtml(it.title || 'Untitled')}</span><em>${escapeHtml(it.duration || courseItemTypeLabel(it.type))}</em></div>`).join('')}</div>`}
+              <div role="button" tabindex="0" class="cxw-top" onclick="openCourseWi('${c.id}',${i})"><span class="num">${i + 1}</span><span class="tx"><b><span class="tt">${escapeHtml(m.title || 'Untitled')}</span>${i === 0 ? '<span class="free">Free preview</span>' : ''}</b><small>${sub}</small></span><span class="chev" role="button" aria-label="Show or hide lessons" onclick="event.stopPropagation();toggleCourseWi('${c.id}',${i})"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${closed ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M6 15l6-6 6 6"/>'}</svg></span></div>
+              ${closed || !its.length ? '' : `<div class="cxw-ls">${its.map(it => `<div class="li" onclick="openCourseWiItem('${c.id}',${i},'${it.id}')" style="cursor:pointer;"><span>${escapeHtml(it.title || 'Untitled')}</span><em>${escapeHtml(it.duration || courseItemTypeLabel(it.type))}</em></div>`).join('')}</div>`}
             </div>`;
           };
           const totMods = mods.length, shown = courseWiAll[c.id] ? mods : mods.slice(0, 4);

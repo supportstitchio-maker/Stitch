@@ -14639,3 +14639,6 @@ html body .cxw-top .tt{ margin:0 !important; }
   html body .confirm-sheet > div[style*="width:40px;height:4"],
   html body .rounded-t-3xl > div[style*="width:40px;height:4"]{ display:none !important; }
 }
+.cxw-top{ cursor:pointer; }
+.cxw-top:active{ background:rgba(0,0,0,.02); }
+.cxw-top .chev{ cursor:pointer; }
