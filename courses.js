@@ -3994,8 +3994,8 @@ try {
                   </button>`}
                 </div>` : ''}
               <div class="mb-4">
-                <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Duration <span class="normal-case font-medium text-gray-400">(optional)</span></label>
-                <input type="text" value="${escapeHtml(d.duration)}" oninput="updateCourseItemPageField('duration', this.value)" placeholder="e.g. 5 min" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none">
+                <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">${courseItemIsQuiz(d.type) ? 'Time limit' : 'Duration'} <span class="normal-case font-medium text-gray-400">(optional)</span></label>
+                <input type="text" value="${escapeHtml(d.duration)}" oninput="updateCourseItemPageField('duration', this.value)" placeholder="${courseItemIsQuiz(d.type) ? 'e.g. 10 min' : 'e.g. 5 min'}" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none">${courseItemIsQuiz(d.type) ? '<div class="cqi-tl-note">Students get this long once they start the quiz. When time runs out it is handed in by itself. Leave it empty for no time limit.</div>' : ''}
               </div>
               ${!isQuiz && ['project', 'assignment', 'reading'].includes(d.type) ? `
                 <input type="file" id="course-brief-input" accept=".docx,.pdf,.txt,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain" class="hidden" onchange="handleCourseBriefFile(event)">
@@ -4120,6 +4120,7 @@ try {
 
         function selectQuizAnswer(qIndex, optIndex){
           if (courseQuizSubmitted[currentCourseItemId]) return;
+          { const { course: qc, item: qi } = findCourseItem(); if (qi && courseQuizTimed(qc, qi)) { const end = courseQuizDeadline(qi.id); if (!end || Date.now() >= end) return; } }
           if (!courseQuizAnswers[currentCourseItemId]) courseQuizAnswers[currentCourseItemId] = [];
           courseQuizAnswers[currentCourseItemId][qIndex] = optIndex;
           pauseAllOverlayMedia();
@@ -4129,6 +4130,7 @@ try {
         }
 
         function submitCourseQuiz(){
+          try { localStorage.removeItem(courseQuizClockKey(currentCourseItemId)); } catch(e){}
           courseQuizSubmitted[currentCourseItemId] = true;
           const { item } = findCourseItem();
           const wasDone = !!(item && courseItemCompletions[item.id]);
@@ -4143,8 +4145,38 @@ try {
           if (item && !wasDone) setTimeout(() => showCourseLessonDone(allCourses.find(x => x.id === currentCourseId), item), 900);
         }
 
+        // ---- Quiz time limit: the Duration of a quiz is enforced. The clock starts when the student taps Start,
+        // keeps running if they leave the page, and the quiz is handed in by itself when time runs out. ----
+        function courseQuizSeconds(it){ return courseItemIsQuiz(it && it.type) ? courseItemMinutes(it) * 60 : 0; }
+        function courseQuizClockKey(itemId){ return 'stx-qclock-' + (currentUserId || 'guest') + '-' + itemId; }
+        function courseQuizDeadline(itemId){ try { const v = parseInt(localStorage.getItem(courseQuizClockKey(itemId)), 10); return v > 0 ? v : 0; } catch(e){ return 0; } }
+        function courseQuizTimed(c, it){ return !!(courseQuizSeconds(it) && courseIsStudentView(c) && !courseQuizSubmitted[it.id]); }
+        function startCourseQuiz(){
+          const { course, item } = findCourseItem(); if (!item) return;
+          try { localStorage.setItem(courseQuizClockKey(item.id), String(Date.now() + courseQuizSeconds(item) * 1000)); } catch(e){}
+          const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseItemDetailHTML();
+          courseQuizClockRun();
+        }
+        let courseQuizClockIv = null;
+        function courseQuizClockRun(){
+          if (courseQuizClockIv) return;
+          courseQuizClockIv = setInterval(() => {
+            const el = document.getElementById('cxq-timer');
+            if (!el) { clearInterval(courseQuizClockIv); courseQuizClockIv = null; return; }
+            const left = Math.max(0, Math.ceil((parseInt(el.dataset.end, 10) - Date.now()) / 1000));
+            const t = el.querySelector('b'); if (t) t.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+            el.classList.toggle('low', left <= 60);
+            if (left <= 0 && el.dataset.item === currentCourseItemId && !courseQuizSubmitted[currentCourseItemId]) {
+              clearInterval(courseQuizClockIv); courseQuizClockIv = null;
+              submitCourseQuiz();
+              openAppAlertModal("Time's up. Your quiz was handed in with the answers you had picked.");
+            }
+          }, 500);
+        }
+
         // Try a failed graded quiz again (a fresh start; with a question bank the student keeps the same questions)
         function retryCourseQuiz(){
+          try { localStorage.removeItem(courseQuizClockKey(currentCourseItemId)); } catch(e){}
           delete courseQuizSubmitted[currentCourseItemId];
           delete courseQuizAnswers[currentCourseItemId];
           const ov = document.getElementById('overlay');
@@ -4274,11 +4306,22 @@ try {
           const answers = courseQuizAnswers[item.id] || [];
           const all = item.questions || [];
           if (!all.length) return `<div class="bg-gray-50 rounded-3xl p-5 text-sm text-gray-500 text-center mb-5">No questions were added to this quiz yet.</div>`;
+          const qc0 = allCourses.find(x => x.id === currentCourseId);
+          if (qc0 && courseQuizTimed(qc0, item)) {
+            const end = courseQuizDeadline(item.id), secs = courseQuizSeconds(item);
+            if (!end) return `<div class="cxq-start"><div class="ic">${cxIcon('clock', 26, 2.2)}</div><b>This quiz is timed</b>
+              <p>You have <strong>${courseMinutesLabel(secs / 60)}</strong> for ${courseQuizQIdx(item).length} question${courseQuizQIdx(item).length === 1 ? '' : 's'}${item.type === 'gradedQuiz' ? ` and need <strong>${coursePassMarkOf(item)}%</strong> to pass` : ''}. The clock starts when you tap Start and keeps running if you leave. When time runs out, the quiz is handed in by itself.</p>
+              <button onclick="startCourseQuiz()" class="cx-btn p">Start quiz</button></div>`;
+            if (Date.now() >= end) setTimeout(() => { if (!courseQuizSubmitted[item.id] && currentCourseItemId === item.id) { submitCourseQuiz(); openAppAlertModal("Time's up. Your quiz was handed in with the answers you had picked."); } }, 50);
+            else setTimeout(courseQuizClockRun, 0);
+          }
           const idxs = courseQuizQIdx(item);   // this student's questions (a random mix when the quiz is a question bank)
           let score = 0;
           if (submitted) idxs.forEach(i => { if (answers[i] === all[i].correct) score++; });
           const questions = idxs.map(i => all[i]);
-          return `
+          const qEnd = qc0 && courseQuizTimed(qc0, item) ? courseQuizDeadline(item.id) : 0;
+          const qLeft = qEnd ? Math.max(0, Math.ceil((qEnd - Date.now()) / 1000)) : 0;
+          return `${qEnd ? `<div class="cxq-timer ${qLeft <= 60 ? 'low' : ''}" id="cxq-timer" data-end="${qEnd}" data-item="${item.id}">${cxIcon('clock', 16, 2.4)}<b>${Math.floor(qLeft / 60)}:${String(qLeft % 60).padStart(2, '0')}</b><span>left</span></div>` : ''}
             ${idxs.map((qi, k) => { const q = all[qi]; return `
               <div class="bg-white rounded-3xl p-5 shadow-sm mb-3">
                 <div class="font-semibold text-gray-800 mb-3">${k + 1}. ${escapeHtml(q.text)}</div>
