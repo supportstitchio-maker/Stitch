@@ -12047,16 +12047,17 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             if (!sameSite) return true;
             const q = u.searchParams;
             let post = q.get('post'), meeting = q.get('meeting'), collab = q.get('joinCollab'), lecture = q.get('joinLecture'), glimpse = q.get('glimpse');
-            const joinClass = q.get('joinClass'), course = q.get('course'), challenge = q.get('joinChallenge');
+            const joinClass = q.get('joinClass'), course = q.get('course'), challenge = q.get('joinChallenge'); const opp = q.get('opp');
             // Shared post and profile links are /p/<id> and /u/<username>
             let uname = null;
             const pm = /^\/p\/([^/]+)\/?$/.exec(u.pathname); if (pm && !post) post = decodeURIComponent(pm[1]);
             const um = /^\/u\/([^/]+)\/?$/.exec(u.pathname); if (um) uname = decodeURIComponent(um[1]);
-            if (!(post || meeting || collab || lecture || glimpse || joinClass || course || challenge || uname)) return true;
+            if (!(post || meeting || collab || lecture || glimpse || joinClass || course || challenge || uname || opp)) return true;
             ev.preventDefault();
             if (uname) { history.replaceState(null, '', window.location.pathname + '?u=' + encodeURIComponent(uname)); if (typeof checkPendingProfileLink === 'function') checkPendingProfileLink(); }
             else if (joinClass && typeof openClassJoinWithCode === 'function') openClassJoinWithCode(joinClass);
             else if (course && typeof openCourseById === 'function') openCourseById(course);
+            else if (opp && typeof openJobDetail === 'function') { history.replaceState(null, '', window.location.pathname + '?opp=' + encodeURIComponent(opp)); if (typeof checkPendingOppLink === 'function') checkPendingOppLink(); }
             else if (challenge && typeof joinChallengeByCode === 'function') { joinChallengeByCode(String(challenge).trim().toUpperCase()); }
             else if (post) (typeof openPostInFeed === 'function' ? openPostInFeed : openPostById)(isNaN(Number(post)) ? post : Number(post));
             else if (meeting) openMeetingByCode(meeting);

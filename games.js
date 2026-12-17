@@ -2135,6 +2135,7 @@ let userPoints = 0;
           if (typeof checkPendingGlimpseLink === 'function') checkPendingGlimpseLink();
           if (typeof checkPendingClassLink === 'function') checkPendingClassLink();
           if (typeof checkPendingCourseLink === 'function') checkPendingCourseLink();
+          if (typeof checkPendingOppLink === 'function') checkPendingOppLink();
           if (typeof checkPendingProfileLink === 'function') checkPendingProfileLink();
 
           // The tab bar stays locked until the Home skeleton has fully finished loading and the real
