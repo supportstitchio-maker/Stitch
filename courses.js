@@ -3777,7 +3777,7 @@ try {
           return `
             <div class="cqi-file"><span class="ic">${doc}</span><span><b>${escapeHtml(st.fileName)}</b><small>${st.items.length} question${st.items.length === 1 ? '' : 's'} found</small></span></div>
             <div class="cqi-sel"><span>${sel} selected</span><button type="button" onclick="selectAllCourseQuizImport()">${ok.length && ok.every(q => q.sel) ? 'Clear all' : 'Select all'}</button></div>
-            ${st.items.filter(q => q.correct !== null).map(q => { const i = st.items.indexOf(q); return `<button type="button" class="cqi-row" onclick="toggleCourseQuizImportItem(${i})"><span class="cb ${q.sel ? 'on' : ''}">${q.sel ? tick : ''}</span><span class="tx"><b>${escapeHtml(q.text)}</b><small><em>✓</em> Answer: ${escapeHtml(q.options[q.correct] || '')}</small></span></button>`; }).join('')}
+            ${st.items.filter(q => q.correct !== null).map(q => { const i = st.items.indexOf(q); return `<button type="button" class="cqi-row" onclick="toggleCourseQuizImportItem(${i})"><span class="cb ${q.sel ? 'on' : ''}">${q.sel ? tick : ''}</span><span class="tx"><b>${escapeHtml(q.text)}</b><small>Answer: ${escapeHtml(q.options[q.correct] || '')}</small></span></button>`; }).join('')}
             ${miss ? `<div class="cqi-warn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><span>${miss} question${miss === 1 ? ' has' : 's have'} no answer marked. Tap ${miss === 1 ? 'it' : 'them'} to pick the right answer, or leave ${miss === 1 ? 'it' : 'them'} out.</span></div>
               ${st.items.filter(q => q.correct === null).map(q => { const i = st.items.indexOf(q); return `<button type="button" class="cqi-row" onclick="pickCourseQuizImportAnswer(${i})"><span class="cb"></span><span class="tx"><b>${escapeHtml(q.text)}</b><small class="no">No answer marked</small></span></button>`; }).join('')}` : ''}
             <button type="button" class="cqi-cancel" onclick="cancelCourseQuizImport()">Cancel import</button>`;
@@ -3786,9 +3786,32 @@ try {
           openAppAlertModal('Number each question, put each option on its own line starting with A, B, C or D, and add an "Answer:" line after the options. For example:\n\n1. What is scarcity?\nA. Too much of everything\nB. Limited resources, unlimited wants\nC. Free goods\nAnswer: B\n\nFiles in any other layout can still be read with Stittch AI.');
         }
         // question bank
-        function stepCourseItemPagePass(delta){ const d = courseItemPageDraft; d.passMark = Math.min(100, Math.max(10, coursePassMarkOf(d) + delta)); rerenderCourseItemPage(); }
-        function setCourseItemPageRandom(on){ const d = courseItemPageDraft; d.randomCount = on ? Math.min(10, Math.max(1, d.questions.length - 1)) : 0; rerenderCourseItemPage(); }
-        function stepCourseItemPageRandom(delta){ const d = courseItemPageDraft; d.randomCount = Math.min(Math.max(1, (d.randomCount || 1) + delta), Math.max(1, d.questions.length - 1)); rerenderCourseItemPage(); }
+        // Steppers change the number in place (the page never re-draws or jumps) and keep going while held down
+        function stepCourseItemPagePass(delta){
+          const d = courseItemPageDraft; d.passMark = Math.min(100, Math.max(10, coursePassMarkOf(d) + delta));
+          const el = document.getElementById('cqi-pass-val'); if (el) el.textContent = d.passMark + '%';
+        }
+        function stepCourseItemPageRandom(delta){
+          const d = courseItemPageDraft; d.randomCount = Math.min(Math.max(1, (d.randomCount || 1) + delta), Math.max(1, d.questions.length - 1));
+          const el = document.getElementById('cqi-rand-val'); if (el) el.textContent = d.randomCount;
+        }
+        let courseHoldT = null;
+        function courseHoldStep(e, fnName, delta){
+          if (e && e.preventDefault) e.preventDefault();
+          const btn = e.currentTarget; const fn = window[fnName]; if (!fn) return;
+          clearTimeout(courseHoldT); fn(delta);
+          let wait = 420, n = 0;
+          const tick = () => { fn(delta); n++; wait = n > 6 ? 55 : 110; courseHoldT = setTimeout(tick, wait); };
+          courseHoldT = setTimeout(tick, wait);
+          const stop = () => { clearTimeout(courseHoldT); courseHoldT = null; ['pointerup','pointercancel','pointerleave'].forEach(t => btn.removeEventListener(t, stop)); };
+          ['pointerup','pointercancel','pointerleave'].forEach(t => btn.addEventListener(t, stop));
+          try { btn.setPointerCapture(e.pointerId); } catch(err){}
+        }
+        function setCourseItemPageRandom(on){
+          const d = courseItemPageDraft; d.randomCount = on ? Math.min(10, Math.max(1, d.questions.length - 1)) : 0;
+          const tg = document.querySelector('#overlay .cqi-tg'); if (tg) { tg.classList.toggle('on', !!on); tg.setAttribute('onclick', `setCourseItemPageRandom(${on ? 'false' : 'true'})`); }
+          setTimeout(() => { if (courseItemPageDraft === d) rerenderCourseItemPage(); }, 480);   // after the switch finishes its bounce
+        }
         let courseItemPageShowAllQs = false;
         function toggleCourseItemPageAllQs(){ courseItemPageShowAllQs = !courseItemPageShowAllQs; rerenderCourseItemPage(); }
 
@@ -3917,7 +3940,14 @@ try {
           if (!rows.length) rows.push({ onclick: `${close}rerenderCourseItemPage();cancelCourseItemPage()`, icon: 'list', label: 'Back to course' });
           return courseOptionsSheetHTML(rows, courseItemTypeLabel(d.type) + ' options', 'toggleCourseItemPageMenu');
         }
-        function rerenderCourseItemPage(){ const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseAddItemPageHTML(); }
+        function rerenderCourseItemPage(){
+          const ov = document.getElementById('overlay'); if (!ov) return;
+          const sc = ov.querySelector('.overflow-y-auto'); const top = sc ? sc.scrollTop : 0;
+          const hid = !!ov.querySelector('.cx-hdr-w.cx-hdr-hide');
+          ov.innerHTML = courseAddItemPageHTML();
+          const sc2 = ov.querySelector('.overflow-y-auto'); if (sc2) sc2.scrollTop = top;
+          if (hid) { const h = ov.querySelector('.cx-hdr-w'); if (h) h.classList.add('cx-hdr-hide'); }
+        }
         function previewCourseFromItemPage(){
           const go = () => { courseItemPageMenuOpen = false; currentCourseId = courseItemPageCourseId; openCourseDetail(courseItemPageCourseId); setTimeout(startCoursePreview, 60); };
           openAppConfirmModal('Leave without saving?', 'Any changes you made on this page will be lost.', 'Leave', go);
@@ -3986,9 +4016,9 @@ try {
                     <button type="button" class="cqi-up" onclick="pickCourseQuizImportFile()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Upload a file</button>
                     <button type="button" class="cqi-help" onclick="openCourseQuizFormatHelp()">How should my file look?</button></div>
                   ${d.questions.length >= 3 ? `<div class="cqi-bank"><div class="row"><span><b>Pick questions at random</b><small>Each student gets a different mix from your ${d.questions.length} questions.</small></span><button type="button" class="cqi-tg ${d.randomCount ? 'on' : ''}" onclick="setCourseItemPageRandom(${d.randomCount ? 'false' : 'true'})" aria-label="Pick questions at random"></button></div>
-                    ${d.randomCount ? `<div class="stp"><button type="button" onclick="stepCourseItemPageRandom(-1)">−</button><b>${Math.min(d.randomCount, d.questions.length - 1)}</b><button type="button" onclick="stepCourseItemPageRandom(1)">+</button><small>questions per student</small></div>` : ''}</div>` : ''}
+                    ${d.randomCount ? `<div class="stp"><button type="button" onpointerdown="courseHoldStep(event,'stepCourseItemPageRandom',-1)" oncontextmenu="return false">−</button><b id="cqi-rand-val">${Math.min(d.randomCount, d.questions.length - 1)}</b><button type="button" onpointerdown="courseHoldStep(event,'stepCourseItemPageRandom',1)" oncontextmenu="return false">+</button><small>questions per student</small></div>` : ''}</div>` : ''}
                   ${d.type === 'gradedQuiz' ? `<div class="cqi-bank"><div class="row"><span><b>Pass mark</b><small>Students must score at least this much before they can go on to the next part.</small></span></div>
-                    <div class="stp"><button type="button" onclick="stepCourseItemPagePass(-5)">−</button><b>${coursePassMarkOf(d)}%</b><button type="button" onclick="stepCourseItemPagePass(5)">+</button><small>to pass</small></div></div>` : ''}
+                    <div class="stp"><button type="button" onpointerdown="courseHoldStep(event,'stepCourseItemPagePass',-5)" oncontextmenu="return false">−</button><b id="cqi-pass-val">${coursePassMarkOf(d)}%</b><button type="button" onpointerdown="courseHoldStep(event,'stepCourseItemPagePass',5)" oncontextmenu="return false">+</button><small>to pass</small></div></div>` : ''}
                   <div class="cqi-or"><i></i>${d.questions.length ? 'YOUR QUESTIONS' : 'OR WRITE THEM HERE'}<i></i></div>
                   ${(d.questions.length > 8 && !courseItemPageShowAllQs ? d.questions.slice(0, 5) : d.questions).map((q, qi) => courseItemPageQuestionHTML(q, qi)).join('')}
                   ${d.questions.length > 8 ? `<button type="button" onclick="toggleCourseItemPageAllQs()" class="cqi-all">${courseItemPageShowAllQs ? 'Show fewer' : 'Show all ' + d.questions.length + ' questions'}</button>` : ''}`}
