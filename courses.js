@@ -1620,6 +1620,7 @@ try {
         let courseDetailMenuOpen = false;
         let courseQuizAnswers = {}; 
         let courseQuizSubmitted = {}; 
+        let courseVideoPos = {};      // itemId -> seconds watched (for "Continue where you left off")
         let courseItemCompletions = {}; 
         let courseEnrollments = {}; 
         let courseEnrollDraft = null; 
@@ -1733,8 +1734,28 @@ try {
           const v = e.target;
           if (!v || v.tagName !== 'VIDEO' || !v.dataset || !v.dataset.thumb || v.dataset.started) return;
           v.dataset.started = '1';
-          try { if (v.currentTime > 0 && v.currentTime < 1.5) v.currentTime = 0; } catch (err) {}
+          const iid = (v.id || '').indexOf('course-video-') === 0 ? v.id.slice(13) : '';
+          const saved = iid ? Number(courseVideoPos[iid] || 0) : 0;
+          try {
+            if (saved > 5 && (!v.duration || saved < v.duration - 3)) v.currentTime = saved;   // pick up where they stopped
+            else if (v.currentTime > 0 && v.currentTime < 1.5) v.currentTime = 0;
+          } catch (err) {}
         }, true);
+        // Remember how far into each lesson video a student got (saved every ~15 s and when they pause)
+        (function(){
+          let lastSave = 0;
+          const rec = function(e, force){
+            const v = e.target;
+            if (!v || v.tagName !== 'VIDEO' || (v.id || '').indexOf('course-video-') !== 0 || !v.dataset.started) return;
+            const iid = v.id.slice(13), t = Math.floor(v.currentTime || 0);
+            if (!t) return;
+            courseVideoPos[iid] = t;
+            const now = Date.now();
+            if (force || now - lastSave > 15000) { lastSave = now; try { queueSaveUserState(); } catch (err) {} }
+          };
+          document.addEventListener('timeupdate', e => rec(e, false), true);
+          document.addEventListener('pause', e => rec(e, true), true);
+        })();
 
         // Course pages: the header slides away when you scroll down and comes back when you scroll up
         (function(){
@@ -1742,7 +1763,8 @@ try {
           document.addEventListener('scroll', function(e){
             const sc = e.target;
             if (!sc || !sc.querySelector) return;
-            const h = sc.querySelector(':scope > .cx-hdr-w, :scope > * > .cx-hdr-w');
+            const h = sc.querySelector(':scope > .cx-hdr-w, :scope > * > .cx-hdr-w') ||
+              (sc.parentElement && sc.parentElement.querySelector(':scope > .cx-detail-back'));
             if (!h) return;
             const y = sc.scrollTop, prev = last.has(sc) ? last.get(sc) : 0;
             if (Math.abs(y - prev) < 6) return;
@@ -1990,6 +2012,44 @@ try {
           downloadCourseCertificate();
         }
 
+        // ---- Student progress helpers ----
+        // Minutes in a lesson, from its duration text ("7 min", "1h 5m", "1 hr 20 min", "90")
+        function courseItemMinutes(it){
+          const t = String((it && it.duration) || '').toLowerCase();
+          if (!t) return 0;
+          const h = /(\d+(?:\.\d+)?)\s*h/.exec(t), m = /(\d+)\s*m/.exec(t);
+          if (h || m) return Math.round((h ? parseFloat(h[1]) * 60 : 0) + (m ? parseInt(m[1], 10) : 0));
+          const n = parseFloat(t); return isNaN(n) ? 0 : Math.round(n);
+        }
+        function courseMinutesLabel(min){
+          if (!min) return '0 min';
+          const h = Math.floor(min / 60), m = min % 60;
+          return h ? (h + 'h' + (m ? ' ' + m + 'm' : '')) : (m + ' min');
+        }
+        function courseAllItems(c){ return (c.modules || []).flatMap(m => m.items || []).concat(c.finalItems || []); }
+        // When a lesson was finished (old saves only stored true, so they have no date)
+        function courseItemDoneAt(it){ const v = courseItemCompletions[it.id]; return typeof v === 'number' ? v : 0; }
+        function courseQuizScoreOf(it){
+          if (!courseItemIsQuiz(it.type) || !courseQuizSubmitted[it.id]) return null;
+          const qs = it.questions || [], ans = courseQuizAnswers[it.id] || [];
+          if (!qs.length) return null;
+          let n = 0; qs.forEach((q, i) => { if (ans[i] === q.correct) n++; });
+          return { right: n, total: qs.length };
+        }
+        function courseStatsOf(c){
+          const items = courseAllItems(c);
+          const done = items.filter(isCourseItemComplete);
+          const learned = done.reduce((n, it) => n + courseItemMinutes(it), 0);
+          const left = items.filter(it => !isCourseItemComplete(it)).reduce((n, it) => n + courseItemMinutes(it), 0);
+          const scores = items.map(courseQuizScoreOf).filter(Boolean);
+          const quizAvg = scores.length ? Math.round(scores.reduce((n, s) => n + s.right / s.total, 0) / scores.length * 100) : null;
+          const mods = (c.modules || []).filter(m => (m.items || []).length);
+          const modsDone = mods.filter(m => m.items.every(isCourseItemComplete)).length;
+          const enr = (typeof courseEnrollments !== 'undefined' && courseEnrollments[c.id]) || {};
+          return { items, done, learned, left, scores, quizAvg, mods, modsDone, startedAt: enr.agreedAt || 0 };
+        }
+        function courseShortDate(ts){ try { return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return ''; } }
+
         function courseNextItem(c){
           const items = (c.modules || []).flatMap(m => m.items || []).concat(c.finalItems || []);
           return items.find(it => !isCourseItemComplete(it)) || null;
@@ -2203,13 +2263,16 @@ try {
         }
 
         // Course options sheet: a title, plain rows, then the red row set apart at the bottom. Sits above the Preview button.
-        function courseOptionsSheetHTML(rows){
+        function courseOptionsSheetHTML(rows, title, toggleFn){
+          title = title || 'Course options'; toggleFn = toggleFn || 'toggleCourseDetailMenu';
           const sv = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
-          const ic = { edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', personPlus: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0 0-6M21 20c0-2-1-4-3-4.5"/>', chart: '<path d="M4 20V4M4 20h16M9 16v-5M14 16V8M19 16v-3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>' };
-          const row = r => '<button type="button" class="it' + (r.red ? ' red' : '') + '" onclick="' + r.onclick + '">' + sv + (ic[r.icon] || '') + '</svg><span>' + r.label + '</span></button>';
+          const ic = { edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', personPlus: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0 0-6M21 20c0-2-1-4-3-4.5"/>', chart: '<path d="M4 20V4M4 20h16M9 16v-5M14 16V8M19 16v-3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>', image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', list: '<path d="M4 6h16M4 12h16M4 18h10"/>', logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>' };
+          // the eye uses the app's own eye icon (same as the "Preview as a student" button)
+          const icon = r => r.icon === 'eye' ? cxIcon('eye', 22) : sv + (ic[r.icon] || '') + '</svg>';
+          const row = r => '<button type="button" class="it' + (r.red ? ' red' : '') + '" onclick="' + r.onclick + '">' + icon(r) + '<span>' + r.label + '</span></button>';
           const plain = rows.filter(r => !r.red), red = rows.filter(r => r.red);
-          return '<div class="cc-sheet-dim cx-opt-dim" onclick="toggleCourseDetailMenu()" ontouchmove="event.preventDefault()"></div>' +
-            '<div class="cc-sheet cx-opt-sheet" role="dialog"><div class="grab"></div><h3>Course options</h3>' + plain.map(row).join('') +
+          return '<div class="cc-sheet-dim cx-opt-dim" onclick="' + toggleFn + '()" ontouchmove="event.preventDefault()"></div>' +
+            '<div class="cc-sheet cx-opt-sheet" role="dialog"><div class="grab"></div><h3>' + title + '</h3>' + plain.map(row).join('') +
             (red.length ? '<div class="sep"></div>' + red.map(row).join('') : '') + '</div>';
         }
         function courseDetailMenuDropdownHTML(courseId){
@@ -2627,60 +2690,93 @@ try {
 
         // ---- Learning space for people who have enrolled ----
         function courseLearnHTML(c, total, done, pct){
-          const tab = ['quizzes', 'resources', 'engage'].includes(courseDetailTab) ? courseDetailTab : 'lessons';
+          const tab = ['progress', 'resources', 'engage'].includes(courseDetailTab) ? courseDetailTab : 'lessons';
           const announcements = c.announcements || [];
           const next = courseNextItem(c);
           const sessions = (c.liveSessions || []).filter(l => !lectureIsExpired(l)).sort((a, b) => (b.status === 'live') - (a.status === 'live') || (a.date + a.time).localeCompare(b.date + b.time));
           const ls = sessions[0];
           const banner = ls ? courseSessionCardHTML(c, ls, false, true) : '';
           const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="${tab === k ? 'on' : ''}">${label}</button>`;
-          const modCard = (label, items) => {
-            const n = items.length, d = items.filter(it => isCourseItemComplete(it)).length;
-            const allDone = n > 0 && d === n;
-            const hasNext = !!(next && items.some(it => it.id === next.id));
-            return `
-              <div class="cx-mod">
-                <div class="hd"><span style="flex:1;min-width:0;"><b>${label}</b><small>${d} of ${n} lesson${n === 1 ? '' : 's'}</small></span>${allDone ? `<span class="cx-tag cx-t-green">Done</span>` : (hasNext ? `<span class="cx-tag cx-t-blue">In progress</span>` : '')}</div>
-                <div class="cx-bar cx-t-${allDone ? 'green' : 'blue'}" style="margin-bottom:12px;"><i style="width:${n ? Math.round(d / n * 100) : 0}%"></i></div>
-                <div class="rows">${items.map(it => cxLessonRow(c, it, { cur: !!(next && next.id === it.id) })).join('')}</div>
-              </div>`;
+          const S = courseStatsOf(c);
+          const items = S.items;
+          const sv = (w, sw) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round">`;
+          const ICO = {
+            check: sv(20, 2.6) + '<path d="M5 12l5 5L20 7"/></svg>',
+            play: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',
+            lock: sv(18) + '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+            award: sv(24) + '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>'
           };
-          const empty = (msg) => `<div class="cx-empty">${msg}</div>`;
+          const fmtT = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
+          const curMod = next ? (c.modules || []).findIndex(m => (m.items || []).some(it => it.id === next.id)) : -1;
           let body;
           if (tab === 'resources') body = courseResourcesTabHTML(c, true);
           else if (tab === 'engage') body = courseEngageTabHTML(c);
-          else if (tab === 'quizzes') {
-            const isQ = it => it.type === 'practiceQuiz' || it.type === 'gradedQuiz' || it.type === 'assignment' || it.type === 'project';
-            const parts = (c.modules || []).map((m, mi) => [ 'Module ' + (mi + 1) + ' · ' + escapeHtml(m.title || ''), (m.items || []).filter(isQ) ]).concat([[ 'Final project', (c.finalItems || []).filter(isQ) ]]).filter(x => x[1].length);
-            body = parts.length ? parts.map(x => modCard(x[0], x[1])).join('') : empty('No quizzes or assignments in this course yet.');
+          else if (tab === 'progress') {
+            // this week (Mon..Sun), from the dates lessons were finished
+            const now = new Date(); const day = (now.getDay() + 6) % 7;
+            const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day).getTime();
+            const week = [0, 0, 0, 0, 0, 0, 0];
+            items.forEach(it => { const t = courseItemDoneAt(it); if (t >= mon && t < mon + 7 * 864e5) week[Math.floor((t - mon) / 864e5)]++; });
+            const wk = week.reduce((a, b) => a + b, 0), goal = 3, mx = Math.max(2, ...week);
+            const chip = (v, l) => `<div class="cxs-chip"><b>${escapeHtml(v)}</b><span>${l}</span></div>`;
+            const quizRows = items.map(it => [it, courseQuizScoreOf(it)]).filter(x => x[1]);
+            const left = items.length - S.done.length;
+            body = `
+              <div class="cxs-card">
+                <div class="cxs-row" style="justify-content:space-between;"><span class="cxs-h">This week</span><span class="cxs-mut">Goal: ${goal} lessons</span></div>
+                <div class="cxs-week">${week.map((v, i) => `<div><i style="height:${v ? Math.max(14, Math.round(v / mx * 84)) : 6}px;${v ? '' : 'background:var(--cxs-line);'}"></i><span>${'MTWTFSS'[i]}</span></div>`).join('')}</div>
+                <div class="cxs-mut" style="margin-top:10px;">${wk} lesson${wk === 1 ? '' : 's'} this week${wk >= goal ? ' · goal reached' : ' · ' + (goal - wk) + ' to reach your goal'}</div>
+              </div>
+              <div class="cxs-chips">
+                ${chip(S.done.length + '/' + items.length, 'Lessons')}${chip(courseMinutesLabel(S.learned), 'Learned')}${chip(S.quizAvg === null ? '—' : S.quizAvg + '%', 'Quiz average')}
+                ${chip(S.modsDone + '/' + S.mods.length, 'Modules done')}${chip(courseMinutesLabel(S.left), 'Time left')}${chip(S.startedAt ? courseShortDate(S.startedAt) : '—', 'Started')}
+              </div>
+              ${quizRows.length ? `<div class="cxs-sec">Quiz results</div><div class="cxs-quiz">${quizRows.map(([it, q]) => `<button onclick="openCourseItemDetail('${c.id}','${it.id}')"><span>${escapeHtml(it.title || 'Quiz')}</span><b class="${q.right === q.total ? 'full' : ''}">${q.right}/${q.total}</b></button>`).join('')}</div>` : ''}
+              <button class="cxs-cert" ${pct === 100 ? `onclick="openCourseCertificate('${c.id}')"` : 'disabled'}>
+                <span class="ic">${ICO.award}</span>
+                <span style="flex:1;min-width:0;text-align:left;"><b>Certificate</b><small>${pct === 100 ? 'Ready. Tap to view it' : 'Finish ' + left + ' more lesson' + (left === 1 ? '' : 's') + ' to unlock it'}</small><span class="cxs-tr"><i style="width:${pct}%"></i></span></span>
+              </button>`;
           } else {
-            const parts = (c.modules || []).map((m, mi) => [ 'Module ' + (mi + 1) + ' · ' + escapeHtml(m.title || ''), m.items || [] ]).concat([[ 'Final project', c.finalItems || [] ]]).filter(x => x[1].length);
-            body = courseWelcomeVideoBlockHTML(c) + (parts.length ? parts.map(x => modCard(x[0], x[1])).join('') : empty('No lessons have been added to this course yet.'));
+            const ring = (() => { const r = 34, cc = 2 * Math.PI * r; return `<svg width="84" height="84" viewBox="0 0 84 84" class="cxs-ring"><circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--cxs-line)" stroke-width="9"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="#1e90ff" stroke-width="9" stroke-linecap="round" stroke-dasharray="${cc * pct / 100} ${cc}" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle">${pct}%</text></svg>`; })();
+            const segs = items.slice(0, 40).map(it => { const p = isCourseItemComplete(it) ? 100 : (next && it.id === next.id && courseVideoPos[it.id] && courseItemMinutes(it) ? Math.min(90, Math.round(courseVideoPos[it.id] / 60 / courseItemMinutes(it) * 100)) : 0); return `<i style="background:${p === 100 ? '#1e90ff' : p ? `linear-gradient(90deg,#1e90ff ${p}%,var(--cxs-line) ${p}%)` : 'var(--cxs-line)'}"></i>`; }).join('');
+            const nextPos = next ? Number(courseVideoPos[next.id] || 0) : 0;
+            const cont = pct === 100 ? `
+              <div class="cxs-cont"><small>COURSE COMPLETE</small><h4>You finished every lesson</h4>
+                <div class="cxs-row" style="justify-content:space-between;"><span class="cxs-mut">${courseMinutesLabel(S.learned)} learned</span><button onclick="openCourseCertificate('${c.id}')" class="cxs-res">${sv(15)}<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>Certificate</button></div></div>`
+              : next ? `
+              <div class="cxs-cont" onclick="openCourseItemDetail('${c.id}','${next.id}')"><small>${S.done.length || nextPos ? 'CONTINUE WHERE YOU LEFT OFF' : 'START HERE'}</small><h4>${escapeHtml(next.title || 'Next lesson')}</h4>
+                <div class="cxs-row" style="justify-content:space-between;"><span class="cxs-mut">${[next.duration ? escapeHtml(next.duration) : escapeHtml(courseItemTypeLabel(next.type)), nextPos > 5 ? fmtT(nextPos) + ' watched' : ''].filter(Boolean).join(' · ')}</span><button onclick="event.stopPropagation();openCourseItemDetail('${c.id}','${next.id}')" class="cxs-res">${ICO.play}${S.done.length || nextPos ? 'Resume' : 'Start'}</button></div></div>` : '';
+            const node = (it) => {
+              const isDone = isCourseItemComplete(it), isCur = !!(next && next.id === it.id);
+              const q = courseQuizScoreOf(it);
+              const sub = isDone ? 'Done' + (q ? ' · quiz ' + q.right + '/' + q.total : '')
+                : isCur ? (courseVideoPos[it.id] ? 'In progress' : 'Up next')
+                : [courseItemTypeLabel(it.type), it.duration].filter(Boolean).join(' · ');
+              const bar = isCur && courseVideoPos[it.id] && courseItemMinutes(it) ? `<span class="cxs-mini"><i style="width:${Math.min(95, Math.round(courseVideoPos[it.id] / 60 / courseItemMinutes(it) * 100))}%"></i></span>` : '';
+              return `<button class="cxs-node ${isDone ? 'done' : isCur ? 'cur' : 'todo'}" onclick="openCourseItemDetail('${c.id}','${it.id}')"><span class="dot">${isDone ? ICO.check : isCur ? ICO.play : ICO.lock}</span><span class="tx"><b>${escapeHtml(it.title || 'Untitled')}</b><small>${escapeHtml(sub)}</small>${bar}</span></button>`;
+            };
+            const groups = (c.modules || []).map((m, mi) => [`Module ${mi + 1} · ${escapeHtml(m.title || '')}`, m.items || []]).concat([['Final project', c.finalItems || []]]).filter(x => x[1].length);
+            body = `
+              <div class="cxs-card">
+                <div class="cxs-row" style="gap:16px;">${ring}<div style="min-width:0;"><div class="cxs-big">${S.done.length} of ${items.length} lesson${items.length === 1 ? '' : 's'}</div><div class="cxs-mut" style="margin-top:4px;">${pct === 100 ? 'All done. Well done!' : curMod > -1 ? `You're on Module ${curMod + 1} · ${escapeHtml((c.modules[curMod] || {}).title || '')}` : 'Keep going'}</div></div></div>
+                ${items.length ? `<div class="cxs-segs">${segs}</div>` : ''}
+                <div class="cxs-row" style="justify-content:space-between;margin-top:10px;"><span class="cxs-mut">${S.startedAt ? 'Started ' + courseShortDate(S.startedAt) : ''}</span><span class="cxs-mut">${pct === 100 ? '' : S.left ? 'About ' + courseMinutesLabel(S.left) + ' left' : ''}</span></div>
+              </div>
+              ${cont}
+              ${groups.length ? `<div class="cxs-sec">Your path</div>${groups.map(g => `<div class="cxs-mlabel">${g[0]}</div><div class="cxs-path">${g[1].map(node).join('')}</div>`).join('')}` : `<div class="cx-empty">No lessons have been added to this course yet.</div>`}
+              ${c.welcomeVideo && c.welcomeVideo.url ? `<div class="cxs-sec">Welcome video</div>${courseWelcomeVideoBlockHTML(c)}` : ''}`;
           }
           const menu = courseOptionsSheetHTML([
+            { onclick: `courseDetailMenuOpen=false; shareCourseLink('${c.id}')`, icon: 'share', label: 'Share course' },
             { onclick: `courseDetailMenuOpen=false; openReportClass('course','${escapeForJsAttr(c.id)}','${escapeForJsAttr(c.title)}')`, icon: 'flag', label: 'Report this course' },
             { onclick: `courseDetailMenuOpen=false; leaveCourse('${c.id}')`, icon: 'logout', label: 'End enrollment', red: true }
           ]);
-          const total2 = total || 0;
-          const lessonNo = Math.min(total2, done + 1);
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
-              <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-8">
-                <div class="-mx-5 ov-sticky-wrap cx-hdr-w">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', menu, {backFn: 'overlayGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
-                <div class="cx-hero cx-t-${cxCoverTint(c)}" style="margin-top:6px;min-height:200px;">
-                  ${courseCoverOf(c) ? `<img class="photo" src="${escapeHtml(courseCoverOf(c))}" alt=""><div class="shade"></div>` : CX_WAVE}
-                  <span class="cx-badge">${pct === 100 ? 'Completed' : 'Enrolled'}</span>
-                  <div class="ttl" style="font-family:inherit;font-weight:700;font-size:22px;text-transform:uppercase;margin-top:14px;letter-spacing:-.005em;">${escapeHtml(c.title)}</div>
-                  <div class="sub">${pct === 100 ? 'All lessons done' : `Lesson ${lessonNo} of ${total2}`} · ${escapeHtml(stitchOrgName(c.org))}</div>
-                  <div class="row"><div class="prog"><i style="width:${pct}%"></i></div>
-                    ${pct === 100
-                      ? `<button onclick="openCourseCertificate('${c.id}')" class="cx-resume">${cxIcon('award', 16)} Certificate</button>`
-                      : (next ? `<button onclick="openCourseItemDetail('${c.id}','${next.id}')" class="cx-resume">${cxIcon('play', 14)} Resume</button>` : '')}
-                  </div>
-                </div>
-                <div style="height:12px;"></div>
+              <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-8 cxs-page">
+                <div class="-mx-5 ov-sticky-wrap cx-hdr-w cx-hdr-c">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', menu, {backFn: 'overlayGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
                 ${banner}
-                <div class="cx-seg" style="margin-top:6px;">${tabBtn('lessons', 'Lessons')}${tabBtn('quizzes', 'Quizzes')}${tabBtn('resources', 'Resources')}${tabBtn('engage', 'Updates' + (announcements.length ? ' (' + announcements.length + ')' : ''))}</div>
+                <div class="cx-seg" style="margin-top:6px;">${tabBtn('lessons', 'Lessons')}${tabBtn('progress', 'Progress')}${tabBtn('resources', 'Resources')}${tabBtn('engage', 'Updates' + (announcements.length ? ' (' + announcements.length + ')' : ''))}</div>
                 ${body}
                 <div style="height:24px;"></div>
               </div>
@@ -2721,7 +2817,10 @@ try {
           const tab = (courseDetailTab === 'syllabus' || courseDetailTab === 'resources') ? courseDetailTab : 'overview';
           const tint = cxCoverTint(c);
           const photo = courseCoverOf(c);
-          const stats = [[String(mods.length), 'Modules', 'blue'], [String(total), 'Lessons', 'purple'], [String(c.enrolledCount || 0), 'Enrolled', 'green'], [coursePriceLabel(c), 'Price', 'orange']];
+          const totMin = courseAllItems(c).reduce((n, it) => n + courseItemMinutes(it), 0);
+          const stats = [[String(total), 'Lessons', 'purple'], [totMin ? courseMinutesLabel(totMin) : String(mods.length), totMin ? 'Total' : 'Modules', 'blue'], [String(c.enrolledCount || 0), 'Enrolled', 'green']];
+          const learnPts = (c.learn || []).filter(Boolean);
+          const learnHTML = learnPts.length ? `<div class="cxs-learn"><h4>What you'll learn</h4>${learnPts.map(x => `<div class="li"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>${escapeHtml(x)}</span></div>`).join('')}${c.audience ? `<div class="cxs-mut" style="margin-top:8px;">For: ${escapeHtml(c.audience)}</div>` : ''}</div>` : '';
           const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="${tab === k ? 'on' : ''}">${label}</button>`;
           const modRow = (m, i) => {
             const n = (m.items || []).length;
@@ -2749,6 +2848,7 @@ try {
             body = `
               ${courseWelcomeVideoBlockHTML(c)}
               <div style="font-size:14px;line-height:1.6;color:var(--cx-sub);margin-bottom:6px;">${renderRichText(c.description || '')}</div>
+              ${learnHTML}
               ${courseLiveSectionHTML(c)}
               ${mods.length ? `<div class="cx-sec"><h3>What is inside</h3>${mods.length > 3 ? `<button onclick="setCourseDetailTab('syllabus')">See all ${mods.length}</button>` : ''}</div>${mods.slice(0, 3).map((m, i) => modRow(m, i)).join('')}` : ''}
               <div class="cx-report-row" style="margin-top:14px;"><button onclick="openReportClass('course','${escapeForJsAttr(c.id)}','${escapeForJsAttr(c.title)}')" style="font-size:12px;font-weight:600;color:var(--cx-mut);display:inline-flex;align-items:center;gap:6px;">${Icon('flag', 'w-3 h-3')} Report this course</button></div>`;
@@ -3143,6 +3243,7 @@ try {
         let courseItemPageDraft = null;
 
         function openCourseAddItemPage(courseId, type){
+          courseItemPageMenuOpen = false;
           if (!canManageCourse(courseId)) return;
           const c = courseForEditorPages(courseId);
           if (!c) return;
@@ -3158,6 +3259,7 @@ try {
         }
 
         function openCourseEditItemPage(courseId, mi, ii){
+          courseItemPageMenuOpen = false;
           if (!canManageCourse(courseId)) return;
           const c = courseForEditorPages(courseId);
           if (!c) return;
@@ -3332,6 +3434,24 @@ try {
             </div>`;
         }
 
+        // ---- Edit / add item page: three-dots menu ----
+        let courseItemPageMenuOpen = false;
+        function toggleCourseItemPageMenu(){ courseItemPageMenuOpen = !courseItemPageMenuOpen; const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseAddItemPageHTML(); }
+        function courseItemPageMenuHTML(d, isEditing){
+          const close = 'courseItemPageMenuOpen=false;';
+          const rows = [];
+          if (d.type === 'video' || d.type === 'image') rows.push({ onclick: `${close}rerenderCourseItemPage();document.getElementById('course-item-page-media-input').click()`, icon: d.type === 'video' ? 'video' : 'image', label: (d.mediaUrl ? 'Replace ' : 'Upload ') + (d.type === 'video' ? 'video' : 'picture') });
+          if (courseItemPageCourseId !== DRAFT_COURSE_ID) rows.push({ onclick: `${close}previewCourseFromItemPage()`, icon: 'eye', label: 'Preview as a student' });
+          if (isEditing) rows.push({ onclick: `${close}rerenderCourseItemPage();deleteCourseItemPage()`, icon: 'trash', label: 'Delete this item', red: true });
+          if (!rows.length) rows.push({ onclick: `${close}rerenderCourseItemPage();cancelCourseItemPage()`, icon: 'list', label: 'Back to course' });
+          return courseOptionsSheetHTML(rows, courseItemTypeLabel(d.type) + ' options', 'toggleCourseItemPageMenu');
+        }
+        function rerenderCourseItemPage(){ const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseAddItemPageHTML(); }
+        function previewCourseFromItemPage(){
+          const go = () => { courseItemPageMenuOpen = false; currentCourseId = courseItemPageCourseId; openCourseDetail(courseItemPageCourseId); setTimeout(startCoursePreview, 60); };
+          openAppConfirmModal('Leave without saving?', 'Any changes you made on this page will be lost.', 'Leave', go);
+        }
+
         function courseAddItemPageHTML(){
           const d = courseItemPageDraft;
           const c = courseForEditorPages(courseItemPageCourseId);
@@ -3341,7 +3461,7 @@ try {
           const isMedia = d.type === 'video' || d.type === 'image';
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader((isEditing ? 'Edit ' : 'Add ') + courseItemTypeLabel(d.type), '20px', 'cancelCourseItemPage()', null, { center: true, pb: '20px', deskCrumb: courseDeskCrumb(courseItemPageCourseId, (isEditing ? 'Edit ' : 'Add ') + courseItemTypeLabel(d.type)) })}
+            <div class="ov-sticky-wrap cx-hdr-w cx-hdr-c">${menuOverlayHeader((isEditing ? 'Edit ' : 'Add ') + courseItemTypeLabel(d.type), courseItemPageMenuOpen, 'toggleCourseItemPageMenu', courseItemPageMenuHTML(d, isEditing), {backFn: 'cancelCourseItemPage', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(courseItemPageCourseId, (isEditing ? 'Edit ' : 'Add ') + courseItemTypeLabel(d.type))})}</div>
             <div class="px-5 pb-8">
               <div class="mb-4">
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Title</label>
@@ -3390,8 +3510,7 @@ try {
                   ${d.questions.map((q, qi) => courseItemPageQuestionHTML(q, qi)).join('')}
                   <button onclick="addCourseItemPageQuestion()" class="w-full flex items-center justify-center gap-1.5 rounded-2xl py-2.5 font-semibold text-xs border border-dashed border-gray-300 text-gray-500">${Icon('plus','w-3.5 h-3.5')} Add Question</button>
                 </div>`}
-              ${isEditing ? `
-                <button onclick="deleteCourseItemPage()" class="w-full flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm mb-3" style="background:rgba(220,38,38,0.08);color:#DC2626;">${Icon('trash','w-4 h-4')} Delete this item</button>` : ''}
+
             </div>
             </div>
             ${courseEditorFooterHTML(d.mediaUploading ? 'Uploading...' : (isEditing ? 'Save Changes' : 'Add ' + courseItemTypeLabel(d.type)), 'confirmCourseItemPage()')}`;
@@ -3444,6 +3563,7 @@ try {
         }
 
         function openCourseItemDetail(courseId, itemId){
+          courseItemMenuOpen = false; closeCourseLessonDone();
           currentCourseId = courseId;
           currentCourseItemId = itemId;
           openOverlay('courseItemDetail');
@@ -3463,12 +3583,14 @@ try {
 
         function markCourseItemComplete(){
           const { item } = findCourseItem();
-          if (item) courseItemCompletions[item.id] = true;
+          const wasDone = !!(item && courseItemCompletions[item.id]);
+          if (item && !courseItemCompletions[item.id]) courseItemCompletions[item.id] = Date.now();
           pauseAllOverlayMedia();
           const ov = document.getElementById('overlay');
           if (ov) ov.innerHTML = courseItemDetailHTML();
           queueSaveUserState();
           syncMyCourseProgress(currentCourseId);
+          if (item && !wasDone) showCourseLessonDone(allCourses.find(x => x.id === currentCourseId), item);
         }
 
         function selectQuizAnswer(qIndex, optIndex){
@@ -3484,13 +3606,82 @@ try {
         function submitCourseQuiz(){
           courseQuizSubmitted[currentCourseItemId] = true;
           const { item } = findCourseItem();
-          if (item) courseItemCompletions[item.id] = true;
+          const wasDone = !!(item && courseItemCompletions[item.id]);
+          if (item && !courseItemCompletions[item.id]) courseItemCompletions[item.id] = Date.now();
           pauseAllOverlayMedia();
           const ov = document.getElementById('overlay');
           if (ov) ov.innerHTML = courseItemDetailHTML();
           queueSaveUserState();
           syncMyCourseProgress(currentCourseId);
+          if (item && !wasDone) setTimeout(() => showCourseLessonDone(allCourses.find(x => x.id === currentCourseId), item), 900);
         }
+
+        // ---- Lesson page: three-dots menu ----
+        let courseItemMenuOpen = false;
+        function toggleCourseItemMenu(){ courseItemMenuOpen = !courseItemMenuOpen; const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseItemDetailHTML(); }
+        function courseItemGoBack(){ courseItemMenuOpen = false; openCourseDetail(currentCourseId); }
+        function courseItemWhere(c, itemId){
+          for (let mi = 0; mi < (c.modules || []).length; mi++) { const ii = (c.modules[mi].items || []).findIndex(x => x.id === itemId); if (ii > -1) return [mi, ii]; }
+          return null;
+        }
+        function courseItemMenuHTML(c, it){
+          const w = courseItemWhere(c, it.id);
+          const close = 'courseItemMenuOpen=false;';
+          if (canManageCourse(c) && !coursePreviewAsStudent) {
+            const rows = [];
+            if (w) rows.push({ onclick: `${close}openEngageItem('${c.id}',${w[0]},${w[1]})`, icon: 'edit', label: 'Edit ' + (it.type === 'video' ? 'lesson' : 'item') });
+            if (w && (it.type === 'video' || it.type === 'image')) rows.push({ onclick: `${close}openEngageItem('${c.id}',${w[0]},${w[1]})`, icon: it.type === 'video' ? 'video' : 'image', label: it.type === 'video' ? 'Replace video' : 'Replace picture' });
+            rows.push({ onclick: `${close}shareCourseLink('${c.id}')`, icon: 'share', label: 'Share lesson' });
+            if (w) rows.push({ onclick: `${close}deleteCourseItemFromLesson('${c.id}',${w[0]},${w[1]})`, icon: 'trash', label: 'Delete ' + (it.type === 'video' ? 'lesson' : 'item'), red: true });
+            return courseOptionsSheetHTML(rows, 'Lesson options', 'toggleCourseItemMenu');
+          }
+          return courseOptionsSheetHTML([
+            { onclick: `${close}openCourseDetail('${c.id}')`, icon: 'list', label: 'All lessons' },
+            { onclick: `${close}shareCourseLink('${c.id}')`, icon: 'share', label: 'Share lesson' },
+            { onclick: `${close}openReportClass('course','${escapeForJsAttr(c.id)}','${escapeForJsAttr(c.title)}')`, icon: 'flag', label: 'Report a problem', red: true }
+          ], 'Lesson options', 'toggleCourseItemMenu');
+        }
+        function deleteCourseItemFromLesson(cid, mi, ii){
+          const c = allCourses.find(x => x.id === cid);
+          if (!c || !canManageCourse(c)) return;
+          const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseItemDetailHTML();
+          openAppConfirmModal('Delete this item?', "This can't be undone.", 'Delete', function(){
+            if (!c.modules[mi] || !c.modules[mi].items[ii]) return;
+            c.modules[mi].items.splice(ii, 1);
+            postCourseInsertRemote(c);
+            openCourseDetail(cid);
+          });
+        }
+
+        // ---- "Lesson complete" screen shown after a student finishes a lesson ----
+        function showCourseLessonDone(c, it){
+          closeCourseLessonDone();
+          if (!c || !it || canManageCourse(c)) return;
+          const S = courseStatsOf(c);
+          const pct = S.items.length ? Math.round(S.done.length / S.items.length * 100) : 0;
+          const next = courseNextItem(c);
+          const q = courseQuizScoreOf(it);
+          const left = S.items.length - S.done.length;
+          const box = (v, l) => `<div><b>${escapeHtml(v)}</b><span>${l}</span></div>`;
+          const el = document.createElement('div');
+          el.id = 'cxs-done'; el.className = 'cxs-done';
+          el.innerHTML = `
+            <div class="cel">
+              <div class="medal"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
+              <h2>${pct === 100 ? 'Course complete' : 'Lesson complete'}</h2>
+              <p>${escapeHtml(it.title || 'This lesson')} is done.<br>${pct === 100 ? 'You finished every lesson in this course.' : `You are ${pct}% through the course.`}</p>
+              <div class="trio">${q ? box(q.right + '/' + q.total, 'Quiz score') : box(courseItemTypeLabel(it.type), 'Finished')}${box(courseMinutesLabel(courseItemMinutes(it)), 'Learned')}${box(String(left), left === 1 ? 'Lesson left' : 'Lessons left')}</div>
+              <div class="pb"><div class="cxs-row" style="justify-content:space-between;"><b style="font-size:14px;">Course progress</b><span class="cxs-mut">${S.done.length} of ${S.items.length} · ${pct}%</span></div><div class="tr"><i style="width:${pct}%"></i></div></div>
+            </div>
+            <div class="acts">
+              <button class="lnk" onclick="closeCourseLessonDone();openCourseDetail('${c.id}')">Back to course</button>
+              ${pct === 100 ? `<button class="go" onclick="closeCourseLessonDone();openCourseCertificate('${c.id}')">See your certificate</button>`
+                : next ? `<button class="go" onclick="closeCourseLessonDone();openCourseItemDetail('${c.id}','${next.id}')">Next: ${escapeHtml(next.title || 'next lesson')}</button>` : ''}
+            </div>`;
+          document.body.appendChild(el);
+          try { if (window.haptic) window.haptic('success'); } catch (e) {}
+        }
+        function closeCourseLessonDone(){ const el = document.getElementById('cxs-done'); if (el) el.remove(); }
 
         function courseItemDetailHTML(){
           const { course, item } = findCourseItem();
@@ -3501,8 +3692,8 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden relative">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5" style="padding-bottom:${isQuiz ? '40' : '110'}px;">
-<div class="-mx-5 cx-hdr-w">${overlayHeader(escapeHtml(item.title), '20px', `openCourseDetail('${course.id}')`, null, { titleClass: 'truncate min-w-0 flex-1', deskCrumb: courseDeskCrumb(course.id, item.title) })}</div>
-                <div style="display:flex;gap:8px;margin:2px 0 14px;"><span class="cx-tag cx-t-${cxItemTint(item.type)}">${escapeHtml(courseItemTypeLabel(item.type))}</span>${item.duration ? `<span class="cx-tag cx-t-blue">${cxIcon('clock', 12, 2.4)} ${escapeHtml(item.duration)}</span>` : ''}${done ? `<span class="cx-tag cx-t-green">${cxIcon('check', 12, 2.8)} Completed</span>` : ''}</div>
+<div class="-mx-5 ov-sticky-wrap cx-hdr-w cx-hdr-c">${menuOverlayHeader(escapeHtml(item.title), courseItemMenuOpen, 'toggleCourseItemMenu', courseItemMenuHTML(course, item), {backFn: 'courseItemGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(course.id, item.title)})}</div>
+                <div style="display:flex;gap:8px;margin:2px 0 14px;"><span class="cxs-pill">${escapeHtml(courseItemTypeLabel(item.type))}</span>${item.duration ? `<span class="cxs-pill">${cxIcon('clock', 13, 2.4)} ${escapeHtml(item.duration)}</span>` : ''}${done ? `<span class="cx-tag cx-t-green">${cxIcon('check', 12, 2.8)} Completed</span>` : ''}</div>
                 ${item.type === 'video' ? `
                   ${media('aspect-ratio:16/9;')}
                     ${item.mediaUrl

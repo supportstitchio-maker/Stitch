@@ -1709,19 +1709,34 @@
     try { price = enr ? '' : coursePriceLabel(c); } catch(e){}
     try { cover = courseCoverOf(c) || ''; } catch(e){}
     try { org = stitchOrgName(c.org); } catch(e){}
-    var bd = c.deliveryType === 'live' ? 'Live now' : (enr ? 'Enrolled' : (c.createdBy && c.createdBy === myId() ? 'Teaching' : 'New'));
-    var meta = [org, total ? total + (total === 1 ? ' lesson' : ' lessons') : '', price].filter(Boolean).map(E).join(' \u00b7 ');
+    var bd = c.deliveryType === 'live' ? 'Live now' : (enr ? (pct === 100 ? 'Completed' : 'Enrolled') : (c.createdBy && c.createdBy === myId() ? 'Teaching' : 'New'));
+    var nxt = null; try { nxt = enr && pct < 100 ? courseNextItem(c) : null; } catch(e){}
+    var meta = [org, nxt ? 'Next: ' + (nxt.title || 'next lesson') : (total ? total + (total === 1 ? ' lesson' : ' lessons') : ''), price].filter(Boolean).map(E).join(' \u00b7 ');
     var grad = 'linear-gradient(135deg,#1e90ff,#1673cc)'; try { grad = courseFallbackGrad(c); } catch(e){}
     return '<div class="ws-cc ws-crs" style="background:' + (cover ? grad : '#fff') + '" onclick="openCourseDetail(\'' + c.id + '\')">' +
       (cover ? '<img src="' + E(cover) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(0,0,0,0) 70%)"></div>' : '') +
       '<span class="bd">' + bd + '</span><h3>' + E(String(c.title || '').toUpperCase()) + '</h3><p>' + meta + '</p>' +
-      (enr ? '<div class="ws-bar"><i style="width:' + pct + '%"></i></div>' : '<div style="height:5px"></div>') + '</div>';
+      (enr ? '<div class="ws-crs-pr' + (pct === 100 ? ' full' : '') + '"><div class="ws-bar"><i style="width:' + pct + '%"></i></div><span>' + (pct === 100 ? 'Done' : pct + '%') + '</span></div>' : '<div style="height:5px"></div>') + '</div>';
   }
+  function crsIsCreator(){ try { return !!canCreateCourses(); } catch(e){ return false; } }
+  function crsPct(c){ try { return coursePctOf(c); } catch(e){ return 0; } }
   function crsListHTML(){
     var l = crsList();
-    return l.length ? l.map(crsCard).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub);padding:28px">' + (allCrs().length ? 'No courses match that.' : 'No courses yet.') + '</div>';
+    var empty = '<div class="ws-blk" style="text-align:center;color:var(--ws-sub);padding:28px">' + (allCrs().length ? 'No courses match that.' : 'No courses yet.') + '</div>';
+    if (!crsIsCreator()) {
+      // Students: "My learning" (joined, with progress) then "Explore" (not joined yet)
+      if (kFilter === 'completed') l = l.filter(function(c){ return crsEnrolled(c) && crsPct(c) === 100; });
+      if (kFilter === 'enrolled') l = l.filter(function(c){ return crsEnrolled(c) && crsPct(c) < 100; });
+      if (!l.length) return empty;
+      if (kFilter !== 'all') return l.map(crsCard).join('');
+      var mine = l.filter(crsEnrolled).sort(function(a, b){ return (crsPct(a) === 100) - (crsPct(b) === 100); });
+      var rest = l.filter(function(c){ return !crsEnrolled(c); });
+      return (mine.length ? '<div class="ws-ksec"><b>My learning</b></div>' + mine.map(crsCard).join('') : '') +
+        (rest.length ? '<div class="ws-ksec"><b>' + (mine.length ? 'Explore' : 'Courses for you') + '</b></div>' + (mine.length ? '<div class="ws-xrow no-scrollbar">' + rest.map(crsCard).join('') + '</div>' : rest.map(crsCard).join('')) : '');
+    }
+    return l.length ? l.map(crsCard).join('') : empty;
   }
-  function crsChips(){ return [['all','All'],['enrolled','Enrolled'],['teaching','Teaching'],['archived','Archived']].map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (kFilter === x[0] ? 'on' : '') + '" onclick="wsKFilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join(''); }
+  function crsChips(){ return (crsIsCreator() ? [['all','All'],['enrolled','Enrolled'],['teaching','Teaching'],['archived','Archived']] : [['all','All'],['enrolled','Enrolled'],['completed','Completed']]).map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (kFilter === x[0] ? 'on' : '') + '" onclick="wsKFilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join(''); }
   window.wsKFilter = function(k){ kFilter = k; var l = $('ws-klist'), c = $('ws-kchips'); if (l) l.innerHTML = crsListHTML(); if (c) c.innerHTML = crsChips(); };
   window.wsKSearch = function(v){ kQuery = v || ''; var l = $('ws-klist'); if (l) l.innerHTML = crsListHTML(); };
   var kLoaded = false;

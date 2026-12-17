@@ -1003,6 +1003,7 @@
             mockTestScoreHistory: (typeof mockTestScoreHistory !== 'undefined') ? mockTestScoreHistory : [],
             enrolledCourseIds, courseQuizAnswers, courseQuizSubmitted, courseEnrollments,
             courseItemCompletions: (typeof courseItemCompletions !== 'undefined') ? courseItemCompletions : {},
+            courseVideoPos: (typeof courseVideoPos !== 'undefined') ? courseVideoPos : {},
             jobApplications: (typeof jobApplications !== 'undefined') ? jobApplications : undefined,
             careerStartProfile: (typeof careerStartProfile !== 'undefined' && careerStartProfile) ? {
               ...careerStartProfile,
@@ -1098,6 +1099,7 @@
           courseQuizAnswers = (d.courseQuizAnswers && typeof d.courseQuizAnswers === 'object') ? d.courseQuizAnswers : {};
           courseQuizSubmitted = (d.courseQuizSubmitted && typeof d.courseQuizSubmitted === 'object') ? d.courseQuizSubmitted : {};
           if (typeof courseItemCompletions !== 'undefined') courseItemCompletions = (d.courseItemCompletions && typeof d.courseItemCompletions === 'object') ? d.courseItemCompletions : {};
+          if (typeof courseVideoPos !== 'undefined') courseVideoPos = (d.courseVideoPos && typeof d.courseVideoPos === 'object') ? d.courseVideoPos : {};
           courseEnrollments = (d.courseEnrollments && typeof d.courseEnrollments === 'object') ? d.courseEnrollments : {};
           classSchedule = Array.isArray(d.classSchedule) ? d.classSchedule : [];
           studyReminders = Array.isArray(d.studyReminders) ? d.studyReminders : [];
