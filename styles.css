@@ -14750,3 +14750,8 @@ html body .cqe textarea{ padding:0 !important; }
 html body #overlay .cqe input, html body #overlay .cqe textarea{ background:transparent !important; background-color:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; outline:none !important; }
 html body #overlay .cqe input{ padding:2px 0 !important; height:auto !important; min-height:0 !important; }
 html body #overlay .cqe textarea{ padding:0 !important; }
+/* Dark mode: blue pills become dark like the app's other dark buttons */
+html body.dark-mode .cc-add-btn,
+html body.dark-mode .cxs-res,
+html body.dark-mode .cqi-up,
+html body.dark-mode .cqi-ask .go{ background:#2c2c2e !important; color:#f2f2f2 !important; box-shadow:none !important; border:1px solid #3a3a3c !important; }
