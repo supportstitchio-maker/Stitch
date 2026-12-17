@@ -14560,3 +14560,44 @@ html body .cx-opt-sheet button.it{ font-size:17px !important; }
 #overlay video::-webkit-media-controls-enclosure{ background:transparent !important; }
 #overlay video::-webkit-media-controls-current-time-display,
 #overlay video::-webkit-media-controls-time-remaining-display{ text-shadow:0 1px 3px rgba(0,0,0,.55); }
+/* Add module, step 2 */
+.cam-head{ background:#fff; border-radius:20px; box-shadow:0 6px 16px rgba(10,37,64,.06); padding:14px 16px; margin-bottom:14px; }
+.cam-head small{ display:block; font-size:11.5px; font-weight:700; letter-spacing:.05em; color:#9ca3af; }
+.cam-head b{ display:block; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:18px; color:#111827; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cam-part{ display:flex; align-items:center; gap:12px; background:#fff; border-radius:18px; padding:12px 12px 12px 14px; margin-bottom:10px; box-shadow:0 4px 12px rgba(10,37,64,.05); }
+.cam-part .n{ flex:0 0 32px; height:32px; border-radius:10px; background:#f1f3f6; display:flex; align-items:center; justify-content:center; color:#111827; }
+.cam-part b{ display:block; font-size:14.5px; font-weight:600; color:#111827; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cam-part small{ display:block; font-size:12.5px; color:#6b7a90; }
+.cam-part .x{ flex:0 0 34px; height:34px; display:flex; align-items:center; justify-content:center; color:#9ca3af; border-radius:50%; }
+.cam-empty{ border:1.5px dashed #d6dbe3; border-radius:18px; padding:16px; text-align:center; color:#9ca3af; font-size:13.5px; }
+body.dark-mode .cam-head, body.dark-mode .cam-part{ background:#1e1e1e; box-shadow:none; border:1px solid #2b2b2b; }
+body.dark-mode .cam-head b, body.dark-mode .cam-part b, body.dark-mode .cam-part .n{ color:#f2f2f2; }
+body.dark-mode .cam-part .n{ background:#2a2a2a; }
+body.dark-mode .cam-empty{ border-color:#333; }
+/* "What is inside": module cards styled like the minimized call card */
+.cxw-card{ background:#fff; border-radius:16px; border:1px solid rgba(0,0,0,.06); box-shadow:0 10px 30px rgba(0,0,0,.10); overflow:hidden; margin-bottom:12px; }
+body.dark-mode .cxw-card{ background:#1e1e1e; border-color:rgba(255,255,255,.08); box-shadow:0 10px 30px rgba(0,0,0,.4); }
+.cxw-top{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px 12px 12px 16px; background:none; }
+.cxw-top .num{ flex:0 0 22px; font-family:'Gendy','Montserrat',sans-serif; font-size:17px; color:#9ca3af; text-align:center; }
+.cxw-top .tx{ flex:1; min-width:0; }
+.cxw-top b{ display:flex; align-items:center; min-width:0; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:16.5px; color:#111827; }
+body.dark-mode .cxw-top b{ color:#f2f2f2; }
+.cxw-top .tt{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.cxw-top .free{ flex-shrink:0; margin-left:14px; font-family:'Gendy','Montserrat',sans-serif; font-size:11.5px; font-weight:600; background:#eceff3; color:#4b5563; padding:3px 9px; border-radius:7px; }
+@supports (corner-shape:squircle){ .cxw-top .free{ corner-shape:squircle; border-radius:12px; } }
+body.dark-mode .cxw-top .free{ background:#2c2c2e; color:#c7c9ce; }
+.cxw-top small{ display:block; font-size:12.5px; color:#6b7a90; margin-top:2px; }
+.cxw-top .chev{ flex:0 0 36px; height:36px; border-radius:50%; background:#fff; color:#1f2937; box-shadow:0 2px 10px rgba(15,23,42,.14); border:1px solid rgba(15,23,42,.06); display:flex; align-items:center; justify-content:center; }
+body.dark-mode .cxw-top .chev{ background:#2b2b2b; color:#f2f2f2; }
+.cxw-ls{ border-top:1px solid rgba(0,0,0,.06); padding:0 16px 0 50px; }
+body.dark-mode .cxw-ls{ border-color:rgba(255,255,255,.08); }
+.cxw-ls .li{ display:flex; align-items:center; gap:10px; padding:11px 0; font-size:13.5px; color:#4b5563; }
+.cxw-ls .li + .li{ border-top:1px solid rgba(0,0,0,.05); }
+.cxw-ls .li span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cxw-ls .li em{ font-style:normal; font-size:12px; color:#9ca3af; flex-shrink:0; }
+body.dark-mode .cxw-ls .li{ color:#c7c9ce; }
+.cxw-all{ display:block; width:100%; text-align:center; font-family:'Gendy','Montserrat',sans-serif; color:#1e90ff; font-size:15px; padding:6px 0 4px; background:none; }
+html body .cxw-top, html body .cxw-top .tx{ text-align:left !important; justify-content:flex-start !important; }
+html body .cxw-top b{ justify-content:flex-start !important; text-align:left !important; }
+html body .cxw-top .tt{ flex:0 1 auto; }
+html body .cxw-top .tt{ margin:0 !important; }

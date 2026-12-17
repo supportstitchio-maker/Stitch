@@ -1775,7 +1775,7 @@ try {
         })();
 
         // Step 3 "+ Add": a bottom sheet with Module, Video, Quiz, Assignment and Project
-        function openCourseAddSheet(cid){
+        function openCourseAddSheet(cid, forModule){
           closeCourseAddSheet();
           const sv = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
           const items = [
@@ -1785,6 +1785,7 @@ try {
             ['Assignment', 'Work students hand in', '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>', "openCourseAddItemPage('" + cid + "','assignment')"],
             ['Project', 'A bigger piece of work', '<path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', "openCourseAddItemPage('" + cid + "','project')"]
           ];
+          if (forModule) { items.shift(); items.forEach(i => { i[3] = i[3].replace(/openCourseAddItemPage\('[^']*',/, 'openCourseAddItemForModule('); }); }
           const dim = document.createElement('div'); dim.className = 'cc-sheet-dim'; dim.id = 'cc-sheet-dim'; dim.onclick = closeCourseAddSheet;
           const sh = document.createElement('div'); sh.className = 'cc-sheet'; sh.id = 'cc-sheet'; sh.setAttribute('role', 'dialog');
           sh.innerHTML = '<div class="grab"></div><h3>Add to your course</h3>' + items.map(i => '<button type="button" class="it" onclick="closeCourseAddSheet();' + i[3] + '">' + sv + i[2] + '</svg><span><b>' + i[0] + '</b><small>' + i[1] + '</small></span></button>').join('');
@@ -2247,6 +2248,7 @@ try {
         }
 
         function openCourseDetail(id){
+          courseAddModuleReturn = false;
           currentCourseId = id;
           courseActiveModule = 0;
           courseDetailTab = 'content';
@@ -2811,6 +2813,12 @@ try {
             navigator.share({ title: c.title, text: c.title + ' on Stittch', url }).catch(err => { if (!err || err.name !== 'AbortError') copy(); });
           } else copy();
         }
+        // "What is inside" card state (per course): which cards are closed, and whether every module is shown
+        const courseWiClosed = {}, courseWiAll = {};
+        function rerenderCourseDetail(){ const ov = document.getElementById('overlay'); if (ov) { const sc = ov.querySelector('.overflow-y-auto'); const y = sc ? sc.scrollTop : 0; ov.innerHTML = courseDetailHTML(); const sc2 = ov.querySelector('.overflow-y-auto'); if (sc2) sc2.scrollTop = y; } }
+        function toggleCourseWi(cid, i){ const k = cid + ':' + i; courseWiClosed[k] = !courseWiClosed[k]; rerenderCourseDetail(); }
+        function toggleCourseWiAll(cid){ courseWiAll[cid] = !courseWiAll[cid]; rerenderCourseDetail(); }
+
         function courseDiscoverHTML(c, total){
           const isLive = c.deliveryType === 'live';
           const mods = c.modules || [];
@@ -2834,12 +2842,25 @@ try {
               <span style="color:var(--cx-mut);display:flex;">${cxIcon('right', 18)}</span>
             </button>`;
           };
+          // "What is inside": cards styled like the minimized call card; open by default, tap the arrow to close
+          const wiCard = (m, i) => {
+            const its = m.items || [];
+            const min = its.reduce((n, it) => n + courseItemMinutes(it), 0);
+            const closed = !!courseWiClosed[c.id + ':' + i];
+            const sub = its.length + ' lesson' + (its.length === 1 ? '' : 's') + (min ? ' · ' + courseMinutesLabel(min) : '');
+            return `<div class="cxw-card">
+              <button type="button" class="cxw-top" onclick="toggleCourseWi('${c.id}',${i})"><span class="num">${i + 1}</span><span class="tx"><b><span class="tt">${escapeHtml(m.title || 'Untitled')}</span>${i === 0 ? '<span class="free">Free preview</span>' : ''}</b><small>${sub}</small></span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${closed ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M6 15l6-6 6 6"/>'}</svg></span></button>
+              ${closed || !its.length ? '' : `<div class="cxw-ls">${its.map(it => `<div class="li"${i === 0 ? ` onclick="openCourseItemDetail('${c.id}','${it.id}')" style="cursor:pointer;"` : ''}><span>${escapeHtml(it.title || 'Untitled')}</span><em>${escapeHtml(it.duration || courseItemTypeLabel(it.type))}</em></div>`).join('')}</div>`}
+            </div>`;
+          };
+          const totMods = mods.length, shown = courseWiAll[c.id] ? mods : mods.slice(0, 4);
+          const wiHTML = !totMods ? '' : `<div class="cxs-sec" style="margin:18px 2px 2px;">What is inside</div><div class="cxs-mut" style="margin:0 2px 12px;">${totMods} module${totMods === 1 ? '' : 's'} · ${total} lesson${total === 1 ? '' : 's'}${totMin ? ' · ' + courseMinutesLabel(totMin) : ''}</div>${shown.map((m, i) => wiCard(m, i)).join('')}${totMods > 4 ? `<button type="button" class="cxw-all" onclick="toggleCourseWiAll('${c.id}')">${courseWiAll[c.id] ? 'Show fewer' : 'See all ' + totMods + ' modules'}</button>` : ''}`;
           let body = '';
           if (tab === 'resources') {
             body = courseResourcesTabHTML(c, false);
           } else if (tab === 'syllabus') {
             body = !mods.length ? `<div class="cx-empty">No modules have been added to this course yet.</div>` : `
-              <div>${mods.map((m, i) => modRow(m, i)).join('')}</div>
+              <div style="margin-top:6px;">${mods.map((m, i) => wiCard(m, i)).join('')}</div>
               ${mods[0] && (mods[0].items || []).length ? `
                 <div class="cx-sec"><h3>Free preview · ${escapeHtml(mods[0].title || 'Module 1')}</h3></div>
                 ${mods[0].items.map(it => courseItemCardHTML(c, it)).join('')}` : ''}
@@ -2850,7 +2871,7 @@ try {
               <div style="font-size:14px;line-height:1.6;color:var(--cx-sub);margin-bottom:6px;">${renderRichText(c.description || '')}</div>
               ${learnHTML}
               ${courseLiveSectionHTML(c)}
-              ${mods.length ? `<div class="cx-sec"><h3>What is inside</h3>${mods.length > 3 ? `<button onclick="setCourseDetailTab('syllabus')">See all ${mods.length}</button>` : ''}</div>${mods.slice(0, 3).map((m, i) => modRow(m, i)).join('')}` : ''}
+              ${wiHTML}
               <div class="cx-report-row" style="margin-top:14px;"><button onclick="openReportClass('course','${escapeForJsAttr(c.id)}','${escapeForJsAttr(c.title)}')" style="font-size:12px;font-weight:600;color:var(--cx-mut);display:inline-flex;align-items:center;gap:6px;">${Icon('flag', 'w-3 h-3')} Report this course</button></div>`;
           }
           return `
@@ -3152,6 +3173,11 @@ try {
 
         // ---- Standalone "Add Module" page (opened from the Engage tab) ----
         function returnToCourseEngage(courseId, tab){
+          if (courseAddModuleReturn && courseAddModuleDraft && courseId === courseAddModuleCourseId) {
+            courseAddModuleDraft.step = 2;
+            openOverlay('courseAddModule');
+            return;
+          }
           if (courseId === DRAFT_COURSE_ID) {
             // Back to the Create/Edit Course form with everything typed so far, at the same scroll
             // spot
@@ -3171,7 +3197,8 @@ try {
         function openCourseAddModule(courseId){
           if (!canManageCourse(courseId)) return;
           courseAddModuleCourseId = courseId;
-          courseAddModuleDraft = { title: '', description: '' };
+          courseAddModuleDraft = { title: '', description: '', step: 1, moduleId: null };
+          courseAddModuleReturn = false;
           rememberNewCourseScroll(courseId);
           openOverlay('courseAddModule');
         }
@@ -3187,8 +3214,45 @@ try {
           if (field === 'description') refreshDescCounter('course-add-module-desc-count', value);
         }
 
+        let courseAddModuleReturn = false;   // true while adding parts from step 2, so the part page comes back here
+        function courseAddModuleTarget(){
+          const c = courseForEditorPages(courseAddModuleCourseId);
+          const d = courseAddModuleDraft;
+          if (!c || !d || !d.moduleId) return { c, m: null, mi: -1 };
+          const mi = (c.modules || []).findIndex(m => m.id === d.moduleId);
+          return { c, m: mi > -1 ? c.modules[mi] : null, mi };
+        }
         function cancelCourseAddModule(){
+          const d = courseAddModuleDraft;
+          if (d && d.step === 2) { d.step = 1; const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseAddModuleHTML(); return; }
+          // leaving before saving: drop the module made at step 1 if it still has no parts
+          const t = courseAddModuleTarget();
+          if (t.m && !(t.m.items || []).length) t.c.modules.splice(t.mi, 1);
+          courseAddModuleReturn = false;
           returnToCourseEngage(courseAddModuleCourseId);
+        }
+        function saveCourseAddModule(){
+          const t = courseAddModuleTarget();
+          if (t.c && courseAddModuleCourseId !== DRAFT_COURSE_ID) postCourseInsertRemote(t.c);
+          courseAddModuleReturn = false;
+          returnToCourseEngage(courseAddModuleCourseId);
+        }
+        function openCourseAddItemForModule(type){
+          const t = courseAddModuleTarget();
+          if (!t.m) return;
+          courseAddModuleReturn = true;
+          openCourseAddItemPage(courseAddModuleCourseId, type);
+          courseItemPageModuleIndex = t.mi;
+          const ov = document.getElementById('overlay'); if (ov && typeof courseAddItemPageHTML === 'function') ov.innerHTML = courseAddItemPageHTML();
+        }
+        function removeCourseAddModulePart(ii){
+          const t = courseAddModuleTarget();
+          if (!t.m) return;
+          openAppConfirmModal('Remove this part?', "It will be taken out of this module.", 'Remove', function(){
+            t.m.items.splice(ii, 1);
+            if (courseAddModuleCourseId !== DRAFT_COURSE_ID) postCourseInsertRemote(t.c);
+            const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseAddModuleHTML();
+          });
         }
 
         function confirmCourseAddModule(){
@@ -3197,9 +3261,17 @@ try {
           const c = courseForEditorPages(courseAddModuleCourseId);
           if (!c) return;
           if (!c.modules) c.modules = [];
-          c.modules.push({ id: 'mod' + Date.now() + Math.random().toString(36).slice(2,6), title: courseAddModuleDraft.title.trim(), description: (courseAddModuleDraft.description || '').trim(), items: [] });
-          if (courseAddModuleCourseId !== DRAFT_COURSE_ID) postCourseInsertRemote(c);
-          returnToCourseEngage(courseAddModuleCourseId);
+          const d = courseAddModuleDraft;
+          const t = courseAddModuleTarget();
+          if (t.m) { t.m.title = d.title.trim(); t.m.description = (d.description || '').trim(); }
+          else {
+            d.moduleId = 'mod' + Date.now() + Math.random().toString(36).slice(2,6);
+            c.modules.push({ id: d.moduleId, title: d.title.trim(), description: (d.description || '').trim(), items: [] });
+          }
+          // step 2: add the parts before the module is saved
+          d.step = 2;
+          const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseAddModuleHTML();
+          const sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = 0;
         }
 
         // Same pinned "Add" pill on every Add/Edit page (module, part, quiz...), so it never jumps
@@ -3215,10 +3287,36 @@ try {
 
         function courseAddModuleHTML(){
           const d = courseAddModuleDraft;
+          const bar = (n) => `<div style="display:flex;gap:6px;margin:0 0 6px;"><i style="flex:1;height:4px;border-radius:2px;background:#1e90ff;"></i><i style="flex:1;height:4px;border-radius:2px;background:${n === 2 ? '#1e90ff' : '#e3e8ef'};"></i></div>`;
+          if (d.step === 2) {
+            const t = courseAddModuleTarget();
+            if (!t.m) { d.step = 1; return courseAddModuleHTML(); }
+            const items = t.m.items || [];
+            const sv = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+            const tIco = { video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>', gradedQuiz: '<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6.5h9M11 12.5h9M11 18.5h9"/>', practiceQuiz: '<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6.5h9M11 12.5h9M11 18.5h9"/>', assignment: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>', project: '<path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>' };
+            const meta = it => [courseItemTypeLabel(it.type), courseItemIsQuiz(it.type) ? ((it.questions || []).length + ' question' + ((it.questions || []).length === 1 ? '' : 's')) : it.duration].filter(Boolean).join(' · ');
+            return `
+            <div class="flex-1 overflow-y-auto no-scrollbar">
+            ${overlayHeader('Add Module', '20px', 'cancelCourseAddModule()', null, { center: true, pb: '20px', deskCrumb: courseDeskCrumb(courseAddModuleCourseId, 'Add module') })}
+            <div class="px-5 pb-8">
+              ${bar(2)}
+              <div class="text-xs font-bold uppercase tracking-wide text-gray-400" style="margin:8px 0 14px;">Step 2 of 2 · Parts</div>
+              <div class="cam-head"><small>MODULE ${t.mi + 1}</small><b>${escapeHtml(t.m.title || 'Untitled')}</b></div>
+              <div class="flex items-center justify-between" style="margin:4px 0 10px;"><span style="font-size:15px;font-weight:600;" class="text-gray-900">Parts in this module</span>
+                <button type="button" onclick="openCourseAddSheet('${courseAddModuleCourseId}', true)" class="cc-add-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>
+              ${items.map((it, ii) => `<div class="cam-part"><span class="n">${sv}${tIco[it.type] || tIco.assignment}</svg></span><span style="flex:1;min-width:0;"><b>${escapeHtml(it.title || 'Untitled')}</b><small>${escapeHtml(meta(it))}</small></span><button type="button" onclick="removeCourseAddModulePart(${ii})" aria-label="Remove" class="x">${sv}<path d="M18 6L6 18M6 6l12 12"/></svg></button></div>`).join('')}
+              <div class="cam-empty">${items.length ? 'Tap Add for another video, quiz, assignment or project' : 'No parts yet. Tap Add to put a video, quiz, assignment or project in this module.'}</div>
+              ${items.length ? '' : `<button type="button" onclick="saveCourseAddModule()" class="w-full" style="margin-top:14px;height:44px;font-size:14px;font-weight:600;color:#6b7a90;">Save without parts</button>`}
+            </div>
+            </div>
+            ${courseEditorFooterHTML('Save module', 'saveCourseAddModule()', '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>')}`;
+          }
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
             ${overlayHeader('Add Module', '20px', 'cancelCourseAddModule()', null, { center: true, pb: '20px', deskCrumb: courseDeskCrumb(courseAddModuleCourseId, 'Add module') })}
             <div class="px-5 pb-8">
+              ${bar(1)}
+              <div class="text-xs font-bold uppercase tracking-wide text-gray-400" style="margin:8px 0 14px;">Step 1 of 2 · About the module</div>
               <div class="mb-4">
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Module Title</label>
                 <input type="text" value="${escapeHtml(d.title)}" oninput="updateCourseAddModuleField('title', this.value)" placeholder="e.g. Introduction to Elasticity" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none">
@@ -3231,7 +3329,7 @@ try {
               </div>
             </div>
             </div>
-            ${courseEditorFooterHTML('Add Module', 'confirmCourseAddModule()', Icon('plus','w-4 h-4'))}`;
+            ${courseEditorFooterHTML('Next: add parts', 'confirmCourseAddModule()')}`;
         }
 
         // ---- Standalone "Add/Edit Part" page (video, picture, reading, assignment, project, or
