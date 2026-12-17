@@ -1765,13 +1765,61 @@ try {
           if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
         })();
 
+        // A video that fails to load (usually because the phone has run out of video players) gets a second
+        // chance: hidden, paused videos elsewhere in the app let go of their players, then the failed one reloads.
+        // Videos that were let go reload by themselves when they come back into view.
+        (function(){
+          const ovOpen = () => { const ov = document.getElementById('overlay'); return ov && !ov.classList.contains('hidden') ? ov : null; };
+          const seen = o => {
+            if (!o.isConnected || o.offsetParent === null) return false;
+            const ov = ovOpen(); if (ov && !ov.contains(o)) return false;
+            const r = o.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+          };
+          const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) restore(en.target); })) : null;
+          function restore(o){ if (!o.dataset.heldSrc || !seen(o)) return; o.setAttribute('src', o.dataset.heldSrc); delete o.dataset.heldSrc; try { o.load(); } catch(e){} if (io) io.unobserve(o); }
+          function freeHidden(keep){
+            document.querySelectorAll('video[src]').forEach(o => {
+              if (o === keep || !o.paused || seen(o)) return;
+              o.dataset.heldSrc = o.getAttribute('src'); o.removeAttribute('src'); try { o.load(); } catch(e){}
+              if (io) io.observe(o);
+            });
+          }
+          document.addEventListener('error', function(e){
+            const v = e.target; if (!v || v.tagName !== 'VIDEO') return;
+            const src = v.getAttribute('src'); if (!src || /^blob:/.test(src)) return;
+            v.__vRetry = (v.__vRetry || 0) + 1; if (v.__vRetry > 3) return;
+            freeHidden(v);
+            setTimeout(() => { if (!v.isConnected) return; v.removeAttribute('src'); try { v.load(); } catch(err){} v.setAttribute('src', src); try { v.load(); } catch(err){} }, 400 * v.__vRetry);
+          }, true);
+          document.addEventListener('pointerdown', function(e){ const v = e.target && e.target.closest && e.target.closest('video[data-held-src]'); if (v) restore(v); }, true);
+          // when a page closes, bring back the videos on the page underneath
+          const hook = () => { const ov = document.getElementById('overlay'); if (!ov) return setTimeout(hook, 500);
+            new MutationObserver(() => setTimeout(() => document.querySelectorAll('video[data-held-src]').forEach(restore), 60)).observe(ov, { attributes: true, attributeFilter: ['class'] }); };
+          hook();
+        })();
+
+        // A lesson video that plays to the end counts as done; the "Lesson complete" screen then offers the next part
+        // (or the quiz, when a quiz comes next).
+        document.addEventListener('ended', function(e){
+          const v = e.target; if (!v || v.tagName !== 'VIDEO' || !/^course-video-/.test(v.id || '')) return;
+          const { course, item } = findCourseItem();
+          if (!course || !item || v.id !== 'course-video-' + item.id || !courseIsStudentView(course) || canManageCourse(course)) return;
+          if (!enrolledCourseIds.includes(course.id)) return;
+          if (!isCourseItemComplete(item)) markCourseItemComplete();
+          else showCourseLessonDone(course, item);
+        }, true);
+
         // Course pages: the header slides away when you scroll down and comes back when you scroll up
         (function(){
           const last = new WeakMap();
           document.addEventListener('scroll', function(e){
-            const sc = e.target;
+            let sc = e.target;
+            if (sc === document) sc = document.scrollingElement;
             if (!sc || !sc.querySelector) return;
+            // the header that scrolls with this box: inside it at any depth, or the floating back arrow next to it
+            const own = x => { let p = x.parentElement; while (p && p !== sc) { const oy = getComputedStyle(p).overflowY; if (oy === 'auto' || oy === 'scroll') return false; p = p.parentElement; } return p === sc; };
             const h = sc.querySelector(':scope > .cx-hdr-w, :scope > * > .cx-hdr-w') ||
+              [...sc.querySelectorAll('.cx-hdr-w')].find(own) ||
               (sc.parentElement && sc.parentElement.querySelector(':scope > .cx-detail-back'));
             if (!h) return;
             const y = sc.scrollTop, prev = last.has(sc) ? last.get(sc) : 0;
@@ -2046,6 +2094,22 @@ try {
           let n = 0; idxs.forEach(i => { if (ans[i] === qs[i].correct) n++; });
           return { right: n, total: idxs.length };
         }
+        // Graded quizzes have a pass mark (the course owner picks it, 50% unless changed). A student must reach it
+        // before the quiz counts as done, and every part must be done before the next one opens.
+        function coursePassMarkOf(it){ const v = parseInt(it && it.passMark, 10); return v > 0 && v <= 100 ? v : 50; }
+        function courseQuizPassed(it){
+          if (!it || it.type !== 'gradedQuiz') return true;
+          const q = courseQuizScoreOf(it); if (!q || !q.total) return false;
+          return Math.round(q.right / q.total * 100) >= coursePassMarkOf(it);
+        }
+        function courseIsStudentView(c){ return !(canManageCourse(c) && !coursePreviewAsStudent); }
+        function courseItemBlocker(c, itemId){
+          if (!c || !courseIsStudentView(c)) return null;
+          const all = courseAllItems(c); const k = all.findIndex(x => x.id === itemId);
+          for (let i = 0; i < k; i++) if (!isCourseItemComplete(all[i])) return all[i];
+          return null;
+        }
+
         function courseStatsOf(c){
           const items = courseAllItems(c);
           const done = items.filter(isCourseItemComplete);
@@ -3425,7 +3489,7 @@ try {
           courseItemPageModuleIndex = c.modules.length - 1;
           courseItemPageOriginalModuleIndex = null;
           courseItemPageOriginalItemIndex = null;
-          courseItemPageDraft = { title:'', type: type || 'video', duration:'', description:'', questions:[], randomCount:0, mediaUrl:null, mediaType:null, mediaFileName:null, mediaUploading:false };
+          courseItemPageDraft = { title:'', type: type || 'video', duration:'', description:'', questions:[], randomCount:0, passMark:50, mediaUrl:null, mediaType:null, mediaFileName:null, mediaUploading:false };
           openOverlay('courseAddItemPage');
         }
 
@@ -3449,6 +3513,7 @@ try {
             description: it.description || '',
             questions: (it.questions || []).map(q => ({ text:q.text || '', options:(q.options || ['', '', '', '']).slice(), correct:q.correct || 0 })),
             randomCount: parseInt(it.randomCount, 10) || 0,
+            passMark: coursePassMarkOf(it),
             mediaUrl: it.mediaUrl || null,
             mediaType: it.mediaType || null,
             mediaFileName: it.mediaFileName || null,
@@ -3721,6 +3786,7 @@ try {
           openAppAlertModal('Number each question, put each option on its own line starting with A, B, C or D, and add an "Answer:" line after the options. For example:\n\n1. What is scarcity?\nA. Too much of everything\nB. Limited resources, unlimited wants\nC. Free goods\nAnswer: B\n\nFiles in any other layout can still be read with Stittch AI.');
         }
         // question bank
+        function stepCourseItemPagePass(delta){ const d = courseItemPageDraft; d.passMark = Math.min(100, Math.max(10, coursePassMarkOf(d) + delta)); rerenderCourseItemPage(); }
         function setCourseItemPageRandom(on){ const d = courseItemPageDraft; d.randomCount = on ? Math.min(10, Math.max(1, d.questions.length - 1)) : 0; rerenderCourseItemPage(); }
         function stepCourseItemPageRandom(delta){ const d = courseItemPageDraft; d.randomCount = Math.min(Math.max(1, (d.randomCount || 1) + delta), Math.max(1, d.questions.length - 1)); rerenderCourseItemPage(); }
         let courseItemPageShowAllQs = false;
@@ -3805,6 +3871,7 @@ try {
             item.questions = d.questions.map(q => ({ text:q.text.trim(), options:q.options.map(o => o.trim()), correct:q.correct }));
             const rc = parseInt(d.randomCount, 10) || 0;
             if (rc && rc < item.questions.length) item.randomCount = rc;
+            if (d.type === 'gradedQuiz') item.passMark = coursePassMarkOf(d);
           }
           if (courseItemPageOriginalItemIndex !== null) {
             const existing = c.modules[courseItemPageOriginalModuleIndex].items[courseItemPageOriginalItemIndex];
@@ -3920,6 +3987,8 @@ try {
                     <button type="button" class="cqi-help" onclick="openCourseQuizFormatHelp()">How should my file look?</button></div>
                   ${d.questions.length >= 3 ? `<div class="cqi-bank"><div class="row"><span><b>Pick questions at random</b><small>Each student gets a different mix from your ${d.questions.length} questions.</small></span><button type="button" class="cqi-tg ${d.randomCount ? 'on' : ''}" onclick="setCourseItemPageRandom(${d.randomCount ? 'false' : 'true'})" aria-label="Pick questions at random"></button></div>
                     ${d.randomCount ? `<div class="stp"><button type="button" onclick="stepCourseItemPageRandom(-1)">−</button><b>${Math.min(d.randomCount, d.questions.length - 1)}</b><button type="button" onclick="stepCourseItemPageRandom(1)">+</button><small>questions per student</small></div>` : ''}</div>` : ''}
+                  ${d.type === 'gradedQuiz' ? `<div class="cqi-bank"><div class="row"><span><b>Pass mark</b><small>Students must score at least this much before they can go on to the next part.</small></span></div>
+                    <div class="stp"><button type="button" onclick="stepCourseItemPagePass(-5)">−</button><b>${coursePassMarkOf(d)}%</b><button type="button" onclick="stepCourseItemPagePass(5)">+</button><small>to pass</small></div></div>` : ''}
                   <div class="cqi-or"><i></i>${d.questions.length ? 'YOUR QUESTIONS' : 'OR WRITE THEM HERE'}<i></i></div>
                   ${(d.questions.length > 8 && !courseItemPageShowAllQs ? d.questions.slice(0, 5) : d.questions).map((q, qi) => courseItemPageQuestionHTML(q, qi)).join('')}
                   ${d.questions.length > 8 ? `<button type="button" onclick="toggleCourseItemPageAllQs()" class="cqi-all">${courseItemPageShowAllQs ? 'Show fewer' : 'Show all ' + d.questions.length + ' questions'}</button>` : ''}`}
@@ -3980,6 +4049,15 @@ try {
         }
 
         function openCourseItemDetail(courseId, itemId){
+          const gc = allCourses.find(x => x.id === courseId);
+          const blk = gc && enrolledCourseIds.includes(courseId) ? courseItemBlocker(gc, itemId) : null;
+          if (blk) {
+            const isQ = blk.type === 'gradedQuiz';
+            openAppConfirmModal(isQ ? 'Pass the quiz first' : 'Finish this part first',
+              isQ ? `You need ${coursePassMarkOf(blk)}% on "${blk.title || 'the quiz'}" before you can go on.` : `Finish "${blk.title || 'the earlier part'}" before you go on to the next one.`,
+              isQ ? 'Take the quiz' : 'Open it', () => openCourseItemDetail(courseId, blk.id));
+            return;
+          }
           courseItemMenuOpen = false; closeCourseLessonDone();
           currentCourseId = courseId;
           currentCourseItemId = itemId;
@@ -4024,13 +4102,24 @@ try {
           courseQuizSubmitted[currentCourseItemId] = true;
           const { item } = findCourseItem();
           const wasDone = !!(item && courseItemCompletions[item.id]);
-          if (item && !courseItemCompletions[item.id]) courseItemCompletions[item.id] = Date.now();
+          const passed = courseQuizPassed(item);
+          if (item && passed && !courseItemCompletions[item.id]) courseItemCompletions[item.id] = Date.now();
+          if (item && !passed) { pauseAllOverlayMedia(); const ov0 = document.getElementById('overlay'); if (ov0) ov0.innerHTML = courseItemDetailHTML(); queueSaveUserState(); return; }
           pauseAllOverlayMedia();
           const ov = document.getElementById('overlay');
           if (ov) ov.innerHTML = courseItemDetailHTML();
           queueSaveUserState();
           syncMyCourseProgress(currentCourseId);
           if (item && !wasDone) setTimeout(() => showCourseLessonDone(allCourses.find(x => x.id === currentCourseId), item), 900);
+        }
+
+        // Try a failed graded quiz again (a fresh start; with a question bank the student keeps the same questions)
+        function retryCourseQuiz(){
+          delete courseQuizSubmitted[currentCourseItemId];
+          delete courseQuizAnswers[currentCourseItemId];
+          const ov = document.getElementById('overlay');
+          if (ov) { ov.innerHTML = courseItemDetailHTML(); const sc = ov.querySelector('.overflow-y-auto'); if (sc) sc.scrollTop = 0; }
+          queueSaveUserState();
         }
 
         // ---- Lesson page: three-dots menu ----
@@ -4086,14 +4175,14 @@ try {
             <div class="cel">
               <div class="medal"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
               <h2>${pct === 100 ? 'Course complete' : 'Lesson complete'}</h2>
-              <p>${escapeHtml(it.title || 'This lesson')} is done.<br>${pct === 100 ? 'You finished every lesson in this course.' : `You are ${pct}% through the course.`}</p>
+              <p>${escapeHtml(it.title || 'This lesson')} is done.<br>${next && next.type === 'gradedQuiz' && pct !== 100 ? `Next is a quiz: ${escapeHtml(next.title || 'Quiz')}. You need ${coursePassMarkOf(next)}% to go on.` : pct === 100 ? 'You finished every lesson in this course.' : `You are ${pct}% through the course.`}</p>
               <div class="trio">${q ? box(q.right + '/' + q.total, 'Quiz score') : box(courseItemTypeLabel(it.type), 'Finished')}${box(courseMinutesLabel(courseItemMinutes(it)), 'Learned')}${box(String(left), left === 1 ? 'Lesson left' : 'Lessons left')}</div>
               <div class="pb"><div class="cxs-row" style="justify-content:space-between;"><b style="font-size:14px;">Course progress</b><span class="cxs-mut">${S.done.length} of ${S.items.length} · ${pct}%</span></div><div class="tr"><i style="width:${pct}%"></i></div></div>
             </div>
             <div class="acts">
               <button class="lnk" onclick="closeCourseLessonDone();openCourseDetail('${c.id}')">Back to course</button>
               ${pct === 100 ? `<button class="go" onclick="closeCourseLessonDone();openCourseCertificate('${c.id}')">See your certificate</button>`
-                : next ? `<button class="go" onclick="closeCourseLessonDone();openCourseItemDetail('${c.id}','${next.id}')">Next: ${escapeHtml(next.title || 'next lesson')}</button>` : ''}
+                : next ? `<button class="go" onclick="closeCourseLessonDone();openCourseItemDetail('${c.id}','${next.id}')">${courseItemIsQuiz(next.type) ? 'Take the quiz' : 'Next: ' + escapeHtml(next.title || 'next lesson')}</button>` : ''}
             </div>`;
           document.body.appendChild(el);
           try { if (window.haptic) window.haptic('success'); } catch (e) {}
@@ -4110,7 +4199,7 @@ try {
             <div class="flex-1 flex flex-col overflow-hidden relative">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5" style="padding-bottom:${isQuiz ? '40' : '110'}px;">
 <div class="-mx-5 ov-sticky-wrap cx-hdr-w cx-hdr-c">${menuOverlayHeader(escapeHtml(item.title), courseItemMenuOpen, 'toggleCourseItemMenu', courseItemMenuHTML(course, item), {backFn: 'courseItemGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(course.id, item.title)})}</div>
-                <div style="display:flex;gap:8px;margin:2px 0 14px;"><span class="cxs-pill">${escapeHtml(courseItemTypeLabel(item.type))}</span>${item.duration ? `<span class="cxs-pill">${cxIcon('clock', 13, 2.4)} ${escapeHtml(item.duration)}</span>` : ''}${done ? `<span class="cxs-pill cxs-done">${cxIcon('check', 13, 2.6)} Completed</span>` : ''}</div>
+                <div style="display:flex;gap:8px;margin:2px 0 14px;"><span class="cxs-pill">${escapeHtml(courseItemTypeLabel(item.type))}</span>${item.duration ? `<span class="cxs-pill">${cxIcon('clock', 13, 2.4)} ${escapeHtml(item.duration)}</span>` : ''}${done ? `<span class="cxs-pill cxs-pdone">${cxIcon('check', 13, 2.6)} Completed</span>` : ''}</div>
                 ${item.type === 'video' ? `
                   ${media('aspect-ratio:16/9;')}
                     ${item.mediaUrl
@@ -4165,8 +4254,10 @@ try {
                 <div class="font-semibold text-gray-800 mb-3">${k + 1}. ${escapeHtml(q.text)}</div>
                 ${q.options.map((opt, oi) => {
                   const selected = answers[qi] === oi;
-                  const isCorrectOpt = submitted && oi === q.correct;
-                  const isWrongPick = submitted && selected && oi !== q.correct;
+                  // a failed graded quiz does not give away the right answers before the next try
+                  const reveal = submitted && (item.type !== 'gradedQuiz' || courseQuizPassed(item));
+                  const isCorrectOpt = reveal && oi === q.correct;
+                  const isWrongPick = reveal && selected && oi !== q.correct;
                   let cls = 'border-gray-200';
                   if (isCorrectOpt) cls = 'border-emerald-600 bg-emerald-50 text-emerald-700';
                   else if (isWrongPick) cls = 'border-red-400 bg-red-50 text-red-600';
@@ -4175,7 +4266,17 @@ try {
                 }).join('')}
               </div>`; }).join('')}
             ${submitted
-              ? `<div class="text-center font-bold text-gray-700 mb-4">Score: ${score}/${questions.length}</div>`
+              ? (() => {
+                  const c = allCourses.find(x => x.id === currentCourseId);
+                  const pct = questions.length ? Math.round(score / questions.length * 100) : 0;
+                  if (item.type !== 'gradedQuiz') return `<div class="text-center font-bold text-gray-700 mb-4">Score: ${score}/${questions.length}</div>`;
+                  const pm = coursePassMarkOf(item), ok = pct >= pm;
+                  const all2 = c ? courseAllItems(c) : []; const k2 = all2.findIndex(x => x.id === item.id); const nx = k2 > -1 ? all2[k2 + 1] : null;
+                  return `<div class="cxq-res ${ok ? 'ok' : 'no'}"><b>${pct}%</b><span>${score} of ${questions.length} right · pass mark ${pm}%</span>
+                    <p>${ok ? 'You passed this quiz.' : `You need ${pm}% to pass. Go over the lesson again, then try the quiz once more.`}</p>
+                    ${ok ? (nx && c ? `<button onclick="courseLessonNext('${c.id}','${nx.id}')" class="cx-btn p cx-next">Next${cxIcon('right', 18, 2.6)}</button>` : '')
+                         : `<button onclick="retryCourseQuiz()" class="cx-btn p">Try again</button>`}</div>`;
+                })()
               : `<button onclick="submitCourseQuiz()" class="ink-btn w-full flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm text-white mb-4">Submit</button>`}
             ${courseQuizSubmissionHTML(item)}`;
         }

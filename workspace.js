@@ -2669,9 +2669,9 @@
   window.wsMenuClose = function(){ var a = $('ws-menu'), b = $('ws-menu-bg'); if (a) a.remove(); if (b) b.remove(); };
   /* Workspace home: three-dots menu in place of the bell. Notice Board first (with its unread count), then quick actions. */
   /*MENU-CONFIG-START*/
-  /* Every page's menu has its own set of actions; Notice Board is always first because the bell is gone */
+  /* Every page's menu has its own set of actions; Notice Board (bell icon) is always last */
   var WS_ITEMS = {
-    notice:   ['notice', 'Notice Board', "openClassroomNavOverlay('classAnnouncements')"],
+    notice:   ['bell', 'Notice Board', "openClassroomNavOverlay('classAnnouncements')"],
     messages: ['chatbub', 'Messages', "openClassMessages()"],
     create:   ['addspace', 'Create space', "wsCreateJoin('create')"],
     join:     ['joinspace', 'Join space', "wsCreateJoin('join')"],
@@ -2693,15 +2693,15 @@
     home:     ['home', 'Workspace home', "wsGo('home')"]
   };
   var WS_MENUS = {
-    'Workspace': [['notice', 'messages'], ['create', 'join']],
-    'Spaces':    [['notice', 'messages'], ['create', 'join']],
-    'Courses':   [['notice'], ['newcourse', 'spaces']],
-    'Library':   [['notice'], ['upload', 'paste']],
-    'Flashcards':[['notice'], ['quiz', 'summary']],
-    'Quiz':      [['notice'], ['flash', 'summary']],
-    'Summary':   [['notice'], ['savesum', 'dlsum']],
-    'Saved':     [['notice'], ['summary', 'diagrams']],
-    'Diagrams':  [['notice'], ['saved', 'summary']]
+    'Workspace': [['create', 'join'], ['messages', 'notice']],
+    'Spaces':    [['create', 'join'], ['messages', 'notice']],
+    'Courses':   [['newcourse', 'spaces'], ['notice']],
+    'Library':   [['upload', 'paste'], ['notice']],
+    'Flashcards':[['quiz', 'summary'], ['notice']],
+    'Quiz':      [['flash', 'summary'], ['notice']],
+    'Summary':   [['savesum', 'dlsum'], ['notice']],
+    'Saved':     [['summary', 'diagrams'], ['notice']],
+    'Diagrams':  [['saved', 'summary'], ['notice']]
   };
 
   /*MENU-CONFIG-END*/
@@ -2712,7 +2712,7 @@
     var n = 0; try { n = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0; } catch(err){}
     var badge = n ? '<span style="margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#1e90ff;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center">' + (n > 99 ? '99+' : n) + '</span>' : '';
     var can = false; try { can = canCreateCourses(); } catch(err){}
-    var groups = WS_MENUS[key] || [['notice'], ['home', 'tutor']];
+    var groups = WS_MENUS[key] || [['home', 'tutor'], ['notice']];
     var bg = document.createElement('div'); bg.id = 'ws-menu-bg'; bg.className = 'ws-menu-bg'; bg.onclick = wsMenuClose;
     var m = document.createElement('div'); m.id = 'ws-menu'; m.className = 'ws-menu ws-menu-sm';
     m.style.top = (r.bottom + 4) + 'px'; m.style.right = Math.max(10, window.innerWidth - r.right) + 'px';

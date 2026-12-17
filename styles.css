@@ -14787,8 +14787,8 @@ html body .cx-pill.cx-pill.cx-pill.cx-pill{ border-radius:14px !important; }
 html body .cx-tag.cx-tag.cx-tag.cxs-sq{ border-radius:13px !important; padding:6px 13px !important; font-size:13px; align-self:center; }
 @supports (corner-shape:squircle){ html body .cx-tag.cx-tag.cx-tag.cxs-sq{ border-radius:999px !important; corner-shape:squircle !important; } }
 /* Lesson page Completed pill: same size and shape as the Video / 7 min pills, green */
-html body .cxs-pill.cxs-done{ background:#e3f6ec; color:#15803d; }
-body.dark-mode .cxs-pill.cxs-done{ background:#143323; color:#4ade80; }
+html body .cxs-pill.cxs-pdone{ background:#e3f6ec; color:#15803d; }
+body.dark-mode .cxs-pill.cxs-pdone{ background:#143323; color:#4ade80; }
 /* Add Resource type pills: dark in dark mode (selected one is lighter with a thin outline) */
 body.dark-mode [data-res-type]{ background:#232325 !important; color:#9aa3b2 !important; border:1.5px solid transparent !important; }
 body.dark-mode [data-res-type].text-white{ background:#2f2f32 !important; color:#ffffff !important; border-color:#5a5a5e !important; }
@@ -14811,3 +14811,16 @@ body.dark-mode .cx-res-up small, body.dark-mode .cx-res-file small{ color:#9aa3b
 body.dark-mode .cx-res-file{ background:#232325; }
 body.dark-mode .cx-res-file .ic{ background:#2f2f32; color:#f2f2f2; }
 body.dark-mode .cx-res-file b{ color:#f2f2f2; }
+/* Header hide on scroll: works wherever the page is shown (not only inside #overlay) */
+html body .cx-hdr-w{ transition:transform .25s ease; }
+html body .cx-hdr-w.cx-hdr-hide{ transform:translateY(calc(-100% - 40px)) !important; }
+/* Graded quiz result: score, pass mark, and Try again / Next */
+.cxq-res{ text-align:center; padding:18px 16px 16px; border-radius:24px; margin:6px 0 16px; background:#f2f4f7; }
+.cxq-res > b{ display:block; font-size:34px; line-height:1.1; font-family:'Gendy',inherit; }
+.cxq-res > span{ display:block; font-size:13px; color:#6b7a90; margin-top:4px; }
+.cxq-res p{ font-size:14px; color:#374151; margin:10px 0 14px; line-height:1.5; }
+.cxq-res.ok > b{ color:#15803d; } .cxq-res.no > b{ color:#dc2626; }
+.cxq-res .cx-btn{ width:100%; }
+body.dark-mode .cxq-res{ background:#1f1f21; }
+body.dark-mode .cxq-res p{ color:#d1d5db; } body.dark-mode .cxq-res > span{ color:#9aa3b2; }
+body.dark-mode .cxq-res.ok > b{ color:#4ade80; } body.dark-mode .cxq-res.no > b{ color:#f87171; }
