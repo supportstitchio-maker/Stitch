@@ -9033,10 +9033,11 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `
             <div class="flex-1 overflow-y-auto pa-flow">
             <div class="pa-sticky">
-            ${wizTopHTML('newOppBack()', pg + 1, NEW_OPP_PAGES.length)}
-            <div class="px-5" style="padding-top:14px;padding-bottom:12px;"><div class="max-w-2xl mx-auto">
-              <div class="pa-kick">Step ${pg + 1} of ${NEW_OPP_PAGES.length} · ${meta.kicker}</div>
-              <h2 class="pa-h2">${meta.title}</h2>
+            ${(() => { const hd = isEditing ? 'Edit opportunity' : (newOppDraft.type === 'Course' ? 'Post a course' : 'Post an opportunity'); return overlayHeader(hd, '20px', 'newOppBack()', null, { deskCrumb: [['Opportunities', 'closeOverlay()'], [hd]] }); })()}
+            <div class="px-5" style="padding-top:4px;padding-bottom:12px;"><div class="max-w-2xl mx-auto">
+              <div style="display:flex;gap:5px;margin-bottom:14px;">${NEW_OPP_PAGES.map((_, i) => `<i style="flex:1;height:2px;border-radius:9px;background:${i <= pg ? `linear-gradient(90deg, ${NAVY}, ${ROYAL})` : 'rgba(120,130,150,0.30)'};"></i>`).join('')}</div>
+              <div class="pa-kick">Step ${pg + 1} of ${NEW_OPP_PAGES.length}</div>
+              <h2 class="pa-h2">${pg === 0 ? meta.kicker : meta.title}</h2>
               <div class="pa-sub">${meta.sub}</div>
             </div></div>
             </div>

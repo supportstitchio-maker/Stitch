@@ -14356,3 +14356,20 @@ html body .flat-list.cp-list.cp-grp, html body.dark-mode .flat-list.cp-list.cp-g
 html body #bottom-nav #nav-2:not(.nav-on){ color:#9ca3af !important; }
 html body #bottom-nav #nav-2:not(.nav-on) .ni-line, html body #bottom-nav #nav-2:not(.nav-on) .ni-line *{ stroke-width:1.15 !important; }
 html body.dark-mode #bottom-nav #nav-2:not(.nav-on){ color:#8b93a1 !important; }
+
+/* Form fields are not search bars: example text like "Research Intern" contains "earch", which the
+   search-bar rules above match. Put those fields back to the normal squircle type box, with no
+   outline drawn around the label and field. */
+html body div:has(> input.flow-outline[placeholder*="earch" i]):not(#_):not(#__):not(#___){
+  border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important;
+}
+html body input.flow-outline[placeholder*="earch" i]:not(#_):not(#__):not(#___){
+  border-radius:16px !important; corner-shape:squircle !important;
+  border:1.5px solid #e3e9f3 !important; background:#fff !important; box-shadow:0 8px 24px rgba(10,37,64,0.10) !important;
+}
+html body input.flow-outline[placeholder*="earch" i]:not(#_):not(#__):not(#___):focus{
+  border-color:#1e90ff !important; box-shadow:0 8px 24px rgba(30,144,255,0.16) !important;
+}
+body.dark-mode input.flow-outline[placeholder*="earch" i]:not(#_):not(#__):not(#___){
+  background:#1c1c1c !important; border-color:#2f2f2f !important; box-shadow:0 8px 24px rgba(0,0,0,0.45) !important;
+}
