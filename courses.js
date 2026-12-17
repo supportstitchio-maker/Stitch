@@ -4230,6 +4230,18 @@ try {
           queueSaveUserState(); openCourseItemDetail(cid, itemId);
         }
 
+        // One card for quiz starts, results and grades (the Stittch Tutor card shape): title and detail on the left,
+        // a big number or icon on the right, a row of three cells, and an optional full-width action row.
+        function cxqCardHTML(o){
+          const cell = c => c.act ? c.act : `<div class="cell"><b>${c[0]}</b><span>${c[1]}</span></div>`;
+          return `<div class="cxq-card">
+            <div class="top"><span class="tx"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ''}</span>${o.right ? `<span class="pc ${o.rightCls || ''}">${o.right}</span>` : ''}</div>
+            ${o.cells && o.cells.length ? `<div class="row">${o.cells.map(cell).join('')}</div>` : ''}
+            ${o.act ? `<div class="row1">${o.act}</div>` : ''}
+            ${o.note ? `<div class="nt">${o.note}</div>` : ''}
+          </div>`;
+        }
+
         // Try a failed graded quiz again (a fresh start; with a question bank the student keeps the same questions)
         function retryCourseQuiz(){
           try { localStorage.removeItem(courseQuizClockKey(currentCourseItemId)); } catch(e){}
@@ -4365,9 +4377,10 @@ try {
           const qc0 = allCourses.find(x => x.id === currentCourseId);
           if (qc0 && courseQuizTimed(qc0, item)) {
             const end = courseQuizDeadline(item.id), secs = courseQuizSeconds(item);
-            if (!end) return `<div class="cxq-start"><div class="ic">${cxIcon('clock', 26, 2.2)}</div><b>This quiz is timed</b>
-              <p>You have <strong>${courseMinutesLabel(secs / 60)}</strong> for ${courseQuizQIdx(item).length} question${courseQuizQIdx(item).length === 1 ? '' : 's'}${item.type === 'gradedQuiz' ? ` and need <strong>${coursePassMarkOf(item)}%</strong> to pass` : ''}. The clock starts when you tap Start and keeps running if you leave. When time runs out, the quiz is handed in by itself.</p>
-              <button onclick="startCourseQuiz()" class="cx-btn p">Start quiz</button></div>`;
+            if (!end) { const nq = courseQuizQIdx(item).length; return cxqCardHTML({ title: 'This quiz is timed', sub: 'The clock starts when you tap Start and keeps running if you leave. When time runs out, it is handed in by itself.',
+              right: cxIcon('clock', 26, 2.2), rightCls: 'icn',
+              cells: [[courseMinutesLabel(secs / 60), 'Time limit'], [String(nq), nq === 1 ? 'Question' : 'Questions'], [item.type === 'gradedQuiz' ? coursePassMarkOf(item) + '%' : '—', item.type === 'gradedQuiz' ? 'To pass' : 'Practice']],
+              act: `<button onclick="startCourseQuiz()" class="act">Start quiz</button>` }); }
             if (Date.now() >= end) setTimeout(() => { if (!courseQuizSubmitted[item.id] && currentCourseItemId === item.id) { submitCourseQuiz(); openAppAlertModal("Time's up. Your quiz was handed in with the answers you had picked."); } }, 50);
             else setTimeout(courseQuizClockRun, 0);
           }
@@ -12278,7 +12291,6 @@ try {
           const note = w.instructions ? String(w.instructions).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
           return `
             <button onclick="openClassworkDetail('${w.id}')" class="tk-row">
-              <span class="tk-ic">${Icon(classworkTypeIcon(w.type),'w-5 h-5')}</span>
               <span class="tk-main">
                 <b>${escapeHtml(w.title)}</b>
                 <small>${escapeHtml(classworkMetaLine(w))}</small>
@@ -12685,35 +12697,78 @@ try {
           openOverlay('newQuiz');
         }
 
-        function quizQuestionBlockHTML(n){
+        function quizQuestionBlockHTML(n, q){
+          const opts = q && q.options && q.options.length ? q.options : ['', '', '', ''];
+          const right = q && Number.isInteger(q.correct) ? q.correct : 0;
+          const ea = v => escapeHtml(String(v || '')).replace(/"/g, '&quot;');
           return `
             <div class="quiz-question-block nf-card" data-qindex="${n}">
               <div class="nf-card-h">
                 <b>Question ${n + 1}</b>
                 <button onclick="removeQuizQuestionBlock(this)" class="nf-x" aria-label="Remove question">${Icon('close','w-4 h-4')}</button>
               </div>
-              <input type="text" class="quiz-q-text nf-in nf-title" placeholder="Type the question" autocomplete="off">
-              <div class="nf-h" style="margin:2px 0 0;">Fill in four answers, then tap the circle beside the right one.</div>
+              <input type="text" class="quiz-q-text nf-in nf-title" placeholder="Type the question" autocomplete="off" value="${ea(q && q.text)}">
+              <div class="nf-h" style="margin:2px 0 0;">${q && q.correct === null ? '<b style="color:#d97706;">The file did not say which answer is right. Tap the circle beside the right one.</b>' : 'Fill in the answers, then tap the circle beside the right one.'}</div>
               <div style="display:flex;flex-direction:column;gap:10px;">
-                ${[0,1,2,3].map(i => `
+                ${opts.map((o, i) => `
                   <label class="nf-opt">
-                    <input type="radio" name="quiz-correct-${n}" value="${i}" class="quiz-q-correct" ${i === 0 ? 'checked' : ''}>
-                    <input type="text" class="quiz-q-option nf-in" placeholder="Answer ${i + 1}" autocomplete="off">
+                    <input type="radio" name="quiz-correct-${n}" value="${i}" class="quiz-q-correct" ${i === right ? 'checked' : ''}>
+                    <input type="text" class="quiz-q-option nf-in" placeholder="Answer ${i + 1}" autocomplete="off" value="${ea(o)}">
                   </label>`).join('')}
               </div>
             </div>`;
         }
 
+        // ---- Space quiz: import questions from a Word, PDF or text file (same reader as course quizzes) ----
+        function pickSpaceQuizFile(){ const el = document.getElementById('space-quiz-file'); if (el) { el.value = ''; el.click(); } }
+        async function handleSpaceQuizFile(e){
+          const file = e.target.files && e.target.files[0]; if (!file) return;
+          const st = document.getElementById('space-quiz-import-status');
+          const say = t => { if (st) st.innerHTML = t; };
+          say('<span class="cx-btn-spin dk"></span>Reading ' + escapeHtml(file.name) + '...');
+          let text = '';
+          try { text = await courseFileToText(file); }
+          catch (err) { say(''); openAppAlertModal(err && err.message === 'old-doc' ? 'This is an old Word file (.doc). Open it in Word and save it as .docx, then upload it again.' : "We couldn't read that file. Try a Word (.docx), PDF or text file."); return; }
+          let qs = courseParseQuestions(text);
+          const add = list => {
+            const box = document.getElementById('quiz-questions-container'); if (!box) return;
+            const blocks = [...box.querySelectorAll('.quiz-question-block')];
+            if (blocks.length === 1 && !blocks[0].querySelector('.quiz-q-text').value.trim()) blocks[0].remove();
+            list.forEach(q => { quizQuestionCounter++; box.insertAdjacentHTML('beforeend', quizQuestionBlockHTML(box.children.length, q)); });
+            renumberSpaceQuizBlocks();
+            const unsure = list.filter(q => q.correct === null).length;
+            say(`<b>${list.length} question${list.length === 1 ? '' : 's'} added</b> from ${escapeHtml(file.name)}${unsure ? ` · ${unsure} need the right answer picked` : ''}`);
+            spaceQuizBankHint();
+          };
+          if (qs.length) { add(qs); return; }
+          say('');
+          openAppConfirmModal('Let Stittch read it?', "We couldn't find numbered questions in this file. Stittch AI can read it in any layout. This uses some of your Stittch tokens.", 'Read with AI', async () => {
+            say('<span class="cx-btn-spin dk"></span>Stittch is reading your file...');
+            try { qs = await courseAiParseQuestions(text); } catch (err) { qs = []; }
+            if (qs.length) add(qs); else { say(''); openAppAlertModal("We couldn't find any questions in that file."); }
+          });
+        }
+        function renumberSpaceQuizBlocks(){
+          document.querySelectorAll('#quiz-questions-container .quiz-question-block').forEach((b, i) => {
+            const h = b.querySelector('.nf-card-h b'); if (h) h.textContent = 'Question ' + (i + 1);
+            b.querySelectorAll('.quiz-q-correct').forEach(r => { r.name = 'quiz-correct-blk' + i; });
+          });
+        }
+        function spaceQuizBankHint(){
+          const n = document.querySelectorAll('#quiz-questions-container .quiz-question-block').length;
+          const el = document.getElementById('space-quiz-bank-hint'); if (el) el.textContent = `Leave empty to give everyone all ${n} question${n === 1 ? '' : 's'}`;
+        }
+
         function addQuizQuestionBlock(){
           quizQuestionCounter++;
           const container = document.getElementById('quiz-questions-container');
-          if (container) container.insertAdjacentHTML('beforeend', quizQuestionBlockHTML(quizQuestionCounter));
+          if (container) { container.insertAdjacentHTML('beforeend', quizQuestionBlockHTML(container.children.length)); renumberSpaceQuizBlocks(); spaceQuizBankHint(); }
         }
 
         function removeQuizQuestionBlock(btn){
           const block = btn.closest('.quiz-question-block');
           const container = document.getElementById('quiz-questions-container');
-          if (block && container && container.children.length > 1) block.remove();
+          if (block && container && container.children.length > 1) { block.remove(); renumberSpaceQuizBlocks(); spaceQuizBankHint(); }
         }
 
         function newQuizHTML(){
@@ -12736,7 +12791,29 @@ try {
                     ${typedDateHintHTML()}
                   </div>
                 </div>
+                <div class="nf-row">
+                  <div class="nf-f">
+                    <label class="nf-l">Time limit (minutes)</label>
+                    <input type="number" inputmode="numeric" id="quiz-time-input" placeholder="e.g. 15" class="nf-in">
+                    <span class="nf-h">Leave empty for no time limit</span>
+                  </div>
+                  <div class="nf-f">
+                    <label class="nf-l">Pass mark (%)</label>
+                    <input type="number" inputmode="numeric" id="quiz-pass-input" placeholder="e.g. 50" class="nf-in">
+                    <span class="nf-h">Leave empty for no pass mark</span>
+                  </div>
+                </div>
+                <div class="nf-f">
+                  <label class="nf-l">Questions per member</label>
+                  <input type="number" inputmode="numeric" id="quiz-random-input" placeholder="All questions" class="nf-in">
+                  <span class="nf-h" id="space-quiz-bank-hint">Fewer than your total gives each member a different random mix. Leave empty to give everyone all of them</span>
+                </div>
                 <div class="nf-sec"><h3>Questions</h3></div>
+                <div class="cqi-imp" style="margin:0 0 14px;"><div class="row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><span><b>Import from a file</b><small>Upload a Word, PDF or text file of questions. Stittch reads them and fills in the quiz for you.</small></span></div>
+                  <input type="file" id="space-quiz-file" class="hidden" accept=".docx,.pdf,.txt" onchange="handleSpaceQuizFile(event)">
+                  <button type="button" class="cqi-up" onclick="pickSpaceQuizFile()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Upload a file</button>
+                  <button type="button" class="cqi-help" onclick="openCourseQuizFormatHelp()">How should my file look?</button>
+                  <div id="space-quiz-import-status" class="sq-imp-st"></div></div>
                 <div id="quiz-questions-container">${quizQuestionBlockHTML(0)}</div>
                 <button onclick="addQuizQuestionBlock()" class="nf-add">${Icon('plus','w-4 h-4')} Add another question</button>
               </div>
@@ -12766,11 +12843,18 @@ try {
             const correct = correctRadio ? parseInt(correctRadio.value, 10) : 0;
             if (text && options.every(o => o)) questions.push({ text, options, correct });
           }
-          if (!questions.length) { openAppAlertModal('Add at least one complete question: the question and all four answers.'); return; }
+          if (!questions.length) { openAppAlertModal('Add at least one complete question: the question and all its answers.'); return; }
+          if (questions.length < blocks.length) { openAppAlertModal(`${blocks.length - questions.length} question${blocks.length - questions.length === 1 ? ' is' : 's are'} missing the question or an answer. Fill them in or remove them.`); return; }
+          const num = id => parseInt((document.getElementById(id) || {}).value, 10) || 0;
+          const timeLimit = Math.max(0, Math.min(600, num('quiz-time-input')));
+          const passMark = Math.max(0, Math.min(100, num('quiz-pass-input')));
+          const rc = num('quiz-random-input');
+          const randomCount = rc > 0 && rc < questions.length ? rc : 0;
           cls.classwork.unshift({
             id: 'w-' + Date.now(), type: 'quiz', title, instructions, points,
             due: due ? formatDueDate(due) : '', dueRaw: due || '',
-            questions, quizSubmissions: {}
+            questions, quizSubmissions: {},
+            ...(timeLimit ? { timeLimit } : {}), ...(passMark ? { passMark } : {}), ...(randomCount ? { randomCount } : {})
           });
           queueSaveClassRemote(cls);
           if (due) ensureNotificationPermission();
@@ -12906,7 +12990,7 @@ try {
 </div>
                 <div class="text-xl font-bold text-gray-800 mb-1">${escapeHtml(w.title)}</div>
                 <div class="text-xs text-gray-400 mb-4 flex items-center gap-2 flex-wrap">
-                  ${w.type === 'quiz' ? w.questions.length + ' questions' : w.type === 'poll' ? w.options.length + ' options' : (w.points ? w.points + ' points' : 'Unscored')}
+                  ${w.type === 'quiz' ? (isTeacher ? w.questions.length : spaceQuizIdx(w).length) + ' questions' + (isTeacher && w.randomCount ? ' · ' + w.randomCount + ' per member' : '') + (w.timeLimit ? ' · ' + w.timeLimit + ' min' : '') + (w.passMark ? ' · pass ' + w.passMark + '%' : '') : w.type === 'poll' ? w.options.length + ' options' : (w.points ? w.points + ' points' : 'Unscored')}
                   ${w.due ? ' · Due ' + w.due : ''}
                 </div>
                 ${w.instructions ? `<div class="mb-5 text-sm text-gray-700 leading-relaxed">${w.instructions}</div>` : ''}
@@ -12942,18 +13026,13 @@ try {
             return studentIds.map(sid => {
               const sub = subs[sid];
               const name = classworkSubmitterName(cls, sid);
-              return `
-              <div class="py-2 mb-3">
-                <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2">${escapeHtml(name)} · ${sub.submittedAt}</div>
-                <div class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap mb-3">${escapeHtml(sub.text)}</div>
-                <div class="flex items-center gap-3 mb-3">
-                  <input type="number" id="classwork-score-input-${sid}" value="${sub.score !== null && sub.score !== undefined ? sub.score : ''}" placeholder="Score" class="w-24 bg-gray-100 border border-gray-200 rounded-2xl px-3 py-2 text-sm">
-                  <div class="text-sm text-gray-400">${w.points ? 'out of ' + w.points : 'points'}</div>
-                </div>
-                <textarea id="classwork-remark-input-${sid}" placeholder="Remark / feedback (optional)" rows="2" class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-3">${sub.remark || ''}</textarea>
-                <button onclick="saveClassworkGrade('${w.id}','${sid}')" class="w-full font-semibold py-2.5 rounded-2xl" style="color:${NAVY};background:rgba(30,144,255,0.12);">${sub.graded ? 'Update grade' : 'Save grade'}</button>
-                ${sub.graded ? `<div class="text-center text-xs text-green-600 font-semibold mt-2">Graded: ${sub.score}${w.points ? '/' + w.points : ''}</div>` : ''}
-              </div>`;
+              const pts = parseFloat(w.points) || 0;
+              return cxqCardHTML({ title: escapeHtml(name), sub: `Turned in ${escapeHtml(sub.submittedAt)}${sub.graded ? ' · graded' : ' · not graded yet'}`,
+                right: sub.graded ? escapeHtml(String(sub.score)) + (pts ? '<i>/' + pts + '</i>' : '') : '',
+                note: `<span>Their work</span><div class="whitespace-pre-wrap" style="margin-bottom:12px;">${escapeHtml(sub.text)}</div>
+                  <div class="cxq-grade"><input type="number" id="classwork-score-input-${sid}" value="${sub.score !== null && sub.score !== undefined ? sub.score : ''}" placeholder="Score" class="cxq-in bg-transparent"><em>${pts ? 'out of ' + pts : 'points'}</em></div>
+                  <textarea id="classwork-remark-input-${sid}" placeholder="Feedback (optional)" rows="2" class="cxq-in bg-transparent">${sub.remark || ''}</textarea>
+                  <button onclick="saveClassworkGrade('${w.id}','${sid}')" class="cxq-save">${sub.graded ? 'Update grade' : 'Save grade'}</button>` });
             }).join('');
           }
 
@@ -12971,13 +13050,13 @@ try {
               <button onclick="submitClassworkAssignment('${w.id}')" class="w-full text-white font-semibold py-2.5 rounded-2xl" style="background:rgba(30,144,255,0.55);">Turn in</button>
             </div>
           `;
-          const gradeSummary = (mine && mine.graded) ? `
-            <div class="py-2">
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1">Grade</div>
-              <div class="text-lg font-bold text-[${NAVY}]">${mine.score}${w.points ? '/' + w.points : ''}</div>
-              ${mine.remark ? `<div class="text-sm text-gray-600 mt-2 leading-relaxed">${mine.remark}</div>` : ''}
-            </div>` : '';
-          return submissionSection + gradeSummary;
+          const pts = parseFloat(w.points) || 0, sc = mine ? parseFloat(mine.score) : NaN;
+          const gradeSummary = (mine && mine.graded) ? cxqCardHTML({ title: 'Graded', sub: 'Your teacher marked this work',
+              right: escapeHtml(String(mine.score)) + (pts ? '<i>/' + pts + '</i>' : ''),
+              cells: [[escapeHtml(String(mine.score)) + (pts ? '/' + pts : ''), 'Score'], [pts && !isNaN(sc) ? Math.round(sc / pts * 100) + '%' : '—', 'Percent'], [escapeHtml(String(mine.submittedAt || '—').split(',')[0]), 'Turned in']],
+              note: mine.remark ? `<span>Feedback</span>${mine.remark}` : '' })
+            : mine ? cxqCardHTML({ title: 'Handed in', sub: 'Waiting for your teacher to grade it', cells: [[escapeHtml(String(mine.submittedAt || '—').split(',')[0]), 'Turned in'], [pts ? String(pts) : '—', 'Points'], [escapeHtml(w.due || '—'), 'Due']] }) : '';
+          return (mine && mine.graded ? gradeSummary + submissionSection : submissionSection + gradeSummary);
         }
 
         function submitClassworkAssignment(id){
@@ -13041,31 +13120,41 @@ try {
             return studentIds.map(sid => {
               const sub = subs[sid];
               const name = classworkSubmitterName(cls, sid);
-              return `
-              <div class="py-2 mb-3">
-                <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1">${escapeHtml(name)}</div>
-                <div class="text-lg font-bold text-[${NAVY}] font-display">${sub.autoScore}/${sub.total}${w.points ? ' · ' + Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : ''}</div>
-                <div class="text-xs text-gray-400 mb-3">Submitted ${sub.submittedAt}</div>
-                <textarea id="quiz-remark-input-${sid}" placeholder="Add a remark (optional)" rows="2" class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-3">${sub.remark || ''}</textarea>
-                <button onclick="saveQuizRemark('${w.id}','${sid}')" class="w-full font-semibold py-2 rounded-2xl" style="color:${NAVY};background:rgba(30,144,255,0.12);">Save remark</button>
-              </div>`;
+              const pc = sub.total ? Math.round(sub.autoScore / sub.total * 100) : 0;
+              const pm = parseInt(w.passMark, 10) || 0, ok = !pm || pc >= pm;
+              return cxqCardHTML({ title: escapeHtml(name), sub: `${pm ? (ok ? 'Passed' : 'Not passed') + ' · ' : ''}submitted ${escapeHtml(sub.submittedAt)}`,
+                right: pc + '%', rightCls: pm ? (ok ? 'ok' : 'no') : '',
+                cells: [[sub.autoScore + '/' + sub.total, 'Right'], [pm ? pm + '%' : '—', 'Pass mark'], [w.points ? Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : '—', 'Points']],
+                note: `<textarea id="quiz-remark-input-${sid}" placeholder="Add a remark (optional)" rows="2" class="cxq-in bg-transparent">${sub.remark || ''}</textarea><button onclick="saveQuizRemark('${w.id}','${sid}')" class="cxq-save">Save remark</button>` });
             }).join('');
           }
 
           if (!myQuizSub) {
+            const idxs = spaceQuizIdx(w);
+            const secs = (parseInt(w.timeLimit, 10) || 0) * 60;
+            const end = secs ? spaceQuizDeadline(w.id) : 0;
+            if (secs && !end) return cxqCardHTML({ title: 'This quiz is timed', sub: 'You get one try. The clock starts when you tap Start and keeps running if you leave. When time runs out, it is handed in by itself.',
+              right: cxIcon('clock', 26, 2.2), rightCls: 'icn',
+              cells: [[courseMinutesLabel(secs / 60), 'Time limit'], [String(idxs.length), idxs.length === 1 ? 'Question' : 'Questions'], [w.passMark ? w.passMark + '%' : '—', w.passMark ? 'To pass' : 'No pass mark']],
+              act: `<button onclick="startSpaceQuiz('${w.id}')" class="act">Start quiz</button>` });
+            if (secs && Date.now() >= end) setTimeout(() => spaceQuizTimeUp(w.id), 50);
+            else if (secs) setTimeout(spaceQuizClockRun, 0);
+            const left = end ? Math.max(0, Math.ceil((end - Date.now()) / 1000)) : 0;
             return `
+              ${end ? `<div class="cxq-timer ${left <= 60 ? 'low' : ''}" id="cwq-timer" data-end="${end}" data-work="${w.id}">${cxIcon('clock', 16, 2.4)}<b>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b><span>left</span></div>` : ''}
+              ${!secs ? `<div class="cwq-note">You get one try${w.randomCount ? '. Your questions were picked at random from a bigger set' : ''}.</div>` : ''}
               <div class="space-y-4 mb-5">
-                ${w.questions.map((q, qi) => `
+                ${idxs.map((qi, k) => { const q = w.questions[qi]; return `
                   <div class="py-2">
-                    <div class="text-sm font-semibold text-gray-800 mb-3">${qi + 1}. ${escapeHtml(q.text)}</div>
+                    <div class="text-sm font-semibold text-gray-800 mb-3">${k + 1}. ${escapeHtml(q.text)}</div>
                     <div class="space-y-2">
                       ${q.options.map((opt, oi) => `
                         <label class="flex items-center gap-2.5 text-sm text-gray-700">
                           <input type="radio" name="quiz-take-${qi}" value="${oi}" class="quiz-take-answer flex-shrink-0" data-qindex="${qi}">
-                          ${opt}
+                          ${escapeHtml(opt)}
                         </label>`).join('')}
                     </div>
-                  </div>`).join('')}
+                  </div>`; }).join('')}
               </div>
               <button onclick="submitClassworkQuiz('${w.id}')" class="ink-btn w-full text-white font-semibold py-3 rounded-2xl">Submit Quiz</button>
             `;
@@ -13077,45 +13166,82 @@ try {
               <div class="text-sm text-gray-700 leading-relaxed">${sub.remark}</div>
             </div>` : '';
           return `
-            <div class="py-2 mb-4 text-center">
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1">Your score</div>
-              <div class="text-2xl font-bold text-[${NAVY}] font-display">${sub.autoScore}/${sub.total}${w.points ? ' · ' + Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : ''}</div>
-              <div class="text-xs text-gray-400 mt-1">Submitted ${sub.submittedAt}</div>
-            </div>
+            ${(() => {
+              const pc = sub.total ? Math.round(sub.autoScore / sub.total * 100) : 0;
+              const pm = parseInt(w.passMark, 10) || 0, ok = !pm || pc >= pm;
+              return cxqCardHTML({ title: pm ? (ok ? 'You passed' : 'Not passed') : 'Quiz done', sub: `${sub.autoScore} of ${sub.total} right · submitted ${escapeHtml(sub.submittedAt)}`,
+                right: pc + '%', rightCls: pm ? (ok ? 'ok' : 'no') : '',
+                cells: [[sub.autoScore + '/' + sub.total, 'Right'], [pm ? pm + '%' : '—', pm ? 'Pass mark' : 'No pass mark'], [w.points ? Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : '—', 'Points']] });
+            })()}
             <div class="space-y-3 mb-5">
               ${w.questions.map((q, qi) => {
                 const yourAnswer = sub.answers[qi];
+                if (yourAnswer === null || yourAnswer === undefined) return '';   // not one of this member's questions
+                const num = sub.answers.slice(0, qi + 1).filter(a => a !== null && a !== undefined).length;
                 const correct = yourAnswer === q.correct;
                 return `
                 <div class="py-2">
                   <div class="flex items-start gap-2 mb-2">
                     <span class="flex-shrink-0 mt-0.5 ${correct ? 'text-emerald-600' : 'text-red-500'}">${Icon(correct ? 'check' : 'close', 'w-4 h-4')}</span>
-                    <div class="text-sm font-semibold text-gray-800">${qi + 1}. ${escapeHtml(q.text)}</div>
+                    <div class="text-sm font-semibold text-gray-800">${num}. ${escapeHtml(q.text)}</div>
                   </div>
-                  <div class="text-xs text-gray-500 ml-6">Your answer: ${yourAnswer !== undefined && yourAnswer !== null ? q.options[yourAnswer] : '(no answer)'}</div>
-                  ${!correct ? `<div class="text-xs text-emerald-600 ml-6 mt-0.5">Correct answer: ${q.options[q.correct]}</div>` : ''}
+                  <div class="text-xs text-gray-500 ml-6">Your answer: ${yourAnswer >= 0 ? escapeHtml(q.options[yourAnswer] || '') : '(no answer, time ran out)'}</div>
+                  ${!correct ? `<div class="text-xs text-emerald-600 ml-6 mt-0.5">Correct answer: ${escapeHtml(q.options[q.correct] || '')}</div>` : ''}
                 </div>`;
               }).join('')}
             </div>
             ${remarkSection}`;
         }
 
-        function submitClassworkQuiz(id){
+        // Answers line up with every question in the quiz: null = not one of this member's questions (question bank),
+        // -1 = shown but not answered before time ran out. The server marks only the questions the member was given.
+        function submitClassworkQuiz(id, timeUp){
           const w = currentClasswork();
           if (!w || w.id !== id) return;
           const uid = myClassworkUserId();
           if (!uid) return;
+          if (myClassworkQuizSubmission(w)) return;
+          const shown = new Set(spaceQuizIdx(w));
           const answers = w.questions.map((q, qi) => {
+            if (!shown.has(qi)) return null;
             const checked = document.querySelector(`.quiz-take-answer[data-qindex="${qi}"]:checked`);
-            return checked ? parseInt(checked.value, 10) : null;
+            return checked ? parseInt(checked.value, 10) : -1;
           });
-          if (answers.some(a => a === null)) { openAppAlertModal('Answer every question before submitting.'); return; }
-          const autoScore = answers.reduce((sum, a, qi) => sum + (a === w.questions[qi].correct ? 1 : 0), 0);
+          if (!timeUp && answers.some(a => a === -1)) { openAppAlertModal('Answer every question before submitting.'); return; }
+          try { localStorage.removeItem(spaceQuizClockKey(w.id)); } catch(e){}
+          const autoScore = answers.reduce((sum, a, qi) => sum + (a !== null && a === w.questions[qi].correct ? 1 : 0), 0);
           const now = new Date();
           const quizSubmittedAt = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-          classworkQuizSubmissionsMap(w)[uid] = { answers, total: w.questions.length, autoScore, submittedAt: quizSubmittedAt, remark: '' };
+          classworkQuizSubmissionsMap(w)[uid] = { answers, total: shown.size, autoScore, submittedAt: quizSubmittedAt, remark: '' };
           document.getElementById('overlay').innerHTML = classworkDetailHTML();
           classSubmissionRpc('submit_classwork_quiz', { p_class_id: currentClassId, p_work_id: w.id, p_answers: answers, p_submitted_at: quizSubmittedAt });
+        }
+
+        // ---- Space quiz: question bank, time limit ----
+        function spaceQuizIdx(w){ return courseQuizQIdx({ id: w.id, questions: w.questions || [], randomCount: w.randomCount }, myClassworkUserId()); }
+        function spaceQuizClockKey(wid){ return 'stx-sqclock-' + (myClassworkUserId() || 'guest') + '-' + wid; }
+        function spaceQuizDeadline(wid){ try { const v = parseInt(localStorage.getItem(spaceQuizClockKey(wid)), 10); return v > 0 ? v : 0; } catch(e){ return 0; } }
+        function startSpaceQuiz(wid){
+          const w = currentClasswork(); if (!w || w.id !== wid) return;
+          try { localStorage.setItem(spaceQuizClockKey(wid), String(Date.now() + (parseInt(w.timeLimit, 10) || 0) * 60000)); } catch(e){}
+          document.getElementById('overlay').innerHTML = classworkDetailHTML();
+        }
+        function spaceQuizTimeUp(wid){
+          const w = currentClasswork(); if (!w || w.id !== wid || myClassworkQuizSubmission(w)) return;
+          submitClassworkQuiz(wid, true);
+          openAppAlertModal("Time's up. Your quiz was handed in with the answers you had picked.");
+        }
+        let spaceQuizClockIv = null;
+        function spaceQuizClockRun(){
+          if (spaceQuizClockIv) return;
+          spaceQuizClockIv = setInterval(() => {
+            const el = document.getElementById('cwq-timer');
+            if (!el) { clearInterval(spaceQuizClockIv); spaceQuizClockIv = null; return; }
+            const left = Math.max(0, Math.ceil((parseInt(el.dataset.end, 10) - Date.now()) / 1000));
+            const t = el.querySelector('b'); if (t) t.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+            el.classList.toggle('low', left <= 60);
+            if (left <= 0) { clearInterval(spaceQuizClockIv); spaceQuizClockIv = null; spaceQuizTimeUp(el.dataset.work); }
+          }, 500);
         }
 
         function saveQuizRemark(id, studentId){

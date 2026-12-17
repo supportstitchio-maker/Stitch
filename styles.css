@@ -14876,3 +14876,36 @@ body.dark-mode .cxq-card .pc{ color:#f2f2f2; } body.dark-mode .cxq-card .pc.ok{ 
 /* Owner sheet: certificate pass mark */
 .cx-cert-sheet .cxc-p{ font-size:13.5px; color:#6b7a90; line-height:1.5; margin:-4px 0 16px; }
 body.dark-mode .cx-cert-sheet .cxc-p{ color:#9aa3b2; }
+/* Space Tasks list: no type icons; status pills are squircle */
+html body .tk-row .tk-ic{ display:none !important; }
+html body .tk-chip{ border-radius:10px !important; }
+@supports (corner-shape:squircle){ html body .tk-chip{ border-radius:999px !important; corner-shape:squircle; } }
+/* Space quiz: import status, rules line, pass result */
+.sq-imp-st{ font-size:13px; color:#15803d; margin-top:10px; display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+.sq-imp-st:empty{ display:none; }
+.cwq-note{ font-size:12.5px; color:#6b7a90; margin:-6px 0 14px; }
+.cwq-pass{ display:inline-block; margin-top:10px; font-size:13px; font-weight:600; padding:5px 12px; border-radius:10px; }
+@supports (corner-shape:squircle){ .cwq-pass{ border-radius:999px; corner-shape:squircle; } }
+.cwq-pass.ok{ color:#15803d; background:rgba(31,164,99,.14); } .cwq-pass.no{ color:#dc2626; background:rgba(220,38,38,.1); }
+body.dark-mode .sq-imp-st{ color:#4ade80; } body.dark-mode .cwq-note{ color:#9aa3b2; }
+body.dark-mode .cwq-pass.ok{ color:#4ade80; } body.dark-mode .cwq-pass.no{ color:#f87171; }
+#overlay .overflow-y-auto:has(#cwq-timer){ padding-bottom:110px !important; }
+.sq-imp-st b{ font-family:inherit; font-weight:700; font-size:13px; }
+/* shared card extras: icon on the right, a full-width action row, a feedback note */
+.cxq-card .pc.icn{ color:#111827; display:flex; }
+.cxq-card .pc i{ font-style:normal; font-size:18px; color:#9ca3af; }
+.cxq-card .row1{ border-top:1px solid #e9edf2; }
+.cxq-card .row1 .act{ width:100%; }
+.cxq-card .nt{ border-top:1px solid #e9edf2; padding:12px 16px 14px; font-size:13.5px; line-height:1.55; color:#374151; }
+.cxq-card .nt span{ display:block; font-size:11.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#9ca3af; margin-bottom:4px; }
+body.dark-mode .cxq-card .pc.icn{ color:#f2f2f2; }
+body.dark-mode .cxq-card .row1, body.dark-mode .cxq-card .nt{ border-color:#2b2b2b; }
+body.dark-mode .cxq-card .nt{ color:#d1d5db; }
+.cxq-card .nt .cxq-in{ display:block; width:100%; border:1px solid #e3e7ed !important; border-radius:12px; padding:10px 12px; font-size:14px; margin-bottom:10px; color:#111827; outline:none; }
+.cxq-card .nt .cxq-grade{ display:flex; align-items:center; gap:10px; }
+.cxq-card .nt .cxq-grade .cxq-in{ width:110px; margin-bottom:10px; }
+.cxq-card .nt .cxq-grade em{ font-style:normal; font-size:13px; color:#6b7a90; margin-bottom:10px; }
+.cxq-card .nt .cxq-save{ width:100%; padding:11px 0; border-radius:12px; background:#111827; color:#fff; font-family:'Gendy','Montserrat',sans-serif; font-size:15px; }
+@supports (corner-shape:squircle){ .cxq-card .nt .cxq-save{ border-radius:20px; corner-shape:squircle; } }
+body.dark-mode .cxq-card .nt .cxq-in{ border-color:#2f2f32 !important; color:#f2f2f2; }
+body.dark-mode .cxq-card .nt .cxq-save{ background:#f2f2f2; color:#111827; }
