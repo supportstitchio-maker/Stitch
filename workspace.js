@@ -1711,7 +1711,7 @@
     try { org = stitchOrgName(c.org); } catch(e){}
     var bd = c.deliveryType === 'live' ? 'Live now' : (enr ? (pct === 100 ? 'Completed' : 'Enrolled') : (c.createdBy && c.createdBy === myId() ? 'Teaching' : 'New'));
     var nxt = null; try { nxt = enr && pct < 100 ? courseNextItem(c) : null; } catch(e){}
-    var meta = [org, nxt ? 'Next: ' + (nxt.title || 'next lesson') : (total ? total + (total === 1 ? ' lesson' : ' lessons') : ''), price].filter(Boolean).map(E).join(' \u00b7 ');
+    var meta = [org, nxt ? 'Next: ' + (nxt.title || 'next lesson') : (function(){ var nm = (c.modules || []).length; return nm ? nm + (nm === 1 ? ' module' : ' modules') : (total ? total + (total === 1 ? ' lesson' : ' lessons') : ''); })(), price].filter(Boolean).map(E).join(' \u00b7 ');
     var grad = 'linear-gradient(135deg,#1e90ff,#1673cc)'; try { grad = courseFallbackGrad(c); } catch(e){}
     return '<div class="ws-cc ws-crs" style="background:' + (cover ? grad : '#fff') + '" onclick="openCourseDetail(\'' + c.id + '\')">' +
       (cover ? '<img src="' + E(cover) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(0,0,0,0) 70%)"></div>' : '') +

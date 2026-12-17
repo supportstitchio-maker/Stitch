@@ -14851,3 +14851,28 @@ body.dark-mode .cxq-timer{ background:#2f2f32; }
 body.dark-mode .cxq-timer.low{ background:#b91c1c; }
 body.dark-mode .cqi-tl-note{ color:#9aa3b2; }
 #overlay .overflow-y-auto:has(#cxq-timer){ padding-bottom:110px !important; }
+/* Quiz result: same shape as the Stittch Tutor card on Workspace. Title and detail, the score in a round
+   button on the right, then a row of three cells split by thin lines (pass mark, course grade, Retake/Continue) */
+.cxq-card{ margin:8px 0 10px; background:#fff; border:1px solid #e9edf2; border-radius:22px; box-shadow:0 4px 16px rgba(11,31,63,.06); overflow:hidden; }
+.cxq-card .top{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 16px 14px; }
+.cxq-card .tx{ flex:1; min-width:0; }
+.cxq-card .tx b{ display:block; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:17px; color:#111827; }
+.cxq-card .tx small{ display:block; font-size:12.5px; color:#6b7a90; margin-top:3px; }
+.cxq-card .pc{ flex-shrink:0; font-family:'Gendy','Montserrat',sans-serif; font-size:32px; line-height:1; color:#111827; }
+.cxq-card .pc.ok{ color:#16a34a; } .cxq-card .pc.no{ color:#dc2626; }
+.cxq-card .row{ display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid #e9edf2; }
+.cxq-card .row > * + *{ border-left:1px solid #e9edf2; }
+.cxq-card .cell{ padding:11px 6px; text-align:center; }
+.cxq-card .cell b{ display:block; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:15px; color:#111827; }
+.cxq-card .cell span{ display:block; font-size:11.5px; color:#6b7a90; margin-top:1px; }
+.cxq-card .act{ display:flex; align-items:center; justify-content:center; padding:11px 6px; font-family:'Gendy','Montserrat',sans-serif; font-size:15.5px; color:#111827; background:none; }
+.cxq-lnk{ display:block; width:100%; margin:0 0 16px; text-align:center; font-size:13px; font-weight:600; color:#1e90ff; background:none; line-height:1.45; }
+.cxq-tip{ font-size:13px; color:#6b7a90; line-height:1.5; margin:0 4px 16px; }
+body.dark-mode .cxq-card{ background:#121212; border-color:#2b2b2b; box-shadow:none; }
+body.dark-mode .cxq-card .row, body.dark-mode .cxq-card .row > * + *{ border-color:#2b2b2b; }
+body.dark-mode .cxq-card .tx b, body.dark-mode .cxq-card .cell b, body.dark-mode .cxq-card .act{ color:#f2f2f2; }
+body.dark-mode .cxq-card .tx small, body.dark-mode .cxq-card .cell span, body.dark-mode .cxq-tip{ color:#9aa3b2; }
+body.dark-mode .cxq-card .pc{ color:#f2f2f2; } body.dark-mode .cxq-card .pc.ok{ color:#4ade80; } body.dark-mode .cxq-card .pc.no{ color:#f87171; }
+/* Owner sheet: certificate pass mark */
+.cx-cert-sheet .cxc-p{ font-size:13.5px; color:#6b7a90; line-height:1.5; margin:-4px 0 16px; }
+body.dark-mode .cx-cert-sheet .cxc-p{ color:#9aa3b2; }

@@ -2037,6 +2037,16 @@ try {
         }
         async function openCourseCertificate(courseId){
           const c = allCourses.find(x => x.id === courseId); if (!c) return;
+          if (!canManageCourse(c)) {
+            const st = courseCertStatus(c);
+            if (!st.ok) {
+              const low = st.quizzes.filter(x => x.pct !== null).sort((a, b) => a.pct - b.pct)[0];
+              if (st.left) { openAppAlertModal(`Finish the last ${st.left} part${st.left === 1 ? '' : 's'} of the course to earn your certificate.`); return; }
+              openAppConfirmModal('Your course grade is too low', `Your overall grade is ${st.avg}%. You need ${st.need}% to earn the certificate. Retake a quiz to raise it${low ? ` — your lowest is "${low.it.title || 'Quiz'}" at ${low.pct}%` : ''}.`,
+                low ? 'Retake that quiz' : 'OK', () => { if (low) { courseRetakeFromCert(c.id, low.it.id); } });
+              return;
+            }
+          }
           const cv = await buildCourseCertificate(c);
           const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
           const url = URL.createObjectURL(blob);
@@ -2101,6 +2111,24 @@ try {
           if (!it || it.type !== 'gradedQuiz') return true;
           const q = courseQuizScoreOf(it); if (!q || !q.total) return false;
           return Math.round(q.right / q.total * 100) >= coursePassMarkOf(it);
+        }
+        // Course grade: the average of the student's graded quiz scores. To earn the certificate a student must finish
+        // every part (so pass every graded quiz) and the average must reach the course's certificate pass mark,
+        // which the owner sets (50% unless changed).
+        function courseCertMarkOf(c){ const v = parseInt(c && c.certPassMark, 10); return v > 0 && v <= 100 ? v : 50; }
+        function courseGradeOf(c){
+          const gq = courseAllItems(c).filter(it => it.type === 'gradedQuiz' && (it.questions || []).length);
+          if (!gq.length) return { avg: null, quizzes: [] };
+          const quizzes = gq.map(it => { const q = courseQuizScoreOf(it); return { it, pct: q && q.total ? Math.round(q.right / q.total * 100) : null }; });
+          const done = quizzes.filter(x => x.pct !== null);   // only quizzes the student has taken
+          const avg = done.length ? Math.round(done.reduce((n, x) => n + x.pct, 0) / done.length) : null;
+          return { avg, quizzes };
+        }
+        function courseCertStatus(c){
+          const all = courseAllItems(c), left = all.filter(it => !isCourseItemComplete(it)).length;
+          const g = courseGradeOf(c), need = courseCertMarkOf(c);
+          const gradeOk = g.avg === null || g.avg >= need;
+          return { ok: left === 0 && gradeOk, left, avg: g.avg, need, gradeOk, quizzes: g.quizzes };
         }
         function courseIsStudentView(c){ return !(canManageCourse(c) && !coursePreviewAsStudent); }
         function courseItemBlocker(c, itemId){
@@ -2168,7 +2196,7 @@ try {
           check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
           video: '<rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5l7-3.5v10l-7-3.5"/>',
           book: '<path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2a2 2 0 0 0 2 2h13"/>',
-          quiz: '<circle cx="12" cy="12" r="9.5"/><path d="M9.1 9.2a3 3 0 0 1 5.8 1c0 2-2.9 2.6-2.9 4.3M12 17.5h.01"/>',
+          quiz: '<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6.5h9M11 12.5h9M11 18.5h9"/>',   // checklist, same as the "+ Add" sheet
           doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/>',
           mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
           image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
@@ -2228,13 +2256,13 @@ try {
           else if (mgr && users.length) barPct = Math.round(users.reduce((n, u) => n + (Number(u.progress) || 0), 0) / users.length);
           const badge = mgr ? 'Teaching' : (enrolled ? 'Enrolled' : coursePriceLabel(c));
           const meta = [
-            total ? `${total} lesson${total === 1 ? '' : 's'}` : 'No lessons yet',
+            (c.modules || []).length ? `${(c.modules || []).length} module${(c.modules || []).length === 1 ? '' : 's'}` : (total ? `${total} part${total === 1 ? '' : 's'}` : 'No lessons yet'),
             c.deliveryType === 'live' ? 'Live now' : '',
             (mgr ? `${users.length || c.enrolledCount || 0} learners` : ''),
           ].filter(Boolean).join(' · ');
           const cover = courseCoverOf(c);
           const enrolledN = c.enrolledCount || users.length || 0;
-          const meta2 = [total ? `${total} lesson${total === 1 ? '' : 's'}` : 'No lessons yet', c.deliveryType === 'live' ? 'Live' : '', enrolledN ? `${enrolledN.toLocaleString()} enrolled` : ''].filter(Boolean).join(' \u00b7 ');
+          const meta2 = [(c.modules || []).length ? `${(c.modules || []).length} module${(c.modules || []).length === 1 ? '' : 's'}` : (total ? `${total} part${total === 1 ? '' : 's'}` : 'No lessons yet'), c.deliveryType === 'live' ? 'Live' : '', enrolledN ? `${enrolledN.toLocaleString()} enrolled` : ''].filter(Boolean).join(' \u00b7 ');
           return `
             <div onclick="openCourseDetail('${c.id}')" class="cx-card2">
               <div class="cv cx-t-${cxCoverTint(c)}" style="background:var(--tg);">
@@ -2341,7 +2369,7 @@ try {
         function courseOptionsSheetHTML(rows, title, toggleFn){
           title = title || 'Course options'; toggleFn = toggleFn || 'toggleCourseDetailMenu';
           const sv = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
-          const ic = { edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', personPlus: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0 0-6M21 20c0-2-1-4-3-4.5"/>', chart: '<path d="M4 20V4M4 20h16M9 16v-5M14 16V8M19 16v-3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>', image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', list: '<path d="M4 6h16M4 12h16M4 18h10"/>', logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>' };
+          const ic = { medal: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', personPlus: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0 0-6M21 20c0-2-1-4-3-4.5"/>', chart: '<path d="M4 20V4M4 20h16M9 16v-5M14 16V8M19 16v-3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>', image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', list: '<path d="M4 6h16M4 12h16M4 18h10"/>', logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>' };
           // the eye uses the app's own eye icon (same as the "Preview as a student" button)
           const icon = r => r.icon === 'eye' ? cxIcon('eye', 22) : sv + (ic[r.icon] || '') + '</svg>';
           const row = r => '<button type="button" class="it' + (r.red ? ' red' : '') + '" onclick="' + r.onclick + '">' + icon(r) + '<span>' + r.label + '</span></button>';
@@ -2355,8 +2383,30 @@ try {
             { onclick: `courseDetailMenuOpen=false; openEditCourse('${courseId}')`, icon: 'edit', label: 'Edit course' },
             { onclick: `courseDetailMenuOpen=false; openCourseEnrolledPeople('${courseId}')`, icon: 'personPlus', label: 'People' },
             { onclick: `courseDetailMenuOpen=false; openCourseAnalytics('${courseId}')`, icon: 'chart', label: 'Course analytics' },
+            { onclick: `toggleCourseDetailMenu(); openCourseCertMarkSheet('${courseId}')`, icon: 'medal', label: 'Certificate pass mark' },
             { onclick: `courseDetailMenuOpen=false; deleteCourse('${courseId}')`, icon: 'trash', label: 'Delete course', red: true }
           ]);
+        }
+
+        // Owner: the overall grade a student needs (the average of all graded quizzes) to earn the certificate
+        let courseCertMarkDraft = 50;
+        function openCourseCertMarkSheet(cid){
+          const c = allCourses.find(x => x.id === cid); if (!c || !canManageCourse(c)) return;
+          closeCourseAddSheet(); courseCertMarkDraft = courseCertMarkOf(c);
+          const dim = document.createElement('div'); dim.className = 'cc-sheet-dim'; dim.id = 'cc-sheet-dim'; dim.onclick = closeCourseAddSheet;
+          const sh = document.createElement('div'); sh.className = 'cc-sheet cx-opt-sheet cx-cert-sheet'; sh.id = 'cc-sheet'; sh.setAttribute('role', 'dialog');
+          sh.innerHTML = `<div class="grab"></div><h3>Certificate pass mark</h3>
+            <p class="cxc-p">Students must pass every graded quiz, and the average of all their graded quiz scores must reach this mark to earn the certificate.</p>
+            <div class="cqi-bank" style="border:0;margin:0;padding:0;"><div class="stp"><button type="button" onpointerdown="courseHoldStep(event,'stepCourseCertMark',-5)" oncontextmenu="return false">−</button><b id="cx-cert-val">${courseCertMarkDraft}%</b><button type="button" onpointerdown="courseHoldStep(event,'stepCourseCertMark',5)" oncontextmenu="return false">+</button><small>overall average</small></div></div>
+            <button type="button" class="cx-btn p" style="width:100%;margin-top:18px;" onclick="saveCourseCertMark('${cid}')">Save</button>`;
+          document.body.appendChild(dim); document.body.appendChild(sh);
+          requestAnimationFrame(() => { dim.classList.add('on'); sh.classList.add('on'); });
+        }
+        function stepCourseCertMark(delta){ courseCertMarkDraft = Math.min(100, Math.max(10, courseCertMarkDraft + delta)); const el = document.getElementById('cx-cert-val'); if (el) el.textContent = courseCertMarkDraft + '%'; }
+        function saveCourseCertMark(cid){
+          const c = allCourses.find(x => x.id === cid); if (!c) return;
+          c.certPassMark = courseCertMarkDraft; postCourseInsertRemote(c); closeCourseAddSheet();
+          openAppAlertModal(`Saved. Students now need an overall grade of ${courseCertMarkDraft}% to earn the certificate.`);
         }
 
         function courseSwitchModule(i){
@@ -2568,7 +2618,7 @@ try {
                   </div>
                 </div>
                 <div class="flex gap-2 mb-4">
-                  ${[[String((c.modules || []).length), 'Modules'], [String(total), 'Lessons'], [coursePriceLabel(c), 'Price'], [String(c.enrolledCount || 0), 'Enrolled']].map(([v, l]) => `<div class="flex-1 rounded-2xl bg-gray-50 border border-gray-100 py-2.5 text-center"><div class="font-bold text-sm" style="color:${NAVY};">${escapeHtml(v)}</div><div class="text-[10.5px] text-gray-400">${l}</div></div>`).join('')}
+                  ${[[String((c.modules || []).length), 'Modules'], [String(total), 'Parts'], [coursePriceLabel(c), 'Price'], [String(c.enrolledCount || 0), 'Enrolled']].map(([v, l]) => `<div class="flex-1 rounded-2xl bg-gray-50 border border-gray-100 py-2.5 text-center"><div class="font-bold text-sm" style="color:${NAVY};">${escapeHtml(v)}</div><div class="text-[10.5px] text-gray-400">${l}</div></div>`).join('')}
                 </div>
                 ${!canManageCourse(c) ? `<button onclick="openReportClass('course','${escapeForJsAttr(c.id)}','${escapeForJsAttr(c.title)}')" class="text-[11px] font-semibold text-gray-400 mb-3 inline-flex items-center gap-1">${Icon('flag','w-3 h-3')} Report this course</button>` : ''}
                 ${courseWelcomeVideoBlockHTML(c)}
@@ -2811,13 +2861,13 @@ try {
                 <div class="cxs-mut" style="margin-top:10px;">${wk} lesson${wk === 1 ? '' : 's'} this week${wk >= goal ? ' · goal reached' : ' · ' + (goal - wk) + ' to reach your goal'}</div>
               </div>
               <div class="cxs-chips">
-                ${chip(S.done.length + '/' + items.length, 'Lessons')}${chip(courseMinutesLabel(S.learned), 'Learned')}${chip(S.quizAvg === null ? '—' : S.quizAvg + '%', 'Quiz average')}
+                ${chip(S.done.length + '/' + items.length, 'Parts done')}${chip(courseMinutesLabel(S.learned), 'Learned')}${(() => { const g = courseGradeOf(c); return chip(g.avg === null ? '—' : g.avg + '%', 'Course grade'); })()}
                 ${chip(S.modsDone + '/' + S.mods.length, 'Modules done')}${chip(courseMinutesLabel(S.left), 'Time left')}${chip(S.startedAt ? courseShortDate(S.startedAt) : '—', 'Started')}
               </div>
               ${quizRows.length ? `<div class="cxs-sec">Quiz results</div><div class="cxs-quiz">${quizRows.map(([it, q]) => `<button onclick="openCourseItemDetail('${c.id}','${it.id}')"><span>${escapeHtml(it.title || 'Quiz')}</span><b class="${q.right === q.total ? 'full' : ''}">${q.right}/${q.total}</b></button>`).join('')}</div>` : ''}
               <button class="cxs-cert" ${pct === 100 ? `onclick="openCourseCertificate('${c.id}')"` : 'disabled'}>
                 <span class="ic">${ICO.award}</span>
-                <span style="flex:1;min-width:0;text-align:left;"><b>Certificate</b><small>${pct === 100 ? 'Ready. Tap to view it' : 'Finish ' + left + ' more lesson' + (left === 1 ? '' : 's') + ' to unlock it'}</small><span class="cxs-tr"><i style="width:${pct}%"></i></span></span>
+                <span style="flex:1;min-width:0;text-align:left;"><b>Certificate</b><small>${(() => { const st = courseCertStatus(c); return st.ok ? 'Ready. Tap to view it' : st.left ? 'Finish ' + st.left + ' more part' + (st.left === 1 ? '' : 's') + (st.avg !== null ? ' and keep your grade at ' + st.need + '%+' : '') + ' to unlock it' : 'Your grade is ' + st.avg + '%. You need ' + st.need + '%. Tap to see how to raise it'; })()}</small><span class="cxs-tr"><i style="width:${pct}%"></i></span></span>
               </button>`;
           } else {
             const ring = (() => { const r = 34, cc = 2 * Math.PI * r; return `<svg width="84" height="84" viewBox="0 0 84 84" class="cxs-ring"><circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--cxs-line)" stroke-width="9"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="#1e90ff" stroke-width="9" stroke-linecap="round" stroke-dasharray="${cc * pct / 100} ${cc}" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle">${pct}%</text></svg>`; })();
@@ -2841,7 +2891,7 @@ try {
             const groups = (c.modules || []).map((m, mi) => [`Module ${mi + 1} · ${escapeHtml(m.title || '')}`, m.items || []]).concat([['Final project', c.finalItems || []]]).filter(x => x[1].length);
             body = `
               <div class="cxs-card">
-                <div class="cxs-row" style="gap:16px;">${ring}<div style="min-width:0;"><div class="cxs-big">${S.done.length} of ${items.length} lesson${items.length === 1 ? '' : 's'}</div><div class="cxs-mut" style="margin-top:4px;">${pct === 100 ? 'All done. Well done!' : curMod > -1 ? `You're on Module ${curMod + 1} · ${escapeHtml((c.modules[curMod] || {}).title || '')}` : 'Keep going'}</div></div></div>
+                <div class="cxs-row" style="gap:16px;">${ring}<div style="min-width:0;"><div class="cxs-big">${S.done.length} of ${items.length} part${items.length === 1 ? '' : 's'}</div><div class="cxs-mut" style="margin-top:4px;">${pct === 100 ? 'All done. Well done!' : curMod > -1 ? `You're on Module ${curMod + 1} · ${escapeHtml((c.modules[curMod] || {}).title || '')}` : 'Keep going'}</div></div></div>
                 ${items.length ? `<div class="cxs-segs">${segs}</div>` : ''}
                 <div class="cxs-row" style="justify-content:space-between;margin-top:10px;"><span class="cxs-mut">${S.startedAt ? 'Started ' + courseShortDate(S.startedAt) : ''}</span><span class="cxs-mut">${pct === 100 ? '' : S.left ? 'About ' + courseMinutesLabel(S.left) + ' left' : ''}</span></div>
               </div>
@@ -2924,7 +2974,7 @@ try {
           const tint = cxCoverTint(c);
           const photo = courseCoverOf(c);
           const totMin = courseAllItems(c).reduce((n, it) => n + courseItemMinutes(it), 0);
-          const stats = [[String(total), 'Lessons', 'purple'], [totMin ? courseMinutesLabel(totMin) : String(mods.length), totMin ? 'Total' : 'Modules', 'blue'], [String(c.enrolledCount || 0), 'Enrolled', 'green']];
+          const stats = [[String(mods.length), mods.length === 1 ? 'Module' : 'Modules', 'purple'], [totMin ? courseMinutesLabel(totMin) : String(total), totMin ? 'Total' : 'Parts', 'blue'], [String(c.enrolledCount || 0), 'Enrolled', 'green']];
           const learnPts = (c.learn || []).filter(Boolean);
           const learnHTML = learnPts.length ? `<div class="cxs-learn"><h4>What you'll learn</h4>${learnPts.map(x => `<div class="li"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>${escapeHtml(x)}</span></div>`).join('')}${c.audience ? `<div class="cxs-mut" style="margin-top:8px;">For: ${escapeHtml(c.audience)}</div>` : ''}</div>` : '';
           const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="${tab === k ? 'on' : ''}">${label}</button>`;
@@ -2945,14 +2995,14 @@ try {
             const its = m.items || [];
             const min = its.reduce((n, it) => n + courseItemMinutes(it), 0);
             const closed = !!courseWiClosed[c.id + ':' + i];
-            const sub = its.length + ' lesson' + (its.length === 1 ? '' : 's') + (min ? ' · ' + courseMinutesLabel(min) : '');
+            const sub = its.length + ' part' + (its.length === 1 ? '' : 's') + (min ? ' · ' + courseMinutesLabel(min) : '');
             return `<div class="cxw-card">
               <div role="button" tabindex="0" class="cxw-top" onclick="openCourseWi('${c.id}',${i})"><span class="num">${i + 1}</span><span class="tx"><b><span class="tt">${escapeHtml(m.title || 'Untitled')}</span>${i === 0 ? '<span class="free">Free preview</span>' : ''}</b><small>${sub}</small></span><span class="chev" role="button" aria-label="Show or hide lessons" onclick="event.stopPropagation();toggleCourseWi('${c.id}',${i})"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${closed ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M6 15l6-6 6 6"/>'}</svg></span></div>
               ${closed || !its.length ? '' : `<div class="cxw-ls">${its.map(it => `<div class="li" onclick="openCourseWiItem('${c.id}',${i},'${it.id}')" style="cursor:pointer;"><span>${escapeHtml(it.title || 'Untitled')}</span><em>${escapeHtml(it.duration || courseItemTypeLabel(it.type))}</em></div>`).join('')}</div>`}
             </div>`;
           };
           const totMods = mods.length, shown = courseWiAll[c.id] ? mods : mods.slice(0, 4);
-          const wiHTML = !totMods ? '' : `<div class="cxs-sec" style="margin:18px 2px 2px;">What is inside</div><div class="cxs-mut" style="margin:0 2px 12px;">${totMods} module${totMods === 1 ? '' : 's'} · ${total} lesson${total === 1 ? '' : 's'}${totMin ? ' · ' + courseMinutesLabel(totMin) : ''}</div>${shown.map((m, i) => wiCard(m, i)).join('')}${totMods > 4 ? `<button type="button" class="cxw-all" onclick="toggleCourseWiAll('${c.id}')">${courseWiAll[c.id] ? 'Show fewer' : 'See all ' + totMods + ' modules'}</button>` : ''}`;
+          const wiHTML = !totMods ? '' : `<div class="cxs-sec" style="margin:18px 2px 2px;">What is inside</div><div class="cxs-mut" style="margin:0 2px 12px;">${totMods} module${totMods === 1 ? '' : 's'} · ${total} part${total === 1 ? '' : 's'}${totMin ? ' · ' + courseMinutesLabel(totMin) : ''}</div>${shown.map((m, i) => wiCard(m, i)).join('')}${totMods > 4 ? `<button type="button" class="cxw-all" onclick="toggleCourseWiAll('${c.id}')">${courseWiAll[c.id] ? 'Show fewer' : 'See all ' + totMods + ' modules'}</button>` : ''}`;
           let body = '';
           if (tab === 'resources') {
             body = courseResourcesTabHTML(c, false);
@@ -3262,7 +3312,7 @@ try {
             <div class="text-sm font-bold text-gray-700 mb-2">Parts, Quizzes, Assignments &amp; Projects</div>
             ${items.length ? `<div class="cxl-list">${items.map(({ mi, ii, moduleTitle, item }) => `
               <button onclick="openEngageItem('${course.id}', ${mi}, ${ii})" class="cxl-row">
-                <span class="ic">${Icon(typeIcon[item.type] || 'doc', 'w-5 h-5')}</span>
+                <span class="ic">${courseItemIsQuiz(item.type) ? cxIcon('quiz', 20) : Icon(typeIcon[item.type] || 'doc', 'w-5 h-5')}</span>
                 <span class="tx"><b>${escapeHtml(item.title || 'Untitled')}</b><small>${[courseItemTypeLabel(item.type), item.duration].filter(Boolean).map(escapeHtml).join(' · ')} · ${escapeHtml(moduleTitle)}</small></span>
                 <span class="ar">${RowArrow('w-4 h-4')}</span>
               </button>`).join('')}</div>` : `
@@ -4174,6 +4224,12 @@ try {
           }, 500);
         }
 
+        function courseRetakeFromCert(cid, itemId){
+          delete courseQuizSubmitted[itemId]; delete courseQuizAnswers[itemId];
+          try { localStorage.removeItem(courseQuizClockKey(itemId)); } catch(e){}
+          queueSaveUserState(); openCourseItemDetail(cid, itemId);
+        }
+
         // Try a failed graded quiz again (a fresh start; with a question bank the student keeps the same questions)
         function retryCourseQuiz(){
           try { localStorage.removeItem(courseQuizClockKey(currentCourseItemId)); } catch(e){}
@@ -4340,15 +4396,25 @@ try {
               </div>`; }).join('')}
             ${submitted
               ? (() => {
+                  // Result: a floating card in the style of the minimized call card, with its action written out below
                   const c = allCourses.find(x => x.id === currentCourseId);
                   const pct = questions.length ? Math.round(score / questions.length * 100) : 0;
-                  if (item.type !== 'gradedQuiz') return `<div class="text-center font-bold text-gray-700 mb-4">Score: ${score}/${questions.length}</div>`;
-                  const pm = coursePassMarkOf(item), ok = pct >= pm;
+                  const graded = item.type === 'gradedQuiz', pm = coursePassMarkOf(item), ok = !graded || pct >= pm;
                   const all2 = c ? courseAllItems(c) : []; const k2 = all2.findIndex(x => x.id === item.id); const nx = k2 > -1 ? all2[k2 + 1] : null;
-                  return `<div class="cxq-res ${ok ? 'ok' : 'no'}"><b>${pct}%</b><span>${score} of ${questions.length} right · pass mark ${pm}%</span>
-                    <p>${ok ? 'You passed this quiz.' : `You need ${pm}% to pass. Go over the lesson again, then try the quiz once more.`}</p>
-                    ${ok ? (nx && c ? `<button onclick="courseLessonNext('${c.id}','${nx.id}')" class="cx-btn p cx-next">Next${cxIcon('right', 18, 2.6)}</button>` : '')
-                         : `<button onclick="retryCourseQuiz()" class="cx-btn p">Try again</button>`}</div>`;
+                  const title = !graded ? 'Practice done' : ok ? 'You passed' : 'Not passed yet';
+                  const sub = `${score} of ${questions.length} right${graded ? ' · pass mark ' + pm + '%' : ''}`;
+                  const st = c && graded ? courseCertStatus(c) : null;
+                  // Same shape as the Stittch Tutor card: title and detail, the score in the round button, then a row of three cells
+                  const act = !ok ? `<button onclick="retryCourseQuiz()" class="act">Retake</button>`
+                    : nx && c ? `<button onclick="courseLessonNext('${c.id}','${nx.id}')" class="act">Continue</button>`
+                    : c ? `<button onclick="openCourseDetail('${c.id}')" class="act">Finish</button>` : '<span></span>';
+                  const cell = (v, l) => `<div class="cell"><b>${v}</b><span>${l}</span></div>`;
+                  const cells = graded
+                    ? cell(pm + '%', 'Pass mark') + cell(st && st.avg !== null ? st.avg + '%' : '—', 'Course grade') + act
+                    : cell(score + '/' + questions.length, 'Right') + cell('Practice', 'Not graded') + act;
+                  const improve = ok && graded && st && !st.gradeOk ? `<button onclick="retryCourseQuiz()" class="cxq-lnk">Your course grade is below the ${st.need}% the certificate needs. Retake to raise it</button>` : '';
+                  return `<div class="cxq-card"><div class="top"><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="pc ${graded ? (ok ? 'ok' : 'no') : ''}">${pct}%</span></div><div class="row">${cells}</div></div>
+                    ${!ok ? `<p class="cxq-tip">You need ${pm}% to pass this quiz. Go over the lesson again, then retake it.</p>` : ''}${improve}`;
                 })()
               : `<button onclick="submitCourseQuiz()" class="ink-btn w-full flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm text-white mb-4">Submit</button>`}
             ${courseQuizSubmissionHTML(item)}`;
