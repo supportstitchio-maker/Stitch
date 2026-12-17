@@ -1712,8 +1712,8 @@
     var bd = c.deliveryType === 'live' ? 'Live now' : (enr ? 'Enrolled' : (c.createdBy && c.createdBy === myId() ? 'Teaching' : 'New'));
     var meta = [org, total ? total + (total === 1 ? ' lesson' : ' lessons') : '', price].filter(Boolean).map(E).join(' \u00b7 ');
     var grad = 'linear-gradient(135deg,#1e90ff,#1673cc)'; try { grad = courseFallbackGrad(c); } catch(e){}
-    return '<div class="ws-cc" style="background:' + grad + '" onclick="openCourseDetail(\'' + c.id + '\')">' +
-      (cover ? '<img src="' + E(cover) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(0,0,0,0) 70%)"></div>' : art(cHash(c))) +
+    return '<div class="ws-cc ws-crs" style="background:' + (cover ? grad : '#fff') + '" onclick="openCourseDetail(\'' + c.id + '\')">' +
+      (cover ? '<img src="' + E(cover) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(0,0,0,0) 70%)"></div>' : '') +
       '<span class="bd">' + bd + '</span><h3>' + E(String(c.title || '').toUpperCase()) + '</h3><p>' + meta + '</p>' +
       (enr ? '<div class="ws-bar"><i style="width:' + pct + '%"></i></div>' : '<div style="height:5px"></div>') + '</div>';
   }

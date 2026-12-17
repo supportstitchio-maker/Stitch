@@ -14373,3 +14373,40 @@ html body input.flow-outline[placeholder*="earch" i]:not(#_):not(#__):not(#___):
 body.dark-mode input.flow-outline[placeholder*="earch" i]:not(#_):not(#__):not(#___){
   background:#1c1c1c !important; border-color:#2f2f2f !important; box-shadow:0 8px 24px rgba(0,0,0,0.45) !important;
 }
+
+/* ===== Courses: no illustrations. White floating card with the faded wave (a real cover photo still shows) ===== */
+html body .ws-cc.ws-crs:not(:has(> img))::before{
+  content:""; position:absolute; inset:-1px; pointer-events:none; z-index:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 220' preserveAspectRatio='none'%3E%3Cpath d='M0 130C60 80 130 70 210 105S320 100 350 70V220H0Z' fill='%231e90ff' fill-opacity='.08'/%3E%3Cpath d='M0 165C80 125 150 135 230 155S330 145 350 125V220H0Z' fill='%231e90ff' fill-opacity='.07'/%3E%3C/svg%3E") center bottom/100% 100% no-repeat;
+}
+html body.dark-mode .ws-cc.ws-crs:not(:has(> img))::before{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 350 220' preserveAspectRatio='none'%3E%3Cpath d='M0 130C60 80 130 70 210 105S320 100 350 70V220H0Z' fill='%23ffffff' fill-opacity='.05'/%3E%3Cpath d='M0 165C80 125 150 135 230 155S330 145 350 125V220H0Z' fill='%23ffffff' fill-opacity='.045'/%3E%3C/svg%3E");
+}
+html body .ws-cc.ws-crs > *{ position:relative; z-index:1; }
+html body .ws-cc.ws-crs > .bd{ position:absolute; }
+
+/* ===== Course header: solid bar in the page colour (same as other headers); long titles end in dots ===== */
+html body #overlay .cx-hdr-w{ background:var(--ws-bg,#ffffff) !important; position:sticky; top:0; z-index:20; }
+html body.dark-mode #overlay .cx-hdr-w{ background:#121212 !important; }
+html body #overlay .cx-hdr-w h1{ flex:1 1 auto; min-width:0; max-width:none !important; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+html body #overlay .cx-hdr-w .hdr-circ{ flex-shrink:0; }
+
+/* ===== Create course, step 3: one "+ Add" squircle button that opens a sheet ===== */
+.cc-add-btn{ display:inline-flex; align-items:center; gap:6px; background:#1e90ff; color:#fff; font-family:'Gendy','Montserrat',sans-serif; font-size:15px; padding:9px 16px 9px 12px; border-radius:16px; box-shadow:0 8px 18px rgba(30,144,255,.28); flex-shrink:0; }
+@supports (corner-shape:squircle){ .cc-add-btn{ corner-shape:squircle; border-radius:22px; } }
+.cc-add-btn:active{ transform:scale(.97); }
+.cc-sheet-dim{ position:fixed; inset:0; background:rgba(10,20,40,.35); z-index:9998; animation:ccDim .18s ease; }
+.cc-sheet{ position:fixed; left:0; right:0; bottom:0; z-index:9999; background:#fff; border-radius:28px 28px 0 0; padding:10px 18px calc(22px + env(safe-area-inset-bottom)); animation:ccUp .24s cubic-bezier(.2,.8,.2,1); max-width:560px; margin:0 auto; }
+.cc-sheet .grab{ width:40px; height:4px; border-radius:2px; background:#d6dbe3; margin:0 auto 14px; }
+.cc-sheet h3{ font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:19px; color:#111827; margin:0 6px 8px; }
+.cc-sheet button.it{ display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:12px 6px; border-radius:14px; background:none; }
+.cc-sheet button.it:active{ background:#f3f5f8; }
+.cc-sheet .it svg{ flex:0 0 22px; color:#111827; }
+.cc-sheet .it b{ display:block; font-size:15px; color:#111827; }
+.cc-sheet .it small{ display:block; font-size:13px; color:#6b7a90; margin-top:1px; }
+body.dark-mode .cc-sheet{ background:#1e1e1e; }
+body.dark-mode .cc-sheet h3, body.dark-mode .cc-sheet .it b, body.dark-mode .cc-sheet .it svg{ color:#f2f2f2; }
+body.dark-mode .cc-sheet .it small{ color:#9aa3b2; }
+body.dark-mode .cc-sheet button.it:active{ background:#2a2a2a; }
+@keyframes ccUp{ from{ transform:translateY(100%); } to{ transform:none; } }
+@keyframes ccDim{ from{ opacity:0; } to{ opacity:1; } }

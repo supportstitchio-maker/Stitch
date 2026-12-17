@@ -1668,7 +1668,6 @@ try {
         function courseCreateStepError(step){
           const d = newCourseDraft;
           if (step === 1) {
-            if (!d.photo) { window.__courseCoverErr = true; return 'Please pick a colour card or upload a cover picture to continue.'; }
             if (d.welcomeVideo && d.welcomeVideo.uploading) return 'Your welcome video is still uploading. Please wait a moment.';
             if (!d.welcomeVideo || !d.welcomeVideo.url) { window.__courseWelcomeErr = true; return 'Please add a welcome video to continue. Students see it first.'; }
             if (!d.title.trim()) return 'Please add a course title.';
@@ -1727,6 +1726,25 @@ try {
         function resetNewCourseDraft(){
           newCourseDraft = { title:'', description:'', deliveryType:'uploaded', modules:[], resources:[], finalItems:[], photo:null, welcomeVideo:null, learn:[], audience:'', price:'', currency:'GHS' };
         }
+
+        // Step 3 "+ Add": a bottom sheet with Module, Video, Quiz, Assignment and Project
+        function openCourseAddSheet(cid){
+          closeCourseAddSheet();
+          const sv = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+          const items = [
+            ['Module', 'A new section of the course', '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/>', "openCourseAddModule('" + cid + "')"],
+            ['Video', 'A video lesson inside a module', '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>', "openCourseAddItemPage('" + cid + "','video')"],
+            ['Quiz', 'Graded questions', '<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6.5h9M11 12.5h9M11 18.5h9"/>', "openCourseAddItemPage('" + cid + "','gradedQuiz')"],
+            ['Assignment', 'Work students hand in', '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>', "openCourseAddItemPage('" + cid + "','assignment')"],
+            ['Project', 'A bigger piece of work', '<path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', "openCourseAddItemPage('" + cid + "','project')"]
+          ];
+          const dim = document.createElement('div'); dim.className = 'cc-sheet-dim'; dim.id = 'cc-sheet-dim'; dim.onclick = closeCourseAddSheet;
+          const sh = document.createElement('div'); sh.className = 'cc-sheet'; sh.id = 'cc-sheet'; sh.setAttribute('role', 'dialog');
+          sh.innerHTML = '<div class="grab"></div><h3>Add to your course</h3>' + items.map(i => '<button type="button" class="it" onclick="closeCourseAddSheet();' + i[3] + '">' + sv + i[2] + '</svg><span><b>' + i[0] + '</b><small>' + i[1] + '</small></span></button>').join('');
+          document.body.appendChild(dim); document.body.appendChild(sh);
+          try { if (window.haptic) window.haptic('light'); } catch (e) {}
+        }
+        function closeCourseAddSheet(){ ['cc-sheet', 'cc-sheet-dim'].forEach(id => { const el = document.getElementById(id); if (el) el.remove(); }); }
 
         function triggerCoursePhotoUpload(){
           const input = document.getElementById('course-photo-input');
@@ -2316,11 +2334,14 @@ try {
         }
 
         // ---- Course detail screen (modules, resources, engage tabs) ----
+        // Only a real uploaded photo counts as a cover. The old generated colour/illustration covers (SVG) are ignored,
+        // so those courses show the plain white card with the faded wave.
+        function courseIsRealCover(u){ return !!u && !/^data:image\/svg\+xml/i.test(String(u)); }
         function courseCoverOf(c){
-          if (c.photo) return c.photo;
+          if (courseIsRealCover(c.photo)) return c.photo;
           try {
             const j = (typeof jobsData !== 'undefined' && jobsData.courses || []).find(x => x.courseId === c.id || x.id === c.opportunityId);
-            return (j && j.coverImage) || '';
+            return (j && courseIsRealCover(j.coverImage)) ? j.coverImage : '';
           } catch (e) { return ''; }
         }
 
@@ -3570,7 +3591,7 @@ try {
           if (!canManageCourse(courseId)) return;
           const c = allCourses.find(x => x.id === courseId);
           if (!c) return;
-          newCourseDraft = JSON.parse(JSON.stringify({ title: c.title, description: c.description, deliveryType: c.deliveryType || 'uploaded', modules: c.modules, resources: c.resources || [], finalItems: c.finalItems || [], photo: c.photo || null, welcomeVideo: c.welcomeVideo || null, learn: c.learn || [], audience: c.audience || '', price: c.price ? String(c.price) : '', currency: c.currency || 'GHS' }));
+          newCourseDraft = JSON.parse(JSON.stringify({ title: c.title, description: c.description, deliveryType: c.deliveryType || 'uploaded', modules: c.modules, resources: c.resources || [], finalItems: c.finalItems || [], photo: (courseIsRealCover(c.photo) ? c.photo : null) || null, welcomeVideo: c.welcomeVideo || null, learn: c.learn || [], audience: c.audience || '', price: c.price ? String(c.price) : '', currency: c.currency || 'GHS' }));
           newCourseEditingId = courseId;
           newCourseStep = 1;
           newCourseAddingItemModuleIndex = null;
@@ -3849,7 +3870,6 @@ try {
         async function publishNewCourse(){
           if (newCourseEditingId ? !canManageCourse(newCourseEditingId) : !canCreateCourses()) return;
           const d = newCourseDraft;
-          if (!d.photo) { window.__courseCoverErr = true; rerenderNewCourseOverlay(); openAppAlertModal('Please pick a colour card or upload a cover picture to continue.'); return; }
           if (!d.title.trim()) { openAppAlertModal('Please add a course title.'); return; }
           if (d.welcomeVideo && d.welcomeVideo.uploading) { openAppAlertModal('Your welcome video is still uploading. Please wait a moment.'); return; }
           if (!d.welcomeVideo || !d.welcomeVideo.url) { window.__courseWelcomeErr = true; rerenderNewCourseOverlay(); openAppAlertModal('Please add a welcome video to continue. Students see it first.'); return; }
@@ -4555,7 +4575,15 @@ try {
             <div class="flex-1 overflow-y-auto cx-form">
             <div class="px-5" style="padding-top:12px;padding-bottom:110px;">
               ${step === 1 ? `
-              ${(() => { return coverPickerHTML({ art: true, cover: d.photo, label: 'Course cover', pickFn: 'pickCourseCoverColor', uploadJs: 'triggerCoursePhotoUpload()', clearJs: 'clearCourseCover()', error: !!window.__courseCoverErr }); })()}
+              ${(() => {
+                const ph = courseIsRealCover(d.photo) ? d.photo : '';
+                return '<div class="mb-4"><label class="text-xs font-bold uppercase tracking-wide mb-1 block" style="color:#9ca3af;">Course cover photo <span style="text-transform:none;font-weight:500;">(optional)</span></label>' +
+                  '<div class="relative rounded-2xl overflow-hidden mb-3" style="height:128px;' + (ph ? '' : 'border:1.5px dashed #d1d5db;background:rgba(10,37,64,.03);') + '">' +
+                  (ph ? '<img src="' + ph + '" class="w-full h-full object-cover" alt=""><button type="button" onclick="clearCourseCover()" aria-label="Remove" class="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center text-white" style="background:rgba(0,0,0,0.5);font-size:16px;line-height:1;">&times;</button>'
+                      : '<div class="w-full h-full flex items-center justify-center text-center px-6" style="font-size:13px;font-weight:600;color:#9ca3af;">No photo? Your course shows as a clean white card.</div>') +
+                  '</div><button type="button" onclick="triggerCoursePhotoUpload()" class="flex items-center justify-center gap-2 w-full" style="height:42px;border-radius:21px;font-size:14px;font-weight:700;color:#0a2540;background:rgba(10,37,64,.06);">' +
+                  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>' + (ph ? 'Change picture' : 'Upload a picture') + '</button></div>';
+              })()}
               ${(() => {
                 const wv = d.welcomeVideo;
                 const err = !!window.__courseWelcomeErr && !(wv && wv.url);
@@ -4621,14 +4649,8 @@ try {
               </div>
             `: ''}
               ${step === 3 ? `
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400">Add to your course</div>
-              <div class="pill-bleed flex gap-2 overflow-x-auto no-scrollbar" style="margin:10px 0 4px;padding-bottom:4px;">
-                <button onclick="openCourseAddModule('${DRAFT_COURSE_ID}')" class="flex-shrink-0 flex items-center gap-1 rounded-full text-sm" style="background:#eceef1;color:#4b5563;padding:9px 14px;font-weight:500;">${Icon('plus','w-3.5 h-3.5')} Module</button>
-                <button onclick="openCourseAddItemPage('${DRAFT_COURSE_ID}','video')" class="flex-shrink-0 flex items-center gap-1 rounded-full text-sm" style="background:#eceef1;color:#4b5563;padding:9px 14px;font-weight:500;">${Icon('plus','w-3.5 h-3.5')} Part</button>
-                <button onclick="openCourseAddItemPage('${DRAFT_COURSE_ID}','gradedQuiz')" class="flex-shrink-0 flex items-center gap-1 rounded-full text-sm" style="background:#eceef1;color:#4b5563;padding:9px 14px;font-weight:500;">${Icon('plus','w-3.5 h-3.5')} Quiz</button>
-                <button onclick="openCourseAddItemPage('${DRAFT_COURSE_ID}','assignment')" class="flex-shrink-0 flex items-center gap-1 rounded-full text-sm" style="background:#eceef1;color:#4b5563;padding:9px 14px;font-weight:500;">${Icon('plus','w-3.5 h-3.5')} Assignment</button>
-                <button onclick="openCourseAddItemPage('${DRAFT_COURSE_ID}','project')" class="flex-shrink-0 flex items-center gap-1 rounded-full text-sm" style="background:#eceef1;color:#4b5563;padding:9px 14px;font-weight:500;">${Icon('plus','w-3.5 h-3.5')} Project</button>
-              </div>
+              <div class="flex items-center justify-between" style="margin:2px 0 6px;"><div class="text-xs font-bold uppercase tracking-wide text-gray-400">Add to your course</div>
+                <button type="button" onclick="openCourseAddSheet('${DRAFT_COURSE_ID}')" class="cc-add-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>
               <div style="margin-top:14px;">
               ${d.modules.length ? d.modules.map((m, mi) => courseDraftModuleHTML(m, mi)).join('') : `
                 <div class="bg-white rounded-3xl shadow-sm text-center" style="padding:28px 20px;margin-bottom:14px;"><div class="text-sm font-semibold text-gray-700">No content yet</div><div class="text-xs text-gray-400" style="margin-top:4px;">Start with a module, then add parts inside it.</div></div>`}
