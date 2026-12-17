@@ -3304,7 +3304,7 @@ try {
 
         function courseAddModuleHTML(){
           const d = courseAddModuleDraft;
-          const bar = (n) => `<div style="display:flex;gap:6px;margin:0 0 6px;"><i style="flex:1;height:4px;border-radius:2px;background:#1e90ff;"></i><i style="flex:1;height:4px;border-radius:2px;background:${n === 2 ? '#1e90ff' : '#e3e8ef'};"></i></div>`;
+          const bar = (n) => `<div class="cam-step"><i><b class="${n === 1 ? 'on' : 'done'}"></b><b class="${n === 2 ? 'on' : ''}"></b></i>Step ${n} of 2 · ${n === 1 ? 'About' : 'Parts'}</div>`;
           if (d.step === 2) {
             const t = courseAddModuleTarget();
             if (!t.m) { d.step = 1; return courseAddModuleHTML(); }
@@ -3314,10 +3314,9 @@ try {
             const meta = it => [courseItemTypeLabel(it.type), courseItemIsQuiz(it.type) ? ((it.questions || []).length + ' question' + ((it.questions || []).length === 1 ? '' : 's')) : it.duration].filter(Boolean).join(' · ');
             return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader('Add Module', '20px', 'cancelCourseAddModule()', null, { center: true, pb: '20px', deskCrumb: courseDeskCrumb(courseAddModuleCourseId, 'Add module') })}
+            ${overlayHeader('Add Module', '20px', 'cancelCourseAddModule()', null, { center: true, pb: '20px', titleClass: 'cam-title', deskCrumb: courseDeskCrumb(courseAddModuleCourseId, 'Add module') })}
             <div class="px-5 pb-8">
               ${bar(2)}
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400" style="margin:8px 0 14px;">Step 2 of 2 · Parts</div>
               <div class="cam-head"><small>MODULE ${t.mi + 1}</small><b>${escapeHtml(t.m.title || 'Untitled')}</b></div>
               <div class="flex items-center justify-between" style="margin:4px 0 10px;"><span style="font-size:15px;font-weight:600;" class="text-gray-900">Parts in this module</span>
                 <button type="button" onclick="openCourseAddSheet('${courseAddModuleCourseId}', true)" class="cc-add-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>
@@ -3330,10 +3329,9 @@ try {
           }
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader('Add Module', '20px', 'cancelCourseAddModule()', null, { center: true, pb: '20px', deskCrumb: courseDeskCrumb(courseAddModuleCourseId, 'Add module') })}
+            ${overlayHeader('Add Module', '20px', 'cancelCourseAddModule()', null, { center: true, pb: '20px', titleClass: 'cam-title', deskCrumb: courseDeskCrumb(courseAddModuleCourseId, 'Add module') })}
             <div class="px-5 pb-8">
               ${bar(1)}
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400" style="margin:8px 0 14px;">Step 1 of 2 · About the module</div>
               <div class="mb-4">
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Module Title</label>
                 <input type="text" value="${escapeHtml(d.title)}" oninput="updateCourseAddModuleField('title', this.value)" placeholder="e.g. Introduction to Elasticity" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm outline-none">

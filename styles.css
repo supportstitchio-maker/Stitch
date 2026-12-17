@@ -14642,3 +14642,12 @@ html body .cxw-top .tt{ margin:0 !important; }
 .cxw-top{ cursor:pointer; }
 .cxw-top:active{ background:rgba(0,0,0,.02); }
 .cxw-top .chev{ cursor:pointer; }
+/* Add module: small step pill instead of a progress bar; centred title */
+.cam-step{ display:inline-flex; align-items:center; gap:8px; margin:2px 0 18px; background:#eceff3; color:#4b5563; font-family:'Gendy','Montserrat',sans-serif; font-size:14px; padding:7px 14px; border-radius:13px; }
+@supports (corner-shape:squircle){ .cam-step{ corner-shape:squircle; border-radius:999px; } }
+.cam-step i{ display:inline-flex; align-items:center; gap:4px; }
+.cam-step i b{ width:7px; height:7px; border-radius:50%; background:#c4cad4; transition:width .2s; }
+.cam-step i b.on{ background:#1e90ff; width:18px; border-radius:4px; }
+.cam-step i b.done{ background:#1e90ff; }
+body.dark-mode .cam-step{ background:#2c2c2e; color:#c7c9ce; }
+.cam-title{ flex:1; text-align:center; padding-right:44px; }
