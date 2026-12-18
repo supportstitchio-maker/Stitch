@@ -15303,3 +15303,32 @@ html body.dark-mode .tq-pill .tq-sep{ background:#48484d; }
   body.dark-mode #app-shell.messaging-split #msg-resizer:hover::after, body.dark-mode #app-shell.messaging-split.msg-resizing #msg-resizer::after{ background:#8b8b90; }
   #app-shell.msg-resizing, #app-shell.msg-resizing *{ user-select:none !important; cursor:col-resize !important; }
 }
+
+/* Mobile messaging header: title the same size as other page headers; pen + menu in one round floating pill */
+@media (max-width:1099px){
+  html body #inbox-titlebar #inbox-username-el.mg-title:not(#_){ font-size:21px !important; }
+  html body .mg-cpttl{ font-size:21px; }
+}
+html body .mg-duo:not(#_){ height:46px; padding:0 6px; border-radius:9999px !important; corner-shape:round !important; background:var(--fp-bg, #fff) !important; border:1px solid var(--fp-bd, transparent) !important; box-shadow:var(--fp-sh, 0 4px 14px rgba(15,40,90,.10)) !important; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+html body .mg-duo:not(#_) button, html body .mg-duo #inbox-filter-btn:not(#_):not(#__):not(#___){ width:40px !important; height:44px !important; }
+html body.dark-mode .mg-duo:not(#_){ background:#2f2f32 !important; border-color:transparent !important; box-shadow:none !important; }
+
+/* Timer sits plainly inside the header pill with the bell: no shape of its own */
+html body .tq-pill:not(#_), html body.dark-mode .tq-pill:not(#_), html body .tq-pill.low:not(#_), html body .tq-pill:has(.low):not(#_){ background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; height:auto; gap:6px; }
+html body .tq-pill .tq-sep{ background:#e5e7eb !important; }
+html body.dark-mode .tq-pill .tq-sep{ background:#48484d !important; }
+html body .ws-hdr .ar-hdr-timer:has(.tq-pill){ border:0 !important; box-shadow:none !important; background:transparent !important; background-image:none !important; padding:0 0 0 14px !important; margin-right:0 !important; }
+html body .ws-hdr .ar-hdr-timer:has(.tq-pill)::before, html body .ws-hdr .ar-hdr-timer:has(.tq-pill)::after{ display:none !important; }
+/* the timer is shown before the bell, so its divider belongs on its right, not on the outer edge */
+html body .ws-hdr-r > .ar-hdr-timer:has(.tq-pill):not(#_):not(#__):not(#___){ background:linear-gradient(rgba(10,37,64,.10),rgba(10,37,64,.10)) right center / 1px 20px no-repeat !important; padding-right:4px !important; }
+html body.dark-mode .ws-hdr-r > .ar-hdr-timer:has(.tq-pill):not(#_):not(#__):not(#___){ background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.14)) right center / 1px 20px no-repeat !important; }
+
+/* Quiz results pages: never sideways-scroll, pills wrap, plain note, thin breakdown bar */
+html body #exam-scroll-container.ar-page{ overflow-x:hidden !important; overscroll-behavior-x:none; touch-action:pan-y; }
+html body .ar-page .ar-in{ max-width:100%; overflow-x:clip; }
+html body .ar-page .qr-pills{ flex-wrap:wrap !important; overflow:visible !important; padding-bottom:10px !important; margin-bottom:4px !important; }
+html body .ar-page .qr-pills .filter-pill{ padding:8px 14px !important; flex:0 0 auto !important; width:auto !important; }
+html body .qr-note{ font-size:13.5px; color:var(--sub, #6b7280); margin:0 2px 12px; line-height:1.5; }
+html body .ar-split{ height:6px !important; }
+html body .ar-page .qr-pills.qr-pills:not(#_):not(#__){ display:flex !important; grid-template-columns:none !important; flex-wrap:wrap !important; gap:8px !important; }
+html body .ar-page .qr-pills.qr-pills .filter-pill:not(#_):not(#__){ flex:0 0 auto !important; width:auto !important; min-width:0 !important; justify-content:center; }

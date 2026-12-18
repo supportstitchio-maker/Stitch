@@ -1760,7 +1760,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
               ${len > 0 ? `<circle cx=\"30\" cy=\"30\" r=\"${R}\" fill=\"none\" stroke=\"${color}\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-dasharray=\"${len} ${C}\" transform=\"rotate(-90 30 30)\"/>` : ''}
               <text x=\"30\" y=\"34\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"800\" fill=\"${color}\">${escapeHtml(String(big))}</text>
             </svg>
-            <div style=\"min-width:0;\"><div class=\"text-sm font-bold\" style=\"color:${color};\">${label}</div><div class=\"text-[13px]\" style=\"color:var(--sub);line-height:1.35;\">${text}</div></div>
+            <div style=\"min-width:0;\"><div class=\"ar-stat-l\" style=\"color:${color};font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:17px;line-height:1.25;\">${label}</div><div class=\"text-[13px]\" style=\"color:var(--sub);line-height:1.35;\">${text}</div></div>
           </div>`;
         }
 
@@ -2083,7 +2083,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
             })()}
             <div class="mb-5">
               <div class="ar-h">How your answers broke down</div>
-              <div style="display:flex;height:14px;border-radius:99px;overflow:hidden;background:rgba(148,163,184,.2);margin-bottom:10px;" role="img" aria-label="Share of correct, incorrect and skipped questions">
+              <div class="ar-split" style="display:flex;height:6px;border-radius:99px;overflow:hidden;background:rgba(148,163,184,.2);margin-bottom:12px;" role="img" aria-label="Share of correct, incorrect and skipped questions">
                 ${[[c.ok,'#16a34a'],[c.bad,'#dc2626'],[c.skip + c.grading,'#94a3b8']].map(a => a[0] ? `<div style="width:${total ? a[0] / total * 100 : 0}%;background:${a[1]};"></div>` : '').join('')}
               </div>
               ${arStatGraph('Correct', c.ok, total ? c.ok / total * 100 : 0, '#16a34a', c.ok + ' of ' + total + ' question' + (total === 1 ? '' : 's') + ' answered right.')}
@@ -2130,7 +2130,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
             <div class="ar-rv-score"><div class="ar-rv-v">${escapeHtml(verdict)}</div><div class="ar-rv-n">${correct}<span>/${total}</span></div><div class="ar-rv-p">${pct}% correct</div></div>
             ${topics.length ? `<div class="ar-card"><div class="ar-h">By topic</div>${arBars(topics.map(t => ({ label: t.name, pct: t.pct, text: t.c + '/' + t.n, color: t.pct >= 70 ? '#16a34a' : t.pct >= 40 ? '#f59e0b' : '#dc2626' })))}</div>` : ''}
           </aside>`;
-          return `<div class="ar-rv">${side}<div class="ar-rv-main"><div id="exam-review-pills" class="flex gap-2 mb-3 flex-wrap" style="padding:4px 2px 10px;margin:0 -2px 4px;">${chip('all','All')}${chip('bad','Incorrect')}${chip('skip','Skipped')}${chip('mark','Marked')}</div><div id="exam-review-list">${examReviewCardsHTML()}</div></div></div>`;
+          return `<div class="ar-rv">${side}<div class="ar-rv-main"><div id="exam-review-pills" class="qr-pills flex gap-2 mb-3 flex-wrap" style="padding:4px 2px 10px;margin:0 -2px 4px;">${chip('all','All')}${chip('bad','Incorrect')}${chip('skip','Skipped')}${chip('mark','Marked')}</div><div id="exam-review-list">${examReviewCardsHTML()}</div></div></div>`;
         }
 
         // ---- Winner / head-to-head cards ----

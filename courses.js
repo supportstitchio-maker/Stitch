@@ -4306,16 +4306,16 @@ try {
             else { const id = currentClasswork().id; localStorage.setItem(spaceQuizQuitKey(id), '1'); localStorage.setItem(spaceQuizClockKey(id), String(Date.now() - 1000)); }
           } catch (e) {}
         });
-        // Switching to another browser tab or app: after 10 seconds away the quiz ends and is handed in.
+        // Switching to another browser tab or app: after 4 seconds away the quiz ends and is handed in.
         (function(){
-          const AWAY_MS = 10000; let awayAt = 0, awayTimer = null, awayMsg = false;
+          const AWAY_MS = 4000; let awayAt = 0, awayTimer = null, awayMsg = false;
           function endForAway(){
             const kind = quizLockKind(); if (!kind) return;
             awayMsg = true; endLockedQuiz(kind);
           }
           function tellAway(){
             if (!awayMsg) return; awayMsg = false;
-            try { openAppAlertModal('Your quiz ended because you left the page for more than 10 seconds. It was handed in with the answers you had picked.'); } catch (e) {}
+            try { openAppAlertModal('Your quiz ended because you left the page for more than 4 seconds. It was handed in with the answers you had picked.'); } catch (e) {}
           }
           document.addEventListener('visibilitychange', function(){
             if (document.visibilityState === 'hidden') {
@@ -4582,7 +4582,7 @@ try {
               ${o.extra || ''}
               <div class="mb-5" style="margin-top:14px;">
                 <div class="ar-h">How your answers broke down</div>
-                <div style="display:flex;height:14px;border-radius:99px;overflow:hidden;background:rgba(148,163,184,.2);margin-bottom:10px;" role="img" aria-label="Share of correct, incorrect and skipped questions">
+                <div class="ar-split" style="display:flex;height:6px;border-radius:99px;overflow:hidden;background:rgba(148,163,184,.2);margin-bottom:12px;" role="img" aria-label="Share of correct, incorrect and skipped questions">
                   ${[[c.ok,'#16a34a'],[c.bad,'#dc2626'],[c.skip,'#94a3b8']].map(a => a[0] ? `<div style="width:${a[0] / total * 100}%;background:${a[1]};"></div>` : '').join('')}
                 </div>
                 ${stat('Correct', c.ok, total ? c.ok / total * 100 : 0, '#16a34a', c.ok + ' of ' + total + ' question' + (total === 1 ? '' : 's') + ' answered right.')}
@@ -4607,8 +4607,8 @@ try {
               }).join('');
               return `<div class="ar-card ar-o-${oc} mb-3" id="qr-q-${i}"><div class="flex items-start justify-between gap-4 mb-4"><div class="text-sm font-semibold" style="min-width:0;line-height:1.45;">${i + 1}. ${escapeHtml(q.text || '')}</div><span class="flex-shrink-0 text-xs font-bold" style="padding:7px 14px;margin-top:-2px;white-space:nowrap;border-radius:14px;corner-shape:squircle;background:${badge[1]}1f;color:${badge[1]}">${badge[0]}</span></div>${opts}${q.marked ? `<div class="text-xs mt-1" style="color:#dc2626;font-weight:700">Marked for review</div>` : ''}</div>`;
             }).join('') || '<div class="ar-card text-center" style="color:var(--sub)">Nothing here. Nice.</div>';
-            body = `${o.reveal ? '' : `<div class="ar-card mb-3 text-sm" style="background:var(--soft);border:0;color:var(--sub);">The right answers show once you pass this quiz.</div>`}
-              <div class="flex gap-2 mb-3 flex-wrap" style="padding:4px 2px 10px;margin:0 -2px 4px;">${chip('all','All')}${chip('bad','Incorrect')}${chip('skip','Skipped')}${chip('mark','Marked')}</div>${cards}`;
+            body = `${o.reveal ? '' : `<p class="qr-note">The right answers show once you pass this quiz.</p>`}
+              <div class="qr-pills flex gap-2 mb-3 flex-wrap" style="padding:4px 0 10px;margin:0 0 4px;">${chip('all','All')}${chip('bad','Incorrect')}${chip('skip','Skipped')}${chip('mark','Marked')}</div>${cards}`;
           }
           return `
             <div class="ar-root ar-page qr-page" id="exam-scroll-container"><div class="ar-in">
