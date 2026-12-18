@@ -5368,7 +5368,7 @@ body.dark-mode .nrow-in.sel{ background:#1d2740 !important; }
 }
 @media (min-width:1100px){ :is(#screen,.tab-ghost) .px-5:has(> .classroom-toggle-wrap){ position:relative; } }
 @media (min-width:1100px){
-  #app-shell.messaging-split.right-panel-open #overlay, #app-shell.messaging-split.right-panel-open.rp-collapsed #overlay{ left:360px !important; right:0 !important; }
+  #app-shell.messaging-split.right-panel-open #overlay, #app-shell.messaging-split.right-panel-open.rp-collapsed #overlay{ left:var(--msg-list-w, 340px) !important; right:0 !important; }
   #app-shell.messaging-split #screen{ margin-left:0 !important; border-right:1px solid #eef1f6; }
   body.dark-mode #app-shell.messaging-split #screen{ border-right-color:rgba(255,255,255,.08); }
   .dtop-search input{ flex:1; min-width:0; border:0; outline:0; background:transparent; font:inherit; font-size:14px; color:#0f172a; }
@@ -5887,7 +5887,7 @@ body.dark-mode .skd-wrap .skel-story-wrap::after,body.dark-mode .skd-feed .skel-
 }
 /* Messaging with the right panel retracted: the chat list stays a 360px column beside the chat (never stretches under it) */
 @media (min-width:1100px){
-  #app-shell.messaging-split.right-panel-open.rp-collapsed #screen, #app-shell.messaging-split #screen{ width:360px !important; max-width:360px !important; flex-shrink:0 !important; margin-left:0 !important; }
+  #app-shell.messaging-split.right-panel-open.rp-collapsed #screen, #app-shell.messaging-split #screen{ width:var(--msg-list-w, 340px) !important; max-width:var(--msg-list-w, 340px) !important; flex-shrink:0 !important; margin-left:0 !important; }
 }
 /* New announcement button: compact on desktop */
 @media (min-width:1100px){
@@ -15149,3 +15149,157 @@ body.dark-mode .cxs-pill.cxq-pilltimer.low{ background:#4c1d1d; color:#f87171; }
 .dsk-menu > .cu-bsheet-grab,
 .dsk-menu > .ws-grab,
 .dsk-menu > .convo-sheet-grabber{ display:none !important; }
+
+/* ===================== Messaging: new look (matches courses and opportunities) ===================== */
+html body .mg-av{ background:#eef0f3 !important; color:#6b7280 !important; }
+html body.dark-mode .mg-av{ background:#2f2f32 !important; color:#c7c7cc !important; }
+/* Inbox title + one pill holding the pen and the menu */
+html body .mg-title{ font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:26px; line-height:1.1; color:#1e90ff; -webkit-text-fill-color:currentColor; white-space:nowrap; }
+html body.dark-mode .mg-title{ color:#f2f2f2; }
+html body .mg-duo{ display:flex; align-items:center; height:44px; padding:0 4px; border-radius:22px; background:#fff; box-shadow:0 4px 14px rgba(15,40,90,.10); }
+html body .mg-duo button{ width:42px; height:44px; display:flex; align-items:center; justify-content:center; color:#1e90ff; }
+html body .mg-duo button svg{ color:#1e90ff !important; stroke:currentColor !important; }
+html body .mg-duo i{ width:1px; height:20px; background:#e5e7eb; flex-shrink:0; }
+html body.dark-mode .mg-duo{ background:#2f2f32; box-shadow:none; }
+html body.dark-mode .mg-duo button, html body.dark-mode .mg-duo button svg{ color:#f2f2f2 !important; }
+html body.dark-mode .mg-duo i{ background:#48484d; }
+@supports (corner-shape:squircle){ html body .mg-duo{ corner-shape:squircle; } }
+html body #inbox-titlebar{ border-bottom:0 !important; margin-bottom:0 !important; padding-bottom:6px !important; }
+html body #inbox-filterbar{ border-bottom:0 !important; }
+/* search */
+html body .mg-search{ width:100%; height:46px; display:flex; align-items:center; gap:10px; padding:0 14px; border-radius:16px; background:#f2f3f5; color:#9ca3af; font-size:14px; }
+html body .mg-search input{ flex:1; min-width:0; background:transparent; outline:0; border:0; color:#111827; font-size:14px; }
+html body.dark-mode .mg-search{ background:#2f2f32; color:#8b8b90; }
+html body.dark-mode .mg-search input{ color:#f2f2f2; }
+@supports (corner-shape:squircle){ html body .mg-search{ border-radius:999px; corner-shape:squircle; } }
+/* pills */
+html body .mg-pills{ gap:7px; padding:2px 0 4px; }
+html body .mg-pill{ display:inline-flex; align-items:center; gap:5px; font-family:'Gendy','Montserrat',sans-serif; font-size:13.5px; padding:8px 13px; border-radius:13px; background:#f2f3f5; color:#4b5563; white-space:nowrap; border:0; box-shadow:none; transition:transform .15s ease; }
+html body .mg-pill:active{ transform:scale(.96); }
+html body .mg-pill.on{ background:linear-gradient(135deg,#1e90ff,#4169e1); color:#fff; }
+html body .mg-pill .mg-pc{ font-family:'Montserrat',sans-serif; font-size:11.5px; font-weight:600; opacity:.85; }
+html body.dark-mode .mg-pill{ background:#2f2f32; color:#d4d4d8; }
+html body.dark-mode .mg-pill.on{ background:#f2f2f2; color:#121212; }
+@supports (corner-shape:squircle){ html body .mg-pill{ border-radius:999px; corner-shape:squircle; } }
+/* rows: flat, thin line under the text only */
+html body #inbox-list.mg-list{ background:transparent; }
+html body #inbox-list .mg-row{ background:transparent !important; padding-top:12px; padding-bottom:0; }
+html body #inbox-list .mg-row .mg-mid{ border-bottom:1px solid #eef0f3; padding-bottom:12px; }
+html body #inbox-list .mg-row > div:last-child{ align-self:stretch; border-bottom:1px solid #eef0f3; padding-bottom:12px; justify-content:flex-start; padding-top:2px; }
+html body.dark-mode #inbox-list .mg-row .mg-mid, html body.dark-mode #inbox-list .mg-row > div:last-child{ border-color:#26262a; }
+html body #inbox-list .mg-row.sel{ background:rgba(30,144,255,.10) !important; }
+html body #inbox-list .mg-row .mg-mid .font-semibold{ font-size:15px; color:#111827; }
+html body.dark-mode #inbox-list .mg-row .mg-mid .font-semibold{ color:#f2f2f2; }
+html body #inbox-list .mg-row .mg-mid .text-xs{ font-size:13px; margin-top:2px; }
+html body #inbox-list .mg-time{ color:#9ca3af; }
+html body #inbox-list .mg-row.unr .mg-time{ color:#1e90ff; font-weight:600; }
+html body.dark-mode #inbox-list .mg-row.unr .mg-time{ color:#f2f2f2; }
+html body.dark-mode #inbox-list .mg-row .bg-blue-500{ background:#f2f2f2 !important; color:#121212 !important; }
+
+/* Chat: date pill and the unread line */
+html body .cv-date-pill.cv-date-pill{ font-family:'Gendy','Montserrat',sans-serif; background:#f2f3f5 !important; color:#6b7280 !important; }
+html body.dark-mode .cv-date-pill.cv-date-pill{ background:#2f2f32 !important; color:#a1a1aa !important; }
+html body #convo-new-pill{ width:100%; }
+html body .cv-new-pill.cv-new-pill{ display:flex; align-items:center; gap:10px; width:100%; background:transparent !important; color:#1e90ff !important; font-weight:600; font-size:12px; padding:2px 0 !important; box-shadow:none !important; }
+html body .cv-new-pill.cv-new-pill::before, html body .cv-new-pill.cv-new-pill::after{ content:''; flex:1; height:1px; background:rgba(30,144,255,.28); }
+html body.dark-mode .cv-new-pill.cv-new-pill{ color:#f2f2f2 !important; }
+html body.dark-mode .cv-new-pill.cv-new-pill::before, html body.dark-mode .cv-new-pill.cv-new-pill::after{ background:#3a3a3e; }
+html body:not(.dark-mode) .mg-cname{ -webkit-text-fill-color:#1e90ff; color:#1e90ff; background:none; }
+
+/* Contact info / Group info */
+html body .mg-cphead{ position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:12px; padding:calc(var(--top-safe-pad) + 10px) 20px 8px; background:#fff; }
+html body.dark-mode .mg-cphead{ background:#121212; }
+html body .mg-rb{ width:44px; height:44px; border-radius:50%; background:#fff; box-shadow:0 4px 14px rgba(15,40,90,.10); display:flex; align-items:center; justify-content:center; color:#1e90ff; flex-shrink:0; }
+html body .mg-rb svg{ color:#1e90ff !important; }
+html body.dark-mode .mg-rb{ background:#2f2f32; box-shadow:none; }
+html body.dark-mode .mg-rb svg{ color:#f2f2f2 !important; }
+html body .mg-cpttl{ flex:1; min-width:0; font-family:'Gendy','Montserrat',sans-serif; font-size:22px; color:#1e90ff; }
+html body.dark-mode .mg-cpttl{ color:#f2f2f2; }
+html body .mg-cp{ background:#fff; }
+html body.dark-mode .mg-cp{ background:#121212; }
+html body .mg-acts{ display:grid; gap:10px; margin:6px 0 12px; }
+html body .mg-act{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:13px 4px 11px; border-radius:18px; background:#fff; box-shadow:0 4px 16px rgba(15,40,90,.08); color:#1e90ff; }
+html body .mg-act svg{ width:21px; height:21px; }
+html body .mg-act span{ font-size:12px; font-weight:500; color:#4b5563; }
+html body.dark-mode .mg-act{ background:#2f2f32; box-shadow:none; color:#f2f2f2; }
+html body.dark-mode .mg-act span{ color:#c4c4c8; }
+@supports (corner-shape:squircle){ html body .mg-act{ border-radius:28px; corner-shape:squircle; } }
+html body .mg-stats{ display:grid; grid-template-columns:repeat(3,1fr); border:1px solid #eceef2; border-radius:20px; margin-bottom:4px; overflow:hidden; }
+html body .mg-st{ padding:13px 4px; text-align:center; border-left:1px solid #eceef2; }
+html body .mg-st:first-child{ border-left:0; }
+html body .mg-st b{ display:block; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:22px; color:#1e90ff; line-height:1.2; }
+html body .mg-st span{ font-size:11.5px; color:#6b7280; }
+html body.dark-mode .mg-stats, html body.dark-mode .mg-st{ border-color:#2f2f32; }
+html body.dark-mode .mg-st b{ color:#f2f2f2; }
+html body.dark-mode .mg-st span{ color:#9b9ba1; }
+html body .mg-sec{ display:flex; align-items:center; justify-content:space-between; font-family:'Gendy','Montserrat',sans-serif; font-size:18px; color:#111827; margin:20px 0 2px; }
+html body.dark-mode .mg-sec{ color:#f2f2f2; }
+html body .mg-lnk{ font-family:'Gendy','Montserrat',sans-serif; font-size:14px; color:#1e90ff; }
+html body.dark-mode .mg-lnk{ color:#f2f2f2; }
+html body .mg-rows.mg-rows{ background:transparent !important; border:0 !important; box-shadow:none !important; padding:0 !important; border-radius:0 !important; }
+html body .mg-rows .cp-row{ border-bottom:1px solid #eef0f3; }
+html body .mg-rows .cp-row:last-child{ border-bottom:0; }
+html body.dark-mode .mg-rows .cp-row{ border-color:#26262a; }
+html body .mg-rows .cp-ico{ color:#1e90ff; }
+html body.dark-mode .mg-rows .cp-ico{ color:#f2f2f2; }
+html body .mg-rows .cp-lbl{ color:#111827; }
+html body.dark-mode .mg-rows .cp-lbl{ color:#f2f2f2; }
+html body .mg-rows .cp-row-danger .cp-ico, html body .mg-rows .cp-row-danger .cp-lbl{ color:#e5484d !important; }
+html body .mg-mems{ display:flex; flex-direction:column; }
+html body .mg-mem{ display:flex; align-items:center; gap:13px; padding:9px 0; }
+html body .mg-mtx{ flex:1; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:15px; font-weight:600; color:#111827; border-bottom:1px solid #eef0f3; padding-bottom:9px; margin-bottom:-9px; min-height:44px; }
+html body.dark-mode .mg-mtx{ color:#f2f2f2; border-color:#26262a; }
+html body .mg-chip{ font-style:normal; font-size:11px; font-weight:600; color:#1e90ff; background:rgba(30,144,255,.1); padding:3px 9px; border-radius:9px; flex-shrink:0; }
+html body.dark-mode .mg-chip{ color:#f2f2f2; background:#2f2f32; }
+html body .mg-duo button, html body .mg-duo #inbox-filter-btn{ background:transparent !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; margin:0 !important; width:42px !important; height:44px !important; }
+html body #inbox-searchbar .mg-search{ border:0 !important; box-shadow:none !important; }
+html body .mg-pills{ gap:6px; }
+html body .mg-pill{ padding:8px 11px; font-size:13px; }
+html body .mg-duo #inbox-filter-btn:not(#_):not(#__):not(#___){ background:transparent !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; margin:0 !important; width:42px !important; height:44px !important; min-width:0 !important; padding:0 !important; }
+html body .mg-pills.mg-pills{ flex-wrap:wrap; overflow:visible; row-gap:7px; }
+html body .mg-pill.mg-pill{ box-shadow:none !important; border:0 !important; height:auto !important; }
+html body #overlay .mg-cphead .mg-rb:not(#_):not(#__){ position:static !important; transform:none !important; left:auto !important; top:auto !important; margin:0 !important; }
+
+/* ===== Quiz timer pill: Gendy time + eye to hide/show (practice, course and space quizzes) ===== */
+html body .tq-pill{ display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 3px 0 12px; border-radius:19px; background:rgba(30,144,255,.09); color:#1e90ff; }
+html body .tq-pill .tq-t, html body .tq-pill .tq-t b{ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; font-size:18px !important; letter-spacing:.02em; color:#1e90ff !important; background:transparent !important; padding:0 !important; border:0 !important; box-shadow:none !important; min-width:0 !important; }
+html body .tq-pill .tq-ck{ display:none; line-height:0; }
+html body .tq-pill.off .tq-t{ display:none; }
+html body .tq-pill.off .tq-ck{ display:inline-flex; }
+html body .tq-pill .tq-sep{ width:1px; height:18px; background:rgba(30,144,255,.25); }
+html body .tq-pill .tq-eye{ width:32px; height:32px; display:flex; align-items:center; justify-content:center; color:#1e90ff; background:transparent !important; border:0 !important; box-shadow:none !important; }
+html body .tq-pill .tq-eye svg{ color:#1e90ff !important; stroke:currentColor !important; fill:none !important; }
+html body .tq-pill.low, html body .tq-pill:has(.low){ background:rgba(220,38,38,.10); }
+html body .tq-pill.low .tq-t, html body .tq-pill.low .tq-t b, html body .tq-pill:has(.low) .tq-t b{ color:#dc2626 !important; }
+html body.dark-mode .tq-pill{ background:#2f2f32; }
+html body.dark-mode .tq-pill .tq-t, html body.dark-mode .tq-pill .tq-t b, html body.dark-mode .tq-pill .tq-eye, html body.dark-mode .tq-pill .tq-eye svg, html body.dark-mode .tq-pill .tq-ck{ color:#f2f2f2 !important; }
+html body.dark-mode .tq-pill .tq-sep{ background:#48484d; }
+@supports (corner-shape:squircle){ html body .tq-pill{ corner-shape:squircle; } }
+
+
+/* ===================== Desktop messaging tweaks ===================== */
+@media (min-width:1100px){
+  html body #app-shell #inbox-username-el.mg-title:not(#_):not(#__){ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; font-size:26px !important; color:#1e90ff !important; -webkit-text-fill-color:#1e90ff !important; }
+  html body.dark-mode #app-shell #inbox-username-el.mg-title:not(#_):not(#__){ color:#f2f2f2 !important; -webkit-text-fill-color:#f2f2f2 !important; }
+  html body #inbox-searchbar .mg-search:not(#_):not(#__):not(#___){ background:#f2f3f5 !important; max-width:560px; }
+  html body.dark-mode #inbox-searchbar .mg-search:not(#_):not(#__):not(#___){ background:#2f2f32 !important; }
+  html body #app-shell .mg-pills.mg-pills{ flex-wrap:wrap; gap:5px; row-gap:6px; }
+  html body #app-shell .mg-pill.mg-pill{ padding:8px 10px; font-size:12.5px; }
+  html body #inbox-list .mg-row.convo-active:not(#_){ outline:0 !important; border:0 !important; box-shadow:none !important; background:rgba(30,144,255,.08) !important; border-radius:18px !important; margin:0 10px; padding-left:10px !important; padding-right:10px !important; }
+  html body.dark-mode #inbox-list .mg-row.convo-active:not(#_){ background:#2f2f32 !important; }
+  html body #inbox-list .mg-row.convo-active *{ border-color:transparent !important; }
+  html body #app-shell #chat-header-name:not(#_):not(#__), html body #overlay #chat-header-name:not(#_):not(#__){ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; font-size:19px !important; color:#1e90ff !important; -webkit-text-fill-color:#1e90ff !important; }
+  html body.dark-mode #app-shell #chat-header-name:not(#_):not(#__), html body.dark-mode #overlay #chat-header-name:not(#_):not(#__){ color:#f2f2f2 !important; -webkit-text-fill-color:#f2f2f2 !important; }
+  html body #desktop-right-panel-title:not(#_):not(#__){ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; font-size:20px !important; color:#1e90ff !important; -webkit-text-fill-color:#1e90ff !important; }
+  html body.dark-mode #desktop-right-panel-title:not(#_):not(#__){ color:#f2f2f2 !important; -webkit-text-fill-color:#f2f2f2 !important; }
+  html body #desktop-right-panel .mg-cp .flex.items-center.gap-5 > .flex-1{ padding-right:44px; }
+}
+/* Drag the edge of the chat list to make it wider or narrower (like WhatsApp desktop) */
+#msg-resizer{ display:none; }
+@media (min-width:1100px){
+  #app-shell.messaging-split #msg-resizer{ display:block; position:absolute; top:0; bottom:0; left:calc(var(--msg-list-w, 340px) - 4px); width:8px; z-index:45; cursor:col-resize; touch-action:none; }
+  #app-shell.messaging-split #msg-resizer::after{ content:''; position:absolute; top:0; bottom:0; left:3px; width:2px; background:transparent; transition:background .15s ease; }
+  #app-shell.messaging-split #msg-resizer:hover::after, #app-shell.messaging-split.msg-resizing #msg-resizer::after{ background:#1e90ff; }
+  body.dark-mode #app-shell.messaging-split #msg-resizer:hover::after, body.dark-mode #app-shell.messaging-split.msg-resizing #msg-resizer::after{ background:#8b8b90; }
+  #app-shell.msg-resizing, #app-shell.msg-resizing *{ user-select:none !important; cursor:col-resize !important; }
+}

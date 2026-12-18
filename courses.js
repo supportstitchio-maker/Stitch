@@ -4396,10 +4396,287 @@ try {
         }
         function closeCourseLessonDone(){ const el = document.getElementById('cxs-done'); if (el) el.remove(); }
 
+
+        // ===== Course and Space quizzes: one question at a time, the same screen as Practice tests =====
+        // o: { key, title, backFn, timerHTML, total, idx, isAnswered(i), isMarked(i), q, sel, pick(oi), jump(i), mark, prev, next, warn }
+        window.__cqTimerHidden = window.__cqTimerHidden || false;
+        function cqToggleTimer(){
+          window.__cqTimerHidden = !window.__cqTimerHidden;
+          if (typeof tqApplyHidden === 'function') tqApplyHidden('cq-timer-toggle', window.__cqTimerHidden);
+        }
+        function cqTimerHTML(id, end, dataAttr){
+          if (!end) return `<div class="ar-hdr-timer"><span class="ar-chip on">One try</span></div>`;
+          const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+          return tqPillHTML({ id, attrs: `data-end="${end}" ${dataAttr}`, inner: `<b>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b>`, hidden: !!window.__cqTimerHidden, low: left <= 60, toggle: 'cqToggleTimer()', toggleId: 'cq-timer-toggle' });
+        }
+        function cqTakeHTML(o){
+          const total = o.total, i = o.idx, q = o.q;
+          let answered = 0, marked = 0;
+          for (let k = 0; k < total; k++) { if (o.isAnswered(k)) answered++; if (o.isMarked(k)) marked++; }
+          const state = k => k === i ? 'cur' : o.isMarked(k) ? 'mark' : o.isAnswered(k) ? 'ans' : '';
+          const nums = Array.from({ length: total }, (_, k) => `<button class="ar-n ${state(k)}" onclick="${o.jump(k)}" aria-label="Question ${k + 1}">${k + 1}</button>`).join('');
+          const legend = (c, t) => `<span class="inline-flex items-center gap-1.5 text-xs" style="color:var(--sub);font-weight:600;"><i style="width:10px;height:10px;border-radius:3px;background:${c};display:inline-block"></i>${t}</span>`;
+          const opts = (q.options || []).map((opt, oi) => `<button onclick="${o.pick(oi)}" class="ar-opt ${o.sel === oi ? 'on' : ''}"><span class="l">${String.fromCharCode(65 + oi)}</span><span class="text-base">${escapeHtml(opt)}</span></button>`).join('');
+          const isMk = o.isMarked(i);
+          return `
+            <div class="ar-root ar-page cq-take" id="exam-scroll-container"><div class="ar-in">
+              ${(typeof wsHeader === 'function') ? wsHeader(o.title, '', o.backFn, '', o.timerHTML) : `<div class="ar-top"><div class="flex items-center gap-3 min-w-0"><button onclick="${o.backFn}" class="ws-circ ws-back" aria-label="Back">${IconBold('back','w-5 h-5')}</button><div class="ar-title">${escapeHtml(o.title)}</div></div>${o.timerHTML}</div>`}
+              <div class="ar-strip">${nums}</div>
+              <div class="ar-take">
+                <div class="ar-card ar-fade" key="${i}">
+                  <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="ar-h" style="margin:0;color:var(--pri);">Question ${i + 1} of ${total}</span>
+                    <button onclick="${o.mark}" aria-label="${isMk ? 'Unmark for review' : 'Mark for review'}" class="ar-chip ${isMk ? 'on' : ''}" style="padding:.45rem .6rem;line-height:0;${isMk ? 'color:#dc2626;border-color:#dc2626;background:rgba(220,38,38,.08);' : ''}">${Icon('bookmark','w-4 h-4 inline-block')}</button>
+                  </div>
+                  <div class="ar-bar mb-4"><i style="width:${Math.round((i + 1) / total * 100)}%;background:linear-gradient(90deg,#4169e1,#1e90ff)"></i></div>
+                  <div class="text-lg font-semibold leading-snug mb-5">${escapeHtml(q.text || '')}</div>
+                  ${opts}
+                  ${o.warn ? `<div class="text-xs mt-1" style="color:#b91c1c;font-weight:600;">${Icon('alertTriangle','w-3.5 h-3.5 inline-block mr-1 -mt-0.5')}${o.warn}</div>` : ''}
+                  <div class="ar-cardnav">
+                    <button onclick="${o.prev}" class="ar-btn ${i === 0 ? 'opacity-40 pointer-events-none' : ''}">Back</button>
+                    <button onclick="${o.next}" class="ar-btn p">${i === total - 1 ? 'Submit quiz' : 'Next'}</button>
+                  </div>
+                </div>
+                <aside class="ar-side ar-card">
+                  <div class="ar-h">Quiz progress</div>
+                  <div class="flex items-center justify-between text-sm mb-1"><b>${answered}/${total}</b><span style="color:var(--sub)">answered</span></div>
+                  <div class="ar-bar mb-4"><i style="width:${Math.round(answered / total * 100)}%;background:var(--ok)"></i></div>
+                  <div class="ar-pal mb-4">${nums}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px;">${legend('#1e90ff','Current')}${legend('#16a34a','Answered')}${legend('#dc2626','Marked')}${legend('rgba(148,163,184,.5)','Not attempted')}</div>
+                  <div class="text-xs" style="color:var(--sub)">${marked} marked for review · ${total - answered} unanswered</div>
+                </aside>
+              </div>
+            </div></div>
+            <div class="ar-root ar-foot"><div class="ar-foot-in">
+              ${flowBarHTML({ id: 'cq-foot-' + o.key, step: i + 1, total, counter: (i + 1) + ' / ' + total, backFn: o.prev, goFn: o.next, goLabel: 'Next', lastLabel: 'Submit quiz' })}
+            </div></div>`;
+        }
+        function cqRerender(html){
+          const ov = document.getElementById('overlay'); if (!ov) return;
+          ov.innerHTML = html;
+        }
+
+        // ---- Course quiz state ----
+        window.__cqIdx = window.__cqIdx || {}; window.__cqMark = window.__cqMark || {};
+        function courseQuizTakeMode(course, item){
+          if (!course || !item || !courseItemIsQuiz(item.type) || courseQuizSubmitted[item.id]) return false;
+          if (!(item.questions || []).length) return false;
+          if (typeof courseIsStudentView === 'function' && !courseIsStudentView(course)) return false;
+          if (courseQuizTimed(course, item)) { const end = courseQuizDeadline(item.id); return !!end && Date.now() < end; }
+          return true;
+        }
+        function courseQuizTakeHTML(course, item){
+          const idxs = courseQuizQIdx(item), all = item.questions || [], total = idxs.length;
+          let i = window.__cqIdx[item.id] || 0; if (i >= total) i = total - 1; if (i < 0) i = 0; window.__cqIdx[item.id] = i;
+          const answers = courseQuizAnswers[item.id] || [];
+          const marks = window.__cqMark[item.id] || {};
+          const end = courseQuizTimed(course, item) ? courseQuizDeadline(item.id) : 0;
+          if (end) setTimeout(courseQuizClockRun, 0);
+          const qi = idxs[i];
+          return cqTakeHTML({
+            key: 'c', title: item.title, backFn: 'courseItemGoBack()',
+            timerHTML: end ? cqTimerHTML('cxq-timer', end, `data-item="${item.id}"`) : `<div class="ar-hdr-timer"><span class="ar-chip on">${item.type === 'gradedQuiz' ? 'Graded' : 'Practice'}</span></div>`,
+            total, idx: i, q: all[qi], sel: answers[qi],
+            isAnswered: k => answers[idxs[k]] !== undefined && answers[idxs[k]] !== null,
+            isMarked: k => !!marks[k],
+            pick: oi => `cqCoursePick(${qi},${oi})`, jump: k => `cqCourseGo(${k})`, mark: 'cqCourseMark()',
+            prev: `cqCourseGo(${i - 1})`, next: i === total - 1 ? 'cqCourseSubmit()' : `cqCourseGo(${i + 1})`,
+            warn: 'Stay on this page. Leaving ends the quiz and hands in your answers.',
+          });
+        }
+        function cqCourseRedraw(){ cqRerender(courseItemDetailHTML()); }
+        function cqCoursePick(qi, oi){
+          if (courseQuizSubmitted[currentCourseItemId]) return;
+          { const { course: qc, item: it } = findCourseItem(); if (it && courseQuizTimed(qc, it)) { const end = courseQuizDeadline(it.id); if (!end || Date.now() >= end) return; } }
+          if (!courseQuizAnswers[currentCourseItemId]) courseQuizAnswers[currentCourseItemId] = [];
+          courseQuizAnswers[currentCourseItemId][qi] = oi;
+          queueSaveUserState();
+          cqCourseRedraw();
+        }
+        function cqCourseGo(k){
+          const { item } = findCourseItem(); if (!item) return;
+          const n = courseQuizQIdx(item).length; if (k < 0 || k >= n) return;
+          window.__cqIdx[item.id] = k; cqCourseRedraw();
+        }
+        function cqCourseMark(){
+          const id = currentCourseItemId, i = window.__cqIdx[id] || 0;
+          const m = window.__cqMark[id] = window.__cqMark[id] || {}; m[i] = !m[i]; cqCourseRedraw();
+        }
+        function cqCourseSubmit(){
+          const { item } = findCourseItem(); if (!item) return;
+          const idxs = courseQuizQIdx(item), a = courseQuizAnswers[item.id] || [];
+          const left = idxs.filter(qi => a[qi] === undefined || a[qi] === null).length;
+          const go = () => { delete window.__cqIdx[item.id]; submitCourseQuiz(); };
+          openAppConfirmModal('Submit quiz?', left ? `You have ${left} unanswered question${left === 1 ? '' : 's'}. They will be marked wrong.` : 'Your answers will be handed in and scored.', 'Submit', go, null, 'Keep going');
+        }
+        window.cqToggleTimer = cqToggleTimer; window.cqCoursePick = cqCoursePick; window.cqCourseGo = cqCourseGo; window.cqCourseMark = cqCourseMark; window.cqCourseSubmit = cqCourseSubmit;
+
+        // ---- Space quiz state ----
+        window.__sqAns = window.__sqAns || {}; window.__sqIdx = window.__sqIdx || {}; window.__sqMark = window.__sqMark || {};
+        function spaceQuizTakeHTML(w){
+          const idxs = spaceQuizIdx(w), total = idxs.length;
+          const secs = (parseInt(w.timeLimit, 10) || 0) * 60;
+          const end = secs ? spaceQuizDeadline(w.id) : 0;
+          if (secs && Date.now() >= end) setTimeout(() => spaceQuizTimeUp(w.id), 50);
+          else if (secs) setTimeout(spaceQuizClockRun, 0);
+          let i = window.__sqIdx[w.id] || 0; if (i >= total) i = total - 1; if (i < 0) i = 0; window.__sqIdx[w.id] = i;
+          const ans = window.__sqAns[w.id] || {}, marks = window.__sqMark[w.id] || {};
+          const qi = idxs[i];
+          return cqTakeHTML({
+            key: 's', title: w.title || 'Quiz', backFn: "classDetailTab='classwork'; openOverlay('classDetail')",
+            timerHTML: cqTimerHTML('cwq-timer', end, `data-work="${w.id}"`),
+            total, idx: i, q: w.questions[qi], sel: ans[qi],
+            isAnswered: k => ans[idxs[k]] !== undefined,
+            isMarked: k => !!marks[k],
+            pick: oi => `cqSpacePick('${w.id}',${qi},${oi})`, jump: k => `cqSpaceGo('${w.id}',${k})`, mark: `cqSpaceMark('${w.id}')`,
+            prev: `cqSpaceGo('${w.id}',${i - 1})`, next: i === total - 1 ? `cqSpaceSubmit('${w.id}')` : `cqSpaceGo('${w.id}',${i + 1})`,
+            warn: secs ? 'Stay on this page. Leaving ends the quiz and hands in your answers.' : 'You get one try. Check your answers before you submit.',
+          });
+        }
+        function cqSpaceRedraw(){ cqRerender(classworkDetailHTML()); }
+        function cqSpacePick(wid, qi, oi){
+          const w = currentClasswork(); if (!w || w.id !== wid || myClassworkQuizSubmission(w)) return;
+          const secs = (parseInt(w.timeLimit, 10) || 0) * 60; if (secs) { const end = spaceQuizDeadline(wid); if (!end || Date.now() >= end) return; }
+          (window.__sqAns[wid] = window.__sqAns[wid] || {})[qi] = oi; cqSpaceRedraw();
+        }
+        function cqSpaceGo(wid, k){
+          const w = currentClasswork(); if (!w || w.id !== wid) return;
+          if (k < 0 || k >= spaceQuizIdx(w).length) return;
+          window.__sqIdx[wid] = k; cqSpaceRedraw();
+        }
+        function cqSpaceMark(wid){
+          const i = window.__sqIdx[wid] || 0; const m = window.__sqMark[wid] = window.__sqMark[wid] || {}; m[i] = !m[i]; cqSpaceRedraw();
+        }
+        function cqSpaceSubmit(wid){
+          const w = currentClasswork(); if (!w || w.id !== wid) return;
+          const idxs = spaceQuizIdx(w), a = window.__sqAns[wid] || {};
+          const first = idxs.findIndex(qi => a[qi] === undefined);
+          if (first > -1) { window.__sqIdx[wid] = first; cqSpaceRedraw(); openAppAlertModal('Answer every question before submitting. Question ' + (first + 1) + ' still needs an answer.'); return; }
+          openAppConfirmModal('Submit quiz?', 'You get one try. Your answers will be handed in and scored.', 'Submit', () => submitClassworkQuiz(wid), null, 'Keep going');
+        }
+        window.cqSpacePick = cqSpacePick; window.cqSpaceGo = cqSpaceGo; window.cqSpaceMark = cqSpaceMark; window.cqSpaceSubmit = cqSpaceSubmit;
+
+
+        // ===== Quiz results for course and space quizzes: Overview + Review answers, the same page as Practice =====
+        // o: { key, title, backFn, redraw, card, extra, footer, reveal, qs:[{ text, options, correct, sel, marked }] }
+        window.__qrTab = window.__qrTab || {}; window.__qrFilter = window.__qrFilter || {};
+        function qrOutcome(q){ return (q.sel === undefined || q.sel === null || q.sel < 0) ? 'skip' : (q.sel === q.correct ? 'ok' : 'bad'); }
+        function qrSetTab(key, t, redraw, scrollTo){
+          window.__qrTab[key] = t;
+          if (typeof window[redraw] === 'function') window[redraw]();
+          const sc = document.getElementById('exam-scroll-container'); if (sc && scrollTo === undefined) sc.scrollTop = 0;
+          if (scrollTo !== undefined) setTimeout(() => { const e = document.getElementById('qr-q-' + scrollTo); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+        }
+        function qrSetFilter(key, f, redraw){ window.__qrFilter[key] = f; if (typeof window[redraw] === 'function') window[redraw](); }
+        window.qrSetTab = qrSetTab; window.qrSetFilter = qrSetFilter;
+        function qrResultHTML(o){
+          const key = o.key, tab = window.__qrTab[key] || 'overview', qs = o.qs, total = qs.length;
+          const c = { ok: 0, bad: 0, skip: 0 }; qs.forEach(q => c[qrOutcome(q)]++);
+          const pct = total ? Math.round(c.ok / total * 100) : 0;
+          const tabBtn = (k, l) => `<button onclick="qrSetTab('${key}','${k}','${o.redraw}')" class="filter-pill ar-tab ${tab === k ? 'on' : ''}">${l}</button>`;
+          const stat = (typeof arStatGraph === 'function') ? arStatGraph : (l, b, p, col, t) => `<div class="mb-2"><b style="color:${col}">${l}: ${b}</b> <span style="color:var(--sub)">${t}</span></div>`;
+          let body = '';
+          if (tab === 'overview') {
+            body = `
+              ${o.card}
+              ${o.extra || ''}
+              <div class="mb-5" style="margin-top:14px;">
+                <div class="ar-h">How your answers broke down</div>
+                <div style="display:flex;height:14px;border-radius:99px;overflow:hidden;background:rgba(148,163,184,.2);margin-bottom:10px;" role="img" aria-label="Share of correct, incorrect and skipped questions">
+                  ${[[c.ok,'#16a34a'],[c.bad,'#dc2626'],[c.skip,'#94a3b8']].map(a => a[0] ? `<div style="width:${a[0] / total * 100}%;background:${a[1]};"></div>` : '').join('')}
+                </div>
+                ${stat('Correct', c.ok, total ? c.ok / total * 100 : 0, '#16a34a', c.ok + ' of ' + total + ' question' + (total === 1 ? '' : 's') + ' answered right.')}
+                ${stat('Incorrect', c.bad, total ? c.bad / total * 100 : 0, '#dc2626', c.bad ? c.bad + ' answered wrong. Open Review answers to see ' + (o.reveal ? 'why.' : 'which ones.') : 'No wrong answers. Nice.')}
+                ${stat('Skipped', c.skip, total ? c.skip / total * 100 : 0, '#64748b', c.skip ? c.skip + ' left blank. A skipped question can never score, so try an answer next time.' : 'You attempted every question.')}
+                ${stat('Accuracy', pct + '%', pct, '#1e90ff', 'You got ' + pct + '% of all questions right' + (total - c.skip > 0 && c.skip ? ' (' + Math.round(c.ok / (total - c.skip) * 100) + '% of the ones you answered).' : '.'))}
+              </div>
+              <div class="mb-5"><div class="ar-h">Question map</div>
+                <div class="ar-pal">${qs.map((q, i) => { const oc = qrOutcome(q); return `<button class="ar-n" style="${oc === 'ok' ? 'background:#16a34a;color:#fff' : oc === 'bad' ? 'background:#dc2626;color:#fff' : ''}" onclick="window.__qrFilter['${key}']='all';qrSetTab('${key}','review','${o.redraw}',${i})">${i + 1}</button>`; }).join('')}</div>
+              </div>`;
+          } else {
+            const f = window.__qrFilter[key] || 'all';
+            const chip = (k, l) => `<button class="filter-pill nowrap-pill ${f === k ? 'on' : ''}" style="padding:10px 17px;" onclick="qrSetFilter('${key}','${k}','${o.redraw}')">${l}</button>`;
+            const keep = q => f === 'all' || (f === 'bad' && qrOutcome(q) === 'bad') || (f === 'skip' && qrOutcome(q) === 'skip') || (f === 'mark' && q.marked);
+            const cards = qs.map((q, i) => {
+              if (!keep(q)) return '';
+              const oc = qrOutcome(q);
+              const badge = { ok: ['Correct', '#16a34a'], bad: ['Incorrect', '#dc2626'], skip: ['Skipped', '#64748b'] }[oc];
+              const opts = (q.options || []).map((opt, oi) => {
+                const cls = o.reveal ? (oi === q.correct ? 'ok' : (oi === q.sel ? 'no' : '')) : (oi === q.sel ? (oc === 'ok' ? 'ok' : 'no') : '');
+                return `<div class="ar-opt ${cls}" style="margin-bottom:10px;padding:12px 14px;"><span class="l">${String.fromCharCode(65 + oi)}</span><span class="text-sm flex-1">${escapeHtml(opt)}</span></div>`;
+              }).join('');
+              return `<div class="ar-card ar-o-${oc} mb-3" id="qr-q-${i}"><div class="flex items-start justify-between gap-4 mb-4"><div class="text-sm font-semibold" style="min-width:0;line-height:1.45;">${i + 1}. ${escapeHtml(q.text || '')}</div><span class="flex-shrink-0 text-xs font-bold" style="padding:7px 14px;margin-top:-2px;white-space:nowrap;border-radius:14px;corner-shape:squircle;background:${badge[1]}1f;color:${badge[1]}">${badge[0]}</span></div>${opts}${q.marked ? `<div class="text-xs mt-1" style="color:#dc2626;font-weight:700">Marked for review</div>` : ''}</div>`;
+            }).join('') || '<div class="ar-card text-center" style="color:var(--sub)">Nothing here. Nice.</div>';
+            body = `${o.reveal ? '' : `<div class="ar-card mb-3 text-sm" style="background:var(--soft);border:0;color:var(--sub);">The right answers show once you pass this quiz.</div>`}
+              <div class="flex gap-2 mb-3 flex-wrap" style="padding:4px 2px 10px;margin:0 -2px 4px;">${chip('all','All')}${chip('bad','Incorrect')}${chip('skip','Skipped')}${chip('mark','Marked')}</div>${cards}`;
+          }
+          return `
+            <div class="ar-root ar-page qr-page" id="exam-scroll-container"><div class="ar-in">
+              ${(typeof wsHeader === 'function') ? wsHeader(o.title, '', o.backFn) : `<div class="ar-top" style="justify-content:flex-start;"><button onclick="${o.backFn}" class="ws-circ ws-back" aria-label="Back">${IconBold('back','w-5 h-5')}</button><div class="ar-title grad-text">${escapeHtml(o.title)}</div></div>`}
+              <div class="ar-fade">
+                <div class="ar-tabs mb-3">${tabBtn('overview','Overview')}${tabBtn('review','Review answers')}</div>
+                ${body}
+              </div>
+              ${o.footer ? `<div class="ar-end">${o.footer}</div>` : ''}
+            </div></div>`;
+        }
+
+        // ---- Course quiz results ----
+        function courseQuizResultHTML(course, item){
+          const idxs = courseQuizQIdx(item), all = item.questions || [], answers = courseQuizAnswers[item.id] || [], marks = window.__cqMark[item.id] || {};
+          const graded = item.type === 'gradedQuiz', pm = coursePassMarkOf(item);
+          let score = 0; idxs.forEach(i => { if (answers[i] === all[i].correct) score++; });
+          const n = idxs.length, pct = n ? Math.round(score / n * 100) : 0, ok = !graded || pct >= pm;
+          const all2 = courseAllItems(course); const k2 = all2.findIndex(x => x.id === item.id); const nx = k2 > -1 ? all2[k2 + 1] : null;
+          const st = graded ? courseCertStatus(course) : null;
+          const title = !graded ? 'Practice done' : ok ? 'You passed' : 'Not passed yet';
+          const sub = `${score} of ${n} right${graded ? ' · pass mark ' + pm + '%' : ''}`;
+          const act = !ok ? `<button onclick="cqRetake()" class="act">Retake</button>`
+            : nx ? `<button onclick="courseLessonNext('${course.id}','${nx.id}')" class="act">Continue</button>`
+            : `<button onclick="openCourseDetail('${course.id}')" class="act">Finish</button>`;
+          const cell = (v, l) => `<div class="cell"><b>${v}</b><span>${l}</span></div>`;
+          const cells = graded ? cell(pm + '%', 'Pass mark') + cell(st && st.avg !== null ? st.avg + '%' : '—', 'Course grade') + act
+            : cell(score + '/' + n, 'Right') + cell('Practice', 'Not graded') + act;
+          const card = `<div class="cxq-card"><div class="top"><span class="tx"><b>${title}</b><small>${sub}</small></span><span class="pc ${graded ? (ok ? 'ok' : 'no') : ''}">${pct}%</span></div><div class="row">${cells}</div></div>`;
+          const improve = ok && graded && st && !st.gradeOk ? `<button onclick="cqRetake()" class="cxq-lnk">Your course grade is below the ${st.need}% the certificate needs. Retake to raise it</button>` : '';
+          const extra = `${!ok ? `<p class="cxq-tip">You need ${pm}% to pass this quiz. Go over the lesson again, then retake it.</p>` : ''}${improve}`;
+          const reveal = !graded || ok;
+          const footer = `<button onclick="openCourseDetail('${course.id}')" class="sheet-pill">Back to course</button>`
+            + (!ok ? `<button onclick="cqRetake()" class="sheet-pill sheet-pill-go">Retake</button>`
+              : nx ? `<button onclick="courseLessonNext('${course.id}','${nx.id}')" class="sheet-pill sheet-pill-go">Continue</button>`
+              : `<button onclick="cqRetake()" class="sheet-pill sheet-pill-go">Retake</button>`);
+          return qrResultHTML({ key: 'c-' + item.id, title: item.title, backFn: 'courseItemGoBack()', redraw: 'cqCourseRedraw', card, extra, footer, reveal,
+            qs: idxs.map((qi, k) => ({ text: all[qi].text, options: all[qi].options, correct: all[qi].correct, sel: answers[qi], marked: !!marks[k] })) });
+        }
+        function cqRetake(){
+          const id = currentCourseItemId;
+          delete window.__cqIdx[id]; delete window.__cqMark[id]; delete window.__qrTab['c-' + id]; delete window.__qrFilter['c-' + id];
+          retryCourseQuiz();
+        }
+        window.cqRetake = cqRetake; window.cqCourseRedraw = function(){ cqRerender(courseItemDetailHTML()); };
+
+        // ---- Space quiz results (members) ----
+        function spaceQuizResultHTML(w, sub){
+          const marks = window.__sqMark[w.id] || {};
+          const pc = sub.total ? Math.round(sub.autoScore / sub.total * 100) : 0;
+          const pm = parseInt(w.passMark, 10) || 0, ok = !pm || pc >= pm;
+          const card = cxqCardHTML({ title: pm ? (ok ? 'You passed' : 'Not passed') : 'Quiz done', sub: `${sub.autoScore} of ${sub.total} right · submitted ${escapeHtml(sub.submittedAt)}`,
+            right: pc + '%', rightCls: pm ? (ok ? 'ok' : 'no') : '',
+            cells: [[sub.autoScore + '/' + sub.total, 'Right'], [pm ? pm + '%' : '—', pm ? 'Pass mark' : 'No pass mark'], [w.points ? Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : '—', 'Points']] });
+          const extra = sub.remark ? `<div class="ar-card mt-3"><div class="ar-h">Remark from your teacher</div><div class="text-sm" style="line-height:1.6;">${escapeHtml(String(sub.remark))}</div></div>` : '';
+          const qs = [];
+          (w.questions || []).forEach((q, qi) => { const a = (sub.answers || [])[qi]; if (a === null || a === undefined) return; qs.push({ text: q.text, options: q.options, correct: q.correct, sel: a, marked: !!marks[qs.length] }); });
+          return qrResultHTML({ key: 's-' + w.id, title: w.title || 'Quiz', backFn: "classDetailTab='classwork'; openOverlay('classDetail')", redraw: 'cqSpaceRedraw', card, extra, reveal: true,
+            footer: `<button onclick="classDetailTab='classwork'; openOverlay('classDetail')" class="sheet-pill" style="flex:1;">Back to space</button>`, qs });
+        }
+        window.cqSpaceRedraw = function(){ cqRerender(classworkDetailHTML()); };
+
         function courseItemDetailHTML(){
           const { course, item } = findCourseItem();
           if (!course || !item) { setTimeout(closeOverlay, 0); return '<div class="flex-1"></div>'; }
           const isQuiz = courseItemIsQuiz(item.type);
+          if (isQuiz && courseQuizTakeMode(course, item)) return courseQuizTakeHTML(course, item);
+          if (isQuiz && courseQuizSubmitted[item.id] && (item.questions || []).length && (typeof courseIsStudentView !== 'function' || courseIsStudentView(course))) return courseQuizResultHTML(course, item);
           const done = isCourseItemComplete(item);
           const media = (box) => `<div class="bg-black overflow-hidden flex items-center justify-center" style="border-radius:28px;${box}">`;
           return `
@@ -13057,6 +13334,11 @@ try {
           if (!w) { setTimeout(() => { classDetailTab = 'classwork'; openOverlay('classDetail'); }, 0); return '<div class="flex-1"></div>'; }
           const cls = myClasses.find(c => c.id === currentClassId);
           const isTeacher = cls && cls.role === 'teacher';
+          if (!isTeacher && w.type === 'quiz' && (w.questions || []).length && !myClassworkQuizSubmission(w)) {
+            const secs = (parseInt(w.timeLimit, 10) || 0) * 60;
+            if (!secs || spaceQuizDeadline(w.id) > 0) return spaceQuizTakeHTML(w);
+          }
+          if (!isTeacher && w.type === 'quiz' && myClassworkQuizSubmission(w)) return spaceQuizResultHTML(w, myClassworkQuizSubmission(w));
           return `
             <span class="cw-page" aria-hidden="true" style="display:none;"></span>
             <div class="flex-1 flex flex-col overflow-hidden">
@@ -13297,11 +13579,14 @@ try {
           const shown = new Set(spaceQuizIdx(w));
           const answers = w.questions.map((q, qi) => {
             if (!shown.has(qi)) return null;
+            const st = (window.__sqAns && window.__sqAns[w.id]) || {};
+            if (st[qi] !== undefined) return st[qi];
             const checked = document.querySelector(`.quiz-take-answer[data-qindex="${qi}"]:checked`);
             return checked ? parseInt(checked.value, 10) : -1;
           });
           if (!timeUp && answers.some(a => a === -1)) { openAppAlertModal('Answer every question before submitting.'); return; }
           try { localStorage.removeItem(spaceQuizClockKey(w.id)); } catch(e){}
+          try { delete window.__sqIdx[w.id]; } catch(e){}
           const autoScore = answers.reduce((sum, a, qi) => sum + (a !== null && a === w.questions[qi].correct ? 1 : 0), 0);
           const now = new Date();
           const quizSubmittedAt = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });

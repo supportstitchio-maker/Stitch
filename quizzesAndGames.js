@@ -1349,13 +1349,31 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
 
         function toggleExamDirections(){ examDirectionsOpen = !examDirectionsOpen; renderExamTake(true); }
         // Only the timer pill and its button change; nothing else on the page is re-rendered, so no blink.
+        // ---- Timer pill: the time in Gendy with an eye to hide or show it (practice, course and space quizzes) ----
+        const TQ_EYE = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+        const TQ_EYE_OFF = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6M6.6 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+        const TQ_CLOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+        function tqPillHTML(o){
+          // o: { id, attrs, inner, hidden, low, toggle, toggleId }
+          return `<div class="ar-hdr-timer"><div class="tq-pill${o.low ? ' low' : ''}${o.hidden ? ' off' : ''}">
+            <span class="tq-ck" aria-hidden="true">${TQ_CLOCK}</span>
+            <span class="ar-timer tq-t" id="${o.id}" ${o.attrs || ''}>${o.inner}</span>
+            <i class="tq-sep" aria-hidden="true"></i>
+            <button type="button" id="${o.toggleId}" onclick="${o.toggle}" class="tq-eye" aria-label="${o.hidden ? 'Show timer' : 'Hide timer'}">${o.hidden ? TQ_EYE_OFF : TQ_EYE}</button>
+          </div></div>`;
+        }
+        function tqApplyHidden(btnId, hidden){
+          const btn = document.getElementById(btnId); if (!btn) return false;
+          const pill = btn.closest('.tq-pill'); if (pill) pill.classList.toggle('off', hidden);
+          btn.innerHTML = hidden ? TQ_EYE_OFF : TQ_EYE;
+          btn.setAttribute('aria-label', hidden ? 'Show timer' : 'Hide timer');
+          return true;
+        }
+        window.tqPillHTML = tqPillHTML; window.tqApplyHidden = tqApplyHidden;
+
         function toggleExamTimerHidden(){
           examTimerHidden = !examTimerHidden;
-          const pill = document.getElementById('exam-timer-display');
-          const btn = document.getElementById('exam-timer-toggle');
-          if (!pill || !btn) { renderExamTake(true); return; }
-          pill.style.display = examTimerHidden ? 'none' : '';
-          btn.textContent = examTimerHidden ? 'Show' : 'Hide';
+          if (!tqApplyHidden('exam-timer-toggle', examTimerHidden)) renderExamTake(true);
         }
         // Updates only what changed (highlight, mark icon, palette, progress) instead of rebuilding
         // the page, so tapping an answer never blinks or jumps. Falls back to a full render.
@@ -1958,7 +1976,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           const legend = (c, t) => `<span class="inline-flex items-center gap-1.5 text-xs" style="color:var(--sub);font-weight:600;"><i style="width:10px;height:10px;border-radius:3px;background:${c};display:inline-block"></i>${t}</span>`;
           // The timer and its Hide button live in the page header (right side, next to the bell), like every other page header
           const timerHTML = examMode === 'timed'
-            ? `<div class="ar-hdr-timer"><span class="ar-timer" id="exam-timer-display" style="${examTimerHidden ? 'display:none;' : ''}">${formatExamTime(examTimeLeft)}</span><button id="exam-timer-toggle" onclick="toggleExamTimerHidden()" class="ar-chip" style="padding:.3rem .7rem;min-width:3.4rem;">${examTimerHidden ? 'Show' : 'Hide'}</button></div>`
+            ? tqPillHTML({ id: 'exam-timer-display', inner: formatExamTime(examTimeLeft), hidden: examTimerHidden, low: examTimeLeft <= 60, toggle: 'toggleExamTimerHidden()', toggleId: 'exam-timer-toggle' })
             : `<div class="ar-hdr-timer"><span class="ar-chip on">Self-paced</span></div>`;
           return `
             <div class="ar-root ar-page" id="exam-scroll-container"><div class="ar-in">
@@ -2053,14 +2071,16 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           const hist = examContext === 'test' ? mockTestScoreHistory.slice(0, 8).reverse() : [];
           return `
             ${c.grading ? `<div class="ar-card mb-3 text-center text-sm font-semibold" style="background:var(--soft);border:0;">${Icon('bolt','w-4 h-4 inline-block mr-1 -mt-0.5')} Grading ${c.grading} written answer${c.grading === 1 ? '' : 's'}&hellip;</div>` : ''}
-            <div class="ar-card mb-3 flex items-center gap-5 flex-wrap justify-center">
-              ${arDonut([{ v: c.ok, c: '#16a34a' }, { v: c.bad, c: '#dc2626' }, { v: c.skip + c.grading, c: '#94a3b8' }], pct + '%', correct + ' / ' + total)}
-              <div style="min-width:180px;flex:1;">
-                <div class="text-xl font-bold mb-1">${verdict}</div>
-                <div class="text-sm mb-3" style="color:var(--sub)">You answered ${total - c.skip} of ${total} questions.${prev ? ` Previous test: ${prev.total ? Math.round(prev.correct / prev.total * 100) : 0}%.` : ''}</div>
-                ${weakest ? `<div class="text-sm" style="color:var(--sub)">Focus next on <b style="color:var(--tx)">${escapeHtml(weakest.name)}</b> (${weakest.pct}%).</div>` : ''}
-              </div>
-            </div>
+            ${(() => {
+              // Top card in the same shape as the course quiz card: verdict, what you did, the big score, then three useful numbers
+              const prevPct = prev && prev.total ? Math.round(prev.correct / prev.total * 100) : null;
+              const delta = prevPct === null ? null : pct - prevPct;
+              const sub = `You answered ${total - c.skip} of ${total}${prevPct !== null ? ' · previous test ' + prevPct + '%' : ''}`;
+              const cell = (v, l) => `<div class="cell"><b>${v}</b><span>${l}</span></div>`;
+              const third = weakest ? cell(escapeHtml(weakest.name), 'Focus next') : cell(String(c.skip), c.skip === 1 ? 'Skipped' : 'Skipped');
+              const cells = cell(correct + '/' + total, 'Right') + cell(delta === null ? '—' : (delta > 0 ? '+' : '') + delta + '%', delta === null ? 'First test' : 'Since last test') + third;
+              return `<div class="cxq-card ar-cxq mb-3"><div class="top"><span class="tx"><b>${verdict}</b><small>${sub}</small></span><span class="pc ${pct >= 70 ? 'ok' : pct < 40 ? 'no' : ''}">${pct}%</span></div><div class="row">${cells}</div></div>`;
+            })()}
             <div class="mb-5">
               <div class="ar-h">How your answers broke down</div>
               <div style="display:flex;height:14px;border-radius:99px;overflow:hidden;background:rgba(148,163,184,.2);margin-bottom:10px;" role="img" aria-label="Share of correct, incorrect and skipped questions">

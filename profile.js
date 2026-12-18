@@ -587,7 +587,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           if (rightPanelMode === 'jobplan') return 'Plan Here';
           if (rightPanelMode === 'aihistory') return 'Chat History';
           if (rightPanelMode === 'pinned') return 'Pinned Messages';
-          if (rightPanelMode === 'contact') return 'Contact details';
+          if (rightPanelMode === 'contact') { try { const m = activeConvoMetaSafe(activeConvoId); if (m && m.icon === 'users') return 'Group info'; } catch (e) {} return 'Contact details'; }
           if (rightPanelMode === 'file') return (lecturePreview && lecturePreview.name) || 'File';
           return '';
         }
@@ -647,7 +647,8 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             const meta = activeConvoMetaSafe(activeConvoId);
             if (!meta) throw new Error('no meta');
             // Groups keep the original group page
-            if (meta.icon === 'users') return convoProfileHTML(true);
+            // Same contact info / group info page as on phones (new look)
+            if (typeof convoProfileHTML === 'function') return convoProfileHTML(true);
             const pdCached = (meta.otherUserId && typeof personProfileCache !== 'undefined') ? personProfileCache[meta.otherUserId] : null;
             const pd = pdCached && pdCached.details ? pdCached.details : null;
             const name = (pd && pd.name) || convoDisplayName(meta) || 'Contact';

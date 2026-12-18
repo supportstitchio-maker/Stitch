@@ -1302,9 +1302,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <div class="text-sm font-semibold grad-text">${selectedConvos.size} selected</div>
                 <button onclick="toggleInboxActionsMenu()" class="w-10 h-10 flex items-center justify-center">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="12" cy="18.5" r="1.35"/></svg>')}</button>
               ` : `
-                <span id="inbox-username-el" class="font-bold text-base font-display grad-text whitespace-nowrap">${escapeHtml(profileData.username)}</span>
-<div class="flex items-center gap-2 flex-shrink-0">
-                <button id="inbox-filter-btn" onclick="toggleInboxFilterMenu()" class="h-10 flex items-center justify-end flex-shrink-0" style="width:32px;margin-right:-2px;" title="Menu" aria-label="Menu">${gradIcon('<svg class="ib-dashes" viewBox="0 0 24 24" class="w-6 h-6" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg><svg class="ib-dots" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></svg>')}</button>
+                <span id="inbox-username-el" class="mg-title">Messages</span>
+                <div class="mg-duo flex-shrink-0">
+                  <button onclick="closeInboxFilterMenuDom();openOverlay('newMessage')" title="New message" aria-label="New message"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
+                  <i aria-hidden="true"></i>
+                  <button id="inbox-filter-btn" onclick="toggleInboxFilterMenu()" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h10M4 17.5h16"/></svg></button>
                 </div>
               `}
             </div>`;
@@ -1316,18 +1318,28 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function inboxFilterBarRowHTML(){
-          return inboxFilters.map(([key,label,count]) => {
+          const unreadOn = inboxFilter === 'general' && inboxViewFilter === 'unread';
+          const pill = (key, label, on, onclick) => `<button onclick="${onclick}" ${on ? 'data-pill-active="1"' : ''} class="mg-pill flex-shrink-0 ${on ? 'on' : ''}">${label}</button>`;
+          const out = [];
+          inboxFilters.forEach(([key,label,count]) => {
             const effectiveCount = key === 'requests' ? requestConvos.length
               : key === 'collaborations' ? collabConvos.filter(c => c.unread && !c.read).reduce((n, c) => n + (c.unreadCount || 1), 0)
               : key === 'general' ? generalUnreadCount()
               : count;
-            return `
-              <button onclick="inboxFilterTab('${key}')" ${inboxFilter===key ? 'data-pill-active="1"' : ''} class="filter-pill flex-shrink-0 ${inboxFilter===key ? 'on' : ''}">
-                ${label}${effectiveCount ? `<span class="rounded-full ${inboxFilter===key?`bg-[${NAVY}] text-white`:'bg-red-500 text-white'} text-[9px] flex items-center justify-center" style="min-width:1rem;height:1rem;padding:0 0.25rem;">${effectiveCount}</span>` : ''}
-              </button>
-            `;
-          }).join('');
+            const on = inboxFilter === key && !(key === 'general' && unreadOn);
+            out.push(pill(key, `${label}${effectiveCount ? ` <span class="mg-pc">${effectiveCount > 99 ? '99+' : effectiveCount}</span>` : ''}`, on, `inboxFilterTab('${key}')`));
+            if (key === 'general') out.push(pill('unread', 'Unread', unreadOn, 'inboxUnreadPill()'));
+          });
+          return out.join('');
         }
+        function inboxUnreadPill(){
+          const on = inboxFilter === 'general' && inboxViewFilter === 'unread';
+          inboxFilter = 'general';
+          inboxPillNudge = true;
+          inboxViewFilter = on ? 'all' : 'unread';
+          renderInboxTab();
+        }
+        window.inboxUnreadPill = inboxUnreadPill;
 
         // Tapping into a conversation (or any other action that flips a convo's read/unread flag)
         // used to only refresh #inbox-list
@@ -1393,21 +1405,21 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             </div>
             <div id="inbox-searchbar" class="sticky z-10 bg-gray-50 px-5 pt-4" style="padding-bottom:8px;">
               ${(inboxSearchActive || window.innerWidth >= 1100) ? `
-                <div class="w-full flex items-center gap-2.5 bg-gray-100 text-gray-500 rounded-full px-4 py-2.5 text-sm">
+                <div class="mg-search">
                   ${Icon('search','w-4 h-4')}
-                  <input id="inbox-search-input" type="text" value="${escapeHtml(inboxSearchQuery)}" oninput="onInboxSearchInput(this.value)" placeholder="Search contacts and collaborations..." class="flex-1 min-w-0 bg-transparent outline-none text-gray-800" autocomplete="off">
+                  <input id="inbox-search-input" type="text" value="${escapeHtml(inboxSearchQuery)}" oninput="onInboxSearchInput(this.value)" placeholder="${window.innerWidth >= 1100 ? 'Search chats' : 'Search people and collaborations'}" class="flex-1 min-w-0 bg-transparent outline-none text-gray-800" autocomplete="off">
                   <button onclick="deactivateInboxSearch()" class="text-xs font-semibold flex-shrink-0" style="color:${NAVY};">Cancel</button>
                 </div>
               ` : `
-                <button onclick="activateInboxSearch()" class="w-full flex items-center gap-2.5 bg-gray-100 text-gray-500 rounded-full px-4 py-2.5 text-sm text-left">
-                  ${Icon('search','w-4 h-4')}<span>Search contacts and collaborations...</span>
+                <button onclick="activateInboxSearch()" class="mg-search text-left">
+                  ${Icon('search','w-4 h-4')}<span>Search people and collaborations</span>
                 </button>
               `}
             </div>
             <div id="inbox-filterbar" class="sticky z-10 bg-gray-50 px-5 pb-3 border-b border-gray-100">
-              <div class="pill-bleed flex gap-2 overflow-x-auto no-scrollbar pb-1" id="inbox-filterbar-row">${inboxFilterBarRowHTML()}</div>
+              <div class="mg-pills flex overflow-x-auto no-scrollbar" id="inbox-filterbar-row">${inboxFilterBarRowHTML()}</div>
             </div>
-            <div class="divide-y" id="inbox-list">${inboxContent()}</div>`;
+            <div class="mg-list" id="inbox-list">${inboxContent()}</div>`;
           stickBarsStack(['inbox-titlebar','inbox-searchbar','inbox-filterbar']);
           restoreInboxPillScroll(prevPillScrollLeft, inboxPillNudge); inboxPillNudge = false;
           if (prevInboxScrollTop) {
@@ -1977,14 +1989,14 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const showUnread = c.unread && !c.read;
           const isActiveChat = activeConvoId === id && document.getElementById('app-shell') && document.getElementById('app-shell').classList.contains('messaging-split');
           return `
-            <div class="flex items-center gap-4 px-5 py-4 cursor-pointer ${isSel ? '' : 'bg-white'}${isActiveChat ? ' convo-active' : ''}"
+            <div class="mg-row flex items-center gap-4 px-5 cursor-pointer ${isSel ? 'sel' : ''}${showUnread ? ' unr' : ''}${isActiveChat ? ' convo-active' : ''}"
               style="${isSel ? `background:rgba(65,105,225,0.14);` : ''}"
               onmousedown="startPress('convoLongPressSelect','${escapeForJsAttr(id)}', event)" onmouseup="endPress()" onmouseleave="endPress()"
               ontouchstart="startPress('convoLongPressSelect','${escapeForJsAttr(id)}', event)" ontouchend="endPress()" ontouchmove="movePress(event)" ontouchcancel="endPress()"
               onclick="handleRowTap('convoTap','${escapeForJsAttr(id)}')">
               ${selectMode ? `<div class="w-5 h-5 rounded-full border-2 ${isSel ? `bg-[${ROYAL}] border-[${ROYAL}]` : 'border-gray-300'} flex items-center justify-center flex-shrink-0">${isSel ? IconBold('check','w-3.5 h-3.5 text-white') : ''}</div>` : ''}
-              <div class="w-12 h-12 ${avatarBg} rounded-full flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden cursor-pointer" onclick="event.stopPropagation(); openPersonProfileForConvo('${escapeForJsAttr(id)}')">${avatarInnerHTML(c,'w-6 h-6')}</div>
-              <div class="flex-1 min-w-0">
+              <div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden cursor-pointer" onclick="event.stopPropagation(); openPersonProfileForConvo('${escapeForJsAttr(id)}')">${avatarInnerHTML(c,'w-6 h-6')}</div>
+              <div class="mg-mid flex-1 min-w-0">
                 <div class="flex items-center gap-1.5">
                   <div class="font-semibold text-sm ${showUnread ? '' : 'text-gray-700'}">${escapeHtml(name)}</div>
                   ${c.pinned ? Icon('pin','w-3.5 h-3.5 text-amber-600') : ''}
@@ -1992,7 +2004,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <div class="text-xs ${showUnread ? 'text-gray-800 font-medium' : 'text-gray-500'} truncate">${escapeHtml(convoRowPreviewPrefix(c))}${previewWithIconHTML(preview)}</div>
               </div>
               <div class="flex flex-col items-end gap-1 flex-shrink-0">
-                <div class="text-[11px] ${showUnread && c.mentioned ? '' : 'text-gray-400'}" style="${showUnread && c.mentioned ? 'color:#1fc45a;font-weight:600;' : ''}">${time}</div>
+                <div class="mg-time text-[11px]" style="${showUnread && c.mentioned ? 'color:#1fc45a;font-weight:600;' : ''}">${time}</div>
                 ${showUnread ? `<div class="flex items-center gap-1.5">${c.mentioned ? mentionAtBadge() : ''}${unreadCountBadge(c.unreadCount, c.mentioned)}</div>` : ''}
               </div>
             </div>`;
@@ -2012,7 +2024,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const avatarInner = avatarMediaHTML(photo, icon, 'w-6 h-6');
           return `
             <div class="flex items-center gap-5 px-5 py-4 bg-white">
-              <div class="${avatarBg} rounded-full flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden cursor-pointer" style="width:52px;height:52px;" onclick="openPersonProfileForConvo('${escapeForJsAttr(id)}')">${avatarInner}</div>
+              <div class="mg-av rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden cursor-pointer" style="width:52px;height:52px;" onclick="openPersonProfileForConvo('${escapeForJsAttr(id)}')">${avatarInner}</div>
               <div class="flex-1 min-w-0 cursor-pointer" onclick="openPersonProfileForConvo('${escapeForJsAttr(id)}')">
                 <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(name)}</div>
                 <div class="text-xs text-gray-500 mt-0.5 truncate">${escapeHtml(preview || 'Wants to connect with you')}</div>
@@ -2031,7 +2043,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const avatarInner = avatarMediaHTML(photo, icon, 'w-6 h-6');
           return `
             <div class="flex items-center gap-5 px-5 py-4 bg-white">
-              <div class="flex-shrink-0 rounded-full ${avatarBg} flex items-center justify-center text-gray-600 overflow-hidden cursor-pointer" style="width:52px;height:52px;" onclick="openPersonProfileForConvo('${escapeForJsAttr(id)}')">${avatarInner}</div>
+              <div class="mg-av flex-shrink-0 rounded-full flex items-center justify-center overflow-hidden cursor-pointer" style="width:52px;height:52px;" onclick="openPersonProfileForConvo('${escapeForJsAttr(id)}')">${avatarInner}</div>
               <div class="flex-1 min-w-0 cursor-pointer" onclick="openPersonProfileForConvo('${escapeForJsAttr(id)}')">
                 <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(name)}</div>
                 <div class="text-xs text-gray-500 mt-0.5 truncate">${escapeHtml(preview || 'Invitation sent')}</div>
@@ -4984,7 +4996,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const sh = document.getElementById('app-shell');
             if (window.innerWidth >= 1100 && sh && sh.classList.contains('messaging-split') && typeof openContactPanel === 'function') {
               const meta = activeConvoMetaSafe(activeConvoId);
-              if (!(meta && meta.icon === 'users')) {
+              if (meta) {   // people and groups both open in the side panel
                 // Tapping the contact again closes the panel
                 if (typeof rightPanelMode !== 'undefined' && rightPanelMode === 'contact' && sh.classList.contains('right-panel-open') && !sh.classList.contains('rp-collapsed') && window.__cpOpenedByTap) {
                   window.__cpOpenedByTap = false;
@@ -5050,6 +5062,15 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const sharedCollabs = isGroup ? [] : collabConvos;
           const pdCached = (!isGroup && meta.otherUserId && typeof personProfileCache !== 'undefined') ? personProfileCache[meta.otherUserId] : null;
           const pd = pdCached && pdCached.details ? pdCached.details : null;
+          const cid = escapeForJsAttr(activeConvoId);
+          const acts = isGroup
+            ? [['phone','Voice',`startCall('${cid}','audio')`],['video','Video',`startCall('${cid}','video')`],['send','Invite','shareCollabInviteLink()'],['search','Search','cpOpenSearch()']]
+            : [...(embed ? [] : [['comment','Message','closeConvoProfile()']]), ['phone','Voice',`startCall('${cid}','audio')`],['video','Video',`startCall('${cid}','video')`],['search','Search','cpOpenSearch()']];
+          const memList = isGroup && typeof orderedCollabMembers === 'function' ? orderedCollabMembers(meta.members || []) : (meta.members || []);
+          const canAdd = isGroup && ((isMe(meta.createdBy) || meta.createdBy === 'me') || !!meta.membersCanAdd);
+          const stats = isGroup
+            ? [[memList.length, 'Members', 'openCollabMembers()'], [images.length, 'Media', 'openConvoMediaLinksDocs()'], [docs.length, 'Docs', 'openConvoMediaLinksDocs()']]
+            : [[images.length, 'Media', 'openConvoMediaLinksDocs()'], [links.length, 'Links', 'openConvoMediaLinksDocs()'], [docs.length, 'Docs', 'openConvoMediaLinksDocs()']];
           return `
             <style>
               .cp-rise{animation:cpRise .5s cubic-bezier(.22,1,.36,1) both;}
@@ -5067,13 +5088,13 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               body.dark-mode .cp-chip{background:#2a2a2a;color:#d1d5db;}
               @media (prefers-reduced-motion: reduce){.cp-rise{animation:none;}}
             </style>
-            <div id="convo-profile-scroll" class="${embed ? '' : 'flex-1 overflow-y-auto'}" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;">
-              ${embed ? '' : `<div style="position:sticky;top:0;height:0;z-index:20;"><button onclick="closeConvoProfile()" aria-label="Back" class="cp-float-back cp-press">${gradIcon(IconBold('back','w-5 h-5'))}</button><button onclick="toggleCpMenu(event)" aria-label="More" class="cp-float-more cp-press">${cpDotsIcon()}</button></div><div style="height:calc(var(--top-safe-pad) + 60px);"></div>`}
+            <div id="convo-profile-scroll" class="mg-cp ${embed ? '' : 'flex-1 overflow-y-auto'}" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;">
+              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Group info' : 'Contact info'}</div><button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb cp-press">${cpDotsIcon()}</button></div>`}
               <div class="p-5 ${window.__cpNoRise ? '' : 'cp-rise'}" style="padding-top:8px;${embed ? 'position:relative;' : ''}">
                 ${embed ? `<button onclick="toggleCpMenu(event, true)" aria-label="More" class="cp-float-more cp-press" style="top:12px;right:12px;">${cpDotsIcon()}</button>` : ''}
                 <div class="flex items-center gap-5 mb-4">
                   <div class="relative flex-shrink-0">
-                    <div class="w-20 h-20 ${meta.avatarBg} rounded-full flex items-center justify-center text-gray-600 overflow-hidden cp-press" onclick="${isGroup ? 'triggerCollabPhotoUpload()' : `openPersonProfileForConvo('${activeConvoId}')`}" style="cursor:pointer;">${avatarInnerHTML(pd && pd.photo ? Object.assign({}, meta, { photo: pd.photo }) : meta,'w-9 h-9')}</div>
+                    <div class="mg-av w-20 h-20 rounded-full flex items-center justify-center overflow-hidden cp-press" onclick="${isGroup ? 'triggerCollabPhotoUpload()' : `openPersonProfileForConvo('${activeConvoId}')`}" style="cursor:pointer;">${avatarInnerHTML(pd && pd.photo ? Object.assign({}, meta, { photo: pd.photo }) : meta,'w-9 h-9')}</div>
                     ${isGroup ? `<button onclick="triggerCollabPhotoUpload()" class="absolute w-7 h-7 rounded-full flex items-center justify-center" style="right:-2px;bottom:-2px;background:${ROYAL};color:white;border:2px solid #fff;" title="Change photo">${Icon('camera','w-3.5 h-3.5')}</button>` : ''}
                   </div>
                   <div class="flex-1 min-w-0">
@@ -5098,45 +5119,56 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 `}
               </div>
               <div class="px-5 pb-8">
+                <div class="mg-acts" style="grid-template-columns:repeat(${acts.length},1fr);">
+                  ${acts.map(a => `<button onclick="${a[2]}" class="mg-act cp-press">${cpIcon(a[0])}<span>${a[1]}</span></button>`).join('')}
+                </div>
+                <div class="mg-stats">
+                  ${stats.map(x => `<button onclick="${x[2]}" class="mg-st cp-press"><b>${x[0]}</b><span>${x[1]}</span></button>`).join('')}
+                </div>
 
-              ${isGroup ? `<div class="flat-list cp-list cp-grp mb-4">
-                ${cpRow('users','Members', (meta.members || []).length + ' people', 'openCollabMembers()')}
-                ${cpRow('send','Share invite link', '', 'shareCollabInviteLink()')}
-              </div>` : ''}
+                ${isGroup ? `
+                <div class="mg-sec"><span>Members</span>${canAdd ? `<button onclick="openAddCollabMembers()" class="mg-lnk">Add</button>` : ''}</div>
+                <div class="mg-mems">
+                  ${memList.slice(0, 4).map(m => `
+                    <div class="mg-mem">
+                      <div class="mg-av w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">${avatarInnerHTML(m,'w-5 h-5')}</div>
+                      <div class="mg-mtx"><span class="truncate">${escapeHtml(m.name || 'Member')}${m.mine ? ' (You)' : ''}</span>${meta.createdBy && (m.otherUserId === meta.createdBy || (m.mine && (isMe(meta.createdBy) || meta.createdBy === 'me'))) ? '<em class="mg-chip">Creator</em>' : ''}</div>
+                    </div>`).join('')}
+                </div>
+                ${memList.length > 4 || memList.length === 0 ? `<button onclick="openCollabMembers()" class="mg-lnk" style="margin-top:8px;">${memList.length ? 'See all ' + memList.length : 'See members'}</button>` : ''}
+                ` : ''}
 
-              <div class="flat-list cp-list cp-grp mb-4">
-                ${cpRow('image','Media, links and docs', String(mediaCount), 'openConvoMediaLinksDocs()')}
-                ${cpRow('star','Starred messages', '', 'cpOpenStarred()')}
-                ${!isGroup && pd && pd.username ? cpRow('share','Share contact', '', 'cpShareContact()') : ''}
-                ${cpToggleRow('bell','Notifications', notifOn, 'toggleConvoNotifPref()')}
-                ${cpToggleRow('star','Favourite', favorited, 'toggleFavoriteConvo()')}
-              </div>
+                <div class="mg-sec"><span>Chat</span></div>
+                <div class="flat-list cp-list mg-rows">
+                  ${cpRow('star','Starred messages', '', 'cpOpenStarred()')}
+                  ${!isGroup && pd && pd.username ? cpRow('share','Share contact', '', 'cpShareContact()') : ''}
+                  ${isGroup ? cpRow('send','Share invite link', '', 'shareCollabInviteLink()') : ''}
+                  ${cpToggleRow('bell','Notifications', notifOn, 'toggleConvoNotifPref()')}
+                  ${cpToggleRow('heart','Favourite', favorited, 'toggleFavoriteConvo()')}
+                </div>
 
-              ${!isGroup ? `
-              <div class="mb-5">
-                <div class="cp-k">Collaborations</div>
-                <div class="flat-list cp-list cp-grp">
+                ${!isGroup ? `
+                <div class="mg-sec"><span>Collaborations</span></div>
+                <div class="flat-list cp-list mg-rows">
                   ${sharedCollabs.map(c => `
-                    <button onclick="closeOverlay(); openConversation('${c.id}')" class="w-full flex items-center gap-3 py-3 text-left">
-                      <div class="w-10 h-10 ${c.avatarBg} rounded-full flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${avatarInnerHTML(c,'w-4 h-4')}</div>
-                      <div class="flex-1 min-w-0 text-sm text-gray-700 truncate">${escapeHtml(c.name)}</div>
+                    <button onclick="closeOverlay(); openConversation('${escapeForJsAttr(c.id)}')" class="cp-row cp-press w-full flex items-center text-left" style="gap:14px;padding:13px 0;">
+                      <span class="cp-ico flex items-center justify-center flex-shrink-0" style="width:24px;">${cpIcon('users')}</span>
+                      <span class="cp-lbl flex-1 min-w-0 truncate" style="font-size:15px;font-weight:500;">${escapeHtml(c.name)}</span>
                       ${RowArrow('w-4 h-4 text-gray-300 flex-shrink-0')}
                     </button>`).join('')}
-                  ${cpRow('users','Create collaboration with ' + escapeHtml(meta.name), '', 'cpCreateCollabWith()')}
-                </div>
-                ${sharedCollabs.length ? '' : `<div class="text-xs text-gray-400 mt-2" style="padding:0 2px;">No collaborations with ${escapeHtml(meta.name)} yet.</div>`}
-              </div>` : ''}
+                  ${cpRow('plus','Start a collaboration with ' + escapeHtml(String(meta.name || '').split(' ')[0] || 'them'), '', 'cpCreateCollabWith()')}
+                </div>` : ''}
 
-              <div class="flat-list cp-list cp-grp cp-danger">
-                ${isGroup ? `
-                  ${cpRow('logout','Leave collaboration', '', 'leaveCollaboration()', true)}
-                  ${(isMe(meta.createdBy) || meta.createdBy === 'me') ? cpRow('trash','Delete collaboration', '', 'deleteCollaboration()', true) : ''}
-                ` : `
-                  ${cpRow('ban', blocked ? 'Unblock ' + escapeHtml(meta.name) : 'Block ' + escapeHtml(meta.name), '', 'toggleBlockFromConvoProfile()', true)}
-                  ${cpRow('flag', 'Report ' + escapeHtml(meta.name), '', 'reportConvo()', true)}
-                  ${cpRow('eraser','Clear chat', '', 'clearConvoChatConfirm()', true)}
-                  ${cpRow('trash','Delete chat', '', 'deleteConvoChat()', true)}
-                `}
+                <div class="mg-sec"><span>${isGroup ? 'Group' : 'Privacy'}</span></div>
+                <div class="flat-list cp-list mg-rows cp-danger">
+                  ${isGroup ? `
+                    ${cpRow('logout','Leave collaboration', '', 'leaveCollaboration()', true)}
+                    ${(isMe(meta.createdBy) || meta.createdBy === 'me') ? cpRow('trash','Delete collaboration', '', 'deleteCollaboration()', true) : ''}
+                  ` : `
+                    ${cpRow('ban', blocked ? 'Unblock ' + escapeHtml(meta.name) : 'Block ' + escapeHtml(meta.name), '', 'toggleBlockFromConvoProfile()', true)}
+                    ${cpRow('flag', 'Report ' + escapeHtml(meta.name), '', 'reportConvo()', true)}
+                  `}
+                </div>
               </div>
             </div>`;
         }
@@ -5162,6 +5194,10 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             items.push(['video', 'Video', () => startCall(id, 'video')]);
           }
           items.push(['search', 'Search', () => cpOpenSearch()]);
+          if (!isGroup) {
+            items.push(['eraser', 'Clear chat', () => clearConvoChatConfirm()]);
+            items.push(['trash', 'Delete chat', () => deleteConvoChat()]);
+          }
           window.__cpMenuActions = items.map(it => it[2]);
           const btn = ev && ev.currentTarget;
           const r = btn ? btn.getBoundingClientRect() : { bottom: 56, right: window.innerWidth - 14 };
@@ -5198,6 +5234,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
           share:'<polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>',
           at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+          heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+          plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
           send:'<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>'
         };
         function cpIcon(name){
@@ -5578,9 +5616,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             <div class="cv-tg-head cv-wa-head flex items-center flex-shrink-0" style="padding-top:calc(var(--top-safe-pad) + 6px);padding-bottom:6px;padding-left:2px;padding-right:2px;gap:2px;">
               <button onclick="closeConversationOverlay()" aria-label="Back" class="cv-wa-back">${gradIcon(IconBold('back','w-5 h-5'))}</button>
               <div class="cv-wa-main flex-1 min-w-0 cursor-pointer" onclick="openConvoProfile()">
-                <div id="chat-header-avatar" class="cv-wa-avatar">${avatarInnerHTML(meta, 'w-5 h-5')}</div>
+                <div id="chat-header-avatar" class="cv-wa-avatar mg-av">${avatarInnerHTML(meta, 'w-5 h-5')}</div>
                 <div class="flex-1 min-w-0">
-                  <div id="chat-header-name" class="truncate grad-text" style="font-family:'Montserrat',system-ui,sans-serif;font-weight:500;font-size:15px;line-height:1.25;">${escapeHtml(convoDisplayName(meta))}</div>
+                  <div id="chat-header-name" class="truncate grad-text mg-cname" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:17px;line-height:1.25;">${escapeHtml(convoDisplayName(meta))}</div>
                   <div id="chat-header-status" class="text-gray-400 chat-status-scroll" style="font-size:11px;line-height:1.25;">${convoLastSeenText(meta)}</div>
                 </div>
               </div>
@@ -12427,3 +12465,36 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 window.addEventListener('resize', function(){
   try { if (typeof convoDocViewerState !== 'undefined' && convoDocViewerState && typeof convoDocViewerState.fit === 'function') convoDocViewerState.fit(); } catch (e) {}
 });
+
+
+// ---- Desktop: drag the edge of the chat list to resize it (saved for next time) ----
+(function(){
+  const KEY = 'stitchMsgListW2', MIN = 280, MAX = 600;
+  function shell(){ return document.getElementById('app-shell'); }
+  function apply(w){ const sh = shell(); if (sh) sh.style.setProperty('--msg-list-w', Math.round(w) + 'px'); }
+  function maxW(){ const sh = shell(); return Math.max(MIN, Math.min(MAX, (sh ? sh.getBoundingClientRect().width : 1200) - 380)); }
+  function ensure(){
+    const sh = shell(); if (!sh) return;
+    if (!document.getElementById('msg-resizer')) {
+      const h = document.createElement('div'); h.id = 'msg-resizer'; h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize chat list'); h.title = 'Drag to resize';
+      h.addEventListener('pointerdown', start); h.addEventListener('dblclick', () => { apply(340); try { localStorage.removeItem(KEY); } catch (e) {} });
+      sh.appendChild(h);
+    }
+  }
+  function start(e){
+    const sh = shell(); if (!sh || !sh.classList.contains('messaging-split')) return;
+    e.preventDefault();
+    const left = sh.getBoundingClientRect().left;
+    sh.classList.add('msg-resizing');
+    const move = ev => { apply(Math.max(MIN, Math.min(maxW(), ev.clientX - left))); };
+    const up = () => {
+      sh.classList.remove('msg-resizing');
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      try { localStorage.setItem(KEY, String(parseInt(getComputedStyle(sh).getPropertyValue('--msg-list-w'), 10) || 340)); } catch (e) {}
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  }
+  function init(){ ensure(); try { const v = parseInt(localStorage.getItem(KEY), 10); if (v) apply(Math.max(MIN, Math.min(MAX, v))); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  setInterval(ensure, 2000);   // the shell can be rebuilt; put the handle back if it goes
+})();
