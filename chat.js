@@ -606,7 +606,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               <p class="text-xs text-gray-400 mt-2 leading-relaxed">${bullets.map(b => b.replace(/[.]$/, '') + '.').join(' ')}</p>
             </button>`;
           return `
-            <div class="px-5 pb-3 border-b border-gray-100" style="padding-top:var(--top-safe-pad);">
+            <div class="px-5 pb-3 collab-type-head" style="padding-top:var(--top-safe-pad);border-bottom:0 !important;box-shadow:none !important;">
               <div class="flex items-center gap-3">
                 <button onclick="closeOverlay()" class="flex-shrink-0 collab-pill-back">${IconBold('back','w-5 h-5')}</button>
                 <div class="flex-1 min-w-0 font-semibold text-lg font-display truncate grad-text">New collaboration</div>
@@ -1265,13 +1265,14 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function newMessageHTML(){
           const gradientBg = `background:rgba(10,37,64,0.5);`;
           // Same header as the other pages: back arrow + title on phones, the "Messaging | Select network" breadcrumb bar on desktop; search icon on the right
+          // The header sits inside the scrolling list (display:contents wrapper), so it slides away and back like other pages
           const header = `
-            <div class="nm-head relative flex-shrink-0">
+            <div class="nm-head nm-head-in">
               ${overlayHeader('Select network', '20px', 'closeOverlay()', null, { hideOnScroll: true, deskCrumb: [['Messaging', 'closeOverlay()'], ['Select network']] })}
             </div>`;
           return `
-            ${header}
             <div class="flex-1 overflow-y-auto px-5">
+              ${header}
               <div class="nm-searchbar pt-3 pb-3">
                 <div class="flex items-center gap-2.5 bg-gray-100 text-gray-500 rounded-full px-4 py-2.5 text-sm">
                   ${Icon('search','w-4 h-4')}

@@ -264,6 +264,47 @@
         }
         window.stitchVerifyUpload = stitchVerifyUpload;
 
+        // Upload limits: the same size and file-type rules the backend storage buckets enforce.
+        // Checked before uploading so people get a clear message instead of a failed upload.
+        const STITCH_MB = 1024 * 1024;
+        const STITCH_BUCKET_LIMITS = {
+          'ai-chat-media':            { max: 20 * STITCH_MB, what: 'Files' },
+          'application-documents':    { max: 10 * STITCH_MB, what: 'Documents' },
+          'chat-media':               { max: 10 * STITCH_MB, what: 'Files in chats' },
+          'chat-voice-notes':         { max: 10 * STITCH_MB, what: 'Voice notes', types: ['audio/'] },
+          'classwork-files':          { max: 50 * STITCH_MB, what: 'Classwork files' },
+          'course-media':             { max: 30 * STITCH_MB, what: 'Course files', types: ['image/jpeg','image/png','image/gif','image/webp','image/heic','image/heif','image/avif','video/','audio/','application/pdf','application/msword','application/vnd.ms-excel','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.','text/plain','application/zip','application/octet-stream'] },
+          'lecture-files':            { max: 50 * STITCH_MB, what: 'Lecture files', types: ['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.','application/vnd.ms-powerpoint','application/vnd.ms-excel','text/plain','image/','video/'] },
+          'opportunity-covers':       { max: 5 * STITCH_MB,  what: 'Cover photos', types: ['image/jpeg','image/png','image/webp'] },
+          'post-media':               { max: 15 * STITCH_MB, what: 'Post photos and videos', types: ['image/jpeg','image/png','image/gif','image/webp','image/heic','image/heif','image/avif','video/','audio/','application/octet-stream'] },
+          'poster-business-documents':{ max: 15 * STITCH_MB, what: 'Business documents' },
+          'poster-id-documents':      { max: 15 * STITCH_MB, what: 'ID documents' },
+          'poster-photos':            { max: 10 * STITCH_MB, what: 'Photos', types: ['image/jpeg','image/png','image/webp'] },
+          'poster-proof-of-residence':{ max: 15 * STITCH_MB, what: 'Documents' },
+          'poster-selfies':           { max: 15 * STITCH_MB, what: 'Selfies' },
+          'profile-photos':           { max: 10 * STITCH_MB, what: 'Profile photos', types: ['image/jpeg','image/png','image/webp','image/gif','image/heic','image/heif','image/avif'] },
+          'resource-files':           { max: 50 * STITCH_MB, what: 'Resources', types: ['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.presentationml.presentation'] },
+          'resume-files':             { max: 10 * STITCH_MB, what: 'CVs' },
+        };
+        window.STITCH_BUCKET_LIMITS = STITCH_BUCKET_LIMITS;
+        function stitchFmtMB(n){ const v = n / STITCH_MB; return (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10) + ' MB'; }
+        // Returns null when fine, or a short reason when the bucket would refuse it
+        function stitchBucketCheck(bucket, size, mime){
+          const L = STITCH_BUCKET_LIMITS[bucket]; if (!L) return null;
+          if (size && size > L.max) return `${L.what} can be up to ${stitchFmtMB(L.max)}. This one is ${stitchFmtMB(size)}.`;
+          if (L.types && mime) { const m = String(mime).toLowerCase().split(';')[0]; if (!L.types.some(t => t.endsWith('/') || t.endsWith('.') ? m.startsWith(t) : m === t)) return `This kind of file can't be uploaded here.`; }
+          return null;
+        }
+        window.stitchBucketCheck = stitchBucketCheck;
+        // One clear message, even when several files fail together
+        let __limitMsgAt = 0;
+        function stitchUploadRefused(title, reason){
+          const now = Date.now(); if (now - __limitMsgAt < 1500) return; __limitMsgAt = now;
+          try { if (typeof openAppAlertModal === 'function') { openAppAlertModal(reason, title); return; } } catch (e) {}
+          try { if (typeof pushInAppNotification === 'function') pushInAppNotification(title, reason); } catch (e) {}
+        }
+        window.stitchUploadRefused = stitchUploadRefused;
+
         function getSupabaseClient(){
           if (SUPABASE_PROJECT_REF === 'YOUR_PROJECT_REF' || !window.supabase) return null;
           if (!_sbClient) {
@@ -288,13 +329,35 @@
                 try {
                   const __up = api.upload.bind(api);
                   api.upload = function (path, body, opts) {
+                    // 1) size first: no need to read a file the bucket would refuse anyway
+                    const sz = (body && (body.size || body.byteLength)) || 0;
+                    const early = stitchBucketCheck(bucket, sz, null);
+                    if (early) {
+                      stitchUploadRefused('File too large', early);
+                      console.warn('Upload over the limit:', bucket, path, sz);
+                      const e0 = new Error(early); e0.status = 413;
+                      return Promise.resolve({ data: null, error: e0 });
+                    }
                     const p = stitchVerifyUpload(path, body, opts).then(r => {
                       if (!r.ok) {
                         try { if (typeof pushInAppNotification === 'function') pushInAppNotification('File blocked', r.reason); } catch (e) {}
                         console.warn('Upload blocked:', path, r.reason);
                         return { data: null, error: new Error(r.reason) };
                       }
-                      return __up(path, r.body, Object.assign({}, opts || {}, { contentType: r.mime }));
+                      // 2) file type, using what the file really is
+                      const bad = stitchBucketCheck(bucket, 0, r.mime);
+                      if (bad) { stitchUploadRefused("Can't upload this file", bad); return { data: null, error: new Error(bad) }; }
+                      return __up(path, r.body, Object.assign({}, opts || {}, { contentType: r.mime })).then(res => {
+                        // 3) if the backend still refuses it, say why in plain words
+                        const er = res && res.error;
+                        if (er) {
+                          const msg = String(er.message || ''); const st = Number(er.statusCode || er.status || 0);
+                          const L = STITCH_BUCKET_LIMITS[bucket];
+                          if (st === 413 || /maximum allowed size|too large|payload/i.test(msg)) stitchUploadRefused('File too large', L ? `${L.what} can be up to ${stitchFmtMB(L.max)}.` : 'This file is too large.');
+                          else if (/mime|invalid_mime_type|not supported|content type/i.test(msg)) stitchUploadRefused("Can't upload this file", "This kind of file can't be uploaded here.");
+                        }
+                        return res;
+                      });
                     });
                     try { return window.StitchUploadProgress ? window.StitchUploadProgress.wrap(p, body, path) : p; } catch (e) { return p; }
                   };
@@ -2665,6 +2728,8 @@
               tgt.style.transform = hide ? 'translateY(-30%)' : 'translateY(0)';
               tgt.style.opacity = hide ? '0' : '1';
               tgt.style.pointerEvents = hide ? 'none' : '';
+              // a fast flick can reach the top while scroll events are being ignored: show the header again there
+              if (hide) setTimeout(() => { if (sc.scrollTop <= 8 && tgt.dataset.hosHidden === '1') { tgt.dataset.hosHidden = '0'; tgt.style.marginTop = '0px'; tgt.style.transform = 'translateY(0)'; tgt.style.opacity = '1'; tgt.style.pointerEvents = ''; } }, 420);
               return;
             }
             tgt.style.transition = 'transform .22s ease-out';

@@ -1972,7 +1972,7 @@ try {
           const W = 1600, H = 1130, CX = W / 2;
           const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
           const x = cv.getContext('2d');
-          const NAVYD = '#0b1f4d';
+          const NAVYD = '#111111';   // black text (was navy)
           const grad = x.createLinearGradient(CX - 300, 0, CX + 300, 0); grad.addColorStop(0, '#1e90ff'); grad.addColorStop(1, '#4169e1');
           x.fillStyle = '#fffefb'; x.fillRect(0, 0, W, H);
           // flowing thread waves, in Stittch blue
@@ -1995,7 +1995,7 @@ try {
           x.strokeStyle = 'rgba(30,144,255,0.45)'; x.lineWidth = 2; x.strokeRect(36, 36, W - 72, H - 72);
           x.strokeStyle = 'rgba(30,144,255,0.25)'; x.lineWidth = 1.2; x.strokeRect(50, 50, W - 100, H - 100);
           x.textBaseline = 'alphabetic'; x.textAlign = 'center';
-          const lw0 = await courseCertLoadImg('assets/stitch-logo-wordmark.png');
+          const lw0 = (await courseCertLoadImg('assets/stittch-logo.png')) || (await courseCertLoadImg('assets/stitch-wordmark.png'));
           x.save(); x.translate(0, -90);
           // heading
           x.fillStyle = '#1e90ff'; let hs = 92; x.font = hs + 'px Gendy, Montserrat, sans-serif';
@@ -2025,12 +2025,12 @@ try {
           x.strokeStyle = '#9ca3af'; x.lineWidth = 2;
           x.beginPath(); x.moveTo(sX - 170, sy); x.lineTo(sX + 170, sy); x.stroke();
           x.beginPath(); x.moveTo(dX - 150, sy); x.lineTo(dX + 150, sy); x.stroke();
-          x.fillStyle = NAVYD; x.font = '700 26px Montserrat, sans-serif'; x.fillText('Festus Nkrumah', sX, sy + 38);
-          x.fillStyle = '#6b7280'; x.font = '400 20px Montserrat, sans-serif'; x.fillText('Chief Executive Officer', sX, sy + 68);
+          x.fillStyle = '#6b7280'; x.font = '400 20px Montserrat, sans-serif'; x.fillText('Chief Executive Officer', sX, sy + 38);
           x.fillStyle = NAVYD; x.font = '700 26px Montserrat, sans-serif';
           x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), dX, sy - 14);
           x.fillStyle = '#6b7280'; x.font = '400 20px Montserrat, sans-serif'; x.fillText('Date of completion', dX, sy + 38);
-          if (lw0) { const lh = 52, lw = lw0.width * lh / lw0.height; x.drawImage(lw0, CX - lw / 2, H - 150, lw, lh); }
+          // small Stittch logo + wordmark sitting just above the certificate number
+          if (lw0) { const lh = 32, lw = lw0.width * lh / lw0.height; x.drawImage(lw0, CX - lw / 2, H - 62 - 22 - lh, lw, lh); }
           x.fillStyle = '#9ca3af'; x.font = '400 17px Montserrat, sans-serif';
           x.fillText('Certificate no. ' + String(c.id).slice(-6).toUpperCase() + '-' + name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase(), CX, H - 62);
           return cv;

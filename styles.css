@@ -15336,3 +15336,17 @@ html body .mg-cphead.mg-hide{ transform:translateY(-110%); opacity:0; pointer-ev
 html body #inbox-filterbar-row.mg-pills.mg-pills:not(#_){ flex-wrap:nowrap !important; overflow-x:auto !important; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
 html body #inbox-filterbar-row.mg-pills::-webkit-scrollbar{ display:none; }
 html body #inbox-filterbar-row.mg-pills > .filter-pill{ flex:0 0 auto !important; white-space:nowrap; }
+
+/* Select network: header lives inside the scrolling list so it can slide away and come back */
+html body .nm-head-in{ display:contents; }
+html body .nm-head-in > .ov-sticky-head{ position:sticky !important; top:0; z-index:20; margin-left:-20px; margin-right:-20px; background:var(--ov-bg, #fff); }
+html body.dark-mode .nm-head-in > .ov-sticky-head{ background:#121212; }
+html body .nm-head-in > .ws-hdr{ margin-left:-20px; margin-right:-20px; }
+/* Messages pills: allow sideways swiping on touch screens (an older rule only allowed up/down) */
+html body #inbox-filterbar-row:not(#_):not(#__){ touch-action:pan-x pan-y !important; overscroll-behavior-x:contain; }
+html body .collab-type-head:not(#_){ border-bottom:0 !important; box-shadow:none !important; }
+
+/* New listing: the header has its own background (no floating over the form) and hides while scrolling down */
+html body #overlay .op-newl > .pa-sticky:not(#_):not(#__){ background:#ffffff !important; transition:transform .28s cubic-bezier(.22,1,.36,1), opacity .2s ease; will-change:transform; }
+html body.dark-mode #overlay .op-newl > .pa-sticky:not(#_):not(#__){ background:#121212 !important; }
+html body #overlay .op-newl > .pa-sticky.op-hide:not(#_):not(#__){ transform:translateY(-110%); opacity:0; pointer-events:none; }

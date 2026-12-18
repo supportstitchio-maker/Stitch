@@ -9070,6 +9070,16 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const ov = document.getElementById('overlay'); const sc = ov && ov.querySelector('.overflow-y-auto'); if (sc) sc.scrollTo ? sc.scrollTo(0,0) : (sc.scrollTop = 0);
         }
 
+        // New listing: the header (with the step pill) slides away while scrolling down, back when scrolling up
+        function opNewlScroll(el){
+          const h = el && el.querySelector(':scope > .pa-sticky'); if (!h) return;
+          const y = el.scrollTop, last = el.__opLastY || 0;
+          if (y > last + 6 && y > 70) h.classList.add('op-hide');
+          else if (y < last - 6 || y <= 70) h.classList.remove('op-hide');
+          if (Math.abs(y - last) > 6 || y <= 70) el.__opLastY = y;
+        }
+        window.opNewlScroll = opNewlScroll;
+
         function postOpportunityHTML(){
           const isEditing = !!newOppEditingId;
           const pg = Math.min(Math.max(newOppPage, 0), NEW_OPP_PAGES.length - 1);
@@ -9077,7 +9087,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const isLast = pg === NEW_OPP_PAGES.length - 1;
           const goLabel = isLast ? (isEditing ? 'Save changes' : (newOppDraft.type === 'Course' ? 'Post course' : 'Post opportunity')) : 'Continue';
           return `
-            <div class="flex-1 overflow-y-auto pa-flow op-newl">
+            <div class="flex-1 overflow-y-auto pa-flow op-newl" onscroll="opNewlScroll(this)">
             <div class="pa-sticky">
             ${menuOverlayHeader(isEditing ? 'Edit listing' : 'New listing', false, 'toggleNewOppMenu', '', { center: true, menuIcon: 'dashesMid', shortDashes: false, backFn: 'newOppBack', deskCrumb: [['Opportunities', 'closeOverlay()'], [isEditing ? 'Edit listing' : 'New listing']] })}
             <div class="px-5" style="padding-top:4px;padding-bottom:6px;"><div class="max-w-2xl mx-auto op-pg">
