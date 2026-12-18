@@ -12477,34 +12477,4 @@ window.addEventListener('resize', function(){
 });
 
 
-// ---- Desktop: drag the edge of the chat list to resize it (saved for next time) ----
-(function(){
-  const KEY = 'stitchMsgListW2', MIN = 280, MAX = 600;
-  function shell(){ return document.getElementById('app-shell'); }
-  function apply(w){ const sh = shell(); if (sh) sh.style.setProperty('--msg-list-w', Math.round(w) + 'px'); }
-  function maxW(){ const sh = shell(); return Math.max(MIN, Math.min(MAX, (sh ? sh.getBoundingClientRect().width : 1200) - 380)); }
-  function ensure(){
-    const sh = shell(); if (!sh) return;
-    if (!document.getElementById('msg-resizer')) {
-      const h = document.createElement('div'); h.id = 'msg-resizer'; h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.setAttribute('aria-label', 'Resize chat list'); h.title = 'Drag to resize';
-      h.addEventListener('pointerdown', start); h.addEventListener('dblclick', () => { apply(340); try { localStorage.removeItem(KEY); } catch (e) {} });
-      sh.appendChild(h);
-    }
-  }
-  function start(e){
-    const sh = shell(); if (!sh || !sh.classList.contains('messaging-split')) return;
-    e.preventDefault();
-    const left = sh.getBoundingClientRect().left;
-    sh.classList.add('msg-resizing');
-    const move = ev => { apply(Math.max(MIN, Math.min(maxW(), ev.clientX - left))); };
-    const up = () => {
-      sh.classList.remove('msg-resizing');
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
-      try { localStorage.setItem(KEY, String(parseInt(getComputedStyle(sh).getPropertyValue('--msg-list-w'), 10) || 340)); } catch (e) {}
-    };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-  }
-  function init(){ ensure(); try { const v = parseInt(localStorage.getItem(KEY), 10); if (v) apply(Math.max(MIN, Math.min(MAX, v))); } catch (e) {} }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  setInterval(ensure, 2000);   // the shell can be rebuilt; put the handle back if it goes
-})();
+// (The drag-to-resize handle on the chat list was removed: the list keeps one fixed width.)

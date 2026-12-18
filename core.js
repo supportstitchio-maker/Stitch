@@ -3368,6 +3368,7 @@
           const appShell = document.getElementById('app-shell');
           if (appShell) appShell.classList.toggle('classroom-active', isClassroom);
           if (appShell) appShell.classList.toggle('home-active', n === 0);
+          if (appShell) appShell.classList.toggle('msg-active', n === 3);
           if (topBar) topBar.style.display = (isClassroom || isInbox || isJobs || isProfile) ? 'none' : '';
           if (appShell) appShell.style.paddingTop = (isClassroom || isInbox || isJobs || isProfile) ? '0' : 'var(--top-safe-pad)';
           if (bottomNav) bottomNav.style.display = isClassroom ? 'none' : '';
@@ -6025,4 +6026,56 @@ function coverPickerHTML(o){
       setTimeout(function(){ n.classList.remove('sw-go'); }, 550);
     });
   });
+})();
+
+
+// ---- Desktop: arrows on pill rows that are wider than their space (Messages filters, Feed filters) ----
+(function(){
+  var SEL = '.fn-chips, #inbox-filterbar-row, .mg-pills';
+  function mk(dir, row){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'pill-arrow pill-arrow-' + dir; b.__row = row;
+    b.setAttribute('aria-label', dir === 'l' ? 'Scroll left' : 'Scroll right');
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (dir === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>';
+    b.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      row.scrollBy({ left: (dir === 'l' ? -1 : 1) * Math.max(160, row.clientWidth * 0.6), behavior: 'smooth' });
+    });
+    return b;
+  }
+  function place(row){
+    var l = row.__pl, r = row.__pr; if (!l || !r) return;
+    var p = row.offsetParent; if (!p || !row.offsetHeight) { l.classList.remove('on'); r.classList.remove('on'); return; }
+    var top = row.offsetTop + Math.max(0, (row.offsetHeight - 34) / 2);
+    l.style.top = r.style.top = top + 'px';
+    l.style.left = (row.offsetLeft + 2) + 'px';
+    r.style.left = (row.offsetLeft + row.offsetWidth - 36) + 'px';
+    var over = row.scrollWidth > row.clientWidth + 4;
+    l.classList.toggle('on', over && row.scrollLeft > 4);
+    r.classList.toggle('on', over && row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+  }
+  function enhance(){
+    if (window.innerWidth < 1100) return;
+    document.querySelectorAll('.pill-arrow').forEach(function(b){ if (!b.__row || !b.__row.isConnected) b.remove(); });
+    document.querySelectorAll(SEL).forEach(function(row){
+      if (row.classList.contains('fn-subchips') && row.style.display === 'none') return;
+      if (!row.__pl) {
+        var p = row.parentElement; if (!p) return;
+        if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
+        row.__pl = mk('l', row); row.__pr = mk('r', row);
+        row.after(row.__pl, row.__pr);
+        row.addEventListener('scroll', function(){ place(row); }, { passive: true });
+        // mouse users: dragging the row sideways also scrolls it
+        var down = null;
+        row.addEventListener('pointerdown', function(e){ if (e.pointerType === 'mouse') down = { x: e.clientX, s: row.scrollLeft, moved: false }; });
+        window.addEventListener('pointermove', function(e){ if (!down) return; var dx = e.clientX - down.x; if (Math.abs(dx) > 5) { down.moved = true; row.scrollLeft = down.s - dx; } });
+        window.addEventListener('pointerup', function(){ if (down && down.moved) { var t = Date.now(); row.__noClick = t; } down = null; });
+        row.addEventListener('click', function(e){ if (row.__noClick && Date.now() - row.__noClick < 250) { e.stopPropagation(); e.preventDefault(); } }, true);
+      }
+      place(row);
+    });
+  }
+  window.addEventListener('resize', enhance);
+  setInterval(enhance, 700);
+  document.addEventListener('DOMContentLoaded', enhance);
 })();
