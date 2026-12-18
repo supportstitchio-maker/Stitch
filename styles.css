@@ -8241,7 +8241,8 @@ html body.dark-mode #auth-gate.auth-verify-mode::before{
   html body #auth-gate:has(#auth-panel-login.active) .auth-body{flex:1 1 auto;min-height:0;justify-content:flex-end;}
   html body #auth-gate:has(#auth-panel-login.active) .auth-panels{flex:1 1 auto;justify-content:flex-end;}
   html body #auth-gate:has(#auth-panel-login.active) #auth-panel-login.active{margin-top:auto;}
-  html body #auth-gate:has(#auth-panel-login.active) .auth-body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 32px) !important;}
+  /* sits a little higher off the bottom edge (was 32px) */
+  html body #auth-gate:has(#auth-panel-login.active) .auth-body{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 80px) !important;}
 }
 
 /* ---- Phones: Welcome / Sign in or register here on top, Google, "Or continue with", then email ---- */
