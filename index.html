@@ -250,6 +250,10 @@
     <style>html.no-splash #app-splash{display:none !important;}</style>
     <!-- Welcome backdrop: start fetching it now so it is already painted when the splash fades out. -->
     <link rel="preload" as="image" href="assets/auth-bg-dark-tall.webp" media="(prefers-color-scheme: dark) and (max-width:699px)">
+    <!-- Sign-up sky: fetch the picture and three.js now, and start sky-dome.js as soon as it arrives (not after every other script has run) -->
+    <link rel="preload" as="image" href="assets/sky-dome.jpg" fetchpriority="high">
+    <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+    <script src="sky-dome.js?v=20261218a" async></script>
     <!-- Critical CSS: inlined so it applies immediately, before the external styles.css request
        even resolves -->
     <style>
@@ -383,8 +387,8 @@
     </script>
     <!-- While the splash is showing, load the big stylesheet without blocking the first paint, so the
          splash appears at once. Without a splash it stays blocking, so nothing unstyled ever shows. -->
-    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261217wk"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261217wk"></noscript>
+    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261218b"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261218b"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -421,6 +425,20 @@
     <div id="auth-gate">
       <!-- 360° sky behind the sign-up screens (see sky-dome.js) -->
       <div id="auth-sky" aria-hidden="true"></div>
+      <script>
+        /* Show the sky straight away. The 3D sky (sky-dome.js) fades in over it a moment later, so refreshing never leaves a blank screen.
+           Uses the picture saved from the last visit when there is one (it matches the 3D view exactly), else the sky photo. */
+        (function(){
+          try {
+            var g = document.getElementById('auth-gate'), h = document.getElementById('auth-sky');
+            if (!g || !h || !(window.stitchAuthLightLock && window.stitchAuthLightLock())) return;
+            var snap = null;
+            try { snap = localStorage.getItem('stx-sky-snap-' + (window.innerWidth < 700 ? 'p' : 'd')); } catch (e) {}
+            if (snap && snap.indexOf('data:image/') === 0) { h.style.backgroundImage = 'url(' + snap + ')'; h.style.backgroundSize = 'cover'; h.style.backgroundPosition = 'center'; }
+            h.classList.add('on'); g.classList.add('has-sky');
+          } catch (e) {}
+        })();
+      </script>
       <div class="auth-brand-mark" role="img" aria-label="Stittch"></div>
       <div class="auth-scroll-inner">
       <div class="auth-stage">
@@ -1278,20 +1296,19 @@
     </script>
     <script src="vendor-posthog.js?v=1435_8"></script>
     <script src="analytics.js?v=20261113g"></script>
-    <script src="core.js?v=20261217wk"></script>
-    <script src="feed.js?v=20261217wk"></script>
-    <script src="chat.js?v=20261217wk"></script>
+    <script src="core.js?v=20261218a"></script>
+    <script src="feed.js?v=20261218a"></script>
+    <script src="chat.js?v=20261218a"></script>
     <script src="study.js?v=20261203a"></script>
-    <script src="courses.js?v=20261217wk"></script>
+    <script src="courses.js?v=20261218a"></script>
     <script src="quizzesAndGames.js?v=20261208a"></script>
-    <script src="jobs.js?v=20261217wk"></script>
-    <script src="creator.js?v=20261217wk"></script>
-    <script src="settings.js?v=20261217wk"></script>
-    <script src="profile.js?v=20261217wk"></script>
-    <script src="overlays.js?v=20261217wk"></script>
-    <script src="games.js?v=20261217wk"></script>
-    <script src="workspace.js?v=20261217wk"></script>
+    <script src="jobs.js?v=20261218a"></script>
+    <script src="creator.js?v=20261218a"></script>
+    <script src="settings.js?v=20261218a"></script>
+    <script src="profile.js?v=20261218a"></script>
+    <script src="overlays.js?v=20261218a"></script>
+    <script src="games.js?v=20261218a"></script>
+    <script src="workspace.js?v=20261218a"></script>
     <script src="payments.js?v=20261208a"></script>
-    <script src="sky-dome.js?v=20261205d" defer></script>
 </body>
 </html>

@@ -11349,9 +11349,11 @@ body.dark-mode .post-detail-back svg, body.dark-mode .post-detail-back svg path{
    Everything here only applies once sky-dome.js has the sky ready
    (#auth-gate gets .has-sky). Without it the screens look as before.
    ================================================================ */
-#auth-sky{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s ease;background:#bfe3f8;overflow:hidden;}
+#auth-sky{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s ease;background:#bfe3f8 url(assets/sky-dome.jpg) 50% 45% / auto 210% no-repeat;overflow:hidden;}
+@media (max-width:699px){ #auth-sky{ background-size:auto 150%; background-position:50% 60%; } }
 #auth-sky.on{opacity:1;}
-#auth-sky canvas{display:block;width:100%;height:100%;}
+#auth-sky canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s ease;}
+#auth-sky canvas.ready{opacity:1;}
 #auth-sky::after{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(255,255,255,0);transition:background .3s ease;}
 
 /* the gate itself shows the sky instead of white / the swirl artwork */
@@ -11410,7 +11412,8 @@ body.dark-mode #auth-gate.has-sky.auth-verify-mode{background:#bfe3f8 !important
   mask:url('assets/stitch-wordmark.png?v=3') left center / contain no-repeat;
 }
 @media (min-width:700px){
-  #auth-gate .auth-brand-mark{top:32px;left:44px;width:124px;height:37px;}
+  /* Desktop: the logo sits in the middle at the top, centred */
+  #auth-gate .auth-brand-mark{top:32px;left:50%;transform:translateX(-50%);width:124px;height:37px;-webkit-mask-position:center;mask-position:center;}
 }
 
 /* When the back arrow is showing (verify / profile steps) the logo moves over so they never overlap */

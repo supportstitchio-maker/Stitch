@@ -8,6 +8,16 @@
   var IMG_SRC = 'assets/sky-dome.jpg';
 
   var gate, host;
+  var SNAP_KEY = 'stx-sky-snap-' + (window.innerWidth < 700 ? 'p' : 'd');
+  // Keep a small copy of the first sky frame so the next visit can show it instantly
+  function saveSnap(canvas) {
+    try {
+      var w = Math.min(canvas.width, 720), h = Math.max(1, Math.round(canvas.height * w / canvas.width));
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(canvas, 0, 0, w, h);
+      localStorage.setItem(SNAP_KEY, c.toDataURL('image/jpeg', 0.72));
+    } catch (e) {}
+  }
   var threeLoading = null;
   var live = null; // { renderer, scene, camera, tex, raf, ro, cleanup }
 
@@ -81,6 +91,7 @@
       host.classList.add('on');
       gate.classList.add('has-sky');
       dirty = true;
+      token.texReady = true;
     }, undefined, function () { /* image missing: leave the original screens untouched */ });
     tex.wrapS = THREE.MirroredRepeatWrapping;
     tex.repeat.set(2, 1);
@@ -160,6 +171,11 @@
         500 * Math.sin(phi) * Math.sin(theta)
       );
       renderer.render(scene, camera);
+      if (token.texReady && !token.shown) {   // first real frame: remember it, then fade the 3D sky in over the still picture
+        token.shown = true;
+        if (!userTouched) saveSnap(renderer.domElement);
+        renderer.domElement.classList.add('ready');
+      }
     }
     token.raf = requestAnimationFrame(frame);
 
@@ -179,9 +195,10 @@
     };
   }
 
-  function stop() {
+  function stop(keepLook) {
     var l = live; live = null;
     if (l && l.cleanup) l.cleanup();
+    if (keepLook) return;   // tab hidden only: the still sky stays, so coming back is never blank
     if (host && host.classList.contains('on')) host.classList.remove('on');
     // Only touch the class when it is really there: even a no-op classList.remove() re-fires the
     // MutationObserver on #auth-gate below, which calls stop() again, forever (froze the whole page).
@@ -200,10 +217,18 @@
     new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', function () {
       if (!live) return;
-      if (document.hidden) { stop(); } else { sync(); }
+      if (document.hidden) { stop(true); } else { sync(); }
     });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  var inited = false;
+  function initOnce() { if (inited) return; inited = true; init(); }
+  function gateInPage() { return !!(document.getElementById('auth-gate') && document.getElementById('auth-sky')); }
+  if (gateInPage()) initOnce();
+  else {
+    // This file loads early (async): wait only until the sign-up screen has been parsed, not for every script
+    var mo = new MutationObserver(function () { if (gateInPage()) { mo.disconnect(); initOnce(); } });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', function () { mo.disconnect(); initOnce(); });
+  }
 })();
