@@ -767,8 +767,12 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
               <div class="ar-h" style="margin-top:16px;">Question types</div>
               <div class="ar-wrap" id="mock-kind-row">${kinds.map(k => `<button class="ar-chip ${mockConfig.kind === k[0] ? 'on' : ''}" data-v="${k[0]}" ${k[2] ? '' : 'style="opacity:.55;"'} onclick="setMockKind(this)">${k[1]}</button>`).join('')}</div>
             </div>
-            <button onclick="startMockTest('timed')" class="ar-btn p w-full mb-3" style="padding:.95rem 1.2rem;font-size:.95rem;">Start timed test</button>
-            <button onclick="startMockTest('self')" class="ar-btn w-full mb-4" style="padding:.9rem 1.2rem;color:var(--pri);border-color:rgba(65,105,225,.3);">Self-paced, no timer</button>
+            ${typeof stitchSlideHTML === 'function'
+              ? `<div class="mb-1">${stitchSlideHTML({ id: 'mock-start-slide', cls: 'sc-soft', label: 'Slide to start test', go: "startMockTest('timed')" })}</div>
+                 <div class="text-xs text-gray-400 text-center mb-3">Timer starts when you slide</div>
+                 <button onclick="startMockTest('self')" class="w-full mb-4 text-sm font-semibold" style="padding:.6rem;color:var(--pri);background:none;">Practise self-paced instead</button>`
+              : `<button onclick="startMockTest('timed')" class="ar-btn p w-full mb-3" style="padding:.95rem 1.2rem;font-size:.95rem;">Start timed test</button>
+                 <button onclick="startMockTest('self')" class="ar-btn w-full mb-4" style="padding:.9rem 1.2rem;color:var(--pri);border-color:rgba(65,105,225,.3);">Self-paced, no timer</button>`}
             <div class="text-xs text-gray-400">Either way, leaving this tab or page ends the test early and locks in your score.</div>
             </div>`;
         }

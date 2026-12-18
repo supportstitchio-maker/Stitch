@@ -321,7 +321,16 @@
           withdrawDraft.loaded = true;
           creatorRerender('creatorWithdraw');
         }
-        function setWithdrawField(f, v){ if (withdrawDraft) withdrawDraft[f] = v; }
+        function setWithdrawField(f, v){
+          if (!withdrawDraft) return;
+          withdrawDraft[f] = v;
+          // the slider says how much will go, once the amount is a real number
+          if (f === 'amount') {
+            const lbl = document.querySelector('#withdraw-submit-btn .sc-label');
+            const n = Math.round(parseFloat(v) * 100) / 100;
+            if (lbl) lbl.textContent = n > 0 ? 'Slide to withdraw \u20b5' + n : 'Slide to withdraw';
+          }
+        }
         function setWithdrawMethod(m){
           withdrawDraft.method = m;
           withdrawDraft.provider = m === 'momo' ? CREATOR_MOMO_PROVIDERS[0] : '';
@@ -373,7 +382,9 @@
           if (creatorWithdrawalInProgress()) { openAppAlertModal('You already have a withdrawal in progress. Wait for it to finish first.'); return; }
           withdrawBusy = true;
           const btn = document.getElementById('withdraw-submit-btn');
-          if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; btn.textContent = 'Sending…'; }
+          const isSlide = !!(btn && btn.classList.contains('slide-confirm'));
+          if (isSlide) { btn.classList.add('btn-busy'); const l = btn.querySelector('.sc-label'); if (l) { l.textContent = 'Sending…'; l.style.opacity = '1'; } }
+          else if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; btn.textContent = 'Sending…'; }
           try {
             await creatorApi('request-payout', { amount });
             withdrawBusy = false;
@@ -383,11 +394,20 @@
             openAppAlertModal(`Request sent. An admin reviews it within ${PAID_SELLER_APPROVAL_HOURS} hours, then the money goes to your account.`, 'Withdrawal requested');
           } catch (e) {
             withdrawBusy = false;
-            if (btn) { btn.disabled = false; btn.style.opacity = ''; btn.textContent = 'Request withdrawal'; }
+            if (isSlide) creatorRerender('creatorWithdraw');   // puts the slider back at the start, amount kept
+            else if (btn) { btn.disabled = false; btn.style.opacity = ''; btn.textContent = 'Request withdrawal'; }
             openAppAlertModal(e.message, "Couldn't request withdrawal");
           }
         }
 
+        // Slide to withdraw. Grey (and says why when touched) while a withdrawal is in progress or payouts are on hold.
+        function withdrawSlideHTML(d){
+          if (typeof stitchSlideHTML !== 'function') return `<button id="withdraw-submit-btn" onclick="submitWithdrawal()" class="w-full py-3 rounded-full text-white font-semibold text-sm" style="${creatorNavyBtn}">Request withdrawal</button>`;
+          const n = Math.round(parseFloat(d.amount) * 100) / 100;
+          const why = creatorPayoutsHeld ? 'Withdrawals are on hold while a report is reviewed.'
+            : creatorWithdrawalInProgress() ? 'You already have a withdrawal in progress. Wait for it to finish first.' : '';
+          return stitchSlideHTML({ id: 'withdraw-submit-btn', cls: 'sc-soft', label: n > 0 ? 'Slide to withdraw \u20b5' + n : 'Slide to withdraw', go: 'submitWithdrawal()', why: why, whyTitle: 'Withdraw' });
+        }
         function creatorWithdrawHTML(){
           const d = withdrawDraft;
           if (!d || !d.loaded) return `${overlayHeader('Withdraw', '20px', null, null, { center: true, deskCrumb: [['Opportunities', 'closeOverlay()'], ['Dashboard', 'overlayGoBack()'], ['Withdraw']] })}<div class="text-center text-gray-400 text-sm py-8">Loading…</div>`;
@@ -431,7 +451,7 @@
                     <button onclick="withdrawAll()" class="px-4 rounded-2xl bg-gray-100 text-xs font-semibold flex-shrink-0">All</button>
                   </div>
                   <div class="text-[11px] text-gray-400 mb-5">The amount is set aside as soon as you ask. An admin approves it within ${PAID_SELLER_APPROVAL_HOURS} hours, then it is sent to your account.</div>
-                  <button id="withdraw-submit-btn" onclick="submitWithdrawal()" class="w-full py-3 rounded-full text-white font-semibold text-sm" style="${creatorNavyBtn}">Request withdrawal</button>` : ''}
+                  ${withdrawSlideHTML(d)}` : ''}
               </div>
             </div>`;
         }
