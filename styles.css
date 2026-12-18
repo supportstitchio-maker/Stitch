@@ -15135,3 +15135,13 @@ body.dark-mode #overlay button.cq-on{ border-color:#f2f2f2 !important; box-shado
 .cxs-pill.cxq-pilltimer.low{ background:#fee2e2; color:#dc2626; animation:cxqPillPulse 1s ease-in-out infinite; }
 body.dark-mode .cxs-pill.cxq-pilltimer.low{ background:#4c1d1d; color:#f87171; }
 @keyframes cxqPillPulse{ 50%{ opacity:.65; } }
+
+/* Drop-down menus on desktop never show the pull-up sheet's grab bar (the little horizontal bar).
+   It stays on the sheets that pull up from the bottom (phones). Covers the 4px and 5px bars in every menu. */
+.dsk-menu > div[style*="height:4px"],
+.dsk-menu > div[style*="height:5px"],
+.dsk-menu > div[style*="height: 4px"],
+.dsk-menu > div[style*="height: 5px"],
+.dsk-menu > .cu-bsheet-grab,
+.dsk-menu > .ws-grab,
+.dsk-menu > .convo-sheet-grabber{ display:none !important; }
