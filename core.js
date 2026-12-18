@@ -2614,6 +2614,8 @@
               while (p) {
                 if (p.classList && p.classList.contains('ov-sticky-head')) return p.hasAttribute('data-hos-off') ? null : p;
                 if (p.children && p.children.length === 1 && p.firstElementChild.classList.contains('ov-sticky-head')) return p.firstElementChild.hasAttribute('data-hos-off') ? null : p.firstElementChild;
+                // a wrapper holding the header next to its desktop breadcrumb (e.g. Select network)
+                if (p.children && p.children.length > 1) { const inner = p.querySelector(':scope > .ov-sticky-head'); if (inner) return inner.hasAttribute('data-hos-off') ? null : inner; }
                 p = p.previousElementSibling;
               }
               el = el.parentElement;

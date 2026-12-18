@@ -1364,8 +1364,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function restoreInboxPillScroll(prevLeft, nudge){
           const row = document.getElementById('inbox-filterbar-row');
           if (!row) return;
-          row.scrollLeft = 0;   // pills are static: never leave them scrolled sideways
-          return;
+          // keep the row where it was scrolled, then bring the tapped pill fully into view
+          if (typeof prevLeft === 'number') row.scrollLeft = prevLeft;
           // Only bring the selected pill into view right after tapping a pill; background refreshes must leave the row where the finger left it
           if (!nudge) return;
           const active = row.querySelector('[data-pill-active="1"]');
@@ -1417,7 +1417,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               `}
             </div>
             <div id="inbox-filterbar" class="sticky z-10 bg-gray-50 px-5 pb-3 border-b border-gray-100">
-              <div class="mg-pills flex overflow-x-auto no-scrollbar" id="inbox-filterbar-row">${inboxFilterBarRowHTML()}</div>
+              <div class="mg-pills pill-bleed flex gap-2 overflow-x-auto no-scrollbar pb-1" id="inbox-filterbar-row">${inboxFilterBarRowHTML()}</div>
             </div>
             <div class="mg-list" id="inbox-list">${inboxContent()}</div>`;
           stickBarsStack(['inbox-titlebar','inbox-searchbar','inbox-filterbar']);

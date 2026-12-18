@@ -15331,3 +15331,8 @@ html body .ar-page .qr-pills.qr-pills:not(#_):not(#__){ display:flex !important;
 html body .ar-page .qr-pills.qr-pills .filter-pill:not(#_):not(#__){ flex:0 0 auto !important; width:auto !important; min-width:0 !important; justify-content:center; }
 html body .mg-cphead{ transition:transform .28s cubic-bezier(.22,1,.36,1), opacity .2s ease; will-change:transform; }
 html body .mg-cphead.mg-hide{ transform:translateY(-110%); opacity:0; pointer-events:none; }
+
+/* Messages pills: one row that swipes sideways, like the other pages (phone and desktop) */
+html body #inbox-filterbar-row.mg-pills.mg-pills:not(#_){ flex-wrap:nowrap !important; overflow-x:auto !important; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+html body #inbox-filterbar-row.mg-pills::-webkit-scrollbar{ display:none; }
+html body #inbox-filterbar-row.mg-pills > .filter-pill{ flex:0 0 auto !important; white-space:nowrap; }
