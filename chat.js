@@ -1302,11 +1302,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <div class="text-sm font-semibold grad-text">${selectedConvos.size} selected</div>
                 <button onclick="toggleInboxActionsMenu()" class="w-10 h-10 flex items-center justify-center">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="12" cy="18.5" r="1.35"/></svg>')}</button>
               ` : `
-                <span id="inbox-username-el" class="mg-title">Messages</span>
+                <h1 id="inbox-username-el" class="mg-title text-base font-bold font-display grad-text whitespace-nowrap">Messages</h1>
                 <div class="mg-duo flex-shrink-0">
-                  <button onclick="closeInboxFilterMenuDom();openOverlay('newMessage')" title="New message" aria-label="New message"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
+                  <button onclick="closeInboxFilterMenuDom();openOverlay('newMessage')" title="New message" aria-label="New message"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
                   <i aria-hidden="true"></i>
-                  <button id="inbox-filter-btn" onclick="toggleInboxFilterMenu()" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h10M4 17.5h16"/></svg></button>
+                  <button id="inbox-filter-btn" onclick="toggleInboxFilterMenu()" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
                 </div>
               `}
             </div>`;
@@ -1319,7 +1319,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         function inboxFilterBarRowHTML(){
           const unreadOn = inboxFilter === 'general' && inboxViewFilter === 'unread';
-          const pill = (key, label, on, onclick) => `<button onclick="${onclick}" ${on ? 'data-pill-active="1"' : ''} class="mg-pill flex-shrink-0 ${on ? 'on' : ''}">${label}</button>`;
+          const pill = (key, label, on, onclick) => `<button onclick="${onclick}" ${on ? 'data-pill-active="1"' : ''} class="filter-pill flex-shrink-0 ${on ? 'on' : ''}">${label}</button>`;
           const out = [];
           inboxFilters.forEach(([key,label,count]) => {
             const effectiveCount = key === 'requests' ? requestConvos.length
@@ -5088,7 +5088,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               body.dark-mode .cp-chip{background:#2a2a2a;color:#d1d5db;}
               @media (prefers-reduced-motion: reduce){.cp-rise{animation:none;}}
             </style>
-            <div id="convo-profile-scroll" class="mg-cp ${embed ? '' : 'flex-1 overflow-y-auto'}" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;">
+            <div id="convo-profile-scroll" ${embed ? '' : 'onscroll="mgCpHeadScroll(this)"'} class="mg-cp ${embed ? '' : 'flex-1 overflow-y-auto'}" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;">
               ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Group info' : 'Contact info'}</div><button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb cp-press">${cpDotsIcon()}</button></div>`}
               <div class="p-5 ${window.__cpNoRise ? '' : 'cp-rise'}" style="padding-top:8px;${embed ? 'position:relative;' : ''}">
                 ${embed ? `<button onclick="toggleCpMenu(event, true)" aria-label="More" class="cp-float-more cp-press" style="top:12px;right:12px;">${cpDotsIcon()}</button>` : ''}
@@ -5118,7 +5118,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                   ${pd && typeof profileLinksHTML === 'function' ? profileLinksHTML(pd.links) : ''}
                 `}
               </div>
-              <div class="px-5 pb-8">
+              <div class="px-5" style="padding-bottom:calc(140px + env(safe-area-inset-bottom, 0px));">
                 <div class="mg-acts" style="grid-template-columns:repeat(${acts.length},1fr);">
                   ${acts.map(a => `<button onclick="${a[2]}" class="mg-act cp-press">${cpIcon(a[0])}<span>${a[1]}</span></button>`).join('')}
                 </div>
@@ -5173,6 +5173,15 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             </div>`;
         }
 
+        // Contact info / Group info: the header slides away while scrolling down and comes back when scrolling up
+        function mgCpHeadScroll(el){
+          const h = el && el.querySelector('.mg-cphead'); if (!h) return;
+          const y = el.scrollTop, last = el.__mgLastY || 0;
+          if (y > last + 6 && y > 60) h.classList.add('mg-hide');
+          else if (y < last - 6 || y <= 60) h.classList.remove('mg-hide');
+          if (Math.abs(y - last) > 6 || y <= 60) el.__mgLastY = y;
+        }
+        window.mgCpHeadScroll = mgCpHeadScroll;
         // ---- Contact info: floating Telegram-style menu (Message, Mute, Call, Video, Search) ----
         function cpDotsIcon(){ return '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>'; }
         function closeCpMenu(){ const m = document.getElementById('cp-menu-layer'); if (m) m.remove(); }

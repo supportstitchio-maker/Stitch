@@ -15154,8 +15154,6 @@ body.dark-mode .cxs-pill.cxq-pilltimer.low{ background:#4c1d1d; color:#f87171; }
 html body .mg-av{ background:#eef0f3 !important; color:#6b7280 !important; }
 html body.dark-mode .mg-av{ background:#2f2f32 !important; color:#c7c7cc !important; }
 /* Inbox title + one pill holding the pen and the menu */
-html body .mg-title{ font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:26px; line-height:1.1; color:#1e90ff; -webkit-text-fill-color:currentColor; white-space:nowrap; }
-html body.dark-mode .mg-title{ color:#f2f2f2; }
 html body .mg-duo{ display:flex; align-items:center; height:44px; padding:0 4px; border-radius:22px; background:#fff; box-shadow:0 4px 14px rgba(15,40,90,.10); }
 html body .mg-duo button{ width:42px; height:44px; display:flex; align-items:center; justify-content:center; color:#1e90ff; }
 html body .mg-duo button svg{ color:#1e90ff !important; stroke:currentColor !important; }
@@ -15306,11 +15304,10 @@ html body.dark-mode .tq-pill .tq-sep{ background:#48484d; }
 
 /* Mobile messaging header: title the same size as other page headers; pen + menu in one round floating pill */
 @media (max-width:1099px){
-  html body #inbox-titlebar #inbox-username-el.mg-title:not(#_){ font-size:21px !important; }
   html body .mg-cpttl{ font-size:21px; }
 }
-html body .mg-duo:not(#_){ height:46px; padding:0 6px; border-radius:9999px !important; corner-shape:round !important; background:var(--fp-bg, #fff) !important; border:1px solid var(--fp-bd, transparent) !important; box-shadow:var(--fp-sh, 0 4px 14px rgba(15,40,90,.10)) !important; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
-html body .mg-duo:not(#_) button, html body .mg-duo #inbox-filter-btn:not(#_):not(#__):not(#___){ width:40px !important; height:44px !important; }
+html body .mg-duo:not(#_){ height:42px; padding:0 4px; border-radius:9999px !important; corner-shape:round !important; background:var(--fp-bg, #fff) !important; border:1px solid var(--fp-bd, transparent) !important; box-shadow:var(--fp-sh, 0 4px 14px rgba(15,40,90,.10)) !important; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+html body .mg-duo:not(#_) button, html body .mg-duo #inbox-filter-btn:not(#_):not(#__):not(#___){ width:38px !important; height:40px !important; }
 html body.dark-mode .mg-duo:not(#_){ background:#2f2f32 !important; border-color:transparent !important; box-shadow:none !important; }
 
 /* Timer sits plainly inside the header pill with the bell: no shape of its own */
@@ -15332,3 +15329,5 @@ html body .qr-note{ font-size:13.5px; color:var(--sub, #6b7280); margin:0 2px 12
 html body .ar-split{ height:6px !important; }
 html body .ar-page .qr-pills.qr-pills:not(#_):not(#__){ display:flex !important; grid-template-columns:none !important; flex-wrap:wrap !important; gap:8px !important; }
 html body .ar-page .qr-pills.qr-pills .filter-pill:not(#_):not(#__){ flex:0 0 auto !important; width:auto !important; min-width:0 !important; justify-content:center; }
+html body .mg-cphead{ transition:transform .28s cubic-bezier(.22,1,.36,1), opacity .2s ease; will-change:transform; }
+html body .mg-cphead.mg-hide{ transform:translateY(-110%); opacity:0; pointer-events:none; }
