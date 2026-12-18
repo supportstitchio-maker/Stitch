@@ -21,6 +21,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           renderInboxTab();
         }
         function onInboxSearchInput(val){
+          inboxSearchActive = true;   // desktop shows the box all the time, so typing itself turns the search on
           inboxSearchQuery = val;
           const list = document.getElementById('inbox-list');
           if (list) list.innerHTML = inboxContent();
@@ -42,17 +43,27 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const wrap = document.createElement('div');
           wrap.innerHTML = inboxFilterMenuHTML();
           while (wrap.firstElementChild) document.body.appendChild(wrap.firstElementChild);
+          // the desktop styling is applied a moment after the menu is added, so place it once that has happened
+          requestAnimationFrame(positionInboxFilterDropdown);
+          setTimeout(positionInboxFilterDropdown, 60);
         }
 
+        // Desktop: the menu drops down right under the three dots (phones keep the pull-up sheet).
         function positionInboxFilterDropdown(){
           const btn = document.getElementById('inbox-filter-btn');
-          const dropdown = document.getElementById('inbox-filter-dropdown');
-          const row = document.getElementById('inbox-titlebar-row');
-          if (!btn || !dropdown || !row) return;
-          const btnRect = btn.getBoundingClientRect();
-          const rowRect = row.getBoundingClientRect();
-          dropdown.style.left = (btnRect.left - rowRect.left) + 'px';
-          dropdown.style.top = (btnRect.bottom - rowRect.top + 8) + 'px';
+          const dd = document.getElementById('inbox-filter-dropdown');
+          if (!btn || !dd) return;
+          if (!(window.matchMedia && window.matchMedia('(min-width:1100px) and (hover:hover) and (pointer:fine)').matches)) return;
+          const r = btn.getBoundingClientRect();
+          if (!r.width && !r.height) return;
+          const w = dd.offsetWidth || 272, h = dd.offsetHeight || 220;
+          const vw = window.innerWidth, vh = window.innerHeight;
+          let left = r.right - w;                                  // right edge lines up with the dots
+          left = Math.max(12, Math.min(left, vw - w - 12));
+          let top = r.bottom + 8;                                  // just below the dots
+          if (top + h > vh - 12) top = Math.max(12, r.top - h - 8);
+          dd.style.setProperty('left', left + 'px', 'important');
+          dd.style.setProperty('top', top + 'px', 'important');
         }
 
         function closeInboxFilterMenuDom(){

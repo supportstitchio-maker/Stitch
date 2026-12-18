@@ -4107,6 +4107,7 @@ window.addEventListener('online', () => { realOfflineCheck(); });
     return s.indexOf('padding:10px0') >= 0 ? 'menu' : 'dialog';
   }
   function place(el){
+    if (el.id === 'inbox-filter-dropdown') return;   // placed under its own dots button by positionInboxFilterDropdown() in chat.js
     var w = el.offsetWidth || 272, h = el.offsetHeight || 200, vw = window.innerWidth, vh = window.innerHeight;
     // The side panel sits on top of this area: keep the menu to the left of it so it is never covered
     try {
