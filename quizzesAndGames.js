@@ -910,21 +910,13 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
 
         function examLoadingMarkup(){
           if (typeof examFocusEnter === 'function') examFocusEnter();   // hide the side panels before the loading screen shows
-          // Plain themed screen with a lively hourglass (sand runs down, then it flips). No logo, curtain or skeleton.
+          // Plain themed screen with a small stack of question cards (the top one flicks away, then comes back). No logo, curtain or skeleton.
           return `
             <div id="exam-loading-overlay" class="exam-plain-cover" role="status" aria-busy="true">
-              <div class="hg-wrap">
-                <div class="hg-glow" aria-hidden="true"></div>
-                <svg class="hg" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true" focusable="false">
-                  <defs>
-                    <clipPath id="hgTop"><path d="M18 7H46C46 22 35 28 32 32C29 28 18 22 18 7Z"/></clipPath>
-                    <clipPath id="hgBot"><path d="M32 32C35 36 46 42 46 57H18C18 42 29 36 32 32Z"/></clipPath>
-                  </defs>
-                  <g clip-path="url(#hgTop)"><rect class="hg-sand hg-sand-top" x="17" y="7" width="30" height="25"/></g>
-                  <g clip-path="url(#hgBot)"><rect class="hg-sand hg-sand-bot" x="17" y="32" width="30" height="25"/></g>
-                  <line class="hg-stream" x1="32" y1="31" x2="32" y2="56"/>
-                  <path class="hg-glass" d="M15 6H49M15 58H49M18 6C18 22 29 28 32 32C29 36 18 42 18 58M46 6C46 22 35 28 32 32C35 36 46 42 46 58"/>
-                </svg>
+              <div class="qc-stack" aria-hidden="true">
+                <div class="qc-card qc-c1"><i></i><i></i><i></i><i></i></div>
+                <div class="qc-card qc-c2"><i></i><i></i><i></i><i></i></div>
+                <div class="qc-card qc-c3"><i></i><i></i><i></i><i></i></div>
               </div>
               <div id="exam-loading-text" class="hg-label">${examLoadingLabel()}</div>
             </div>`;

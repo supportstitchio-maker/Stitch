@@ -840,7 +840,7 @@
   var nav = [];
   /* Own-page layer: Summary, Saved and Diagrams open on their own full-screen page (own back arrow and bell) that sits
      above everything, so the Workspace/Feed never shows beneath and the arrow only closes this one page. */
-  var LAYER_SUBS = ['summary', 'saved', 'savedSum', 'diagrams', 'library', 'flashcards', 'talk'];
+  var LAYER_SUBS = ['summary', 'saved', 'savedSum', 'diagrams', 'library', 'flashcards', 'talk', 'practice'];
   var wsSubFrom = '';   /* page a Library visit came from (Talk), so the arrow returns there first */
   var wsLayerBase = null, wsLayerPushed = false;
   function layerOK(){ return window.innerWidth < 1100; }
@@ -3004,7 +3004,8 @@
   .qz-pills,.qz-more{display:flex;flex-wrap:wrap;gap:8px}
   .qz-pill{height:36px;padding:0 16px;border:1px solid var(--ws-line);background:var(--ws-bg);color:var(--ws-ink);font-size:13px;font-weight:600;border-radius:18px;cursor:pointer;transition:transform .15s ease}
   .qz-pill:active{transform:scale(.96)}
-  .qz-pill.on{background:#1e90ff;border-color:#1e90ff;color:#fff}
+  .qz-pill.on{background:#eef6ff;border-color:#1e90ff;color:#1e90ff;box-shadow:0 3px 12px rgba(30,144,255,.22)}
+  body.dark-mode .qz-pill.on{background:rgba(30,144,255,.16);border-color:#1e90ff;color:#60a5fa}
   @supports (corner-shape:squircle){.qz-pill{corner-shape:squircle;border-radius:28px}}
   .qz-more{margin-top:14px}
   .qz-cta{width:100%;height:50px;border:0;background:#111111;color:#fff;font-family:'Gendy','Montserrat',sans-serif;font-weight:700;font-size:16px;border-radius:25px;cursor:pointer}
