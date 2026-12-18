@@ -37,11 +37,20 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
 
         // Header row for the pages inside the challenge sheet: same look as overlayHeader's
         // right-aligned variant (gradient back arrow on the left, gradient display title on the right)
-        function challengeSheetHeader(title, backAction, titleColor){
+        function challengeSheetHeader(title, backAction, titleColor, opts){
+          opts = opts || {};
+          const titleStyle = `min-width:0;${titleColor ? `color:${titleColor};background:none;-webkit-text-fill-color:${titleColor};` : ''}`;
+          // opts.noBack: no back arrow, the title sits on the left where the arrow would be
+          if (opts.noBack) {
+            return `
+            <div class="flex items-center gap-4 mb-4">
+              <div class="font-semibold text-lg font-display ${titleColor ? '' : 'grad-text '}text-left" style="${titleStyle}">${title}</div>
+            </div>`;
+          }
           return `
             <div class="flex items-center justify-between gap-4 mb-4">
               <button onclick="${backAction || 'closeChallengeModal()'}" class="flex items-center flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
-              <div class="font-semibold text-lg font-display ${titleColor ? '' : 'grad-text '}text-right" style="min-width:0;${titleColor ? `color:${titleColor};background:none;-webkit-text-fill-color:${titleColor};` : ''}">${title}</div>
+              <div class="font-semibold text-lg font-display ${titleColor ? '' : 'grad-text '}text-right" style="${titleStyle}">${title}</div>
             </div>`;
         }
 
@@ -750,7 +759,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           const who = mockTestResourceLabel ? escapeHtml(mockTestResourceLabel) : (n === courseBank.length ? 'All courses' : n + ' course' + (n === 1 ? '' : 's'));
           return `
             <div class="ar-root">
-            ${challengeSheetHeader('Mock Test', null, '#1e90ff')}
+            ${challengeSheetHeader('Mock Test', null, '#1e90ff', { noBack: true })}
             <div class="text-sm text-gray-500 mb-4">${who} selected. Pick the size and the kind of questions.</div>
             <div class="ar-card mb-3">
               <div class="ar-h">Questions</div>

@@ -73,6 +73,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           modalBackStack.pop();
           if (!fromPopState) {
             suppressNextPopstate = true;
+            // Tell the Workspace page this history step belongs to a sheet closing, not to the page itself
+            window.__modalPopPending = true;
+            setTimeout(() => { window.__modalPopPending = false; }, 900);
             history.back();
           }
         }

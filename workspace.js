@@ -931,6 +931,10 @@
     /* Our own history steps first: the entry we land on may carry the app's tab/overlay state, which must not
        reach the app-wide back handler (it would send you out to the Feed) */
     if (wsSwallow > 0) { wsSwallow--; e.stopImmediatePropagation(); return true; }
+    /* A sheet on top (Mock Test set-up, confirm sheets...) owns this step: closing it, by tapping outside it or with the
+       phone back, must only close the sheet and leave the page underneath (e.g. the quiz page) where it is */
+    if (window.__modalPopPending) { window.__modalPopPending = false; return false; }
+    try { if (typeof modalBackStack !== 'undefined' && modalBackStack.length) return false; } catch(x){}
     if (OV.on) { e.stopImmediatePropagation(); ovClose(true); return true; }
     if (LV.on) { e.stopImmediatePropagation(); lvEnd(true); return true; }
     if (wsLayerBase && !overlayUp()) {
