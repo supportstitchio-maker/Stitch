@@ -1689,39 +1689,58 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         // Welcome page: what to expect, before any question
         function posterAppWelcomeHTML(){
           const steps = [
-            ['What to post', 'Jobs, internships, courses and more, 20 seconds'],
-            ['About you and your business', 'Who you are and what you do, 2 min'],
-            ["Verify it's you", 'Document, ID and a live selfie, 2 min'],
+            ['What to post', 'Jobs, internships, courses'],
+            ['You and your business', 'Who you are and what you do'],
+            ["Verify it's you", 'Document, ID and a live selfie'],
             ['Review and send', 'Check your details and submit'],
           ];
+          const hrs = (typeof PAID_SELLER_APPROVAL_HOURS !== 'undefined') ? PAID_SELLER_APPROVAL_HOURS : 72;
           return `
-            <div class="pa-hero" style="position:relative;overflow:hidden;border-radius:28px;background:#f4f8ff;padding:18px 18px 20px;" aria-hidden="false">
-              <div style="position:relative;height:100px;margin-bottom:16px;" aria-hidden="true">
-                <div style="position:absolute;left:0;right:0;top:0px;transform:scale(0.92);opacity:0.6;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 16px rgba(30,64,140,.12);display:flex;align-items:center;gap:10px;">
-                  <span style="width:30px;height:30px;border-radius:10px;background:#1e90ff;flex:none;"></span>
-                  <div style="min-width:0;"><div style="font-size:12.5px;font-weight:700;color:#0f1f3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Research Assistant</div><div style="font-size:11px;color:#6b7a90;">On-site &middot; 6 weeks</div></div>
-                  
+            <style>
+              .pa-w-card{background:#fff;border:1px solid #e9edf2;border-radius:22px;box-shadow:0 4px 16px rgba(11,31,63,.06)}
+              .pa-w-h{font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:clamp(12px,3.65vw,20px);line-height:1.2;color:#0f172a;white-space:nowrap;margin:0}
+              .pa-w-stack{position:relative;height:178px;margin-top:16px}
+              .pa-w-back{position:absolute;left:0;right:0;height:60px;transform-origin:center top}
+              .pa-w-main{position:absolute;left:0;right:0;top:44px;height:134px;border-radius:26px;padding:20px 22px;box-shadow:0 14px 30px rgba(11,31,63,.12);corner-shape:squircle}
+              .pa-w-kick{font-size:11px;font-weight:800;letter-spacing:.07em;color:#1e90ff}
+              .pa-w-title{font-family:'Gendy','Montserrat',sans-serif;font-size:21px;line-height:1.1;color:#0f1f3a;margin-top:6px}
+              .pa-w-meta{font-size:12px;color:#6b7a90;margin-top:3px}
+              .pa-w-big{font-family:'Gendy','Montserrat',sans-serif;font-size:52px;line-height:.9;color:#1e90ff;text-align:right}
+              .pa-w-applied{font-size:11px;font-weight:700;color:#6b7a90;margin-top:2px;text-align:right}
+              .pa-w-bar{position:absolute;left:22px;right:22px;bottom:16px;height:6px;border-radius:3px;background:#eaf4ff}
+              .pa-w-bar i{display:block;width:62%;height:100%;border-radius:3px;background:#1e90ff}
+              .pa-w-stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px}
+              .pa-w-stats > div{padding:11px 6px;text-align:center}
+              .pa-w-stats > div + div{border-left:1px solid #e9edf2}
+              .pa-w-stats b{display:block;font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:15px;color:#111827}
+              .pa-w-stats span{display:block;font-size:11.5px;color:#6b7a90;margin-top:1px}
+              body.dark-mode .pa-w-card, body.dark-mode .pa-w-main{background:#1e1e1e;border-color:#2b2b2b;box-shadow:none}
+              body.dark-mode .pa-w-h, body.dark-mode .pa-w-title, body.dark-mode .pa-w-stats b{color:#f2f2f2}
+              body.dark-mode .pa-w-meta, body.dark-mode .pa-w-applied, body.dark-mode .pa-w-stats span{color:#9aa3b2}
+              body.dark-mode .pa-w-bar{background:rgba(30,144,255,.18)}
+              body.dark-mode .pa-w-stats > div + div{border-left-color:#2b2b2b}
+            </style>
+            <h2 class="pa-w-h">Your listings, in front of every student on Stittch</h2>
+            <div class="pa-w-stack" aria-hidden="true">
+              <div class="pa-w-card pa-w-back" style="top:0;transform:scale(.86);opacity:.6;"></div>
+              <div class="pa-w-card pa-w-back" style="top:16px;transform:scale(.93);"></div>
+              <div class="pa-w-card pa-w-main">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                  <div><div class="pa-w-kick">YOUR LISTING</div><div class="pa-w-title">Data Analyst Intern</div><div class="pa-w-meta">Your business &middot; Hybrid</div></div>
+                  <div><div class="pa-w-big">5</div><div class="pa-w-applied">applied</div></div>
                 </div>
-                <div style="position:absolute;left:0;right:0;top:22px;transform:scale(0.96);opacity:0.85;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 16px rgba(30,64,140,.12);display:flex;align-items:center;gap:10px;">
-                  <span style="width:30px;height:30px;border-radius:10px;background:#2457c5;flex:none;"></span>
-                  <div style="min-width:0;"><div style="font-size:12.5px;font-weight:700;color:#0f1f3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Excel for Beginners</div><div style="font-size:11px;color:#6b7a90;">Course &middot; Free</div></div>
-                  <span style="margin-left:auto;flex:none;font-size:10px;font-weight:700;color:#1e90ff;background:#eaf4ff;border-radius:8px;padding:3px 8px;">COURSE</span>
-                </div>
-                <div style="position:absolute;left:0;right:0;top:46px;transform:scale(1);opacity:1;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 6px 16px rgba(30,64,140,.12);display:flex;align-items:center;gap:10px;">
-                  <span style="width:30px;height:30px;border-radius:10px;background:#1e90ff;flex:none;"></span>
-                  <div style="min-width:0;"><div style="font-size:12.5px;font-weight:700;color:#0f1f3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Data Analyst Intern</div><div style="font-size:11px;color:#6b7a90;">Your business &middot; Hybrid</div></div>
-                  <span style="margin-left:auto;flex:none;font-size:10px;font-weight:700;color:#1e90ff;background:#eaf4ff;border-radius:8px;padding:3px 8px;">5 APPLIED</span>
-                </div>
+                <div class="pa-w-bar"><i></i></div>
               </div>
-              <div class="disp" style="position:relative;font-size:22px;line-height:1.15;color:#0f1f3a;">Your listings, in front of every student on Stittch</div>
             </div>
-            <style>body.dark-mode .pa-hero{background:rgba(30,144,255,.10)!important}body.dark-mode .pa-hero .disp{color:#e8eef7!important}</style>
-            <div class="pa-sub" style="margin-top:14px;">Short steps. An admin reviews every application, usually within ${PAID_SELLER_APPROVAL_HOURS} hours.</div>
-            <div style="margin-top:8px;">
+            <div class="pa-w-card pa-w-stats">
+              <div><b>4 steps</b><span>to finish</span></div>
+              <div><b>~5 min</b><span>your time</span></div>
+              <div><b>${hrs} hrs</b><span>admin review</span></div>
+            </div>
+            <div style="margin-top:6px;">
               ${steps.map((st, i) => `
                 <div class="pa-step"><span class="pa-stepnum">${i + 1}</span><div><div class="pa-steptitle">${st[0]}</div><div class="pa-stepsub">${st[1]}</div></div></div>`).join('')}
-            </div>
-            <div class="pa-hint" style="display:flex;align-items:center;gap:8px;margin-top:16px;"><svg viewBox="0 0 24 24" class="w-4 h-4" style="flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><span>Your documents are private. Only admins can see them.</span></div>`;
+            </div>`;
         }
 
         // Review page: what you entered, with an Edit link back to the page it came from
