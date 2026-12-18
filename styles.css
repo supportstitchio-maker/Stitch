@@ -9146,28 +9146,25 @@ body:has(#exam-loading-overlay) :is(#screen,.tab-ghost) .ws-fl,
 body:has(#exam-loading-overlay) :is(#screen,.tab-ghost) .ws-hdr-home,
 body:has(#exam-loading-overlay) .ws-dock{ display:none !important; }
 
-/* Hourglass loader: sand runs down, the glass flips, repeat */
-.hg-wrap{ position:relative; width:60px; height:60px; display:flex; align-items:center; justify-content:center; }
-.hg-glow{ position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle, rgba(30,144,255,.20) 0%, rgba(30,144,255,0) 70%); animation:hgPulse 2.4s ease-in-out infinite; }
-.hg{ position:relative; color:#1e90ff; animation:hgFlip 2.4s cubic-bezier(.6,0,.3,1) infinite; }
-.hg-glass{ fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
-.hg-sand{ fill:#4169e1; transform-box:fill-box; transform-origin:50% 100%; }
-/* dark mode: a darker, subdued hourglass instead of the bright blue */
-body.dark-mode .hg{ color:#5a6475; }
-body.dark-mode .hg-sand{ fill:#2d5a9e; }
-body.dark-mode .hg-glow{ background:radial-gradient(circle, rgba(90,100,117,.18) 0%, rgba(90,100,117,0) 70%); }
-.hg-sand-top{ animation:hgTop 2.4s linear infinite; }
-.hg-sand-bot{ animation:hgBot 2.4s linear infinite; }
-.hg-stream{ stroke:#4169e1; stroke-width:2; stroke-linecap:round; stroke-dasharray:3 3; animation:hgStream 2.4s linear infinite; }
-body.dark-mode .hg-stream{ stroke:#2d5a9e; }
+/* Exam loader: a stack of question cards, the top one flicks away and slides back */
+.qc-stack{ position:relative; width:58px; height:70px; margin-right:8px; }
+.qc-card{ position:absolute; inset:0; box-sizing:border-box; padding:11px 9px; border-radius:12px; background:#ffffff; border:1.5px solid #1e90ff; box-shadow:0 5px 14px rgba(30,144,255,.18); }
+.qc-card i{ display:block; height:5px; border-radius:3px; background:#cfe4ff; margin-bottom:6px; }
+.qc-card i:first-child{ background:#1e90ff; width:70%; }
+.qc-card i:nth-child(3){ width:80%; }
+.qc-card i:nth-child(4){ width:55%; }
+.qc-c1{ transform:translate(8px,8px) rotate(6deg); opacity:.45; }
+.qc-c2{ transform:translate(4px,4px) rotate(3deg); opacity:.7; }
+.qc-c3{ animation:qcFlip 1.8s cubic-bezier(.6,0,.3,1) infinite; }
+@keyframes qcFlip{ 0%,35%{ transform:none; opacity:1; } 60%{ transform:translate(-54px,-5px) rotate(-14deg); opacity:0; } 61%{ transform:translate(8px,8px) rotate(6deg); opacity:0; } 85%,100%{ transform:none; opacity:1; } }
+body.dark-mode .qc-card{ background:#1e1e1e; border-color:#3a3a3e; box-shadow:0 5px 14px rgba(0,0,0,.45); }
+body.dark-mode .qc-card i{ background:#2f2f32; }
+body.dark-mode .qc-card i:first-child{ background:#f2f2f2; }
+@media (prefers-reduced-motion:reduce){ .qc-c3{ animation-duration:6s; } }
+#quiz-loading-cover{ position:fixed; z-index:100000; transition:opacity .25s ease; }
+#quiz-loading-cover.qc-out{ opacity:0; pointer-events:none; }
 .hg-label{ font-family:'Gendy','Montserrat',sans-serif; font-size:13px; font-weight:600; letter-spacing:.2px; color:#6b7280; min-width:110px; text-align:center; }
 body.dark-mode .hg-label{ color:#7d8696; }
-@keyframes hgTop{ 0%{ transform:scaleY(1); } 80%,100%{ transform:scaleY(0); } }
-@keyframes hgBot{ 0%{ transform:scaleY(0); } 80%,100%{ transform:scaleY(1); } }
-@keyframes hgFlip{ 0%,82%{ transform:rotate(0deg); } 100%{ transform:rotate(180deg); } }
-@keyframes hgStream{ 0%{ stroke-dashoffset:0; opacity:1; } 78%{ opacity:1; } 80%,100%{ stroke-dashoffset:-12; opacity:0; } }
-@keyframes hgPulse{ 0%,100%{ transform:scale(.85); opacity:.7; } 50%{ transform:scale(1.1); opacity:1; } }
-@media (prefers-reduced-motion:reduce){ .hg,.hg-glow,.hg-sand-top,.hg-sand-bot,.hg-stream{ animation-duration:6s; } }
 
 /* Notice Board: no separate white panel on desktop, it rests on the app background like the rest of the page */
 @media (min-width:1100px){

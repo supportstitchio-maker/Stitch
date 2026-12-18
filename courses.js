@@ -4195,11 +4195,28 @@ try {
         function courseQuizClockKey(itemId){ return 'stx-qclock-' + (currentUserId || 'guest') + '-' + itemId; }
         function courseQuizDeadline(itemId){ try { const v = parseInt(localStorage.getItem(courseQuizClockKey(itemId)), 10); return v > 0 ? v : 0; } catch(e){ return 0; } }
         function courseQuizTimed(c, it){ return !!(courseQuizSeconds(it) && courseIsStudentView(c) && !courseQuizSubmitted[it.id]); }
+        // Quiz loading screen: the same stack of question cards as the practice exam loader. Shows briefly over
+        // everything, then runs the start (so the clock only begins once the quiz is on screen) and fades away.
+        function stitchQuizLoading(label, run, ms){
+          if (document.getElementById('quiz-loading-cover')) return;
+          const d = document.createElement('div');
+          d.id = 'quiz-loading-cover'; d.className = 'exam-plain-cover qc-cover'; d.setAttribute('role', 'status'); d.setAttribute('aria-busy', 'true');
+          d.innerHTML = '<div class="qc-stack" aria-hidden="true">' + [1, 2, 3].map(n => '<div class="qc-card qc-c' + n + '"><i></i><i></i><i></i><i></i></div>').join('') + '</div><div class="hg-label">' + (label || 'Loading quiz') + '</div>';
+          document.body.appendChild(d);
+          setTimeout(() => {
+            try { run(); } catch (e) { console.error(e); }
+            d.classList.add('qc-out');
+            setTimeout(() => d.remove(), 260);
+          }, ms || 1100);
+        }
+        window.stitchQuizLoading = stitchQuizLoading;
         function startCourseQuiz(){
           const { course, item } = findCourseItem(); if (!item) return;
-          try { localStorage.setItem(courseQuizClockKey(item.id), String(Date.now() + courseQuizSeconds(item) * 1000)); } catch(e){}
-          const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseItemDetailHTML();
-          courseQuizClockRun();
+          stitchQuizLoading('Loading quiz', () => {
+            try { localStorage.setItem(courseQuizClockKey(item.id), String(Date.now() + courseQuizSeconds(item) * 1000)); } catch(e){}
+            const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseItemDetailHTML();
+            courseQuizClockRun();
+          });
         }
         let courseQuizClockIv = null;
         function courseQuizClockRun(){
@@ -13601,8 +13618,11 @@ try {
         function spaceQuizDeadline(wid){ try { const v = parseInt(localStorage.getItem(spaceQuizClockKey(wid)), 10); return v > 0 ? v : 0; } catch(e){ return 0; } }
         function startSpaceQuiz(wid){
           const w = currentClasswork(); if (!w || w.id !== wid) return;
-          try { localStorage.setItem(spaceQuizClockKey(wid), String(Date.now() + (parseInt(w.timeLimit, 10) || 0) * 60000)); } catch(e){}
-          document.getElementById('overlay').innerHTML = classworkDetailHTML();
+          stitchQuizLoading('Loading quiz', () => {
+            const w2 = currentClasswork(); if (!w2 || w2.id !== wid) return;
+            try { localStorage.setItem(spaceQuizClockKey(wid), String(Date.now() + (parseInt(w2.timeLimit, 10) || 0) * 60000)); } catch(e){}
+            document.getElementById('overlay').innerHTML = classworkDetailHTML();
+          });
         }
         function spaceQuizTimeUp(wid){
           const w = currentClasswork(); if (!w || w.id !== wid || myClassworkQuizSubmission(w)) return;
