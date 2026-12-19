@@ -15633,3 +15633,49 @@ html body.dark-mode .nb-act.nb-del{ color:#f87171; }
   html body #notifDetailModal > div{ border-radius:24px !important; max-width:480px; animation:dskPop .18s ease !important; }
   html body #notifDetailModal > div > div[style*="width:42px;height:5px"]{ display:none !important; }
 }
+
+/* ===== Notifications sheet (phones): same header, bare icon, selection bar and pop-up menu as the Notice Board sheet ===== */
+.ns-wrap{ display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
+html body .ns-wrap .ns-scroll{ overscroll-behavior:contain; -webkit-overflow-scrolling:touch; background:transparent !important; }
+html body .ns-wrap .ns-head h1{ margin:0; }
+/* the tool icon: no panel, no circle, no shadow, only the icon */
+html body .ns-wrap .ns-bare{
+  width:44px; height:40px; margin-right:-10px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; padding:0;
+  background:transparent !important; background-color:transparent !important; border:0 !important; border-radius:0 !important;
+  box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; color:#1e90ff;
+}
+html body .ns-wrap .ns-bare.ns-back{ width:36px; margin-right:0; margin-left:-10px; }
+html body .ns-wrap .ns-bare:active{ opacity:.55; }
+html body .ns-wrap .ns-txt-btn{
+  background:transparent !important; border:0 !important; box-shadow:none !important; padding:8px 0;
+  font-size:15px; font-weight:600; color:#1e90ff; white-space:nowrap;
+}
+html body .ns-wrap .ns-txt-btn:active{ opacity:.55; }
+html body.dark-mode .ns-wrap .ns-bare{ color:#ffffff; }
+html body.dark-mode .ns-wrap .ns-txt-btn{ color:#4da3ff; }
+html body.dark-mode .ns-wrap .ns-head h1, html body.dark-mode .ns-wrap .ns-head h1.grad-text{ color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; background:none !important; }
+/* the dragging sheets never scroll the page behind them */
+html body #overlay[data-kind="notifications"]:not(.hidden){ touch-action:pan-y; }
+@media (max-width:1099px){
+  html body #overlay[data-kind="notifications"]:not(.hidden) .ns-wrap .notif-wrap{ padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* ===== Phones: the profile button in the bottom bar has no circle behind it, just the picture with a thin outline ===== */
+@media (max-width:1099px){
+  html body #bottom-nav #nav-4:not(#_):not(#__),
+  html body #bottom-nav #nav-4.nav-on:not(#_):not(#__),
+  html body #bottom-nav #nav-4:not(.nav-on):not(#_):not(#__),
+  html body.dark-mode #bottom-nav #nav-4:not(#_):not(#__),
+  html body.dark-mode #bottom-nav #nav-4.nav-on:not(#_):not(#__),
+  html body.dark-mode #bottom-nav #nav-4:not(.nav-on):not(#_):not(#__){
+    background:transparent !important; background-color:transparent !important; background-image:none !important;
+    box-shadow:none !important; border:0 !important; outline:0 !important;
+    -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  }
+  html body #bottom-nav #nav-4 #nav-4-icon > span.rounded-full:not(#_):not(#__){
+    width:46px !important; height:46px !important; box-shadow:0 0 0 2px rgba(15,23,42,.35) !important;
+  }
+  html body.dark-mode #bottom-nav #nav-4 #nav-4-icon > span.rounded-full:not(#_):not(#__){ box-shadow:0 0 0 2px rgba(255,255,255,.45) !important; }
+  html body #bottom-nav #nav-4.nav-on #nav-4-icon > span.rounded-full:not(#_):not(#__),
+  html body.dark-mode #bottom-nav #nav-4.nav-on #nav-4-icon > span.rounded-full:not(#_):not(#__){ box-shadow:0 0 0 2.5px #1e90ff !important; }
+}

@@ -3313,6 +3313,8 @@
         function switchTab(n, fromPopState) {
           if (typeof courseQuizLeaveGuard === 'function' && courseQuizLeaveGuard(function(){ switchTab(n, false); }, fromPopState)) return;
           try { if (n !== currentTab) deskPageAnim(); } catch (e) {}
+          // A pull-up sheet (Notice Board) that is still open must never swallow a tab tap: close it, then go to the tab
+          try { if (document.getElementById('nb-sheet-wrap') && typeof closeNoticeBoardSheet === 'function') closeNoticeBoardSheet(fromPopState); } catch (e) {}
           // Tabs are locked while the Home skeleton is still loading after login/sign-up
           const lockedShell = document.getElementById('app-shell');
           if (lockedShell && lockedShell.classList.contains('boot-locked') && n !== 0) return;
@@ -5600,7 +5602,7 @@ function coverPickerHTML(o){
    The page follows the finger one-to-one, then (like Instagram / WhatsApp) the old page keeps
    gliding out while the next one slides in right behind it. A short flick is enough. */
 (function(){
-  var SEQ = [0, 1, 3, 'n'];            // Feed, Opportunities, Messaging, Notifications (a page, 'n'). Workspace is tap-only, never swiped to
+  var SEQ = [0, 1, 3, 2];              // Same order as the bottom bar: Feed, Jobs, Chats, Workspace. Notifications is a pull-up sheet now, not a page in this row
   var EASE = 'cubic-bezier(0.22, 0.85, 0.28, 1)';   // fast start, long soft landing
   var sx = 0, sy = 0, ok = false, lock = null, drag = false, busy = false;
   var ox = 0, lt = 0, vx = 0, W = 0, scr = null, curX = 0, pts = [];
@@ -5622,22 +5624,22 @@ function coverPickerHTML(o){
     }
     return false;
   }
-  // Where the person is in the row: a tab number, or 'n' while the Notifications page is open
+  // Where the person is in the row: a tab number. Any open page or sheet (Notifications included) takes them out of the row.
   function here(){
-    if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind) return currentOverlayKind === 'notifications' ? 'n' : null;
+    if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind) return null;
     if (typeof currentTab === 'undefined') return null;
-    // Workspace has swipes of its own and is only opened by tapping its button, so it is not part of the swipe row
+    // Workspace has swipes of its own: you can swipe INTO it from Chats, but not out of it with this gesture
     return (currentTab === 0 || currentTab === 1 || currentTab === 3) ? currentTab : null;
   }
   function surface(){
-    return here() === 'n' ? document.getElementById('overlay') : document.getElementById('screen');
+    return document.getElementById('screen');
   }
   function allowed(){
     if (window.innerWidth >= 1100) return false;
     if (here() === null) return false;
     var ov = document.getElementById('overlay');
-    if (here() === 'n') { if (!ov || ov.classList.contains('hidden')) return false; }
-    else if (ov && !ov.classList.contains('hidden')) return false;
+    if (ov && !ov.classList.contains('hidden')) return false;
+    if (document.getElementById('nb-sheet-wrap')) return false;
     var shell = document.getElementById('app-shell');
     if (shell && (shell.classList.contains('boot-locked') || shell.classList.contains('ws-locked'))) return false;
     if (document.querySelector('.modal:not(.hidden), [role="dialog"]:not(.hidden), #comment-sheet-panel, [id^="comment-sheet-panel-"]')) return false;
@@ -5652,7 +5654,7 @@ function coverPickerHTML(o){
   // The Notifications page is centred with its own transform, so moving it has to keep that
   function tx(x, el){ return (el && el.id === 'overlay') ? 'translate3d(calc(-50% + ' + x + 'px),0,0)' : 'translate3d(' + x + 'px,0,0)'; }
   function setX(el, x){ curX = x; el.style.transform = x ? tx(x, el) : ''; }
-  function goTo(t){ if (t === 'n') openOverlay('notifications'); else switchTab(t); }
+  function goTo(t){ switchTab(t); }
   function clipX(on){
     var h = document.documentElement, b = document.body;
     h.style.overflowX = on ? 'hidden' : ''; b.style.overflowX = on ? 'hidden' : '';
@@ -5714,7 +5716,7 @@ function coverPickerHTML(o){
     var ghost = makeGhost(rect);
     ghost.style.transform = tx(d);
     try { goTo(target); } catch (err) { ghost.remove(); reset(); return; }
-    var ns = (target === 'n' ? document.getElementById('overlay') : document.getElementById('screen')) || scr;
+    var ns = document.getElementById('screen') || scr;
     var w = rect.width || W || window.innerWidth;
     var remaining = Math.max(w - Math.abs(d), 40);
     var dur = Math.round(Math.max(210, Math.min(380, remaining / Math.max(Math.abs(vx), 1.0))));

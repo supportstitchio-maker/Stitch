@@ -451,7 +451,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           else if (kind === 'postFeed') { ov.innerHTML = postFeedHTML(); scrollToPostFeedStart(); const pfl = document.getElementById('post-feed-list'); if (pfl && typeof setupFeedVideoAutoplay === 'function') setupFeedVideoAutoplay(pfl); }
           else if (kind === 'personNetwork') ov.innerHTML = personNetworkHTML();
           else if (kind === 'guestCollabJoin') { ov.innerHTML = guestCollabJoinHTML(); if (typeof openGuestCollabJoinOverlay === 'function') openGuestCollabJoinOverlay(); }
-          else { notifGroupOpenKey = null; renderNotifTab(); }
+          else { notifGroupOpenKey = null; try { notifSelected.clear(); window.__notifSelectMode = false; notifMenuOpen = false; } catch (e) {} renderNotifTab(); }
 
           if (prevOverlayScrollTop) {
             const restoredOverlayScrollEl = ov.querySelector('.overflow-y-auto');
@@ -537,6 +537,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           currentOverlayKind = null;
           overlayReturnTo = null;
           courseNavStack = []; courseNavCur = null;
+          try { notifSelected.clear(); window.__notifSelectMode = false; notifMenuOpen = false; notifGroupOpenKey = null; } catch (e) {}
           updateUtilityNavActive();
           if (typeof updateClassroomNav === 'function') updateClassroomNav();
           // Guarded: closeOverlay() is the generic "close whatever's open" handler used by many
@@ -4168,6 +4169,69 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           renderNotifTab();
         }
 
+        // ---- Notifications sheet (phones): same look and same selection flow as the Notice Board sheet ----
+        function notifPhone(){ return window.innerWidth < 1100; }
+        function notifSelecting(){ return notifSelected.size > 0 || (notifPhone() && !!window.__notifSelectMode); }
+        function notifStartSelect(){
+          notifMenuOpen = false; window.__notifSelectMode = true;
+          renderNotifTab();
+        }
+        function notifVisibleIds(){
+          if (notifGroupOpenKey) return notifGroupItems(notifGroupOpenKey).map(n => n.id);
+          const ids = [];
+          notifBuildGroups().filter(r => notifPassesFilter(r.group ? r.items : [r.n])).forEach(r => {
+            (r.group ? r.items : [r.n]).forEach(n => ids.push(n.id));
+          });
+          return ids;
+        }
+        function notifSelectAll(){
+          const ids = notifVisibleIds();
+          const all = ids.length > 0 && ids.every(id => notifSelected.has(id));
+          if (all) ids.forEach(id => notifSelected.delete(id)); else ids.forEach(id => notifSelected.add(id));
+          renderNotifTab();
+        }
+        function notifMarkAllFromMenu(){
+          notifMenuOpen = false;
+          markAllNotifsRead();
+          renderNotifTab();
+        }
+        const NS_BACK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+        function notifSheetHeadHTML(title, opts){
+          opts = opts || {};
+          const selecting = notifSelecting(), sel = notifSelected.size;
+          const ids = notifVisibleIds();
+          const allSel = ids.length > 0 && ids.every(id => notifSelected.has(id));
+          const head = selecting ? (sel ? sel + ' selected' : 'Select notifications') : title;
+          const back = opts.back ? `<button type="button" onclick="${selecting ? 'notifCancelSelect' : opts.back}()" class="ns-bare ns-back" aria-label="Back">${NS_BACK}</button>` : '';
+          const right = selecting
+            ? `<div class="flex items-center gap-4"><button type="button" onclick="notifSelectAll()" class="ns-txt-btn">${allSel ? 'Deselect all' : 'Select all'}</button><button type="button" onclick="notifCancelSelect()" class="ns-txt-btn" aria-label="Cancel selection">Cancel</button></div>`
+            : `<button type="button" onclick="toggleNotifMenu()" class="ns-bare" aria-label="More options" aria-haspopup="menu" aria-expanded="${notifMenuOpen ? 'true' : 'false'}">${Icon('menuSliders','w-6 h-6')}</button>`;
+          return `<div class="ns-head flex items-center justify-between px-5 pb-2 pt-1 flex-shrink-0" style="min-height:44px;">
+              <div class="flex items-center gap-1 min-w-0">${back}<h1 class="text-base font-bold font-display grad-text truncate">${escapeHtml(head)}</h1></div>
+              ${right}
+            </div>`;
+        }
+        function notifSheetBarHTML(){
+          if (!notifSelecting()) return '';
+          const sel = notifSelected.size;
+          const allPinned = sel > 0 && Array.from(notifSelected).every(id => { const n = notifData.find(x => x.id === id); return n && n.pinned; });
+          const act = (fn, icon, label, cls) => `<button type="button" onclick="handleNotifAction('${fn}')" class="nb-act${cls ? ' ' + cls : ''}"${sel ? '' : ' disabled'}>${Icon(icon,'w-5 h-5')}<span>${label}</span></button>`;
+          return `<div class="nb-bar flex-shrink-0">${act('pin', 'pin', allPinned ? 'Unpin' : 'Pin')}${act('read', 'check', 'Mark read')}${act('block', 'lock', 'Block')}${act('delete', 'trash', 'Delete', 'nb-del')}</div>`;
+        }
+        function notifSheetPopHTML(){
+          if (!notifMenuOpen || notifSelecting()) return '';
+          const unreadN = notifData.filter(n => !n.read).length;
+          return `
+            <div onclick="toggleNotifMenu()" ontouchmove="event.preventDefault()" style="position:fixed;inset:0;z-index:11002;background:transparent;"></div>
+            <div class="nb-pop" role="menu">
+              <button role="menuitem" onclick="notifStartSelect()">${Icon('check','w-5 h-5')}<span>Select notifications</span></button>
+              <button role="menuitem" onclick="notifMarkAllFromMenu()"${unreadN ? '' : ' disabled'}>${Icon('check','w-5 h-5')}<span>Mark all as read</span>${unreadN ? `<em>${unreadN > 99 ? '99+' : unreadN}</em>` : ''}</button>
+            </div>`;
+        }
+        function notifSheetWrapHTML(headHTML, bodyHTML){
+          return `<div class="ns-wrap">${headHTML}<div class="ns-scroll overflow-y-auto no-scrollbar flex-1">${bodyHTML}</div>${notifSheetBarHTML()}</div>${notifSheetPopHTML()}`;
+        }
+
         function notifLongPressSelect(id){
           notifMenuOpen = false;
           notifSelected.add(id);
@@ -4207,7 +4271,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         function notifTap(id){
-          if (notifSelected.size){
+          if (notifSelecting()){
             if (notifSelected.has(id)) notifSelected.delete(id); else notifSelected.add(id);
             renderNotifTab();
             return;
@@ -4333,7 +4397,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             </div>`;
         }
         function notifCancelSelect(){
-          notifSelected.clear();
+          notifSelected.clear(); window.__notifSelectMode = false;
           renderNotifTab();
         }
 
@@ -4373,7 +4437,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         function notifOpenGroup(key){
-          if (notifSelected.size) { notifToggleGroupSelect(key); return; }
+          if (notifSelecting()) { notifToggleGroupSelect(key); return; }
           notifGroupOpenKey = key;
           let changed = false;
           notifGroupItems(key).forEach(n => { if (!n.read) { n.read = true; changed = true; } });
@@ -4410,7 +4474,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const allRead = unread === 0;
           const title = (latest.type === 'message' || latest.type === 'missed_call') ? latest.name : (latest.name || 'Notifications');
           const preview = latest.body || latest.message || '';
-          const selecting = notifSelected.size > 0;
+          const selecting = notifSelecting();
           const isSel = notifGroupAllSelected(g.key);
           const gk = escapeForJsAttr(g.key);
           return `
@@ -4447,18 +4511,26 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const items = notifGroupItems(key);
           if (!items.length) { notifGroupOpenKey = null; return null; }
           const title = notifGroupTitle(key, items);
-          const cards = notifCards(items, { selected: notifSelected, longPressFn: 'notifLongPressSelect', tapFn: 'notifTap', full: true });
-          return `
-            <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
-              ${menuOverlayHeader(escapeHtml(title), notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: notifSelected.size ? 'notifCancelSelect' : 'notifGroupBack', hideMenuOnDesktop: true, notifHead: true, menuIcon: 'menuSliders' })}
-              <div class="p-5">
+          const cards = notifCards(items, { selected: notifSelected, selectMode: notifSelecting(), longPressFn: 'notifLongPressSelect', tapFn: 'notifTap', full: true });
+          const topRow = `
                 <div class="flex items-center justify-between mb-3">
                   <div class="text-xs text-gray-400">${items.length} ${items.length === 1 ? 'notification' : 'notifications'}</div>
                   <div class="flex items-center gap-4">
                     <button onclick="notifMarkGroupRead('${key}')" class="text-xs font-semibold" style="color:${ROYAL};">Mark all read</button>
                     <button onclick="notifDeleteGroup('${key}')" class="text-xs font-semibold text-red-500">Clear all</button>
                   </div>
-                </div>
+                </div>`;
+          if (notifPhone()) {
+            return notifSheetWrapHTML(
+              notifSheetHeadHTML(title, { back: 'notifGroupBack' }),
+              `<div class="p-5 notif-wrap">${topRow}<div class="notif-list space-y-2">${cards}</div></div>`
+            );
+          }
+          return `
+            <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
+              ${menuOverlayHeader(escapeHtml(title), notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: notifSelected.size ? 'notifCancelSelect' : 'notifGroupBack', hideMenuOnDesktop: true, notifHead: true, menuIcon: 'menuSliders' })}
+              <div class="p-5">
+                ${topRow}
                 <div class="notif-list space-y-2">${cards}</div>
               </div>
             </div>`;
@@ -4476,22 +4548,32 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             const allRows = notifBuildGroups();
             const rowUnread = r => r.group ? r.items.some(n => !n.read) : !r.n.read;
             const rows = allRows.filter(r => notifPassesFilter(r.group ? r.items : [r.n]));
-            const renderRow = r => r.group ? notifGroupRowHTML(r) : notifCards([r.n], { selected: notifSelected, longPressFn: 'notifLongPressSelect', tapFn: 'notifTap' });
+            const renderRow = r => r.group ? notifGroupRowHTML(r) : notifCards([r.n], { selected: notifSelected, selectMode: notifSelecting(), longPressFn: 'notifLongPressSelect', tapFn: 'notifTap' });
             const newRows = rows.filter(rowUnread), oldRows = rows.filter(r => !rowUnread(r));
             const secHead = (t, action) => `<div class="nsec"><span>${t}</span>${action || ''}</div>`;
             let listHTML = '';
             if (newRows.length) listHTML += secHead('New', `<button onclick="notifMarkAllReadTap()">Mark all read</button>`) + `<div class="space-y-2">${newRows.map(renderRow).join('')}</div>`;
             if (oldRows.length) listHTML += (newRows.length ? secHead('Earlier') : '') + `<div class="space-y-2">${oldRows.map(renderRow).join('')}</div>`;
             if (!rows.length) listHTML = `<div class="text-center" style="padding:56px 0 40px;"><div class="text-gray-500" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:16px;">${notifFilter === 'all' ? 'No notifications yet' : 'Nothing here'}</div></div>`;
-            html = `
+            if (notifPhone()) {
+              html = notifSheetWrapHTML(
+                notifSheetHeadHTML('Notifications'),
+                `<div class="px-5 pt-2 pb-8 notif-wrap">
+                  ${notifFilterChipsHTML()}
+                  <div class="notif-list">${listHTML}</div>
+                </div>`
+              );
+            } else {
+              html = `
               <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
-                ${menuOverlayHeader((notifSelected.size && window.innerWidth < 1100) ? (notifSelected.size + ' selected') : 'Notifications', notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: 'closeOverlay', hideBack: true, titleLeft: true, titleSize: 'text-base', hideMenuOnDesktop: true, shortDashes: true, notifHead: true, menuIcon: 'menuSliders', deskCrumb: [['Notifications']] })}
+                ${menuOverlayHeader('Notifications', notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: 'closeOverlay', hideBack: true, titleLeft: true, titleSize: 'text-base', hideMenuOnDesktop: true, shortDashes: true, notifHead: true, menuIcon: 'menuSliders', deskCrumb: [['Notifications']] })}
                 <div class="px-5 pt-4 pb-8 notif-wrap">
                   ${notifSelectBarHTML()}
                   ${notifFilterChipsHTML()}
                   <div class="notif-list">${listHTML}</div>
                 </div>
               </div>`;
+            }
           }
           ov.innerHTML = html;
           // Keep the filter pills where they were (tapping the last one used to snap the row back to "All")
@@ -4909,7 +4991,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
         function handleNotifAction(action){
           notifMenuOpen = false;
-          applyNotifAction(action, notifSelected, function(){ notifSelected.clear(); renderNotifTab(); });
+          applyNotifAction(action, notifSelected, function(){ notifSelected.clear(); window.__notifSelectMode = false; renderNotifTab(); });
         }
 
         let noticeSelected = new Set();
@@ -5223,6 +5305,97 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             });
           }
         })();
+
+
+// ---- Pull-up sheets (Notifications, Notice Board): pull down to close ----
+// Drag the grabber / title area, or pull the list down when it is already at the top. A short flick is enough.
+// Letting go early springs the sheet back; the dim layer fades with the sheet.
+(function sheetPullDown(){
+  if (window.__sheetPullDown) return; window.__sheetPullDown = true;
+  var HEAD = 72;                       // px from the sheet's top edge that always drags (grabber + title row)
+  var st = null;
+  function active(){
+    if (window.innerWidth >= 1100) return null;
+    var wrap = document.getElementById('nb-sheet-wrap');
+    if (wrap) {
+      var sh = wrap.querySelector('.nb-sheet');
+      if (sh) return { sheet: sh, scroll: wrap.querySelector('.nb-sheet-scroll'), scrim: wrap.firstElementChild,
+        close: function(){ if (typeof closeNoticeBoardSheet === 'function') closeNoticeBoardSheet(); } };
+    }
+    var ov = document.getElementById('overlay');
+    if (ov && !ov.classList.contains('hidden') && typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'notifications') {
+      return { sheet: ov, scroll: ov.querySelector('.ns-scroll'), scrim: document.getElementById('notif-sheet-scrim'),
+        close: function(){ if (typeof closeOverlay === 'function') closeOverlay(); } };
+    }
+    return null;
+  }
+  function setY(a, y){
+    a.sheet.style.translate = y ? '0 ' + y + 'px' : '';
+    if (a.scrim) a.scrim.style.opacity = String(Math.max(0, 1 - y / Math.max(a.h, 1)));
+  }
+  function clean(a){
+    try { a.sheet.style.translate = ''; a.sheet.style.transition = ''; a.sheet.style.willChange = ''; } catch (e) {}
+    try { if (a.scrim) { a.scrim.style.opacity = ''; a.scrim.style.transition = ''; } } catch (e) {}
+  }
+  document.addEventListener('touchstart', function(e){
+    st = null;
+    if (e.touches.length !== 1) return;
+    var a = active();
+    if (!a || !a.sheet.contains(e.target)) return;
+    // The little pop-up menu and any modal on top of the sheet keep their own touches
+    if (e.target.closest && e.target.closest('.nb-pop, .modal, [role="dialog"]')) return;
+    var t = e.touches[0], r = a.sheet.getBoundingClientRect();
+    a.h = r.height || window.innerHeight * 0.82;
+    st = { a: a, sy: t.clientY, sx: t.clientX, fromHead: (t.clientY - r.top) < HEAD, locked: false, y: 0, pts: [{ t: e.timeStamp, y: t.clientY }] };
+  }, { passive: true });
+  document.addEventListener('touchmove', function(e){
+    if (!st) return;
+    if (e.touches.length !== 1) { if (st.locked) { clean(st.a); } st = null; return; }
+    var t = e.touches[0], dy = t.clientY - st.sy, dx = t.clientX - st.sx, a = st.a;
+    if (!st.locked) {
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      var atTop = !a.scroll || a.scroll.scrollTop <= 0;
+      if (dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.2 && (st.fromHead || atTop)) {
+        st.locked = true; st.sy = t.clientY; dy = 0;           // start from zero so the sheet doesn't jump
+        a.sheet.style.transition = 'none'; a.sheet.style.willChange = 'translate';
+        if (a.scrim) a.scrim.style.transition = 'none';
+        try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (err) {}
+      } else { st = null; return; }                             // a scroll or a sideways swipe: not ours
+    }
+    if (e.cancelable) e.preventDefault();
+    st.y = Math.max(0, dy);
+    st.pts.push({ t: e.timeStamp, y: t.clientY });
+    while (st.pts.length > 2 && e.timeStamp - st.pts[0].t > 100) st.pts.shift();
+    setY(a, st.y);
+  }, { passive: false });
+  function end(e){
+    if (!st) return;
+    var s = st; st = null;
+    if (!s.locked) return;
+    var a = s.a, y = s.y;
+    var span = e.timeStamp - s.pts[0].t, last = s.pts[s.pts.length - 1];
+    var v = span > 0 ? (last.y - s.pts[0].y) / span : 0;       // px per ms, downwards is positive
+    if (e.timeStamp - last.t > 90) v = 0;                      // finger rested before lifting: no fling
+    var dismiss = e.type !== 'touchcancel' && (y > a.h * 0.28 || (v > 0.55 && y > 24));
+    var ease = 'cubic-bezier(0.22,0.85,0.28,1)';
+    if (dismiss) {
+      var ms = Math.round(Math.max(140, Math.min(260, (a.h - y) / Math.max(v, 0.9))));
+      a.sheet.style.transition = 'translate ' + ms + 'ms ' + ease;
+      if (a.scrim) a.scrim.style.transition = 'opacity ' + ms + 'ms ease';
+      setY(a, a.h);
+      var done = false;
+      var fin = function(){ if (done) return; done = true; try { a.close(); } catch (err) {} clean(a); };
+      setTimeout(fin, ms + 30);
+    } else {
+      a.sheet.style.transition = 'translate 260ms ' + ease;
+      if (a.scrim) a.scrim.style.transition = 'opacity 260ms ease';
+      setY(a, 0);
+      setTimeout(function(){ clean(a); }, 290);
+    }
+  }
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', end, { passive: true });
+})();
 
 
 // ---- Long username marquee: every profile username uses one size; names that don't fit slide
