@@ -6103,7 +6103,7 @@ function coverPickerHTML(o){
     var sig = row.clientWidth + '|' + pills.map(function(p){ return (p.textContent || '').trim() + (p.classList.contains('on') ? '*' : ''); }).join(',');
     if (row.__sig === sig && (!row.__hasMore || (row.__more && row.__more.isConnected))) return;
     reset(row);
-    var cs = getComputedStyle(row), gap = parseFloat(cs.columnGap || cs.gap) || 8, avail = row.clientWidth - 2;
+    var cs = getComputedStyle(row), gap = parseFloat(cs.columnGap || cs.gap) || 8, avail = row.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2;
     var widths = pills.map(function(p){ return p.offsetWidth; });
     var total = widths.reduce(function(a, w){ return a + w; }, 0) + gap * (pills.length - 1);
     row.__sig = sig; row.__hasMore = false;
@@ -6132,6 +6132,8 @@ function coverPickerHTML(o){
     if (window.innerWidth < 1100) { document.querySelectorAll(SEL).forEach(function(r){ if (r.__hasMore) { reset(r); r.__sig = null; r.__hasMore = false; } }); closeMenu(); return; }
     document.querySelectorAll(SEL).forEach(function(row){
       if (row.id && row.id.indexOf('share-grid') > -1) return;
+      /* Messaging keeps every pill: the ones that do not fit drop onto a second row (see the wrap rule in styles.css) */
+      if (row.id === 'inbox-filterbar-row' || row.classList.contains('mg-pills')) { if (row.__more || row.__sig) { reset(row); row.__sig = null; row.__hasMore = false; } return; }
       try { fit(row); } catch (e) {}
     });
   }

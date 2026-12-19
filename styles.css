@@ -15526,3 +15526,65 @@ body.dark-mode #pill-more-menu{ background:#1e1e1e; border-color:#2b2b2b; box-sh
 body.dark-mode #pill-more-menu .pill-more-item{ color:#f2f2f2; }
 body.dark-mode #pill-more-menu .pill-more-item:hover{ background:#2a2a2a; }
 body.dark-mode #pill-more-menu .pill-more-item.on{ color:#fff; background:#2f2f2f; }
+
+/* ===== Workspace home header (phones): bell + three dashes, no pill around either ===== */
+.ws-hdr-bare{ display:flex; align-items:center; flex:0 0 auto; }
+@media (max-width:1099px){
+  html body .ws-hdr.ws-hdr-hb .ws-hdr-bare .ws-circ:not(#_):not(#__){
+    width:40px !important; min-width:0 !important; height:42px !important; margin:0 !important; padding:0 !important;
+    border:0 !important; border-radius:0 !important; background:transparent !important; background-color:transparent !important;
+    box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  }
+  html body .ws-hdr.ws-hdr-hb .ws-hdr-bare{ margin-right:-8px; }
+  /* the title stays in the middle of the screen even though two icons sit on the right */
+  html body .ws-hdr.ws-hdr-hb .ws-hdr-t:not(#_):not(#__){ padding-left:34px !important; }
+}
+
+/* ===== Notice Board sheet (phones): bare horizontal dots, a menu that works without selecting, and an action bar for selected messages ===== */
+html body .nb-sheet .nb-bare{
+  width:44px; height:40px; margin-right:-10px; display:flex; align-items:center; justify-content:center;
+  background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; padding:0;
+  color:#1e90ff;
+}
+html body .nb-sheet .nb-bare:active{ opacity:.55; }
+html body .nb-sheet .nb-txt-btn{ background:transparent !important; border:0 !important; box-shadow:none !important; padding:8px 0; font-size:15px; font-weight:600; color:#1e90ff; }
+html body .nb-sheet .nb-txt-btn:active{ opacity:.55; }
+html body.dark-mode .nb-sheet .nb-bare{ color:#ffffff; }
+html body.dark-mode .nb-sheet .nb-txt-btn{ color:#4da3ff; }
+
+html body .nb-pop{
+  position:fixed; z-index:11003; top:calc(18vh + 52px); right:max(16px, calc(50% - 304px));
+  min-width:230px; padding:6px; border-radius:18px; background:#ffffff; border:1px solid #e8ecf3;
+  box-shadow:0 12px 32px rgba(10,37,64,.18); animation:nbPopIn .14s ease-out; transform-origin:top right;
+}
+@keyframes nbPopIn{ from{ opacity:0; transform:scale(.96); } to{ opacity:1; transform:none; } }
+html body .nb-pop button{
+  display:flex; align-items:center; gap:12px; width:100%; padding:13px 14px; border:0; border-radius:12px; background:transparent;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Roboto,Helvetica,Arial,sans-serif; font-size:15px; font-weight:500; color:#1f2937; text-align:left;
+}
+html body .nb-pop button:active{ background:#f1f4f9; }
+html body .nb-pop button:disabled{ opacity:.4; }
+html body .nb-pop button span{ flex:1; }
+html body .nb-pop button em{ font-style:normal; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#1e90ff; color:#fff; font-size:11px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; }
+html body.dark-mode .nb-pop{ background:#1e1e1e; border-color:#2b2b2b; box-shadow:0 12px 32px rgba(0,0,0,.6); }
+html body.dark-mode .nb-pop button{ color:#f2f2f2; }
+html body.dark-mode .nb-pop button:active{ background:#2a2a2a; }
+
+html body .nb-bar{ display:flex; padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px)); border-top:1px solid #edf0f4; background:#ffffff; border-radius:0; }
+html body .nb-act{
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 0; border:0; background:transparent;
+  font-size:12px; font-weight:600; color:#1f2937;
+}
+html body .nb-act:active:not(:disabled){ opacity:.55; }
+html body .nb-act:disabled{ opacity:.35; }
+html body .nb-act.nb-del{ color:#ef4444; }
+html body.dark-mode .nb-bar{ background:#121212; border-color:#262628; }
+html body.dark-mode .nb-act{ color:#f2f2f2; }
+html body.dark-mode .nb-act.nb-del{ color:#f87171; }
+
+/* ===== Desktop Messaging: pills that do not fit drop onto a second row (no sideways scrolling, no "More") ===== */
+@media (min-width:1100px){
+  html body #inbox-filterbar-row.mg-pills:not(#_):not(#__):not(#___){
+    flex-wrap:wrap !important; overflow:visible !important; row-gap:8px; cursor:default; touch-action:auto !important;
+  }
+}

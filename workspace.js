@@ -813,14 +813,15 @@
     var bell = '<button class="ws-circ" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
     /* the bell is replaced by a three-dots menu (Notice Board with its unread count, quick actions) on every Workspace page;
        a page that already has its own More button keeps the bell beside it */
-    if (!moreBtn) bell = dotsBtn(n, title);
+    var bareBell = bell, homeBare = (!moreBtn && title === 'Workspace');
+    if (!moreBtn) bell = dotsBtn(homeBare ? 0 : n, title);
     var go = 'if(wsCloseNotices())return;' + (backFn || 'wsLeave()'), cb = function(t){ return '<button type="button" onclick="' + go + '">' + E(t) + '</button>'; }, sep = '<i>|</i>';
     var crumb = '<div class="ws-crumb">' + (title === 'Workspace' ? cb('Workspace') + sep + '<b>Overview</b>'
       : (view === 'tutor' && title !== 'Stittch Tutor' ? cb('Workspace') + sep + cb('Stittch Tutor') + sep + '<b>' + E(title) + '</b>' : cb('Workspace') + sep + '<b>' + E(title) + '</b>')) + '</div>';
     var gapC = (view === 'tutor' || (typeof wsLayerBase !== 'undefined' && wsLayerBase)) ? ' ws-hdr-gap' : '';
-    return '<div class="ws-hdr ws-hdr-s' + (extraCls ? ' ' + extraCls : '') + (moreBtn ? ' ws-hdr-m' : '') + gapC + '">' + crumb + backBtn(backFn || 'wsLeave()') +
+    return '<div class="ws-hdr ws-hdr-s' + (extraCls ? ' ' + extraCls : '') + (moreBtn ? ' ws-hdr-m' : '') + (homeBare ? ' ws-hdr-hb' : '') + gapC + '">' + crumb + backBtn(backFn || 'wsLeave()') +
       '<div class="ws-hdr-t"><b>' + E(title) + '</b></div>' +
-      (moreBtn ? '<div class="ws-hdr-r">' + bell + moreBtn + '</div>' : bell) + '</div>' +
+      (moreBtn ? '<div class="ws-hdr-r">' + bell + moreBtn + '</div>' : (homeBare ? '<div class="ws-hdr-bare">' + bareBell + bell + '</div>' : bell)) + '</div>' +
       (sub ? '<div class="ws-sub ws-hdr-sub">' + E(sub) + '</div>' : '');
   }
   function floatNav(backFn, title){
@@ -2236,9 +2237,11 @@
     } else if (cTab === 'classwork') body = classClassworkTabHTML(cls);
     var hdr = (typeof classDetailHeaderHTML === 'function') ? '' : '';
     var hdrUnread = 0; try { hdrUnread = classMsgUnreadIn(cls.id); } catch(e){}
+    var hdrBellN = 0; try { hdrBellN = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0; } catch(e){}
+    var hdrBell = '<button class="ws-circ" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + (hdrBellN ? '<i class="ws-dot"></i>' : '') + '</button>';
     return '<div class="flex-1 flex flex-col overflow-hidden"><div class="flex-1 overflow-y-auto no-scrollbar" style="padding-bottom:60px"><div class="px-5" style="padding-top:0">' +
       '<div class="ws-hdr ws-hdr-s ws-hdr-msgb">' + spaceCrumb(cls, ({ lectures: 'Lectures', classwork: 'Tasks', resources: 'Resources', people: 'People', messages: 'Messages', stream: 'Announcements' })[act] || '') + backBtn('wsClassBack()') + '<div class="ws-hdr-t" title="' + E(cls.name) + '"><b>' + E(cls.name) + '</b></div>' +
-        '<div class="ws-hdr-r">' + msgHdrBtn(hdrUnread) + '</div></div>' +
+        '<div class="ws-hdr-r">' + msgHdrBtn(hdrUnread) + hdrBell + '</div></div>' +
       '<div class="ws-hero" style="background:linear-gradient(135deg,' + p.a + ',' + p.b + ');border-radius:26px">' + motif(cls, 0, 'lg') + '<span class="bd" style="position:absolute;top:14px;left:14px;font-size:11px;font-weight:700;background:rgba(255,255,255,.22);padding:4px 11px;border-radius:999px">' + badge(cls) + '</span>' +
       '<h2 style="font-size:16px;font-weight:800;line-height:1.15;position:relative">' + E(String(cls.name).toUpperCase()) + '</h2><div style="font-size:12px;opacity:.9;position:relative;margin-top:4px">' + E(cls.section || '') + (cls.section ? ' \u00b7 ' : '') + members(cls) + ' members</div>' +
       '<div class="ws-desc"><small>About this space</small><p>' + E(String(cls.description || cls.desc || cls.about || '').trim() || 'No description yet.') + '</p></div>' +

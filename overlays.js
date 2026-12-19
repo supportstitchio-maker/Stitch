@@ -4746,7 +4746,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const longPressFn = opts.longPressFn || 'notifLongPressSelect';
           const tapFn = opts.tapFn || 'notifTap';
           const renderFn = opts.renderFn || 'renderNotifTab';
-          const selecting = selectedSet.size > 0;
+          const selecting = selectedSet.size > 0 || !!opts.selectMode;
           startNotifTimeTicker();
           return (list || notifData).map(n => {
             const isSel = selectedSet.has(n.id);
@@ -4902,7 +4902,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function handleNoticeAction(action){
           noticeBoardMenuOpen = false;
           applyNotifAction(action, noticeSelected, function(){
-            noticeSelected.clear();
+            noticeSelected.clear(); window.__nbSelectMode = false;
             renderClassAnnouncementsTab();
             if (rightPanelMode === 'pinned') renderRightPanelBody();
           });
@@ -4918,8 +4918,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           noticeSelected.add(id);
           renderClassAnnouncementsTab();
         }
+        function nbSelecting(){ return noticeSelected.size > 0 || !!window.__nbSelectMode; }
         function noticeTap(id){
-          if (noticeSelected.size){
+          if (nbSelecting()){
             if (noticeSelected.has(id)) noticeSelected.delete(id); else noticeSelected.add(id);
             renderClassAnnouncementsTab();
             return;
@@ -4979,7 +4980,28 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if ((typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classAnnouncements') || noticeSheetOpen()) renderClassAnnouncementsTab();
         }
         function noticeCancelSelect(){
-          noticeSelected.clear();
+          noticeSelected.clear(); window.__nbSelectMode = false;
+          renderClassAnnouncementsTab();
+        }
+        // Notice Board menu (the three dots): actions that work without selecting anything first
+        function nbStartSelect(){
+          noticeBoardMenuOpen = false; window.__nbSelectMode = true;
+          renderClassAnnouncementsTab();
+        }
+        function nbMarkAllRead(){
+          noticeBoardMenuOpen = false;
+          let ch = false;
+          notifData.forEach(n => { if (n.source === 'classroom' && !n.read) { n.read = true; ch = true; } });
+          if (ch) { queueSaveUserState(); refreshNotifBadge(); }
+          renderClassAnnouncementsTab();
+        }
+        function nbSelectAll(){
+          const all = notifData.filter(n => n.source === 'classroom' && (window.__nbFilter !== 'pinned' || n.pinned));
+          const seen = new Set();
+          all.forEach(n => {
+            if (!n.pinned) { const k = n.name + '|' + n.message; if (seen.has(k)) return; seen.add(k); }
+            noticeSelected.add(n.id);
+          });
           renderClassAnnouncementsTab();
         }
 
@@ -4988,7 +5010,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           return notifData.filter(x => x && x.source === 'classroom' && x.name === n.name && x.message === n.message && !x.pinned);
         }
         function noticePinnedFirstHTML(list){
-          const base = { selected: noticeSelected, longPressFn: 'noticeLongPressSelect', tapFn: 'noticeTap', renderFn: 'renderClassAnnouncementsTab' };
+          const base = { selected: noticeSelected, selectMode: nbSelecting(), longPressFn: 'noticeLongPressSelect', tapFn: 'noticeTap', renderFn: 'renderClassAnnouncementsTab' };
           const pinned = list.filter(n => n.pinned);
           const rest = list.filter(n => !n.pinned);
           // Identical notices (same space, same message) fold into one row with a count
@@ -5032,7 +5054,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function noticeSheetOpen(){ return !!document.getElementById('nb-sheet-wrap'); }
         function openNoticeBoardSheet(){
           if (noticeSheetOpen()) return;
-          noticeSelected.clear(); noticeBoardMenuOpen = false;
+          noticeSelected.clear(); noticeBoardMenuOpen = false; window.__nbSelectMode = false;
           const wrap = document.createElement('div');
           wrap.id = 'nb-sheet-wrap';
           document.body.appendChild(wrap);
@@ -5045,29 +5067,47 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!wrap) return;
           const hadBack = wrap.getAttribute('data-back') === '1';
           wrap.remove();
-          noticeBoardMenuOpen = false;
+          noticeBoardMenuOpen = false; window.__nbSelectMode = false;
           noticeSelected.clear();
           if (hadBack) popModalBackHandler(fromPopState === true);
         }
+        const NB_DOTS_H = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
         function renderNoticeSheet(){
           const wrap = document.getElementById('nb-sheet-wrap');
           if (!wrap) return;
           const keep = wrap.querySelector('.nb-sheet-scroll');
           const top = keep ? keep.scrollTop : 0;
-          const sel = noticeSelected.size;
+          const sel = noticeSelected.size, selecting = nbSelecting();
+          const first = wrap.getAttribute('data-shown') !== '1';
+          wrap.setAttribute('data-shown', '1');
+          const notices = notifData.filter(n => n.source === 'classroom');
+          const unreadN = notices.filter(n => !n.read).length;
+          const allPinned = sel > 0 && Array.from(noticeSelected).every(id => { const n = notifData.find(x => x.id === id); return n && n.pinned; });
+          const headRight = selecting
+            ? `<div class="flex items-center gap-4"><button onclick="nbSelectAll()" class="nb-txt-btn">Select all</button><button onclick="noticeCancelSelect()" class="nb-txt-btn" aria-label="Cancel selection">Cancel</button></div>`
+            : `<button onclick="toggleNoticeBoardMenu()" class="nb-bare" aria-label="More options" aria-haspopup="menu" aria-expanded="${noticeBoardMenuOpen ? 'true' : 'false'}">${NB_DOTS_H}</button>`;
+          const act = (fn, icon, label, cls) => `<button onclick="handleNoticeAction('${fn}')" class="nb-act${cls ? ' ' + cls : ''}"${sel ? '' : ' disabled'}>${Icon(icon,'w-5 h-5')}<span>${label}</span></button>`;
+          const bar = selecting ? `<div class="nb-bar flex-shrink-0">${act('pin', 'pin', allPinned ? 'Unpin' : 'Pin')}${act('read', 'check', 'Mark read')}${act('block', 'lock', 'Block')}${act('delete', 'trash', 'Delete', 'nb-del')}</div>` : '';
+          const pop = (noticeBoardMenuOpen && !selecting) ? `
+            <div onclick="toggleNoticeBoardMenu()" ontouchmove="event.preventDefault()" style="position:fixed;inset:0;z-index:11002;background:transparent;"></div>
+            <div class="nb-pop" role="menu">
+              <button role="menuitem" onclick="nbStartSelect()">${Icon('check','w-5 h-5')}<span>Select messages</span></button>
+              <button role="menuitem" onclick="nbMarkAllRead()"${unreadN ? '' : ' disabled'}>${Icon('check','w-5 h-5')}<span>Mark all as read</span>${unreadN ? `<em>${unreadN}</em>` : ''}</button>
+            </div>` : '';
           wrap.innerHTML = `
             <div onclick="closeNoticeBoardSheet()" ontouchmove="event.preventDefault()" style="position:fixed;inset:0;z-index:11000;background:rgba(0,0,0,.5);"></div>
-            <div class="bg-white nb-sheet nb-page" style="position:fixed;left:0;right:0;bottom:0;z-index:11001;border-radius:24px 24px 0 0;max-width:640px;margin:0 auto;height:82vh;display:flex;flex-direction:column;animation:shareSheetSlideUp .22s cubic-bezier(0.16,1,0.3,1);">
+            <div class="bg-white nb-sheet nb-page" style="position:fixed;left:0;right:0;bottom:0;z-index:11001;border-radius:24px 24px 0 0;max-width:640px;margin:0 auto;height:82vh;display:flex;flex-direction:column;${first ? 'animation:shareSheetSlideUp .22s cubic-bezier(0.16,1,0.3,1);' : ''}">
               <div style="width:40px;height:4px;border-radius:3px;background:#d1d5db;margin:10px auto 6px;flex-shrink:0;"></div>
-              <div class="flex items-center justify-between px-5 pb-2 pt-1 flex-shrink-0">
-                <h1 class="text-base font-bold font-display grad-text">${sel ? sel + ' selected' : 'Notice Board'}</h1>
-                <button onclick="${sel ? 'noticeCancelSelect()' : 'toggleNoticeBoardMenu()'}" class="hdr-circ" aria-label="${sel ? 'Cancel selection' : 'More'}">${sel ? gradIcon(IconBold('back','w-5 h-5')) : gradIcon(Icon('dots','w-6 h-6'))}</button>
+              <div class="flex items-center justify-between px-5 pb-2 pt-1 flex-shrink-0" style="min-height:44px;">
+                <h1 class="text-base font-bold font-display grad-text">${selecting ? (sel ? sel + ' selected' : 'Select messages') : 'Notice Board'}</h1>
+                ${headRight}
               </div>
               <div class="nb-sheet-scroll overflow-y-auto no-scrollbar flex-1 px-5" style="padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));">
                 ${noticeBoardBodyHTML()}
               </div>
+              ${bar}
             </div>
-            ${noticeBoardMenuOpen ? notifActionsDropdownHTML('handleNoticeAction', { align: 'right', sheetToggle: 'toggleNoticeBoardMenu' }) : ''}`;
+            ${pop}`;
           const sc = wrap.querySelector('.nb-sheet-scroll');
           if (sc && top) sc.scrollTop = top;
         }
