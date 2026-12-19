@@ -1404,7 +1404,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           document.getElementById('screen').innerHTML = `
             <div id="inbox-titlebar" class="sticky top-0 z-20 px-5 pb-3 border-b border-gray-100" style="padding-top:var(--top-safe-pad);background:#f9fafb;">
               ${inboxTitlebarRowHTML()}
-              ${inboxMenuOpen ? `<div onclick="closeInboxActionsMenu()" onwheel="closeInboxActionsMenu()" ontouchmove="closeInboxActionsMenu()" class="fixed inset-0 z-10"></div>${notifActionsDropdownHTML('handleInboxAction')}` : ''}
+              ${inboxMenuOpen ? `<div onclick="closeInboxActionsMenu()" onwheel="closeInboxActionsMenu()" ontouchmove="closeInboxActionsMenu()" class="fixed inset-0 z-10"></div>${notifActionsDropdownHTML('handleInboxAction', { sheetToggle: 'closeInboxActionsMenu' })}` : ''}
             </div>
             <div id="inbox-searchbar" class="sticky z-10 bg-gray-50 px-5 pt-4" style="padding-bottom:8px;">
               ${(inboxSearchActive || window.innerWidth >= 1100) ? `
@@ -5216,7 +5216,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const layer = document.createElement('div');
           layer.id = 'cp-menu-layer';
           layer.setAttribute('onclick', 'closeCpMenu()');
-          layer.innerHTML = `<div class="cp-menu" role="menu" onclick="event.stopPropagation()" style="top:${Math.round(r.bottom + 8)}px;right:${Math.max(10, Math.round(window.innerWidth - r.right))}px;">${items.map((it, i) => `<button type="button" role="menuitem" class="cp-menu-item" onclick="cpMenuDo(window.__cpMenuActions[${i}])">${cpIcon(it[0])}<span>${it[1]}</span></button>`).join('')}</div>`;
+          layer.innerHTML = `<div class="cp-menu" role="menu" onclick="event.stopPropagation()" style="top:${Math.round(r.bottom + 8)}px;right:${Math.max(10, Math.round(window.innerWidth - r.right))}px;">${items.map((it, i) => `<button type="button" role="menuitem" class="cp-menu-item${it[0] === 'trash' ? ' cp-menu-del' : ''}" onclick="cpMenuDo(window.__cpMenuActions[${i}])">${cpIcon(it[0])}<span>${it[1]}</span></button>`).join('')}</div>`;
           // Swiping/scrolling anywhere outside the menu closes it too (not only a tap)
           const cpMenuEl = layer.firstElementChild;
           let cpSwX = 0, cpSwY = 0, cpSwOut = false;
@@ -6456,7 +6456,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             rows.push({ label: 'Message info', fn: 'openMessageInfo()', icon: 'info' });
           }
           rows.push({ label: 'Select', fn: 'msgSelStartFromMenu()', icon: 'select' });
-          rows.push({ label: 'Delete for me', fn: 'deleteActionMessageForMe()', icon: 'trash' });
+          rows.push({ label: 'Delete for me', fn: 'deleteActionMessageForMe()', danger: true, icon: 'trash' });
           if (canDeleteMessageForEveryone(msg)) rows.push({ label: 'Delete for everyone', fn: 'deleteActionMessageForEveryone()', danger: true, icon: 'trash' });
           return rows;
         }

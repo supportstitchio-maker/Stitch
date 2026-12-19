@@ -667,6 +667,17 @@
     background:linear-gradient(155deg,transparent 40%,var(--fc-tp,rgba(255,255,255,.11)) 100%),var(--fc-card,#1d1e22) !important;
     background-image:linear-gradient(155deg,transparent 40%,var(--fc-tp,rgba(255,255,255,.11)) 100%) !important;
     border-color:var(--fc-bd,rgba(255,255,255,.07)); box-shadow:var(--fc-sh) !important}
+
+  /* Phones: every drop menu in the Workspace pulls up from the bottom as a sheet (same look as the other sheets) */
+  @media (max-width:1099px){
+    html body .ws-menu-bg{background:rgba(0,0,0,.5) !important;z-index:11000 !important;opacity:1 !important}
+    html body .ws-menu{position:fixed !important;left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto !important;min-width:0 !important;max-width:640px;margin:0 auto !important;z-index:11001 !important;border:0 !important;border-radius:24px 24px 0 0 !important;padding:24px 0 calc(18px + env(safe-area-inset-bottom,0px)) !important;background:#ffffff !important;box-shadow:0 -8px 30px rgba(0,0,0,.18) !important;max-height:80vh;overflow-y:auto;animation:shareSheetSlideUp .22s cubic-bezier(0.16,1,0.3,1)}
+    html body .ws-menu::before{content:'';position:absolute;top:10px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:3px;background:#d1d5db}
+    html body .ws-menu button{padding:16px 24px !important;gap:16px !important;height:auto !important;font-size:15px !important;border-radius:0 !important;background:transparent !important}
+    html body .ws-menu button svg{width:20px !important;height:20px !important}
+    html body .ws-menu hr{border:0 !important;border-top:1px solid rgba(128,128,128,.15) !important;margin:6px 24px !important}
+    html body.dark-mode .ws-menu{background:var(--c-onyx,#1e1e1e) !important}
+  }
   `;
   document.head.appendChild(st);
 
@@ -771,7 +782,7 @@
   /* The notifications page opens over a Workspace page and the page's own header stays on top of it, so that header's
      arrow must close the notifications (back to the page you were on) before it does anything to the page beneath */
   window.wsCloseNotices = function(){
-    try { if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classAnnouncements') { closeOverlay(); return true; } } catch(e){}
+    try { if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classAnnouncements') { if (typeof noticeBoardBack === 'function') noticeBoardBack(); else closeOverlay(); return true; } } catch(e){}
     return false;
   };
   /* Phone header: Messages is an icon next to the bell (the Messages pill is hidden on phones by CSS) */
@@ -2227,7 +2238,7 @@
     var hdrUnread = 0; try { hdrUnread = classMsgUnreadIn(cls.id); } catch(e){}
     return '<div class="flex-1 flex flex-col overflow-hidden"><div class="flex-1 overflow-y-auto no-scrollbar" style="padding-bottom:60px"><div class="px-5" style="padding-top:0">' +
       '<div class="ws-hdr ws-hdr-s ws-hdr-msgb">' + spaceCrumb(cls, ({ lectures: 'Lectures', classwork: 'Tasks', resources: 'Resources', people: 'People', messages: 'Messages', stream: 'Announcements' })[act] || '') + backBtn('wsClassBack()') + '<div class="ws-hdr-t" title="' + E(cls.name) + '"><b>' + E(cls.name) + '</b></div>' +
-        '<div class="ws-hdr-r">' + msgHdrBtn(hdrUnread) + (act === 'dashboard' ? '<button class="ws-circ" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + '</button>' : '') + '</div></div>' +
+        '<div class="ws-hdr-r">' + msgHdrBtn(hdrUnread) + '</div></div>' +
       '<div class="ws-hero" style="background:linear-gradient(135deg,' + p.a + ',' + p.b + ');border-radius:26px">' + motif(cls, 0, 'lg') + '<span class="bd" style="position:absolute;top:14px;left:14px;font-size:11px;font-weight:700;background:rgba(255,255,255,.22);padding:4px 11px;border-radius:999px">' + badge(cls) + '</span>' +
       '<h2 style="font-size:16px;font-weight:800;line-height:1.15;position:relative">' + E(String(cls.name).toUpperCase()) + '</h2><div style="font-size:12px;opacity:.9;position:relative;margin-top:4px">' + E(cls.section || '') + (cls.section ? ' \u00b7 ' : '') + members(cls) + ' members</div>' +
       '<div class="ws-desc"><small>About this space</small><p>' + E(String(cls.description || cls.desc || cls.about || '').trim() || 'No description yet.') + '</p></div>' +

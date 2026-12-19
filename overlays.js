@@ -1,5 +1,6 @@
 const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'newMeeting', 'meetingCreated', 'meetingJoin', 'tagPeoplePicker', 'aiClass', 'conversation', 'addToCall', 'incomingCall', 'incomingLectureCall', 'joinClassroom', 'classPaymentConfirm', 'createClassroom', 'classDetail', 'inviteStudents', 'inviteCoTeacher', 'newAnnouncement', 'scheduleLecture', 'classworkCreateMenu', 'newClasswork', 'newQuiz', 'newPoll', 'classworkDetail', 'classSettings', 'editClass', 'studyTimetable', 'studyReminders', 'classAnnouncements', 'classNotifications', 'profileMenu', 'profileQR', 'newMessage', 'myContacts', 'newCollaboration', 'profileAnalytics', 'careerAnalytics', 'careerMenu', 'notifications', 'notificationSettings', 'savedItems', 'blockedAccounts', 'payments', 'termsOfService', 'privacyPolicy', 'helpCenter', 'contactUs', 'reportIssue', 'practiceTests', 'examTake', 'jobDetail', 'reportOpportunity', 'jobApply', 'jobDashboard', 'posterDashboard', 'postOpportunity', 'courseDetail', 'courseItemDetail', 'courseEnroll', 'coursePeople', 'courseAnalytics', 'newCourse', 'creatorWallet', 'creatorWithdraw', 'reportClass', 'receipts', 'courseAddModule', 'courseAddItemPage', 'courseAddResource', 'personProfile', 'personProfileQR', 'personNetwork', 'postFeed', 'careerStart', 'careerMatches', 'careerAutoApply', 'careerSubscription', 'careerSaved', 'careerDocuments', 'careerNotifications', 'careerPreferences', 'careerCancelReason', 'careerCancelDetail', 'careerMatching', 'myFullProfile', 'forwardMessage'];
         const overlayBackAction = {
+          classAnnouncements: (fromPopState) => noticeBoardBack(fromPopState === true),
           // Phone back on the meeting pages steps back one page instead of leaving to the inbox
           meetingKind: (fromPopState) => {
             if (typeof meetingKindFromMeetings !== 'undefined' && meetingKindFromMeetings) { if (fromPopState) overlayHistoryPushed = false; openCreateMenu(); return; }
@@ -798,13 +799,13 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             ? `${menuBtn}<h1 class="${titleClass}" style="max-width:${titleMaxWidth};">${title}</h1>`
             : `${backBtn}<h1 class="${titleClass}" style="max-width:${titleMaxWidth};">${title}</h1>${menuBtn}`;
           const deskCrumbM = (opts.deskCrumb && opts.deskCrumb.length) ? `
-            <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr" style="position:relative;"><div class="ws-crumb">${opts.deskCrumb.map((c, i) => (i === opts.deskCrumb.length - 1 || !c[1]) ? `<b>${c[0]}</b>` : `<button type="button" onclick="${c[1]}">${c[0]}</button>`).join('<i>|</i>')}</div>${opts.hideMenuOnDesktop ? '' : `<span class="ov-crumb-menu" style="margin-left:auto;display:flex;">${menuBtn}</span>${menuOpen ? `<div onclick="${toggleFnName}()" onwheel="${toggleFnName}()" class="fixed inset-0 z-10"></div>${dropdownHtml || placeholderDropdownMenu()}` : ''}`}</div>` : '';
+            <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr" style="position:relative;"><div class="ws-crumb">${opts.deskCrumb.map((c, i) => (i === opts.deskCrumb.length - 1 || !c[1]) ? `<b>${c[0]}</b>` : `<button type="button" onclick="${c[1]}">${c[0]}</button>`).join('<i>|</i>')}</div>${opts.hideMenuOnDesktop ? '' : `<span class="ov-crumb-menu" style="margin-left:auto;display:flex;">${menuBtn}</span>${menuOpen ? `<div onclick="${toggleFnName}()" onwheel="${toggleFnName}()" class="fixed inset-0 z-10"></div>${dropdownHtml || placeholderDropdownMenu(toggleFnName)}` : ''}`}</div>` : '';
           return `${deskCrumbM}
             <div class="w-full px-5 pb-3 relative${opts.deskBig ? ' ov-desk-big-m' : ''}${opts.notifHead ? ' ov-notif-head' : ''}${opts.deskCrumb ? ' ov-has-dcrumb-m' : ''}" style="padding-top:var(--top-safe-pad);"${opts.notifHead ? ' data-hos="1"' : ''}>
               <div class="flex items-center justify-between">
                 ${rowChildren}
               </div>
-              ${menuOpen ? `<div onclick="${toggleFnName}()" onwheel="${toggleFnName}()" ontouchmove="${toggleFnName}()" class="fixed inset-0 z-10"></div>${dropdownHtml || placeholderDropdownMenu()}` : ''}
+              ${menuOpen ? `<div onclick="${toggleFnName}()" onwheel="${toggleFnName}()" ontouchmove="${toggleFnName}()" class="fixed inset-0 z-10"></div>${dropdownHtml || placeholderDropdownMenu(toggleFnName)}` : ''}
             </div>`;
         }
 
@@ -838,7 +839,10 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             </div>`;
         }
 
-        function placeholderDropdownMenu(){
+        function placeholderDropdownMenu(toggleFnName){
+          if (toggleFnName && window.innerWidth < 1100) {
+            return classMenuSheetHTML(toggleFnName, [{ onclick: `${toggleFnName}()`, icon: '', label: 'More options coming soon', cls: 'text-gray-400' }]);
+          }
           return `
             <div class="absolute w-52 bg-white rounded-2xl border border-gray-100 py-2 z-20 menu-dropdown-inset" style="right:1.25rem;top:3.5rem;">
               <div class="px-4 py-2.5 text-sm text-gray-400 menu-item-pill">More options coming soon</div>
@@ -4824,7 +4828,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           queueSaveUserState();
           refreshNotifBadge();
           if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'notifications') renderNotifTab();
-          if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classAnnouncements') renderClassAnnouncementsTab();
+          if ((typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classAnnouncements') || (typeof noticeSheetOpen === 'function' && noticeSheetOpen())) renderClassAnnouncementsTab();
           if (typeof rightPanelMode !== 'undefined' && rightPanelMode === 'pinned') renderRightPanelBody();
         }
 
@@ -4884,6 +4888,17 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         // ---- Classroom notice board tab ----
+        // Back from the Notice Board returns to the page it was opened from (a space, for example),
+        // and only drops to the Workspace when it was opened straight from the Workspace itself
+        function noticeBoardBack(fromPopState){
+          noticeBoardMenuOpen = false;
+          if (overlayReturnTo && overlayReturnTo !== 'classAnnouncements') {
+            if (fromPopState === true) overlayHistoryPushed = false;
+            overlayGoBack();
+            return;
+          }
+          closeOverlay(fromPopState === true);
+        }
         function handleNoticeAction(action){
           noticeBoardMenuOpen = false;
           applyNotifAction(action, noticeSelected, function(){
@@ -4916,7 +4931,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         // ---- Notification detail sheet ----
         function notifDetailSheetHTML(d){
           return `
-            <div id="notifDetailModal" class="fixed inset-0 z-50 flex items-end" style="background:rgba(0,0,0,0.45);" onclick="closeNotifDetail()">
+            <div id="notifDetailModal" class="fixed inset-0 z-50 flex items-end" style="z-index:11100;background:rgba(0,0,0,0.5);" onclick="closeNotifDetail()">
               <div class="w-full bg-white" style="border-radius:22px 22px 0 0;padding:14px 20px calc(env(safe-area-inset-bottom, 0px) + 20px);max-height:80%;overflow-y:auto;" onclick="event.stopPropagation()">
                 <div style="width:42px;height:5px;border-radius:9999px;background:#c7cad1;margin:0 auto 14px;"></div>
                 <div class="min-w-0">
@@ -4943,6 +4958,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function openNotifTarget(id){
           const n = notifData.find(x => x.id === id);
           if (!n) return;
+          closeNoticeBoardSheet();
           n.__openDirect = true;
           try { notifTap(id); } finally { n.__openDirect = false; }
         }
@@ -4960,7 +4976,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             openFn: isCancel ? 'openAdminCancellations()' : (canOpen ? `openNotifTarget('${n.id}')` : ''),
             openLabel: isCancel ? 'See cancellations' : 'Open space'
           });
-          if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classAnnouncements') renderClassAnnouncementsTab();
+          if ((typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classAnnouncements') || noticeSheetOpen()) renderClassAnnouncementsTab();
         }
         function noticeCancelSelect(){
           noticeSelected.clear();
@@ -4991,8 +5007,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           return lab('Pinned') + notifCards(pinned, base) + (reps.length ? `<div style="height:10px;"></div>` + lab('Earlier') + notifCards(reps, restOpts) : '');
         }
 
-        function renderClassAnnouncementsTab(){
-          const ov = document.getElementById('overlay');
+        function noticeBoardBodyHTML(){
           const allNotices = notifData.filter(n => n.source === 'classroom');
           const hasPinned = allNotices.some(n => n.pinned);
           if (!hasPinned) window.__nbFilter = 'all';
@@ -5008,13 +5023,63 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               </div>
               <span style="color:#9ca3af;">${RowArrow('w-4 h-4')}</span>
             </div>` : '';
+          return `${nbPills}
+                ${stitchCard}
+                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">No space announcements yet.</div>'}</div>`;
+        }
+
+        // Phones: the Notice Board is a sheet that pulls up from the bottom, not a page of its own
+        function noticeSheetOpen(){ return !!document.getElementById('nb-sheet-wrap'); }
+        function openNoticeBoardSheet(){
+          if (noticeSheetOpen()) return;
+          noticeSelected.clear(); noticeBoardMenuOpen = false;
+          const wrap = document.createElement('div');
+          wrap.id = 'nb-sheet-wrap';
+          document.body.appendChild(wrap);
+          pushModalBackHandler(closeNoticeBoardSheet);
+          wrap.setAttribute('data-back', '1');
+          renderNoticeSheet();
+        }
+        function closeNoticeBoardSheet(fromPopState){
+          const wrap = document.getElementById('nb-sheet-wrap');
+          if (!wrap) return;
+          const hadBack = wrap.getAttribute('data-back') === '1';
+          wrap.remove();
+          noticeBoardMenuOpen = false;
+          noticeSelected.clear();
+          if (hadBack) popModalBackHandler(fromPopState === true);
+        }
+        function renderNoticeSheet(){
+          const wrap = document.getElementById('nb-sheet-wrap');
+          if (!wrap) return;
+          const keep = wrap.querySelector('.nb-sheet-scroll');
+          const top = keep ? keep.scrollTop : 0;
+          const sel = noticeSelected.size;
+          wrap.innerHTML = `
+            <div onclick="closeNoticeBoardSheet()" ontouchmove="event.preventDefault()" style="position:fixed;inset:0;z-index:11000;background:rgba(0,0,0,.5);"></div>
+            <div class="bg-white nb-sheet nb-page" style="position:fixed;left:0;right:0;bottom:0;z-index:11001;border-radius:24px 24px 0 0;max-width:640px;margin:0 auto;height:82vh;display:flex;flex-direction:column;animation:shareSheetSlideUp .22s cubic-bezier(0.16,1,0.3,1);">
+              <div style="width:40px;height:4px;border-radius:3px;background:#d1d5db;margin:10px auto 6px;flex-shrink:0;"></div>
+              <div class="flex items-center justify-between px-5 pb-2 pt-1 flex-shrink-0">
+                <h1 class="text-base font-bold font-display grad-text">${sel ? sel + ' selected' : 'Notice Board'}</h1>
+                <button onclick="${sel ? 'noticeCancelSelect()' : 'toggleNoticeBoardMenu()'}" class="hdr-circ" aria-label="${sel ? 'Cancel selection' : 'More'}">${sel ? gradIcon(IconBold('back','w-5 h-5')) : gradIcon(Icon('dots','w-6 h-6'))}</button>
+              </div>
+              <div class="nb-sheet-scroll overflow-y-auto no-scrollbar flex-1 px-5" style="padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));">
+                ${noticeBoardBodyHTML()}
+              </div>
+            </div>
+            ${noticeBoardMenuOpen ? notifActionsDropdownHTML('handleNoticeAction', { align: 'right', sheetToggle: 'toggleNoticeBoardMenu' }) : ''}`;
+          const sc = wrap.querySelector('.nb-sheet-scroll');
+          if (sc && top) sc.scrollTop = top;
+        }
+
+        function renderClassAnnouncementsTab(){
+          if (noticeSheetOpen()) { renderNoticeSheet(); return; }
+          const ov = document.getElementById('overlay');
           ov.innerHTML = `
             <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50 nb-page">
-              <div class="notif-wrap nb-head"><div class="nb-crumb"><button type="button" onclick="closeOverlay();if(window.wsGo)wsGo('home')">Workspace</button><i>|</i><b>Notice Board</b></div>${menuOverlayHeader('Notice Board', noticeBoardMenuOpen, 'toggleNoticeBoardMenu', notifActionsDropdownHTML('handleNoticeAction', { align: 'right', sheetToggle: 'toggleNoticeBoardMenu' }), { dotsMenuIcon: true, titleSize: 'text-xl', deskBack: true })}</div>
+              <div class="notif-wrap nb-head"><div class="nb-crumb"><button type="button" onclick="closeOverlay();if(window.wsGo)wsGo('home')">Workspace</button><i>|</i><b>Notice Board</b></div>${menuOverlayHeader('Notice Board', noticeBoardMenuOpen, 'toggleNoticeBoardMenu', notifActionsDropdownHTML('handleNoticeAction', { align: 'right', sheetToggle: 'toggleNoticeBoardMenu' }), { dotsMenuIcon: true, titleSize: 'text-base', deskBack: true, backFn: 'noticeBoardBack' })}</div>
               <div class="p-5 notif-wrap">
-                ${nbPills}
-                ${stitchCard}
-                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">No space announcements yet.</div>'}</div>
+                ${noticeBoardBodyHTML()}
               </div>
             </div>`;
           attachMenuScrollCloser(ov.querySelector('.overflow-y-auto'), noticeBoardMenuOpen, 'toggleNoticeBoardMenu');

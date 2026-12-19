@@ -69,6 +69,7 @@ try {
         }
 
         function openClassroomNavOverlay(kind){
+          if (kind === 'classAnnouncements' && window.innerWidth < 1100 && typeof openNoticeBoardSheet === 'function') { openNoticeBoardSheet(); return; }
           if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind && currentOverlayKind !== kind) {
             openOverlayFrom(currentOverlayKind, kind);
           } else {

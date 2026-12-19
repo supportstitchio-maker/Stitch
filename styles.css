@@ -15442,3 +15442,87 @@ body.dark-mode .slide-confirm.sc-soft[aria-disabled="true"] .sc-thumb{ backgroun
   }
 }
 
+
+/* ===== Notice Board (dark mode): white title, back arrow and menu icon, not Dodger blue; title sized like the other pages ===== */
+html body.dark-mode #overlay .nb-page .nb-head h1,
+html body.dark-mode #overlay .nb-page .nb-head h1.grad-text{ color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; background:none !important; }
+html body.dark-mode #overlay .nb-page .nb-head .hdr-circ{ color:#ffffff !important; }
+html body.dark-mode #overlay .nb-page .nb-head .hdr-circ svg,
+html body.dark-mode #overlay .nb-page .nb-head .hdr-circ svg *{ color:#ffffff !important; }
+html body.dark-mode #overlay .nb-page .nb-head .hdr-circ svg [stroke]:not([stroke="none"]){ stroke:#ffffff !important; }
+html body.dark-mode #overlay .nb-page .nb-head .hdr-circ svg [fill]:not([fill="none"]){ fill:#ffffff !important; }
+@media (max-width:1099px){
+  html body #overlay .nb-page .nb-head h1.grad-text{ font-size:1rem !important; line-height:1.5rem !important; }
+}
+
+/* ===== Dark mode: pull-up sheets use the normal black (no bluish tint), and the dim behind them is plain black ===== */
+html body.dark-mode .cc-sheet-dim,
+html body.dark-mode .cu-backdrop,
+html body.dark-mode .pro3-scrim,
+html body.dark-mode .dsk-scrim-dim,
+html body.dark-mode #msg-select-dialog .msg-sel-scrim,
+html body.dark-mode .ws-menu-bg{ background:rgba(0,0,0,.6) !important; }
+html body.dark-mode .cc-sheet,
+html body.dark-mode .cx-opt-sheet,
+html body.dark-mode .pro3-sheet,
+html body.dark-mode .convo-sheet,
+html body.dark-mode .confirm-sheet,
+html body.dark-mode .del-sheet,
+html body.dark-mode .planner-sheet,
+html body.dark-mode .gc-sheet,
+html body.dark-mode .ws-menu,
+html body.dark-mode [style*="shareSheetSlideUp"].bg-white,
+html body.dark-mode #career-menu-dropdown,
+html body.dark-mode #inbox-filter-dropdown,
+html body.dark-mode #notifDetailModal > div{ background:#121212 !important; background-color:#121212 !important; box-shadow:none !important; }
+@media (max-width:1099px){
+  html body.dark-mode .ws-menu{ background:#121212 !important; }
+}
+
+/* ===== Every Delete row: the trash icon is red like its label ===== */
+html body .sheet-row-red .sheet-ico, html body .sheet-row-red .sheet-ico svg, html body .sheet-row-red .sheet-ico svg *,
+html body .cx-opt-sheet .it.red svg, html body .cx-opt-sheet .it.red svg *,
+html body .ws-menu button.del svg, html body .ws-menu button.del svg *,
+html body .cp-menu-del, html body .cp-menu-del svg, html body .cp-menu-del svg *,
+html body button.text-red-500 svg, html body button.text-red-500 svg *,
+html body button[style*="color:#dc2626"] svg, html body button[style*="color:#dc2626"] svg *,
+html body .cp-row-danger svg, html body .cp-row-danger svg *{ color:#ef4444 !important; stroke:#ef4444 !important; }
+html body.dark-mode .sheet-row-red .sheet-ico, html body.dark-mode .sheet-row-red .sheet-ico svg, html body.dark-mode .sheet-row-red .sheet-ico svg *,
+html body.dark-mode .cx-opt-sheet .it.red svg, html body.dark-mode .cx-opt-sheet .it.red svg *,
+html body.dark-mode .ws-menu button.del svg, html body.dark-mode .ws-menu button.del svg *,
+html body.dark-mode .cp-menu-del, html body.dark-mode .cp-menu-del svg, html body.dark-mode .cp-menu-del svg *,
+html body.dark-mode button.text-red-500 svg, html body.dark-mode button.text-red-500 svg *,
+html body.dark-mode button[style*="color:#dc2626"] svg, html body.dark-mode button[style*="color:#dc2626"] svg *,
+html body.dark-mode .cp-row-danger svg, html body.dark-mode .cp-row-danger svg *{ color:#f87171 !important; stroke:#f87171 !important; }
+html body .cp-menu-del{ color:#ef4444 !important; } html body.dark-mode .cp-menu-del{ color:#f87171 !important; }
+
+/* ===== Notice Board sheet (phones): white title and icons in dark mode, neutral black sheet ===== */
+html body.dark-mode .nb-sheet{ background:#121212 !important; box-shadow:none !important; }
+html body.dark-mode .nb-sheet h1, html body.dark-mode .nb-sheet h1.grad-text{ color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; background:none !important; }
+html body.dark-mode .nb-sheet .hdr-circ, html body.dark-mode .nb-sheet .hdr-circ svg, html body.dark-mode .nb-sheet .hdr-circ svg *{ color:#ffffff !important; }
+html body.dark-mode .nb-sheet .hdr-circ svg [stroke]:not([stroke="none"]){ stroke:#ffffff !important; }
+html body.dark-mode .nb-sheet .hdr-circ svg [fill]:not([fill="none"]){ fill:#ffffff !important; }
+html body .nb-sheet .hdr-circ{ background:transparent !important; box-shadow:none !important; border:0 !important; }
+html body .nb-sheet .nb-list .nrow-swipe{ border-bottom:1px solid #edf0f4; border-radius:0 !important; }
+html body.dark-mode .nb-sheet .nb-list .nrow-swipe{ border-color:#262628; }
+
+/* ===== Desktop: pill rows wrap onto the next line, so every pill is visible. No sideways scrolling, no arrow button ===== */
+@media (min-width:1100px){
+  html body .fn-chips, html body #inbox-filterbar-row, html body .mg-pills, html body #career-tabs-scroller,
+  html body .pill-bleed:not([id*="share-grid"]){
+    flex-wrap:wrap !important; overflow-x:visible !important; overflow-y:visible !important; row-gap:10px; cursor:default !important;
+  }
+  html body .pill-arrow{ display:none !important; }
+}
+
+/* ===== Desktop "More" pill: the pills that don't fit are gathered into one menu ===== */
+html body .pill-more{ display:inline-flex; align-items:center; flex:none; white-space:nowrap; cursor:pointer; }
+#pill-more-bg{ position:fixed; inset:0; z-index:11000; background:transparent; }
+#pill-more-menu{ position:fixed; z-index:11001; min-width:200px; max-height:min(60vh,420px); overflow-y:auto; padding:6px; border-radius:18px; background:#fff; border:1px solid #e6ebf3; box-shadow:0 12px 32px rgba(10,37,64,.16); }
+#pill-more-menu .pill-more-item{ display:block; width:100%; text-align:left; padding:11px 14px; border:0; border-radius:12px; background:transparent; font-size:14px; font-weight:500; color:#111; cursor:pointer; font-family:inherit; }
+#pill-more-menu .pill-more-item:hover{ background:#f3f6fb; }
+#pill-more-menu .pill-more-item.on{ color:#1e90ff; background:#eaf4ff; }
+body.dark-mode #pill-more-menu{ background:#1e1e1e; border-color:#2b2b2b; box-shadow:0 12px 32px rgba(0,0,0,.6); }
+body.dark-mode #pill-more-menu .pill-more-item{ color:#f2f2f2; }
+body.dark-mode #pill-more-menu .pill-more-item:hover{ background:#2a2a2a; }
+body.dark-mode #pill-more-menu .pill-more-item.on{ color:#fff; background:#2f2f2f; }

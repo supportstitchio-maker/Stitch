@@ -6060,54 +6060,85 @@ function coverPickerHTML(o){
 })();
 
 
-// ---- Desktop: arrows on pill rows that are wider than their space (Messages filters, Feed filters) ----
+// ---- Desktop: pill rows that are too wide keep the pills that fit and gather the rest into one "More" pill ----
 (function(){
-  var SEL = '.fn-chips, #inbox-filterbar-row, .mg-pills';
-  function mk(dir, row){
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'pill-arrow pill-arrow-' + dir; b.__row = row;
-    b.setAttribute('aria-label', dir === 'l' ? 'Scroll left' : 'Scroll right');
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (dir === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>';
-    b.addEventListener('click', function(e){
-      e.preventDefault(); e.stopPropagation();
-      row.scrollBy({ left: (dir === 'l' ? -1 : 1) * Math.max(160, row.clientWidth * 0.6), behavior: 'smooth' });
-    });
-    return b;
+  var SEL = '.fn-chips, #inbox-filterbar-row, .mg-pills, #career-tabs-scroller, .pill-bleed';
+  var MIN_PILLS = 4;
+  function closeMenu(){ var m = document.getElementById('pill-more-menu'); if (m) m.remove(); var bg = document.getElementById('pill-more-bg'); if (bg) bg.remove(); }
+  function pillsOf(row){
+    var out = [];
+    for (var i = 0; i < row.children.length; i++) {
+      var c = row.children[i];
+      if (c.classList && c.classList.contains('pill-more')) continue;
+      if (c.tagName !== 'BUTTON') return null;      // not a plain row of pills: leave it alone
+      out.push(c);
+    }
+    return out;
   }
-  function place(row){
-    var l = row.__pl, r = row.__pr; if (!l || !r) return;
-    var p = row.offsetParent; if (!p || !row.offsetHeight) { l.classList.remove('on'); r.classList.remove('on'); return; }
-    var top = row.offsetTop + Math.max(0, (row.offsetHeight - 34) / 2);
-    l.style.top = r.style.top = top + 'px';
-    l.style.left = (row.offsetLeft + 2) + 'px';
-    r.style.left = (row.offsetLeft + row.offsetWidth - 36) + 'px';
-    var over = row.scrollWidth > row.clientWidth + 4;
-    l.classList.toggle('on', over && row.scrollLeft > 4);
-    r.classList.toggle('on', over && row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+  function openMenu(btn, hidden){
+    closeMenu();
+    var r = btn.getBoundingClientRect();
+    var bg = document.createElement('div'); bg.id = 'pill-more-bg'; bg.onclick = closeMenu;
+    var m = document.createElement('div'); m.id = 'pill-more-menu'; m.setAttribute('role', 'menu');
+    hidden.forEach(function(h){
+      var it = document.createElement('button'); it.type = 'button'; it.setAttribute('role', 'menuitem');
+      it.className = 'pill-more-item' + (h.classList.contains('on') ? ' on' : '');
+      it.textContent = (h.textContent || '').trim();
+      it.onclick = function(e){ e.stopPropagation(); closeMenu(); h.click(); };
+      m.appendChild(it);
+    });
+    document.body.appendChild(bg); document.body.appendChild(m);
+    var w = m.offsetWidth, left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
+    var top = r.bottom + 8; if (top + m.offsetHeight > window.innerHeight - 12) top = Math.max(12, r.top - m.offsetHeight - 8);
+    m.style.left = left + 'px'; m.style.top = top + 'px';
+  }
+  function reset(row){
+    if (row.__more) { row.__more.remove(); row.__more = null; }
+    for (var i = 0; i < row.children.length; i++) { var c = row.children[i]; if (c.hasAttribute && c.hasAttribute('data-pm-hidden')) { c.removeAttribute('data-pm-hidden'); c.style.removeProperty('display'); } }
+  }
+  function fit(row){
+    var pills = pillsOf(row);
+    if (!pills || pills.length < MIN_PILLS) { if (row.__more || row.__sig) { reset(row); row.__sig = null; } return; }
+    if (!row.offsetParent || !row.clientWidth) return;
+    var sig = row.clientWidth + '|' + pills.map(function(p){ return (p.textContent || '').trim() + (p.classList.contains('on') ? '*' : ''); }).join(',');
+    if (row.__sig === sig && (!row.__hasMore || (row.__more && row.__more.isConnected))) return;
+    reset(row);
+    var cs = getComputedStyle(row), gap = parseFloat(cs.columnGap || cs.gap) || 8, avail = row.clientWidth - 2;
+    var widths = pills.map(function(p){ return p.offsetWidth; });
+    var total = widths.reduce(function(a, w){ return a + w; }, 0) + gap * (pills.length - 1);
+    row.__sig = sig; row.__hasMore = false;
+    if (total <= avail) return;
+    var more = document.createElement('button');
+    more.type = 'button';
+    var model = pills.filter(function(p){ return !p.classList.contains('on'); })[0] || pills[0];
+    more.className = model.className.replace(/\bon\b/g, '').trim() + ' pill-more';
+    more.innerHTML = 'More <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:4px;vertical-align:-2px"><path d="M6 9l6 6 6-6"/></svg>';
+    row.appendChild(more);
+    var moreW = more.offsetWidth + gap, used = 0, keep = 0;
+    for (var i = 0; i < pills.length; i++) {
+      var nextUsed = used + widths[i] + (i ? gap : 0);
+      if (nextUsed + moreW > avail) break;
+      used = nextUsed; keep = i + 1;
+    }
+    if (keep < 1) keep = 1;
+    var hidden = pills.slice(keep);
+    hidden.forEach(function(h){ h.setAttribute('data-pm-hidden', '1'); h.style.setProperty('display', 'none', 'important'); });
+    if (hidden.some(function(h){ return h.classList.contains('on'); })) more.classList.add('on');
+    more.onclick = function(e){ e.preventDefault(); e.stopPropagation(); if (document.getElementById('pill-more-menu')) closeMenu(); else openMenu(more, hidden); };
+    row.__more = more; row.__hasMore = true;
   }
   function enhance(){
-    if (window.innerWidth < 1100) return;
-    document.querySelectorAll('.pill-arrow').forEach(function(b){ if (!b.__row || !b.__row.isConnected) b.remove(); });
+    document.querySelectorAll('.pill-arrow').forEach(function(b){ b.remove(); });
+    if (window.innerWidth < 1100) { document.querySelectorAll(SEL).forEach(function(r){ if (r.__hasMore) { reset(r); r.__sig = null; r.__hasMore = false; } }); closeMenu(); return; }
     document.querySelectorAll(SEL).forEach(function(row){
-      if (row.classList.contains('fn-subchips') && row.style.display === 'none') return;
-      if (!row.__pl) {
-        var p = row.parentElement; if (!p) return;
-        if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
-        row.__pl = mk('l', row); row.__pr = mk('r', row);
-        row.after(row.__pl, row.__pr);
-        row.addEventListener('scroll', function(){ place(row); }, { passive: true });
-        // mouse users: dragging the row sideways also scrolls it
-        var down = null;
-        row.addEventListener('pointerdown', function(e){ if (e.pointerType === 'mouse') down = { x: e.clientX, s: row.scrollLeft, moved: false }; });
-        window.addEventListener('pointermove', function(e){ if (!down) return; var dx = e.clientX - down.x; if (Math.abs(dx) > 5) { down.moved = true; row.scrollLeft = down.s - dx; } });
-        window.addEventListener('pointerup', function(){ if (down && down.moved) { var t = Date.now(); row.__noClick = t; } down = null; });
-        row.addEventListener('click', function(e){ if (row.__noClick && Date.now() - row.__noClick < 250) { e.stopPropagation(); e.preventDefault(); } }, true);
-      }
-      place(row);
+      if (row.id && row.id.indexOf('share-grid') > -1) return;
+      try { fit(row); } catch (e) {}
     });
   }
   window.addEventListener('resize', enhance);
-  setInterval(enhance, 700);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeMenu(); });
+  window.addEventListener('scroll', closeMenu, true);
+  setInterval(enhance, 500);
   document.addEventListener('DOMContentLoaded', enhance);
 })();
 
