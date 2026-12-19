@@ -2074,7 +2074,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         // Action pills: the same pill spec as Back / Continue (flow-pill). Share is the one primary action,
         // Copy link and Save image are white pills with grey icons. Labels never change width (nowrap, fixed cells).
         const QR_PILL_PATHS = {
-          send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+          send: '<path fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" d="M2.9 20.6V14.2L14.4 12 2.9 9.8V3.4L21.2 12z"/>',
           link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
           download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'
         };

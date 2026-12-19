@@ -2471,7 +2471,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           close: '<path d="M6 6l12 12M18 6L6 18"/>',
           clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
           arrow: '<path d="M7 17L17 7M9 7h8v8"/>',
-          send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>'
+          send: '<path fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" d="M2.9 20.6V14.2L14.4 12 2.9 9.8V3.4L21.2 12z"/>'
         };
         function dsIcon(n, size){
           const z = size || 18;

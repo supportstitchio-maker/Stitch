@@ -15945,3 +15945,9 @@ html body #convo-mic-btn[data-mode="mic"]:active svg{ animation:micPop .45s ease
 #convo-mic-btn[data-mode="mic"]:active::after{ animation:micRipple .7s ease-out infinite; }
 @keyframes micRipple{ 0%{ opacity:.7; transform:scale(1); } 100%{ opacity:0; transform:scale(1.7); } }
 @media (prefers-reduced-motion: reduce){ #convo-mic-btn[data-mode="mic"]:active::after, #convo-mic-btn[data-mode="mic"]:active svg{ animation:none; } }
+
+/* ===== Chat header (phones): picture + name + last seen sit close to the back arrow; smaller username ===== */
+@media (max-width:1099px){
+  html body .cv-wa-head .cv-wa-main:not(#_):not(#__):not(#___){ margin-left:-26px; }
+  html body #app-shell #chat-header-name:not(#_):not(#__):not(#___), html body #overlay #chat-header-name:not(#_):not(#__):not(#___){ font-size:14px !important; line-height:1.25 !important; }
+}
