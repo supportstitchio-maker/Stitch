@@ -15806,3 +15806,34 @@ html body #bottom-nav #nav-4 .nav-av-ph svg *{ fill:currentColor !important; str
 @media (max-width:1099px){
   html body #bottom-nav #nav-4 #nav-4-icon > span.nav-av-ph{ box-shadow:0 0 0 2px rgba(255,255,255,.92), 0 0 0 3px rgba(15,23,42,.1); }
 }
+
+/* ===== Profile placeholder in the bottom bar: the shimmer style (.sk, 10px corners) must not turn the circle into a square ===== */
+html body #bottom-nav #nav-4 .nav-av-ph, html body #bottom-nav #nav-4 .nav-av-ph.sk,
+.sk.rounded-full, .sk.nav-av-ph{ border-radius:9999px !important; }
+
+/* ===== Sheets stretched to the top of the screen (pull the grabber / title up) ===== */
+html body .sheet-full:not(#_):not(#__){
+  border-radius:0 !important; max-width:none !important;
+  padding-top:env(safe-area-inset-top, 0px) !important; box-sizing:border-box;
+}
+
+/* ===== Feed header (phones): thin divider between the + and the bell, same as the Messages header ===== */
+@media (max-width:1099px){
+  html body #topbar-icons > button:not(#_):not(#__){ position:relative; }
+  html body #topbar-icons > button:first-child:not(:only-child):not(#_):not(#__){ padding-right:12px !important; }
+  html body #topbar-icons > button:last-child:not(:first-child):not(#_):not(#__){ padding-left:12px !important; }
+  html body #topbar-icons > button + button:not(#_):not(#__)::before{
+    content:""; position:absolute; left:0; top:50%; width:1px; height:20px; transform:translateY(-50%); background:#e5e7eb; pointer-events:none;
+  }
+  html body.dark-mode #topbar-icons > button + button:not(#_):not(#__)::before{ background:#48484d; }
+}
+
+/* ===== Select mode in Notifications / Notice Board: a small ring before the avatar ===== */
+.n-selring{ width:22px; height:22px; flex:none; align-self:center; border-radius:50%; box-sizing:border-box; border:1.6px solid #cbd5e1; color:#fff;
+  display:flex; align-items:center; justify-content:center; transition:background-color .15s ease, border-color .15s ease; }
+.n-selring svg{ width:12px; height:12px; opacity:0; transform:scale(.6); transition:opacity .15s ease, transform .15s ease; }
+.n-selring.on{ background:#1e90ff; border-color:#1e90ff; }
+.n-selring.on svg{ opacity:1; transform:none; }
+body.dark-mode .n-selring{ border-color:#55555b; }
+body.dark-mode .n-selring.on{ border-color:#1e90ff; }
+html body .nrow-in.sel{ box-shadow:inset 3px 0 0 #1e90ff !important; }

@@ -4494,9 +4494,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                 onmousedown="startPress('notifGroupLongPress','${gk}', event)" onmouseup="endPress()" onmouseleave="endPress()"
                 ontouchstart="startPress('notifGroupLongPress','${gk}', event)" ontouchend="endPress()" ontouchmove="movePress(event)" ontouchcancel="endPress()"
                 onclick="nrowTap('notifOpenGroup','${gk}', this)">
-                ${selecting
-                  ? `<div class="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0" style="${isSel ? `background:${ROYAL};border-color:${ROYAL};` : 'border-color:#d1d5db;'}">${isSel ? IconBold('check','w-5 h-5 text-white') : ''}</div>`
-                  : notifAvatar2(latest)}
+                ${(selecting ? nSelRing(isSel) : '') + (notifAvatar2(latest))}
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-1.5">
                     <div class="nrow-t truncate" style="font-weight:${allRead ? 600 : 800};${allRead ? 'color:#6b7280;' : ''}">${escapeHtml(title)}</div>
@@ -4833,6 +4831,10 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           }, { passive: true });
         })();
 
+        // Select mode: a small ring before the avatar (fills with a thin check when picked); the avatar stays visible
+        function nSelRing(on){
+          return `<span class="n-selring${on ? ' on' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>`;
+        }
         function notifCards(list, opts){
           opts = opts || {};
           const selectedSet = opts.selected || new Set();
@@ -4851,9 +4853,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                 onmousedown="startPress('${longPressFn}','${n.id}', event)" onmouseup="endPress()" onmouseleave="endPress()"
                 ontouchstart="startPress('${longPressFn}','${n.id}', event)" ontouchend="endPress()" ontouchmove="movePress(event)" ontouchcancel="endPress()"
                 onclick="nrowTap('${tapFn}','${n.id}', this)">
-                ${selecting
-                  ? `<div class="w-11 h-11 rounded-full border-2 flex items-center justify-center flex-shrink-0" style="${isSel ? `background:${ROYAL};border-color:${ROYAL};` : 'border-color:#d1d5db;'}">${isSel ? IconBold('check','w-5 h-5 text-white') : ''}</div>`
-                  : notifAvatar2(n)}
+                ${(selecting ? nSelRing(isSel) : '') + (notifAvatar2(n))}
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-1.5">
                     <div class="nrow-t truncate" style="font-weight:${unread && n.type !== 'reward' ? 800 : 600};${unread ? '' : 'color:#6b7280;'}">${escapeHtml(n.name)}</div>
@@ -5318,14 +5318,28 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         })();
 
 
-// ---- Pull-up sheets (Notifications, Notice Board): pull down to close ----
-// Drag the grabber / title area, or pull the list down when it is already at the top. A short flick is enough.
+// ---- Pull-up sheets (Notifications, Notice Board and any long bottom sheet) ----
+// Pull down on the grabber / title area (or on the list when it is already at the top) to close, or to shrink a full-screen sheet back.
+// Pull up on the grabber / title area (or on a long list) to stretch the sheet to the top of the screen.
 // Letting go early springs the sheet back; the dim layer fades with the sheet.
 (function sheetPullDown(){
   if (window.__sheetPullDown) return; window.__sheetPullDown = true;
   var HEAD = 72;                       // px from the sheet's top edge that always drags (grabber + title row)
+  var EASE = 'cubic-bezier(0.22,0.85,0.28,1)';
   var st = null;
-  function active(){
+  function vh(){ return window.innerHeight; }
+  function findScroll(sheet){
+    var el = sheet.querySelector('.ns-scroll, .nb-sheet-scroll');
+    if (el) return el;
+    var all = sheet.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var o = getComputedStyle(all[i]).overflowY;
+      if ((o === 'auto' || o === 'scroll') && all[i].scrollHeight > all[i].clientHeight + 2) return all[i];
+    }
+    var so = getComputedStyle(sheet).overflowY;
+    return (so === 'auto' || so === 'scroll') ? sheet : null;
+  }
+  function active(target){
     if (window.innerWidth >= 1100) return null;
     var wrap = document.getElementById('nb-sheet-wrap');
     if (wrap) {
@@ -5338,46 +5352,93 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
       return { sheet: ov, scroll: ov.querySelector('.ns-scroll'), scrim: document.getElementById('notif-sheet-scrim'),
         close: function(){ if (typeof closeOverlay === 'function') closeOverlay(); } };
     }
+    // Any other bottom sheet: it can only be stretched, and only when its content is longer than it is
+    var g = target && target.nodeType === 1 ? target : null;
+    while (g && g !== document.body && !(g.style && g.style.zIndex === '11001')) g = g.parentElement;
+    if (g && g !== document.body && getComputedStyle(g).position === 'fixed' && /^24px 24px 0(px)? 0(px)?$/.test(g.style.borderRadius || '') && parseFloat(getComputedStyle(g).bottom) === 0) {
+      return { sheet: g, scroll: findScroll(g), scrim: null, close: null, generic: true };
+    }
     return null;
+  }
+  function isFull(a){ return a.sheet.classList.contains('sheet-full'); }
+  function setH(a, px){
+    a.sheet.style.setProperty('height', px + 'px', 'important');
+    a.sheet.style.setProperty('max-height', px + 'px', 'important');
+  }
+  function resetSheet(sheet){
+    sheet.classList.remove('sheet-full');
+    var d = sheet.__pullOrig;
+    if (d) {
+      ['height', 'max-height'].forEach(function(p){
+        sheet.style.removeProperty(p);
+        if (d[p]) sheet.style.setProperty(p, d[p].v, d[p].pr);
+      });
+    }
+    sheet.style.transition = '';
+    sheet.__pullOrig = null; sheet.__defH = 0;
+  }
+  function remember(a){
+    if (a.sheet.__pullOrig) return;
+    var s = a.sheet.style, o = {};
+    ['height', 'max-height'].forEach(function(p){ var v = s.getPropertyValue(p); if (v) o[p] = { v: v, pr: s.getPropertyPriority(p) }; });
+    a.sheet.__pullOrig = o;
   }
   function setY(a, y){
     a.sheet.style.translate = y ? '0 ' + y + 'px' : '';
     if (a.scrim) a.scrim.style.opacity = String(Math.max(0, 1 - y / Math.max(a.h, 1)));
   }
   function clean(a){
-    try { a.sheet.style.translate = ''; a.sheet.style.transition = ''; a.sheet.style.willChange = ''; } catch (e) {}
+    try { a.sheet.style.translate = '';  a.sheet.style.willChange = ''; } catch (e) {}
     try { if (a.scrim) { a.scrim.style.opacity = ''; a.scrim.style.transition = ''; } } catch (e) {}
   }
+  // The notifications sheet reuses #overlay, so a stretched state must not leak into the next screen it shows
+  function watchOverlay(){
+    var ov = document.getElementById('overlay');
+    if (!ov || ov.__pullWatch) return;
+    ov.__pullWatch = true;
+    new MutationObserver(function(){
+      if (!ov.__pullOrig && !ov.classList.contains('sheet-full')) return;
+      if (ov.classList.contains('hidden') || ov.getAttribute('data-kind') !== 'notifications') resetSheet(ov);
+    }).observe(ov, { attributes: true, attributeFilter: ['class', 'data-kind'] });
+  }
   document.addEventListener('touchstart', function(e){
-    st = null;
+    st = null; watchOverlay();
     if (e.touches.length !== 1) return;
-    var a = active();
+    var a = active(e.target);
     if (!a || !a.sheet.contains(e.target)) return;
     // The little pop-up menu and any modal on top of the sheet keep their own touches
-    if (e.target.closest && e.target.closest('.nb-pop, .modal, [role="dialog"]')) return;
+    if (e.target.closest && e.target.closest('.nb-pop, .modal, [role="dialog"], input, textarea')) return;
     var t = e.touches[0], r = a.sheet.getBoundingClientRect();
-    a.h = r.height || window.innerHeight * 0.82;
-    st = { a: a, sy: t.clientY, sx: t.clientX, fromHead: (t.clientY - r.top) < HEAD, locked: false, y: 0, pts: [{ t: e.timeStamp, y: t.clientY }] };
+    a.h = r.height || vh() * 0.82;
+    st = { a: a, sy: t.clientY, sx: t.clientX, fromHead: (t.clientY - r.top) < HEAD, locked: false, mode: '', y: 0, h0: r.height, pts: [{ t: e.timeStamp, y: t.clientY }] };
   }, { passive: true });
   document.addEventListener('touchmove', function(e){
     if (!st) return;
-    if (e.touches.length !== 1) { if (st.locked) { clean(st.a); } st = null; return; }
+    if (e.touches.length !== 1) { if (st.locked) { st.a.sheet.style.transition = ''; if (st.mode === 'close') clean(st.a); } st = null; return; }
     var t = e.touches[0], dy = t.clientY - st.sy, dx = t.clientX - st.sx, a = st.a;
     if (!st.locked) {
       if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      if (Math.abs(dy) <= Math.abs(dx) * 1.2) { st = null; return; }   // a sideways swipe: not ours
       var atTop = !a.scroll || a.scroll.scrollTop <= 0;
-      if (dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.2 && (st.fromHead || atTop)) {
-        st.locked = true; st.sy = t.clientY; dy = 0;           // start from zero so the sheet doesn't jump
-        a.sheet.style.transition = 'none'; a.sheet.style.willChange = 'translate';
-        if (a.scrim) a.scrim.style.transition = 'none';
-        try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (err) {}
-      } else { st = null; return; }                             // a scroll or a sideways swipe: not ours
+      var full = isFull(a);
+      var overflows = !!a.scroll && a.scroll.scrollHeight > a.scroll.clientHeight + 2;
+      var mode = '';
+      if (dy > 0 && (st.fromHead || atTop)) mode = full ? 'shrink' : (a.generic ? '' : 'close');
+      else if (dy < 0 && !full && (st.fromHead || overflows) && (a.generic ? overflows : true)) mode = 'grow';
+      if (!mode) { st = null; return; }                                   // a plain scroll: not ours
+      st.locked = true; st.mode = mode; st.sy = t.clientY; dy = 0;       // start from zero so the sheet doesn't jump
+      a.sheet.style.transition = 'none'; a.sheet.style.willChange = mode === 'close' ? 'translate' : 'height';
+      if (mode === 'close' && a.scrim) a.scrim.style.transition = 'none';
+      if (mode !== 'close') { remember(a); if (!a.sheet.__defH) a.sheet.__defH = full ? (a.sheet.__defH || st.h0 * 0.82) : st.h0; }
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (err) {}
     }
     if (e.cancelable) e.preventDefault();
-    st.y = Math.max(0, dy);
     st.pts.push({ t: e.timeStamp, y: t.clientY });
     while (st.pts.length > 2 && e.timeStamp - st.pts[0].t > 100) st.pts.shift();
-    setY(a, st.y);
+    if (st.mode === 'close') { st.y = Math.max(0, dy); setY(a, st.y); return; }
+    var def = a.sheet.__defH, max = vh();
+    if (st.mode === 'grow') { st.y = Math.max(0, -dy); setH(a, Math.min(max, st.h0 + st.y)); }
+    else { st.y = Math.max(0, dy); setH(a, Math.max(def, Math.min(max, st.h0 - st.y))); }
   }, { passive: false });
   function end(e){
     if (!st) return;
@@ -5387,21 +5448,36 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
     var span = e.timeStamp - s.pts[0].t, last = s.pts[s.pts.length - 1];
     var v = span > 0 ? (last.y - s.pts[0].y) / span : 0;       // px per ms, downwards is positive
     if (e.timeStamp - last.t > 90) v = 0;                      // finger rested before lifting: no fling
-    var dismiss = e.type !== 'touchcancel' && (y > a.h * 0.28 || (v > 0.55 && y > 24));
-    var ease = 'cubic-bezier(0.22,0.85,0.28,1)';
-    if (dismiss) {
-      var ms = Math.round(Math.max(140, Math.min(260, (a.h - y) / Math.max(v, 0.9))));
-      a.sheet.style.transition = 'translate ' + ms + 'ms ' + ease;
-      if (a.scrim) a.scrim.style.transition = 'opacity ' + ms + 'ms ease';
-      setY(a, a.h);
-      var done = false;
-      var fin = function(){ if (done) return; done = true; try { a.close(); } catch (err) {} clean(a); };
-      setTimeout(fin, ms + 30);
+    var cancelled = e.type === 'touchcancel';
+    if (s.mode === 'close') {
+      var dismiss = !cancelled && (y > a.h * 0.28 || (v > 0.55 && y > 24));
+      if (dismiss) {
+        var ms = Math.round(Math.max(140, Math.min(260, (a.h - y) / Math.max(v, 0.9))));
+        a.sheet.style.transition = 'translate ' + ms + 'ms ' + EASE;
+        if (a.scrim) a.scrim.style.transition = 'opacity ' + ms + 'ms ease';
+        setY(a, a.h);
+        var done = false;
+        var fin = function(){ if (done) return; done = true; try { a.close(); } catch (err) {} clean(a); };
+        setTimeout(fin, ms + 30);
+      } else {
+        a.sheet.style.transition = 'translate 260ms ' + EASE;
+        if (a.scrim) a.scrim.style.transition = 'opacity 260ms ease';
+        setY(a, 0);
+        setTimeout(function(){ clean(a); }, 290);
+      }
+      return;
+    }
+    var def = a.sheet.__defH, full = vh();
+    a.sheet.style.willChange = '';
+    a.sheet.style.transition = 'height 260ms ' + EASE + ', max-height 260ms ' + EASE;
+    if (s.mode === 'grow') {
+      var open = !cancelled && (y > 56 || v < -0.45);
+      if (open) { setH(a, full); a.sheet.classList.add('sheet-full'); }
+      else { setH(a, def); setTimeout(function(){ if (!isFull(a)) resetSheet(a.sheet); }, 290); }
     } else {
-      a.sheet.style.transition = 'translate 260ms ' + ease;
-      if (a.scrim) a.scrim.style.transition = 'opacity 260ms ease';
-      setY(a, 0);
-      setTimeout(function(){ clean(a); }, 290);
+      var back = !cancelled && (y > 80 || v > 0.45);
+      if (back) { a.sheet.classList.remove('sheet-full'); setH(a, def); setTimeout(function(){ if (!isFull(a)) resetSheet(a.sheet); }, 290); }
+      else setH(a, full);
     }
   }
   document.addEventListener('touchend', end, { passive: true });
