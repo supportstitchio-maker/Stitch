@@ -15679,3 +15679,97 @@ html body #overlay[data-kind="notifications"]:not(.hidden){ touch-action:pan-y; 
   html body #bottom-nav #nav-4.nav-on #nav-4-icon > span.rounded-full:not(#_):not(#__),
   html body.dark-mode #bottom-nav #nav-4.nav-on #nav-4-icon > span.rounded-full:not(#_):not(#__){ box-shadow:0 0 0 2.5px #1e90ff !important; }
 }
+
+/* ===== Notifications sheet (phones): rises straight up from the bottom, never in from the side =====
+   The page holder is centred with left:50% + translateX(-50%). The slide-up animation replaces that transform,
+   so the sheet used to sit half a screen to the right while rising and then jump sideways. Centre it with plain
+   left/right instead, so the only thing that moves is the vertical slide. */
+@keyframes notifSheetRise{ from{ transform:translate3d(0,100%,0); } to{ transform:translate3d(0,0,0); } }
+@media (max-width:1099px){
+  html body #overlay[data-kind="notifications"]:not(.hidden){
+    left:0 !important; right:0 !important; margin-left:auto; margin-right:auto;
+    transform:none; translate:none;
+    animation:notifSheetRise .28s cubic-bezier(0.16,1,0.3,1) both !important;
+  }
+  /* dark mode: the title and the other labels on the sheet are white */
+  html body.dark-mode #overlay[data-kind="notifications"]:not(.hidden) .ns-head h1,
+  html body.dark-mode #overlay[data-kind="notifications"]:not(.hidden) .ns-head h1.grad-text,
+  html body.dark-mode #overlay[data-kind="notifications"]:not(.hidden) .ns-head .ns-bare{
+    color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; background:none !important;
+  }
+}
+
+/* ===== Header icons everywhere (phone and desktop): no panel behind any icon, icons sit on the page margin =====
+   Back arrows, bells, menus, gear, plus, call/more icons: transparent, no circle, no shadow, no border, no divider lines.
+   The first icon in a row lines up with the left margin, the last one with the right margin. */
+html body :is(
+  .hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
+  button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)
+):not(#_):not(#__):not(#___),
+html body.dark-mode :is(
+  .hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
+  button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)
+):not(#_):not(#__):not(#___){
+  background:transparent !important; background-color:transparent !important; background-image:none !important;
+  border:0 !important; box-shadow:none !important; border-radius:0 !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  width:auto !important; min-width:0 !important; height:42px !important; margin:0 !important; padding:0 9px !important;
+  display:inline-flex !important; align-items:center; justify-content:center; flex-shrink:0;
+}
+/* the two ends of a row sit exactly on the margin */
+html body :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, .cp-float-back, .ai-header-pill, button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)):first-child:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){
+  padding-left:0 !important; justify-content:flex-start; margin-right:6px !important;
+}
+html body :is(.hdr-circ, .ws-circ, .admin-hdr-btn, .ph-gear-panel, #inbox-filter-btn, #career-dashes-btn, .cp-float-more, .ai-header-pill, .sa-top-light .sa-glass:not([aria-label="Back"]), .dtop-bell, .mg-duo > button, #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ):last-child:not(:first-child):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){
+  padding-right:0 !important; justify-content:flex-end; margin-right:0 !important;
+}
+html body :is(#inbox-filter-btn, #career-dashes-btn, .ph-gear-panel, .cp-float-more):only-child:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ padding-right:0 !important; justify-content:flex-end; }
+/* groups that used to be one long panel: no panel, no gap, no divider lines */
+html body :is(.ws-hdr-r, #topbar-icons, .cv-wa-acts, .mg-duo, .ai-header-pill-group, .ws-hdr-bare):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______),
+html body.dark-mode :is(.ws-hdr-r, #topbar-icons, .cv-wa-acts, .mg-duo, .ai-header-pill-group, .ws-hdr-bare):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){
+  background:transparent !important; background-color:transparent !important; border:0 !important; box-shadow:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important; padding:0 !important; margin-right:0 !important; gap:0 !important;
+}
+html body :is(.ws-hdr-r, #topbar-icons, .cv-wa-acts) > * + *:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______),
+html body.dark-mode :is(.ws-hdr-r, #topbar-icons, .cv-wa-acts) > * + *:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ background:transparent !important; background-image:none !important; }
+html body .ai-header-pill-divider{ display:none !important; }
+html body :is(.hdr-circ, .ws-circ, .ph-gear-panel, .ph-back-btn, .dtop-bell):active:not(#_){ transform:scale(.9); opacity:.7; }
+
+/* Header icon colour: dodger blue in light mode, white in dark mode (every header icon, phone and desktop) */
+html body :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
+  button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______){ color:#1e90ff !important; }
+html body :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
+  button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) svg{ color:#1e90ff !important; }
+html body :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
+  button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) svg :is([stroke]:not([stroke="none"])){ stroke:#1e90ff !important; }
+html body :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
+  button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) svg :is([fill]:not([fill="none"])){ fill:#1e90ff !important; }
+
+html body.dark-mode :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
+  button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______),
+html body.dark-mode :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
+  button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) svg{ color:#ffffff !important; }
+html body.dark-mode :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
+  button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) svg :is([stroke]:not([stroke="none"])){ stroke:#ffffff !important; }
+html body.dark-mode :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
+  button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) svg :is([fill]:not([fill="none"])){ fill:#ffffff !important; }
