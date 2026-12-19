@@ -1996,9 +1996,13 @@
               </span>`
             // Still loading the profile: a plain avatar placeholder. Otherwise one silhouette
             // (NavIcon draws two, and only the nav bars hide the spare one).
-            : (typeof profileIsEmpty === 'function' && profileIsEmpty())
-              ? `<span class="${cls} sk" style="display:inline-block;border-radius:50%;flex-shrink:0;"></span>`
-              : (outline ? navLineIcon('userOutline', cls) : Icon('user', cls));
+            : outline
+              // Bottom bar: no photo yet (still loading, or none set) -> a round avatar placeholder in the same 40px circle the photo
+              // will fill, so the profile button never shows a bare outline icon that then jumps into a circle
+              ? `<span class="${cls} rounded-full overflow-hidden nav-av-ph${(typeof profileIsEmpty === 'function' && profileIsEmpty()) ? ' sk' : ''}" style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="15" r="6.5" fill="currentColor"/><path d="M6.5 40c.8-8.2 6.3-13 13.5-13s12.7 4.8 13.5 13z" fill="currentColor"/></svg></span>`
+              : (typeof profileIsEmpty === 'function' && profileIsEmpty())
+                ? `<span class="${cls} sk" style="display:inline-block;border-radius:50%;flex-shrink:0;"></span>`
+                : Icon('user', cls);
         }
 
         // Mobile top-bar profile icon: the person's photo, or a filled grey avatar (head + shoulders in a circle)

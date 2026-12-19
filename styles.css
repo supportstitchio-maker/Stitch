@@ -15773,3 +15773,36 @@ html body.dark-mode :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-
   .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .mg-duo > button,
   #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ,
   button:has(> svg > path[d^="M11 4.5L3.8 12l7.2 7.5"]):not(.no-circ):not(.cv-pill)):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) svg :is([fill]:not([fill="none"])){ fill:#ffffff !important; }
+
+/* ===== Header icons, phones: one size everywhere, and Workspace icon pairs arranged like Messages =====
+   Every header icon is drawn at 24px (Workspace used to be smaller than Profile / Messages). Where a header has two icons
+   (Workspace bell + menu) they sit side by side with the same thin divider and spacing as the Messages pen + menu. */
+@media (max-width:1099px){
+  html body :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn, .ai-header-pill, .mg-duo > button, #topbar-icons > button, .cv-wa-acts > .cv-act, .cp-float-back, .cp-float-more) svg:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){
+    width:24px !important; height:24px !important; flex-shrink:0;
+  }
+  html body .ws-hdr :is(.ws-hdr-bare, .ws-hdr-r) > .ws-circ:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){
+    width:auto !important; min-width:0 !important; height:42px !important; margin:0 !important; padding:0 9px !important; position:relative;
+    display:inline-flex !important; align-items:center; justify-content:center;
+  }
+  html body .ws-hdr :is(.ws-hdr-bare, .ws-hdr-r) > .ws-circ:last-child:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){ padding-right:0 !important; justify-content:flex-end; }
+  html body .ws-hdr :is(.ws-hdr-bare, .ws-hdr-r){ margin-right:0 !important; gap:0 !important; }
+  html body .ws-hdr :is(.ws-hdr-bare, .ws-hdr-r) > .ws-circ + .ws-circ::before{
+    content:""; position:absolute; left:0; top:50%; width:1px; height:20px; transform:translateY(-50%); background:#e5e7eb;
+  }
+  html body.dark-mode .ws-hdr :is(.ws-hdr-bare, .ws-hdr-r) > .ws-circ + .ws-circ::before{ background:#48484d; }
+}
+@media (max-width:1099px){
+  html body .ws-hdr :is(.ws-hdr-bare, .ws-hdr-r) > .ws-circ:first-child:not(:only-child):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){ padding-right:12px !important; }
+  html body .ws-hdr :is(.ws-hdr-bare, .ws-hdr-r) > .ws-circ:last-child:not(:first-child):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){ padding-left:12px !important; }
+}
+
+/* Bottom bar profile button while there is no photo yet: a soft grey round avatar (same 40px circle and thin ring as the photo) */
+html body #bottom-nav #nav-4 .nav-av-ph{ background:#e5e9f0; color:#b4bdcb; }
+html body #bottom-nav #nav-4 .nav-av-ph.sk{ background:#e5e9f0 !important; }
+html body.dark-mode #bottom-nav #nav-4 .nav-av-ph{ background:#2a2a2d; color:#55555b; }
+html body #bottom-nav #nav-4 .nav-av-ph svg{ display:block; stroke:none !important; fill:currentColor; width:100%; height:100%; }
+html body #bottom-nav #nav-4 .nav-av-ph svg *{ fill:currentColor !important; stroke:none !important; }
+@media (max-width:1099px){
+  html body #bottom-nav #nav-4 #nav-4-icon > span.nav-av-ph{ box-shadow:0 0 0 2px rgba(255,255,255,.92), 0 0 0 3px rgba(15,23,42,.1); }
+}
