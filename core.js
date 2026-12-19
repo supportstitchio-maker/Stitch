@@ -6228,3 +6228,101 @@ function coverPickerHTML(o){
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
+
+
+/* ===== Header icon margin alignment (phones) =====
+   Every header bar (chat, Workspace, overlay pages, floating Workspace nav) keeps its outermost icons on the same 20px page margin.
+   Icons are drawn inside their button with different amounts of empty space around the visible lines (the arrow, the three dots
+   and the three dashes all differ), so CSS padding alone can never land them on the margin. This measures the visible ink of the
+   leftmost and rightmost icon in each header and nudges it (and the icons grouped beside it) so the ink sits exactly on the margin,
+   never outside it. Phones only; the desktop layouts are untouched. */
+(function(){
+  var EDGE = 20, MAX_PHONE = 1099, ROWS = '.cv-wa-head, .ws-hdr, .ws-fl-in, .ov-sticky-head, .ov-dcrumb-hdr, .wiz-top';
+  var GROUPS = '.ws-hdr-bare, .ws-hdr-r, .cv-wa-acts, #topbar-icons, .mg-duo';
+  var raf = 0;
+
+  function visible(el){
+    var r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden';
+  }
+  function inkOf(btn){
+    var svg = btn.querySelector('svg'); if (!svg) return null;
+    var els = svg.querySelectorAll('path,line,polyline,polygon,circle,ellipse,rect'), l = 1e9, r = -1e9, n = 0;
+    for (var i = 0; i < els.length; i++){
+      var el = els[i]; if (el.closest('defs,mask,clipPath')) continue;
+      var cs = getComputedStyle(el), hasStroke = cs.stroke && cs.stroke !== 'none', hasFill = cs.fill && cs.fill !== 'none';
+      if (!hasStroke && !hasFill) continue;
+      var b = el.getBoundingClientRect(); if (!b.width && !b.height) continue;
+      var half = hasStroke ? (parseFloat(cs.strokeWidth) || 0) / 2 : 0;
+      l = Math.min(l, b.left - half); r = Math.max(r, b.right + half); n++;
+    }
+    return n ? { l: l, r: r } : null;
+  }
+  function iconButtons(row){
+    var out = [], bs = row.querySelectorAll('button, a[role="button"]');
+    for (var i = 0; i < bs.length; i++){
+      var b = bs[i];
+      if (!b.querySelector('svg') || (b.textContent || '').trim().length) continue;
+      if (b.closest('.cv-wa-main, [id^="convo-options"], .convo-sheet')) continue;
+      var r = b.getBoundingClientRect(); if (r.width > 72 || !visible(b)) continue;
+      out.push(b);
+    }
+    return out;
+  }
+  function shiftTarget(btn, side){
+    var g = btn.parentElement && btn.parentElement.matches(GROUPS) ? btn.parentElement : null;
+    return g || btn;
+  }
+  function nudge(el, delta){
+    var cur = parseFloat(el.getAttribute('data-edge-dx') || '0') || 0, nx = Math.round((cur + delta) * 10) / 10;
+    el.setAttribute('data-edge-dx', String(nx));
+    el.style.translate = nx ? (nx + 'px 0') : '';
+  }
+  function align(){
+    raf = 0;
+    var W = document.documentElement.clientWidth || window.innerWidth;
+    var rows = document.querySelectorAll(ROWS), i, j;
+    if (W > MAX_PHONE) {   /* desktop: remove anything a phone layout added */
+      var done = document.querySelectorAll('[data-edge-dx]');
+      for (i = 0; i < done.length; i++){ done[i].style.translate = ''; done[i].removeAttribute('data-edge-dx'); }
+      return;
+    }
+    for (i = 0; i < rows.length; i++){
+      var row = rows[i]; if (!visible(row)) continue;
+      var rr = row.getBoundingClientRect(); if (rr.width < W * 0.8) continue;   /* only full-width bars */
+      var btns = iconButtons(row); if (!btns.length) continue;
+      var left = null, right = null, lb = 1e9, rb = -1e9;
+      for (j = 0; j < btns.length; j++){
+        var r = btns[j].getBoundingClientRect();
+        if (r.left < lb) { lb = r.left; left = btns[j]; }
+        if (r.right > rb) { rb = r.right; right = btns[j]; }
+      }
+      /* only icons that really are at an end of the bar (within 80px of the screen edge) */
+      if (left && lb < 80){
+        var k = inkOf(left); if (k) nudge(shiftTarget(left), EDGE - k.l);
+      }
+      if (right && right !== left && rb > W - 80){
+        var k2 = inkOf(right); if (k2) nudge(shiftTarget(right), (W - EDGE) - k2.r);
+      }
+    }
+  }
+  function queue(){ if (!raf) raf = requestAnimationFrame(align); }
+  function start(){
+    try {
+      new MutationObserver(function(muts){
+        for (var i = 0; i < muts.length; i++){
+          var m = muts[i];
+          if (m.type === 'attributes' && (m.attributeName === 'data-edge-dx' || m.attributeName === 'style')) { if (m.target && m.target.hasAttribute && m.target.hasAttribute('data-edge-dx')) continue; }
+          queue(); return;
+        }
+      }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    } catch (e) {}
+    window.addEventListener('resize', queue);
+    window.addEventListener('orientationchange', queue);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+    queue();
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();

@@ -15888,3 +15888,59 @@ html body :is(
     padding-right:calc(20px - 8.4px) !important;
   }
 }
+
+/* ===== Header icons (phones): every bar's outer icons start from the same 20px page margin =====
+   Workspace's back arrow is not the first child of its bar (the desktop breadcrumb sits before it), so it missed the
+   "first icon sits on the margin" rule above and floated about 9px inside it. It gets the same rule here. The exact
+   landing of the visible lines (arrow, three dots, three dashes, bell) is then finished by the header alignment script
+   at the end of core.js, which measures the drawn lines and keeps them on the margin, never outside it. */
+@media (max-width:1099px){
+  html body :is(.ws-hdr, .ws-fl-in) > .ws-back:not(#_):not(#__):not(#___):not(#____){
+    padding-left:0 !important; justify-content:flex-start; margin-left:0 !important;
+  }
+  html body .ws-fl-in:not(#_):not(#__){ padding-left:20px !important; padding-right:20px !important; }
+  html body .ws-hdr.ws-hdr-s:not(#_):not(#__){ padding-left:20px !important; padding-right:20px !important; }
+  html body .cv-wa-head:not(#_):not(#__):not(#___){ padding-left:20px !important; padding-right:20px !important; }
+  html body :is(.cv-wa-back, .cv-wa-acts > .cv-act:last-child):not(#_):not(#__){ overflow:visible; }
+}
+
+/* ===== Story / article page (phones): the back arrow and the three dots each sit on their own solid round panel =====
+   The global "plain header icons" rule made both transparent, so while scrolling the article text showed straight through
+   them and the arrow landed on top of the words. Each one now has its own opaque circle (white, dark grey in dark mode)
+   with a soft shadow, above the text, on the same 20px page margin as the article. */
+@media (max-width:1099px){
+  html body .sa-top:not(#_):not(#__):not(#___):not(#____):not(#_____){ padding-left:20px !important; padding-right:20px !important; z-index:60; }
+  html body .sa-top .sa-glass:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){
+    width:42px !important; height:42px !important; min-width:42px !important; padding:0 !important; margin:0 !important;
+    border-radius:9999px !important; border:0 !important; justify-content:center !important;
+    background:#ffffff !important; background-color:#ffffff !important; background-image:none !important;
+    box-shadow:0 2px 10px rgba(15,23,42,.16) !important;
+    -webkit-backdrop-filter:none !important; backdrop-filter:none !important; opacity:1 !important;
+  }
+  html body.dark-mode .sa-top .sa-glass:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){
+    background:#1e1e1e !important; background-color:#1e1e1e !important; box-shadow:0 2px 10px rgba(0,0,0,.55) !important;
+  }
+}
+
+/* ===== Messaging mic button: flat grey (no floating shadow) that reacts when tapped or held ===== */
+html body #convo-mic-btn.wa-main-btn[data-mode="mic"]:not(#_):not(#__),
+html body.dark-mode #convo-mic-btn.wa-main-btn[data-mode="mic"]:not(#_):not(#__){
+  box-shadow:none !important; filter:none !important; -webkit-tap-highlight-color:transparent;
+  transition:transform .16s cubic-bezier(.22,1,.36,1), background-color .16s ease, color .16s ease;
+}
+html body #convo-mic-btn.wa-main-btn[data-mode="mic"]:not(#_):not(#__){ background:#eceef1 !important; color:#4b5563 !important; }
+html body.dark-mode #convo-mic-btn.wa-main-btn[data-mode="mic"]:not(#_):not(#__){ background:#2a2a2a !important; color:#f2f2f2 !important; }
+/* press: the button squeezes in, darkens a little and the mic pops */
+html body #convo-mic-btn.wa-main-btn[data-mode="mic"]:active:not(#_):not(#__){ transform:scale(.88); background:#dde1e6 !important; }
+html body.dark-mode #convo-mic-btn.wa-main-btn[data-mode="mic"]:active:not(#_):not(#__){ background:#3a3a3a !important; }
+html body #convo-mic-btn[data-mode="mic"]:active svg{ animation:micPop .45s ease-out; }
+@keyframes micPop{ 0%{ transform:scale(1); } 40%{ transform:scale(1.25); } 100%{ transform:scale(1); } }
+/* a soft ring ripples out from the button while it is pressed (tap or hold) */
+#convo-mic-btn[data-mode="mic"]{ position:relative; }
+#convo-mic-btn[data-mode="mic"]::after{
+  content:""; position:absolute; inset:0; border-radius:inherit; border:2px solid rgba(30,144,255,.55);
+  opacity:0; transform:scale(1); pointer-events:none;
+}
+#convo-mic-btn[data-mode="mic"]:active::after{ animation:micRipple .7s ease-out infinite; }
+@keyframes micRipple{ 0%{ opacity:.7; transform:scale(1); } 100%{ opacity:0; transform:scale(1.7); } }
+@media (prefers-reduced-motion: reduce){ #convo-mic-btn[data-mode="mic"]:active::after, #convo-mic-btn[data-mode="mic"]:active svg{ animation:none; } }
