@@ -5219,7 +5219,7 @@ body.dark-mode .nstitch{ background:transparent !important; }
 body.dark-mode .nrow-in.sel{ background:#1d2740 !important; }
 
 /* Unread indicator shows the actual number of unread notifications instead of a plain dot */
-.nrow-dot.nrow-count{ width:auto; min-width:20px; height:20px; padding:0 6px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; line-height:1; color:#fff; background:linear-gradient(135deg,#1e90ff,#4169e1); }
+.nrow-dot.nrow-count{ width:auto; min-width:20px; height:20px; padding:0 6px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; line-height:1; color:#fff; background:#1e90ff; }
 
 /* =====================================================================
    Desktop shell v2 (1024px and up): no top bar, floating slim rail, one
@@ -15961,3 +15961,15 @@ html body #convo-rec-time, html body #convo-rec-panel #convo-rec-time{ font-weig
 
 /* Contact info / Group info: title centred between the back arrow and the three dots (both are 44px wide) */
 html body .mg-cpttl{ text-align:center; }
+
+
+/* Notifications: unread count circles are solid Dodger blue (no gradient) */
+html body .nrow-dot.nrow-count, html body.dark-mode .nrow-dot.nrow-count{ background:#1e90ff !important; background-image:none !important; }
+
+/* Notice Board sheet: the notices (title, message, date and icon) are Dodger blue like the "Notice Board" label, white in dark mode. No grey. */
+html body .nb-sheet .nrow-t, html body .nb-sheet .nrow-m, html body .nb-sheet .nrow-m-u,
+html body .nb-sheet [data-notif-time], html body .nb-sheet .nav-av-icon, html body .nb-sheet .nav-av-icon svg{ color:#1e90ff !important; }
+html body.dark-mode .nb-sheet .nrow-t, html body.dark-mode .nb-sheet .nrow-m, html body.dark-mode .nb-sheet .nrow-m-u,
+html body.dark-mode .nb-sheet [data-notif-time], html body.dark-mode .nb-sheet .nav-av-icon, html body.dark-mode .nb-sheet .nav-av-icon svg{ color:#ffffff !important; }
+html body .nb-sheet .nav-av-icon svg [stroke]:not([stroke="none"]){ stroke:#1e90ff !important; }
+html body.dark-mode .nb-sheet .nav-av-icon svg [stroke]:not([stroke="none"]){ stroke:#ffffff !important; }
