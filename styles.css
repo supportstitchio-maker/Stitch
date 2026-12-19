@@ -15361,7 +15361,7 @@ html body #overlay .op-newl > .pa-sticky.op-hide:not(#_):not(#__){ transform:tra
 
   /* 4. Messages uses the app's normal page header: no logo strip on top (only Feed has it), the round Back button at the
         top-left and the "Feed | Messages" breadcrumb, like Wallet, Workspace and the other pages */
-  #inbox-titlebar .ws-hdr.ws-hdr-msg:not(#_){ flex:1; min-width:0; background:transparent !important; box-shadow:none !important; border:0 !important; margin:0 !important; padding:0 !important; min-height:42px; }
+  #inbox-titlebar .ws-hdr.ws-hdr-inbox:not(#_){ flex:1; min-width:0; background:transparent !important; box-shadow:none !important; margin:0 !important; padding:0 0 12px !important; min-height:42px; border-bottom:1px solid var(--ws-line,#e6ebf3) !important; }
 
   /* 5. Arrows to scroll pill rows that are cut off */
   .pill-arrow{ display:none; position:absolute; z-index:6; width:34px; height:34px; border-radius:50%; border:1px solid #E6EAF3; background:#fff; color:#0F1F33; box-shadow:0 4px 14px rgba(10,37,64,.14); align-items:center; justify-content:center; cursor:pointer; padding:0; transition:transform .15s ease, opacity .15s ease; }
