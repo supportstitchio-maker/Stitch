@@ -1091,7 +1091,7 @@
       var ov = (typeof currentOverlayKind !== 'undefined' && !!currentOverlayKind), tab = (typeof currentTab !== 'undefined') ? currentTab : 0;
       /* a story/article page is opened straight into #overlay without an overlay kind: it still gets the sidebar Back */
       var story = !!document.querySelector('#overlay:not(.hidden) .sa-root');
-      sh.classList.toggle('dnav-has-back', ov || story || (tab !== 0 && tab !== 3));
+      sh.classList.toggle('dnav-has-back', ov || story || tab !== 0);
     } catch(e){}
   }
   function wsBackAlign(){

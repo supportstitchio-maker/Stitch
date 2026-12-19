@@ -1303,7 +1303,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <div class="text-sm font-semibold grad-text">${selectedConvos.size} selected</div>
                 <button onclick="toggleInboxActionsMenu()" class="w-10 h-10 flex items-center justify-center">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="12" cy="18.5" r="1.35"/></svg>')}</button>
               ` : `
-                <h1 id="inbox-username-el" class="mg-title text-base font-bold font-display grad-text whitespace-nowrap">Messages</h1>
+                ${window.innerWidth >= 1100
+                  ? `<div class="ws-hdr ws-hdr-s ws-hdr-msg"><div class="ws-crumb"><button type="button" onclick="switchTab(0)">Feed</button><i>|</i><b id="inbox-username-el">Messages</b></div></div>`
+                  : `<h1 id="inbox-username-el" class="mg-title text-base font-bold font-display grad-text whitespace-nowrap">Messages</h1>`}
                 <div class="mg-duo flex-shrink-0">
                   <button onclick="closeInboxFilterMenuDom();openOverlay('newMessage')" title="New message" aria-label="New message"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
                   <i aria-hidden="true"></i>
