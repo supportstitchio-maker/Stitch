@@ -5318,7 +5318,11 @@
           let ok = (typeof findPost === 'function' && !!findPost(id));
           if (!ok && typeof loadRemotePosts === 'function') { try { await loadRemotePosts(); } catch (e) {} ok = !!findPost(id); }
           if (!ok) ok = await fetchPostIntoFeedById(id);
-          if (ok) openPostDetail(id, undefined, true);
+          if (ok) {
+            openPostDetail(id, undefined, true);
+            // Counts may have changed since the feed loaded (e.g. the like that sent the notification)
+            try { loadPostInteractions(); } catch (e) {}
+          }
           else if (typeof openAppAlertModal === 'function') openAppAlertModal("This post isn't available anymore.");
         }
         if ('serviceWorker' in navigator) {
@@ -5707,7 +5711,25 @@
               post.shares = sharesByPost[pid] || 0;
             });
             rankFeedPosts();
+            syncPostCountsToDom();
           } catch (e) {  }
+        }
+
+        // The feed list is only rebuilt when the set of stories changes, so fresh like / comment /
+        // repost / view numbers are written into the rows, story pages and post pages already on screen.
+        function syncPostCountsToDom(){
+          try {
+            feedPosts.forEach(post => {
+              const id = post.id;
+              forEachById('like-inline-count-' + id, el => { el.textContent = formatCount(post.likes || 0); });
+              forEachById('like-count-' + id, el => { el.textContent = (post.likes || 0).toLocaleString() + ' likes'; });
+              forEachById('comment-inline-count-' + id, el => { el.textContent = formatCount(post.comments || 0); });
+              forEachById('repost-inline-count-' + id, el => { el.textContent = formatCount(post.reposts || 0); });
+              forEachById('view-inline-count-' + id, el => { el.textContent = formatCount(post.views || 0); });
+              forEachById('like-icon-' + id, el => { el.innerHTML = likeIconHtml(post.liked, likeIconClassOf(el)); });
+              forEachById('like-btn-' + id, el => { el.classList.toggle('post-liked', !!post.liked); });
+            });
+          } catch (e) {}
         }
 
         // ---- "Still posting" placeholder (shown until upload is fully done) ----
@@ -7583,6 +7605,7 @@
           reelSwipeEnabled = false;
           const ov = document.getElementById('overlay');
           ov.classList.remove('hidden');
+          ov.removeAttribute('data-kind');
           ov.style.top = '0';
           ov.style.paddingTop = '';
           ov.style.bottom = '0';
@@ -7674,6 +7697,7 @@
           reelSwipeEnabled = !!(evt && evt.currentTarget && evt.currentTarget.closest && evt.currentTarget.closest('#post-feed-list'));
           const ov = document.getElementById('overlay');
           ov.classList.remove('hidden');
+          ov.removeAttribute('data-kind');
           ov.style.top = hasSingleMedia ? '0' : OVERLAY_TOP;
           ov.style.paddingTop = '';
           ov.style.bottom = '0';

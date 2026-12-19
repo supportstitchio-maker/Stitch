@@ -15877,3 +15877,14 @@ html body :is(
 @media (max-width:1099px){
   html body .cv-wa-acts > .cv-act[aria-label="Voice call"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________) svg{ width:19px !important; height:19px !important; }
 }
+
+/* ===== Chat header (phones): the back arrow and the three dots sit on the same 20px page margin as the messages =====
+   The arrow and the dots are drawn inside their icon box with a little space around them (about 3px on the left of the
+   arrow, about 8px on the right of the dots), so the header padding is the margin minus that space: the line you see
+   lands exactly on the margin, on both sides. */
+@media (max-width:1099px){
+  html body .cv-wa-head:not(#_):not(#__):not(#___){
+    padding-left:calc(20px - 3.2px) !important;
+    padding-right:calc(20px - 8.4px) !important;
+  }
+}

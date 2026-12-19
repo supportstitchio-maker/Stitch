@@ -555,7 +555,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (typeof stopGlimpsePlayback === 'function') stopGlimpsePlayback(); else clearStoryTimer();
           if (typeof stopChallengeScorePolling === 'function') stopChallengeScorePolling();
           const ov = document.getElementById('overlay');
-          if (ov) { ov.classList.add('hidden'); ov.classList.remove('share-sheet-open'); ov.innerHTML=''; ov.style.top = OVERLAY_TOP; ov.style.bottom = '0'; ov.style.paddingTop = ''; ov.style.transition = ''; ov.style.background = ''; }
+          if (ov) { ov.classList.add('hidden'); ov.classList.remove('share-sheet-open'); ov.removeAttribute('data-kind'); ov.innerHTML=''; ov.style.top = OVERLAY_TOP; ov.style.bottom = '0'; ov.style.paddingTop = ''; ov.style.transition = ''; ov.style.background = ''; }
           activeNavGapSyncEl = null;
           const navBackdropElClose = document.getElementById('nav-bottom-backdrop');
           if (navBackdropElClose) navBackdropElClose.style.display = 'none';

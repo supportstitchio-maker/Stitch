@@ -221,7 +221,7 @@
           return { family: 'text', mime: 'text/plain' };
         }
 
-        async function stitchVerifyUpload(path, body, opts){
+        async function stitchVerifyUpload(path, body, opts, bucket){
           const name = String(path || '').split('/').pop() || '';
           if (STITCH_BAD_NAME.test(name)) return { ok: false, reason: 'This file name is not allowed.' };
           let blob = body;
@@ -260,6 +260,11 @@
           let mime = sn.mime;
           if (sn.family === 'office') mime = STITCH_OFFICE_MIME[ext] || 'application/octet-stream';
           if (sn.family === 'ole') mime = STITCH_OLE_MIME[ext] || 'application/octet-stream';
+          // WebM and MP4 look the same on the inside whether they hold video or only sound, so a voice note recorded
+          // on a phone (audio/webm, audio/mp4) reads as video. When the sender said it is audio (or it is going into the
+          // voice-notes bucket), keep it as audio so the voice-notes bucket accepts it.
+          if (sn.family === 'av' && /^video\//.test(mime || '') && mime !== 'video/quicktime' &&
+              (/^audio\//.test(claimed) || bucket === 'chat-voice-notes')) mime = 'audio/' + mime.split('/')[1];
           return { ok: true, mime, body: blob };
         }
         window.stitchVerifyUpload = stitchVerifyUpload;
@@ -338,7 +343,7 @@
                       const e0 = new Error(early); e0.status = 413;
                       return Promise.resolve({ data: null, error: e0 });
                     }
-                    const p = stitchVerifyUpload(path, body, opts).then(r => {
+                    const p = stitchVerifyUpload(path, body, opts, bucket).then(r => {
                       if (!r.ok) {
                         try { if (typeof pushInAppNotification === 'function') pushInAppNotification('File blocked', r.reason); } catch (e) {}
                         console.warn('Upload blocked:', path, r.reason);

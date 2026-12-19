@@ -6052,9 +6052,30 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function flashConvoMicMessage(msg){
           const inputEl = document.getElementById('convo-input');
           if (!inputEl) return;
-          const prev = inputEl.placeholder;
+          if (!inputEl.__hintPrev) inputEl.__hintPrev = { ph: inputEl.placeholder || 'Message', fs: inputEl.style.fontSize, ws: inputEl.style.whiteSpace, ov: inputEl.style.overflowY };
           inputEl.placeholder = msg;
-          setTimeout(() => { if (inputEl) inputEl.placeholder = prev || 'Message'; }, 1800);
+          // Shrink the hint until the whole line fits in the box (one line, never cut off)
+          try {
+            const cs = getComputedStyle(inputEl);
+            const avail = inputEl.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+            const ctx = document.createElement('canvas').getContext('2d');
+            let size = parseFloat(cs.fontSize) || 16;
+            while (size > 9) {
+              ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + size + 'px ' + cs.fontFamily;
+              if (ctx.measureText(msg).width <= avail) break;
+              size -= 0.5;
+            }
+            inputEl.style.fontSize = size + 'px';
+            inputEl.style.whiteSpace = 'nowrap';
+            inputEl.style.overflowY = 'hidden';
+          } catch (e) {}
+          clearTimeout(inputEl.__hintTimer);
+          inputEl.__hintTimer = setTimeout(() => {
+            const d = inputEl.__hintPrev; inputEl.__hintPrev = null;
+            if (!d) return;
+            inputEl.placeholder = d.ph;
+            inputEl.style.fontSize = d.fs; inputEl.style.whiteSpace = d.ws; inputEl.style.overflowY = d.ov || 'auto';
+          }, 1800);
         }
 
         function sendConvoVoiceNote(dataUrl, durationSecs, blob){
@@ -8771,15 +8792,16 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
         function convoMainAction(){
           if (convoMicSuppressClick) { convoMicSuppressClick = false; return; }
-          if (convoMainHasContent()) handleConvoSendTap(); else toggleConvoVoiceNote();
+          if (convoMainHasContent()) handleConvoSendTap();
+          else if (convoRecording) toggleConvoVoiceNote();   // already recording (locked): the button still stops it
+          else flashConvoMicMessage('Hold to record, release to send');   // a plain tap never records: hold the mic
           setTimeout(convoMainSync, 0);
         }
 
 
         /* ---- Voice notes, WhatsApp logic ----
            Press and hold the mic: it records while you hold.  Release to send.  Slide left to cancel.  Slide up to lock
-           (the recording carries on hands-free in the panel with Delete, Pause and Send).  A quick tap still starts a locked
-           recording, as before.  Holding for less than a second is treated as a mistake and is thrown away. */
+           (the recording carries on hands-free in the panel with Delete, Pause and Send).  A quick tap does nothing but show the hint.  Holding for less than a second is treated as a mistake and is thrown away. */
         const CONVO_HOLD_MS = 220, CONVO_CANCEL_PX = 110, CONVO_LOCK_PX = 90, CONVO_MIN_VOICE_MS = 800;
         let convoHold = null;
 
