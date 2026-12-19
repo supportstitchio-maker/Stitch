@@ -15299,7 +15299,7 @@ html body.dark-mode .tq-pill .tq-sep{ background:#48484d; }
   html body #inbox-list .mg-row.convo-active:not(#_){ outline:0 !important; border:0 !important; box-shadow:none !important; background:rgba(30,144,255,.08) !important; border-radius:18px !important; margin:0 10px; padding-left:10px !important; padding-right:10px !important; }
   html body.dark-mode #inbox-list .mg-row.convo-active:not(#_){ background:#2f2f32 !important; }
   html body #inbox-list .mg-row.convo-active *{ border-color:transparent !important; }
-  html body #app-shell #chat-header-name:not(#_):not(#__), html body #overlay #chat-header-name:not(#_):not(#__){ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; font-size:19px !important; color:#1e90ff !important; -webkit-text-fill-color:#1e90ff !important; }
+  html body #app-shell #chat-header-name:not(#_):not(#__), html body #overlay #chat-header-name:not(#_):not(#__){ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; font-size:16px !important; color:#1e90ff !important; -webkit-text-fill-color:#1e90ff !important; }
   html body.dark-mode #app-shell #chat-header-name:not(#_):not(#__), html body.dark-mode #overlay #chat-header-name:not(#_):not(#__){ color:#f2f2f2 !important; -webkit-text-fill-color:#f2f2f2 !important; }
   html body #desktop-right-panel-title:not(#_):not(#__){ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; font-size:20px !important; color:#1e90ff !important; -webkit-text-fill-color:#1e90ff !important; }
   html body.dark-mode #desktop-right-panel-title:not(#_):not(#__){ color:#f2f2f2 !important; -webkit-text-fill-color:#f2f2f2 !important; }
@@ -15868,4 +15868,12 @@ html body :is(
   .flow-pill-back, .nc-searchbar-back, .mc-back-bold, .sa-top-light .sa-glass, .wiz-back
 ):not(#_):not(#__) :is(svg path, svg line, svg polyline, svg circle, svg rect, svg ellipse, svg polygon):not(.ib-dots):not(defs *):not(mask *):not([class*="avatar"] *):not([class*="-av"] *):not(.nav-av-c *){
   stroke-width:1.3px !important;
+}
+
+
+/* ===== Chat header: the voice-call handset is drawn the same size as the video camera =====
+   The handset drawing fills its whole 24px box (about 19.5 units tall) while the camera is only about 13 tall, so it looked bigger.
+   It is scaled down so both read as the same size. */
+@media (max-width:1099px){
+  html body .cv-wa-acts > .cv-act[aria-label="Voice call"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________) svg{ width:19px !important; height:19px !important; }
 }

@@ -5630,7 +5630,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               <div class="cv-wa-main flex-1 min-w-0 cursor-pointer" onclick="openConvoProfile()">
                 <div id="chat-header-avatar" class="cv-wa-avatar mg-av">${avatarInnerHTML(meta, 'w-5 h-5')}</div>
                 <div class="flex-1 min-w-0">
-                  <div id="chat-header-name" class="truncate grad-text mg-cname" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:17px;line-height:1.25;">${escapeHtml(convoDisplayName(meta))}</div>
+                  <div id="chat-header-name" class="truncate grad-text mg-cname" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:15px;line-height:1.25;">${escapeHtml(convoDisplayName(meta))}</div>
                   <div id="chat-header-status" class="text-gray-400 chat-status-scroll" style="font-size:11px;line-height:1.25;">${convoLastSeenText(meta)}</div>
                 </div>
               </div>
@@ -5692,7 +5692,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                   <button id="convo-camera-btn" onclick="document.getElementById('convo-camera-input').click()" title="Camera" class="wa-pill-icon" style="color:#6b7280;">${Icon('camera','w-6 h-6')}</button>
                   <input type="file" id="convo-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleConvoFileSelect(event)">
                 </div>
-                <button onclick="convoMainAction()" id="convo-mic-btn" data-mode="mic" title="Record a voice note" class="wa-main-btn">${Icon('mic','w-6 h-6')}</button>
+                <button onclick="convoMainAction()" id="convo-mic-btn" data-mode="mic" title="Hold to record a voice note" class="wa-main-btn" style="touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;" oncontextmenu="return false">${Icon('mic','w-6 h-6')}</button>
               </div>
             </div>`;
         }
@@ -5793,6 +5793,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         let convoRecLevels = [], convoRecCtx = null, convoRecAnalyser = null, convoRecBuf = null, convoRecMeterTimer = null;
         let convoRecAudio = null, convoRecAudioUrl = null, convoRecPlayTimer = null, convoRecPlaying = false;
         const CONVO_REC_BARS = 40;
+        let convoRecHold = false;          // true while the mic button is held down (press-and-hold recording)
+        let convoMicSuppressClick = false; // the click that follows a hold must not start a second recording
 
         function convoRecElapsed(){ return convoRecElapsedMs + (convoRecPaused ? 0 : (Date.now() - convoRecSegStart)); }
 
@@ -5827,6 +5829,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function convoRecShowPanel(){
           const wrap = document.getElementById('convo-composer-wrap');
           if (!wrap) return;
+          if (convoRecHold) { convoRecShowHold(); return; }
+          convoRecClearHold();
           const old = document.getElementById('convo-rec-panel');
           if (old) old.remove();
           const pill = wrap.querySelector(':scope > div.wa-row');
@@ -5836,6 +5840,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function convoRecHidePanel(){
+          convoRecHold = false; convoRecClearHold();
           const panel = document.getElementById('convo-rec-panel');
           if (panel) panel.remove();
           const wrap = document.getElementById('convo-composer-wrap');
@@ -8765,9 +8770,136 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (cam) cam.style.display = has ? 'none' : 'flex';
         }
         function convoMainAction(){
+          if (convoMicSuppressClick) { convoMicSuppressClick = false; return; }
           if (convoMainHasContent()) handleConvoSendTap(); else toggleConvoVoiceNote();
           setTimeout(convoMainSync, 0);
         }
+
+
+        /* ---- Voice notes, WhatsApp logic ----
+           Press and hold the mic: it records while you hold.  Release to send.  Slide left to cancel.  Slide up to lock
+           (the recording carries on hands-free in the panel with Delete, Pause and Send).  A quick tap still starts a locked
+           recording, as before.  Holding for less than a second is treated as a mistake and is thrown away. */
+        const CONVO_HOLD_MS = 220, CONVO_CANCEL_PX = 110, CONVO_LOCK_PX = 90, CONVO_MIN_VOICE_MS = 800;
+        let convoHold = null;
+
+        function convoRecEnsureCss(){
+          if (document.getElementById('convo-rec-hold-css')) return;
+          const s = document.createElement('style'); s.id = 'convo-rec-hold-css';
+          s.textContent = '@keyframes convoRecBlink{0%,100%{opacity:1}50%{opacity:.25}}' +
+            '@keyframes convoRecNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(-5px)}}' +
+            '#convo-rec-hold .cr-slide svg{animation:convoRecNudge 1.4s ease-in-out infinite}';
+          document.head.appendChild(s);
+        }
+        function convoRecShowHold(){
+          const wrap = document.getElementById('convo-composer-wrap'); if (!wrap) return;
+          convoRecEnsureCss();
+          const row = wrap.querySelector(':scope > div.wa-row'); if (!row) return;
+          const pill = row.querySelector('.wa-pill'); if (pill) pill.style.display = 'none';
+          const dk = convoRecIsDark(), mic = document.getElementById('convo-mic-btn');
+          if (!document.getElementById('convo-rec-hold')) {
+            const secs = Math.floor(convoRecElapsed() / 1000);
+            const h = document.createElement('div');
+            h.id = 'convo-rec-hold'; h.className = 'wa-pill convo-composer-pill';
+            h.style.cssText = 'flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 16px;';
+            h.innerHTML = '<span style="width:10px;height:10px;border-radius:50%;background:#ef4444;flex-shrink:0;animation:convoRecBlink 1s ease-in-out infinite;"></span>' +
+              '<span id="convo-rec-time" class="font-semibold" style="font-size:16px;min-width:38px;font-variant-numeric:tabular-nums;color:' + (dk ? 'rgba(255,255,255,.9)' : '#111827') + ';">' + formatCallTime(secs) + '</span>' +
+              '<span id="convo-rec-slide" class="cr-slide" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;white-space:nowrap;color:' + (dk ? 'rgba(255,255,255,.6)' : '#6b7280') + ';">' +
+              '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Slide to cancel</span>';
+            row.insertBefore(h, mic);
+          }
+          if (mic) {
+            mic.style.setProperty('background', '#1e90ff', 'important'); mic.style.setProperty('color', '#fff', 'important');
+            mic.style.transition = 'transform .15s ease'; mic.style.transform = 'scale(1.45)'; mic.style.position = 'relative'; mic.style.zIndex = '3';
+          }
+          if (!document.getElementById('convo-rec-lock') && mic) {
+            const r = mic.getBoundingClientRect(), L = document.createElement('div');
+            L.id = 'convo-rec-lock';
+            L.style.cssText = 'position:fixed;z-index:100000;width:40px;height:92px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:10px 0;box-sizing:border-box;pointer-events:none;' +
+              'left:' + Math.round(r.left + r.width / 2 - 20) + 'px;top:' + Math.round(r.top - 130) + 'px;background:' + (dk ? '#2a2a2a' : '#ffffff') + ';color:' + (dk ? '#f2f2f2' : '#54656f') + ';box-shadow:0 4px 18px rgba(0,0,0,.18);' +
+              'opacity:0;transform:translateY(16px);transition:opacity .15s ease,transform .18s ease,height .1s linear;';
+            L.innerHTML = '<svg id="convo-rec-lock-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>' +
+              '<svg id="convo-rec-lock-up" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+            document.body.appendChild(L);
+            requestAnimationFrame(() => { L.style.opacity = '1'; L.style.transform = 'none'; });
+          }
+        }
+        function convoRecClearHold(){
+          const h = document.getElementById('convo-rec-hold'); if (h) h.remove();
+          const L = document.getElementById('convo-rec-lock'); if (L) L.remove();
+          const wrap = document.getElementById('convo-composer-wrap');
+          const pill = wrap && wrap.querySelector(':scope > div.wa-row .wa-pill');
+          if (pill && !document.getElementById('convo-rec-panel')) pill.style.display = '';
+          const mic = document.getElementById('convo-mic-btn');
+          if (mic) { mic.style.removeProperty('background'); mic.style.removeProperty('color'); mic.style.transition = ''; mic.style.transform = ''; mic.style.position = ''; mic.style.zIndex = ''; }
+        }
+
+        function convoMicHoldMove(dx, dy){
+          const mic = document.getElementById('convo-mic-btn'); if (!mic || !convoHold) return;
+          const g = convoHold;
+          if (!g.axis && Math.hypot(dx, dy) > 10) g.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+          const x = g.axis === 'x' ? Math.min(0, dx) : 0, y = g.axis === 'y' ? Math.min(0, dy) : 0;
+          mic.style.transition = 'none'; mic.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(1.45)';
+          const sl = document.getElementById('convo-rec-slide');
+          if (sl) { sl.style.transform = 'translateX(' + (x * 0.6) + 'px)'; sl.style.opacity = String(Math.max(0, 1 - (-x) / (CONVO_CANCEL_PX * 0.8))); }
+          const L = document.getElementById('convo-rec-lock');
+          if (L) { const p = Math.min(1, -y / CONVO_LOCK_PX); L.style.transition = 'none'; L.style.height = (92 - 34 * p) + 'px'; L.style.transform = 'translateY(' + (-y * 0.5) + 'px)'; }
+          if (x <= -CONVO_CANCEL_PX) convoMicHoldFinish('cancel');
+          else if (y <= -CONVO_LOCK_PX) convoMicHoldFinish('lock');
+        }
+        function convoMicHoldFinish(how){
+          const g = convoHold; if (!g || g.done) return;
+          g.done = true;
+          if (window.haptic) window.haptic(10); else { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
+          if (how === 'lock') {
+            /* locked: the recording carries on hands-free in the usual panel */
+            convoRecHold = false;
+            const L = document.getElementById('convo-rec-lock');
+            if (L) { const ic = document.getElementById('convo-rec-lock-ic'); if (ic) ic.innerHTML = '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'; setTimeout(() => { if (L.isConnected) L.remove(); }, 160); }
+            convoRecShowPanel();
+          } else if (how === 'cancel') {
+            convoRecHold = false; stopConvoVoiceNote(false);
+          } else {
+            /* released: send, unless it was only a brush of the button */
+            if (convoRecElapsed() < CONVO_MIN_VOICE_MS) { convoRecHold = false; stopConvoVoiceNote(false); setTimeout(() => flashConvoMicMessage('Hold to record, release to send'), 120); }
+            else { convoRecHold = false; stopConvoVoiceNote(true); }
+          }
+        }
+
+        document.addEventListener('pointerdown', (e) => {
+          const mic = e.target.closest && e.target.closest('#convo-mic-btn');
+          if (!mic || mic.dataset.mode !== 'mic' || convoRecording || convoPendingVoice || e.button > 0) return;
+          const g = convoHold = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: '', started: false, starting: false, up: false, done: false, timer: 0 };
+          try { mic.setPointerCapture(e.pointerId); } catch (x) {}
+          g.timer = setTimeout(async () => {
+            if (convoHold !== g || g.up) return;
+            g.started = true; g.starting = true; convoMicSuppressClick = true;
+            convoRecHold = true;
+            await toggleConvoVoiceNote();
+            g.starting = false;
+            if (!convoRecording) { convoRecHold = false; convoRecClearHold(); convoHold = null; return; }
+            if (window.haptic) window.haptic(8);
+            /* let go while the browser was still asking for the microphone: carry on as a locked recording */
+            if (g.up && !g.done) { g.done = true; convoRecHold = false; convoRecShowPanel(); }
+          }, CONVO_HOLD_MS);
+        });
+        document.addEventListener('pointermove', (e) => {
+          const g = convoHold; if (!g || e.pointerId !== g.id) return;
+          if (!g.started) { if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 14) { clearTimeout(g.timer); convoHold = null; } return; }
+          if (g.starting || g.done) return;
+          convoMicHoldMove(e.clientX - g.x, e.clientY - g.y);
+        });
+        function convoMicPointerEnd(e, cancelled){
+          const g = convoHold; if (!g || e.pointerId !== g.id) return;
+          g.up = true; clearTimeout(g.timer);
+          if (!g.started) { convoHold = null; return; }          /* a quick tap: the normal click starts a locked recording */
+          setTimeout(() => { convoMicSuppressClick = false; }, 450);
+          if (g.starting) return;                                  /* still waiting for the microphone */
+          if (!g.done) convoMicHoldFinish(cancelled ? 'cancel' : 'send');
+          convoHold = null;
+        }
+        document.addEventListener('pointerup', (e) => convoMicPointerEnd(e, false));
+        document.addEventListener('pointercancel', (e) => convoMicPointerEnd(e, true));
 
         function sendConvoMessage(){
           if (window.haptic) window.haptic(6);
@@ -12075,21 +12207,42 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             if (!st) return;
             const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
             if (!st.lock) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.4) st.lock = 'h'; else if (Math.abs(dy) > 8) { st = null; return; } else return; }
-            const d = Math.max(0, Math.min(70, dx > 0 ? dx : 0));
+            /* WhatsApp feel: the message follows the finger, then gets heavier past the trigger point */
+            const raw = dx > 0 ? dx : 0, TRIG = 56;
+            const d = raw < TRIG ? raw : Math.min(96, TRIG + (raw - TRIG) * 0.28);
             st.dx = d;
             const b = st.row.firstElementChild; if (!b) return;
             st.row.style.transform = 'translateX(' + d + 'px)'; st.row.style.transition = 'none';
             let ic = st.row.querySelector('[data-mc-arrow]');
-            if (!ic) { ic = document.createElement('div'); ic.setAttribute('data-mc-arrow', '1'); ic.style.cssText = 'position:absolute;left:-44px;top:50%;margin-top:-16px;width:32px;height:32px;border-radius:50%;background:var(--cu-soft);color:var(--cu-fg);display:flex;align-items:center;justify-content:center;font-size:17px;pointer-events:none;'; ic.textContent = '\u21a9'; st.row.style.position = 'relative'; st.row.appendChild(ic); }
-            ic.style.opacity = String(Math.min(1, d / 50)); ic.style.transform = 'scale(' + (0.6 + 0.4 * Math.min(1, d / 50)) + ')';
-            if (d >= 50 && !st.hit) { st.hit = true; try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} }
+            if (!ic) {
+              ic = document.createElement('div'); ic.setAttribute('data-mc-arrow', '1');
+              ic.style.cssText = 'position:absolute;left:-46px;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;background:rgba(128,128,128,.28);color:#54656f;display:flex;align-items:center;justify-content:center;pointer-events:none;will-change:transform,opacity;';
+              ic.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>';
+              st.row.style.position = 'relative'; st.row.appendChild(ic);
+            }
+            const p = Math.min(1, raw / TRIG);
+            ic.style.opacity = String(Math.min(1, raw / 28));
+            if (!st.hit) { ic.style.transition = 'none'; ic.style.transform = 'scale(' + (0.55 + 0.45 * p) + ')'; }
+            if (raw >= TRIG && !st.hit) {
+              /* trigger point reached: the circle pops and turns blue, and the phone gives a tick */
+              st.hit = true;
+              ic.style.transition = 'transform .16s cubic-bezier(.3,1.6,.5,1), background .16s, color .16s';
+              ic.style.transform = 'scale(1.18)'; ic.style.background = 'rgba(30,144,255,.20)'; ic.style.color = '#1e90ff';
+              setTimeout(() => { if (ic.isConnected) ic.style.transform = 'scale(1)'; }, 150);
+              try { navigator.vibrate && navigator.vibrate(12); } catch (x) {}
+            } else if (raw < TRIG - 6 && st.hit) {
+              /* pulled back under the trigger point: it is cancelled again */
+              st.hit = false; ic.style.transition = 'transform .12s, background .12s, color .12s';
+              ic.style.background = 'rgba(128,128,128,.28)'; ic.style.color = '#54656f';
+            }
             if (e.cancelable) e.preventDefault();
           }, { passive: false });
           function end(){
             if (!st) return;
             const { row, i, key, hit } = st; st = null;
-            row.style.transition = 'transform .18s ease'; row.style.transform = '';
-            setTimeout(() => { const a = row.querySelector('[data-mc-arrow]'); if (a) a.remove(); }, 200);
+            row.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)'; row.style.transform = '';
+            { const a0 = row.querySelector('[data-mc-arrow]'); if (a0) { a0.style.transition = 'opacity .18s, transform .18s'; a0.style.opacity = '0'; } }
+            setTimeout(() => { const a = row.querySelector('[data-mc-arrow]'); if (a) a.remove(); }, 260);
             if (hit) { if (key) convoSetReply(key); else meetingChatSetReply(i); }
           }
           document.addEventListener('touchend', end, { passive: true });
