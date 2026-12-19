@@ -2084,7 +2084,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
               const cell = (v, l) => `<div class="cell"><b>${v}</b><span>${l}</span></div>`;
               const third = weakest ? cell(escapeHtml(weakest.name), 'Focus next') : cell(String(c.skip), c.skip === 1 ? 'Skipped' : 'Skipped');
               const cells = cell(correct + '/' + total, 'Right') + cell(delta === null ? '—' : (delta > 0 ? '+' : '') + delta + '%', delta === null ? 'First test' : 'Since last test') + third;
-              return `<div class="cxq-card ar-cxq mb-3"><div class="top"><span class="tx"><b>${verdict}</b><small>${sub}</small></span><span class="pc ${pct >= 70 ? 'ok' : pct < 40 ? 'no' : ''}">${pct}%</span></div><div class="row">${cells}</div></div>`;
+              return `<div class="cxq-card ar-cxq mb-3"><div class="top"><span class="tx"><b>${verdict}</b><small>${sub}</small></span><span class="pc ${pct >= 70 ? 'ok' : pct < 40 ? 'no' : ''}" data-roll="">${pct}%</span></div><div class="row">${cells}</div></div>`;
             })()}
             <div class="mb-5">
               <div class="ar-h">How your answers broke down</div>

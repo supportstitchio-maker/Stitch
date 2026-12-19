@@ -792,6 +792,9 @@
   window.wsSpaceCrumb = spaceCrumb;
   var WS_TRIG = { 'Workspace':'menu', 'Spaces':'gridm', 'Courses':'dots', 'Library':'dotsh', 'Flashcards':'sliders', 'Quiz':'target', 'Summary':'ringdots', 'Saved':'menur', 'Diagrams':'dotgrid' };
   function dotsBtn(n, key){
+    /* the unread dot only shows on pages whose menu actually has the Notice Board in it */
+    var hasNotice = (WS_MENUS[key] || [['home', 'tutor'], ['notice']]).some(function(g){ return g.indexOf('notice') >= 0; });
+    if (!hasNotice) n = 0;
     return '<button class="ws-circ ws-hdr-dots" onclick="wsHomeMenu(event,\'' + String(key || '').replace(/[^\w ]/g, '') + '\')" aria-label="More options" aria-haspopup="menu">' + I(WS_TRIG[key] || 'menu', 22) + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
   }
   function header(title, sub, backFn, extraCls, moreBtn){
@@ -2679,7 +2682,8 @@
   window.wsMenuClose = function(){ var a = $('ws-menu'), b = $('ws-menu-bg'); if (a) a.remove(); if (b) b.remove(); };
   /* Workspace home: three-dots menu in place of the bell. Notice Board first (with its unread count), then quick actions. */
   /*MENU-CONFIG-START*/
-  /* Every page's menu has its own set of actions; Notice Board (bell icon) is always last */
+  /* Every page's menu has its own set of actions. The Notice Board (bell icon, last) is only in the menus of Workspace, Spaces and Courses;
+     Stittch Tutor keeps its bell. Library, Flashcards, Quiz, Summary, Saved and Diagrams do not list it. */
   var WS_ITEMS = {
     notice:   ['bell', 'Notice Board', "openClassroomNavOverlay('classAnnouncements')"],
     messages: ['chatbub', 'Messages', "openClassMessages()"],
@@ -2706,12 +2710,12 @@
     'Workspace': [['create', 'join'], ['messages', 'notice']],
     'Spaces':    [['create', 'join'], ['messages', 'notice']],
     'Courses':   [['newcourse', 'spaces'], ['notice']],
-    'Library':   [['upload', 'paste'], ['notice']],
-    'Flashcards':[['quiz', 'summary'], ['notice']],
-    'Quiz':      [['flash', 'summary'], ['notice']],
-    'Summary':   [['savesum', 'dlsum'], ['notice']],
-    'Saved':     [['summary', 'diagrams'], ['notice']],
-    'Diagrams':  [['saved', 'summary'], ['notice']]
+    'Library':   [['upload', 'paste']],
+    'Flashcards':[['quiz', 'summary']],
+    'Quiz':      [['flash', 'summary']],
+    'Summary':   [['savesum', 'dlsum']],
+    'Saved':     [['summary', 'diagrams']],
+    'Diagrams':  [['saved', 'summary']]
   };
 
   /*MENU-CONFIG-END*/
@@ -4858,7 +4862,7 @@
     setTimeout(function(){ if (document.getElementById('delete-confirm-toast') === el) closeConfirmToast(); }, 12000);
   }
   // Bottom sheet (grey Cancel + black confirm, same as sign out) for the bigger decisions. Falls back to the top notice.
-  var SHEET_DELETE = { deletePost: 1, deleteRepost: 1, deleteCurrentClasswork: 1 };
+  var SHEET_DELETE = { deletePost: 1, deleteRepost: 1, deleteCurrentClasswork: 1, removeUploadedResource: 1 };
   function askSheet(title, body, onYes, label, busyLabel){
     var f = window.__stitchSheetConfirm;
     if (typeof f !== 'function') return askToDelete(title, body, onYes, { busyLabel: busyLabel });

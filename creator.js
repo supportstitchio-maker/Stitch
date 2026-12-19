@@ -249,7 +249,7 @@
           const up = (walletState.payments || []).filter(x => x.status === 'paid' && x.release_at && new Date(x.release_at) > new Date()).sort((a, c) => new Date(a.release_at) - new Date(c.release_at))[0];
           const cells = opts.cells || [[dashMoney(b.pending), 'Pending'], [up ? creatorDate(up.release_at) : '—', 'Next release'], [dashMoney(b.lifetime), 'Lifetime']];
           const acts = [`<button class="act" onclick="openCreatorWithdraw()">Withdraw</button>`].concat(opts.seeWallet ? [`<button class="act" onclick="${opts.seeWallet}">See wallet</button>`] : []);
-          return `<div class="cxq-card op-card"><div class="top"><span class="tx"><b>${opts.title || 'Available'}</b><small>${escapeHtml(note || ('Your ' + creatorShareLabel() + ' of every sale'))}</small></span><span class="pc op-big">${dashMoney(b.available)}</span></div>
+          return `<div class="cxq-card op-card"><div class="top"><span class="tx"><b>${opts.title || 'Available'}</b><small>${escapeHtml(note || ('Your ' + creatorShareLabel() + ' of every sale'))}</small></span><span class="pc op-big" data-roll="wallet-available">${dashMoney(b.available)}</span></div>
             <div class="row">${cells.map(([v, l]) => `<div class="cell"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
             <div class="op-acts">${acts.join('')}</div></div>`;
         }

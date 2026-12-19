@@ -6079,3 +6079,56 @@ function coverPickerHTML(o){
   setInterval(enhance, 700);
   document.addEventListener('DOMContentLoaded', enhance);
 })();
+
+/* ---- Rolling numbers ----
+   Any element with a data-roll attribute counts up to the figure it already shows (money, whole numbers, percentages).
+   data-roll="some-key" rolls once per figure per session (so a re-render does not replay it); data-roll="" rolls every time it appears.
+   Skipped when the person prefers reduced motion. The final text is always put back exactly as it was drawn. */
+(function(){
+  if (window.__stitchRollInit) return;
+  window.__stitchRollInit = true;
+  var seen = {};
+  function reduced(){ try { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function roll(el){
+    if (!el || el.__rolled) return;
+    el.__rolled = true;
+    var final = el.textContent;
+    var m = /^([^0-9]*)([0-9][0-9,]*)(\.[0-9]+)?([\s\S]*)$/.exec(final);
+    if (!m || reduced()) return;
+    var key = el.getAttribute('data-roll');
+    if (key) { if (seen[key] === final) return; seen[key] = final; }
+    var dec = m[3] ? m[3].length - 1 : 0;
+    var commas = m[2].indexOf(',') !== -1;
+    var target = parseFloat(m[2].replace(/,/g, '') + (m[3] || ''));
+    if (!isFinite(target) || target <= 0) return;
+    var fmt = function(v){
+      return commas ? v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec);
+    };
+    el.style.fontVariantNumeric = 'tabular-nums';
+    var start = null, dur = 900;
+    function frame(t){
+      if (!el.isConnected) return;
+      if (start === null) start = t;
+      var p = Math.min(1, (t - start) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      if (p < 1) { el.textContent = m[1] + fmt(target * e) + m[4]; requestAnimationFrame(frame); }
+      else el.textContent = final;
+    }
+    el.textContent = m[1] + fmt(0) + m[4];
+    requestAnimationFrame(frame);
+  }
+  function scan(node){
+    if (!node || node.nodeType !== 1) return;
+    if (node.hasAttribute && node.hasAttribute('data-roll')) roll(node);
+    if (node.querySelectorAll) { var list = node.querySelectorAll('[data-roll]'); for (var i = 0; i < list.length; i++) roll(list[i]); }
+  }
+  function start(){
+    try {
+      new MutationObserver(function(muts){
+        for (var i = 0; i < muts.length; i++) for (var j = 0; j < muts[i].addedNodes.length; j++) scan(muts[i].addedNodes[j]);
+      }).observe(document.body, { childList: true, subtree: true });
+      scan(document.body);
+    } catch (e) {}
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
