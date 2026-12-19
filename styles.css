@@ -12123,22 +12123,22 @@ html body #bottom-nav .nav-float-row svg{ width:1.5rem !important; height:1.5rem
 html body #bottom-nav .nav-float-row svg.ni-line{ stroke-width:1.5 !important; }
 html body #bottom-nav #notif-bell-btn #notif-badge{ top:5px; right:6px; margin:0; }
 /* Workspace: separate round button, like the cart in the reference */
-html body #bottom-nav #nav-2{ flex:0 0 auto !important; width:60px; height:60px; padding:0; margin:0; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#ffffff; color:#0f172a !important; box-shadow:0 10px 28px rgba(15,23,42,.14), 0 2px 6px rgba(15,23,42,.08), inset 0 0 0 1px rgba(15,23,42,.04); transition:background-color .2s ease; }
-html body #bottom-nav #nav-2.nav-on{ background:#ececec; }
+html body #bottom-nav #nav-4{ flex:0 0 auto !important; width:60px; height:60px; padding:0; margin:0; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#ffffff; color:#0f172a !important; box-shadow:0 10px 28px rgba(15,23,42,.14), 0 2px 6px rgba(15,23,42,.08), inset 0 0 0 1px rgba(15,23,42,.04); transition:background-color .2s ease; }
+html body #bottom-nav #nav-4.nav-on{ background:#ececec; }
 /* Dark mode */
-html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-2{ background:#1c1c1e !important; box-shadow:0 10px 28px rgba(0,0,0,.5), inset 0 0 0 1px #2a2a2a !important; }
+html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-4{ background:#1c1c1e !important; box-shadow:0 10px 28px rgba(0,0,0,.5), inset 0 0 0 1px #2a2a2a !important; }
 html body.dark-mode #bottom-nav .nav-pill .nav-flat-item{ color:#8b93a1 !important; background:transparent; }
 html body.dark-mode #bottom-nav .nav-pill .nav-flat-item.nav-on{ color:#ffffff !important; background:#2c2c2f; }
-html body.dark-mode #bottom-nav #nav-2{ color:#ffffff !important; }
-html body.dark-mode #bottom-nav #nav-2.nav-on{ background:#2c2c2f !important; }
-html body.dark-mode #bottom-nav .nav-pill .nav-flat-item svg, html body.dark-mode #bottom-nav #nav-2 svg{ color:inherit !important; opacity:1 !important; }
+html body.dark-mode #bottom-nav #nav-4{ color:#ffffff !important; }
+html body.dark-mode #bottom-nav #nav-4.nav-on{ background:#2c2c2f !important; }
+html body.dark-mode #bottom-nav .nav-pill .nav-flat-item svg, html body.dark-mode #bottom-nav #nav-4 svg{ color:inherit !important; opacity:1 !important; }
 html body.dark-mode #bottom-nav .nav-float-row svg.ni-line{ stroke:currentColor !important; }
 html body.dark-mode #bottom-nav .nav-float-row svg.ni-solid{ stroke:none !important; fill:currentColor !important; }
 html body #bottom-nav .nav-float-row svg.ni-solid{ stroke:none; }
 /* pill nav: true circles/pills (the global squircle corner rule must not apply here) + a little more room for long labels */
-html body #bottom-nav .nav-pill, html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav #nav-2{ corner-shape:round !important; }
+html body #bottom-nav .nav-pill, html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav #nav-4{ corner-shape:round !important; }
 html body #bottom-nav .nav-pill{ border-radius:9999px !important; padding:5px; }
-html body #bottom-nav #nav-2{ border-radius:50% !important; width:58px; height:58px; }
+html body #bottom-nav #nav-4{ border-radius:50% !important; width:58px; height:58px; }
 html body #bottom-nav .nav-pill .nav-flat-item{ border-radius:9999px !important; min-width:42px; padding:0 10px; height:48px; }
 html body #bottom-nav .nav-float-row{ gap:10px; }
 html body #bottom-nav .nav-pill{ height:58px; }
@@ -12164,16 +12164,16 @@ html body #bottom-nav .nav-pill .nav-on .nav-pill-label{ animation:navLabelIn .4
 @keyframes navIconPop{ 0%{ transform:scale(.8); } 100%{ transform:scale(1); } }
 @keyframes navLabelIn{ 0%{ opacity:0; transform:translateX(-8px); } 100%{ opacity:1; transform:none; } }
 /* Workspace circle: same blue + spring */
-html body #bottom-nav #nav-2{ transition:background-color .25s ease, color .25s ease, transform .18s cubic-bezier(.34,1.56,.64,1); }
-html body #bottom-nav #nav-2:active{ transform:scale(.92); }
-html body #bottom-nav #nav-2.nav-on{ background:#1e90ff !important; color:#ffffff !important; box-shadow:0 10px 24px -8px rgba(30,144,255,.7), inset 0 0 0 1px rgba(255,255,255,.12); }
-html body #bottom-nav #nav-2.nav-on svg{ animation:navIconPop .5s cubic-bezier(.34,1.56,.64,1) both; }
+html body #bottom-nav #nav-4{ transition:background-color .25s ease, color .25s ease, transform .18s cubic-bezier(.34,1.56,.64,1); }
+html body #bottom-nav #nav-4:active{ transform:scale(.92); }
+html body #bottom-nav #nav-4.nav-on{ background:#1e90ff !important; color:#ffffff !important; box-shadow:0 10px 24px -8px rgba(30,144,255,.7), inset 0 0 0 1px rgba(255,255,255,.12); }
+html body #bottom-nav #nav-4.nav-on svg{ animation:navIconPop .5s cubic-bezier(.34,1.56,.64,1) both; }
 /* Dark mode: dark pill, white icon + label */
 html body.dark-mode #bottom-nav .nav-pill .nav-slider{ background:#2c2c2f; box-shadow:none; }
 html body.dark-mode #bottom-nav .nav-pill .nav-flat-item.nav-on{ background:transparent !important; color:#ffffff !important; }
-html body.dark-mode #bottom-nav #nav-2.nav-on{ background:#2c2c2f !important; color:#ffffff !important; box-shadow:inset 0 0 0 1px #2a2a2a !important; }
+html body.dark-mode #bottom-nav #nav-4.nav-on{ background:#2c2c2f !important; color:#ffffff !important; box-shadow:inset 0 0 0 1px #2a2a2a !important; }
 @media (prefers-reduced-motion:reduce){
-  html body #bottom-nav .nav-pill .nav-on svg, html body #bottom-nav .nav-pill .nav-on .nav-pill-label, html body #bottom-nav #nav-2.nav-on svg{ animation:none !important; }
+  html body #bottom-nav .nav-pill .nav-on svg, html body #bottom-nav .nav-pill .nav-on .nav-pill-label, html body #bottom-nav #nav-4.nav-on svg{ animation:none !important; }
 }
 
 /* Notifications on phones: title sits top-left with the menu button on the right */
@@ -12189,7 +12189,7 @@ html body.dark-mode #bottom-nav #nav-2.nav-on{ background:#2c2c2f !important; co
     -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
     position:absolute !important; left:0; right:0; bottom:0; z-index:30 !important; pointer-events:none;
   }
-  html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2{ pointer-events:auto; }
+  html body #bottom-nav .nav-pill, html body #bottom-nav #nav-4{ pointer-events:auto; }
   html body #nav-bottom-backdrop{ display:none !important; }
   /* the page runs under the floating bar, with room at the end so the last item can scroll clear of it */
   html body:has(#bottom-nav:not([style*="none"])) #screen{ padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
@@ -12242,19 +12242,19 @@ html body.dark-mode .notif-list .nrow-in.sel{ background:#1d2740 !important; }
 html body.settings-open #bottom-nav, html body.settings-open #nav-bottom-backdrop{ display:none !important; }
 
 /* Bottom nav: a touch of gloss, colours unchanged (soft top highlight + faint sheen, no new colours) */
-html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2{
+html body #bottom-nav .nav-pill, html body #bottom-nav #nav-4{
   background-image:linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 48%);
   box-shadow:0 10px 28px rgba(15,23,42,.14), 0 2px 6px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 2px rgba(15,23,42,.05), inset 0 0 0 1px rgba(15,23,42,.04);
 }
-html body #bottom-nav .nav-pill .nav-slider, html body #bottom-nav #nav-2.nav-on{
+html body #bottom-nav .nav-pill .nav-slider, html body #bottom-nav #nav-4.nav-on{
   background-image:linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 55%);
   box-shadow:0 6px 16px -6px rgba(30,144,255,.65), inset 0 1px 0 rgba(255,255,255,.35);
 }
-html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-2{
+html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-4{
   background-image:linear-gradient(180deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 50%);
   box-shadow:0 10px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px #2a2a2a !important;
 }
-html body.dark-mode #bottom-nav .nav-pill .nav-slider, html body.dark-mode #bottom-nav #nav-2.nav-on{
+html body.dark-mode #bottom-nav .nav-pill .nav-slider, html body.dark-mode #bottom-nav #nav-4.nav-on{
   background-image:linear-gradient(180deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 55%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.14) !important;
 }
@@ -13074,10 +13074,10 @@ body.dark-mode .admin-cur-section{ color:#9ca3af; }
 }
 
 /* ===== Bottom nav: fully round bar, icons only ===== */
-html body #bottom-nav .nav-pill, html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav .nav-pill .nav-slider, html body #bottom-nav #nav-2{ corner-shape:round !important; }
+html body #bottom-nav .nav-pill, html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav .nav-pill .nav-slider, html body #bottom-nav #nav-4{ corner-shape:round !important; }
 html body #bottom-nav .nav-pill{ border-radius:9999px !important; }
 html body #bottom-nav .nav-pill .nav-flat-item, html body #bottom-nav .nav-pill .nav-slider{ border-radius:9999px !important; }
-html body #bottom-nav #nav-2{ border-radius:50% !important; }
+html body #bottom-nav #nav-4{ border-radius:50% !important; }
 /* no names under or beside the icons; every tab is the same round 48px target so nothing resizes when you switch */
 html body #bottom-nav .nav-pill-label, html body #bottom-nav .nav-pill .nav-on .nav-pill-label{ display:none !important; }
 html body #bottom-nav .nav-pill .nav-flat-item{ width:48px; min-width:48px !important; padding:0 !important; }
@@ -13426,19 +13426,19 @@ body.dark-mode .sa-cs-bar{background:transparent !important;color:#1e90ff}
 /* ===== Bottom nav pills: flat (no shadow, no glossy gradient, no glow) =====
    Keeps the same pill shapes and colours; a 1px inset hairline replaces the shadow so the edge still reads. */
 html body #bottom-nav .nav-pill,
-html body #bottom-nav #nav-2,
-html body #bottom-nav #nav-2.nav-on,
+html body #bottom-nav #nav-4,
+html body #bottom-nav #nav-4.nav-on,
 html body #bottom-nav .nav-pill .nav-slider{
   background-image:none !important; box-shadow:none !important;
 }
-html body #bottom-nav .nav-pill, html body #bottom-nav #nav-2:not(.nav-on){
+html body #bottom-nav .nav-pill, html body #bottom-nav #nav-4:not(.nav-on){
   box-shadow:inset 0 0 0 1px rgba(15,23,42,.08) !important;
 }
-html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-2,
-html body.dark-mode #bottom-nav #nav-2.nav-on, html body.dark-mode #bottom-nav .nav-pill .nav-slider{
+html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-4,
+html body.dark-mode #bottom-nav #nav-4.nav-on, html body.dark-mode #bottom-nav .nav-pill .nav-slider{
   background-image:none !important; box-shadow:none !important;
 }
-html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-2:not(.nav-on){
+html body.dark-mode #bottom-nav .nav-pill, html body.dark-mode #bottom-nav #nav-4:not(.nav-on){
   box-shadow:inset 0 0 0 1px #2a2a2a !important;
 }
 
@@ -13864,11 +13864,11 @@ html body.dark-mode .nm-searchbar > div:not(#_):not(#__){ background-color:#2a2a
    The pill and the Workspace circle get the same soft floating shadow as the top-right icons (the + / profile pill and the menu circle),
    so the bar looks like it hovers above the page. Selected blue slider / Workspace circle keep their flat look. */
 html body #bottom-nav .nav-pill,
-html body #bottom-nav #nav-2:not(.nav-on){
+html body #bottom-nav #nav-4:not(.nav-on){
   box-shadow:0 10px 28px rgba(15,23,42,.14), 0 2px 8px rgba(15,23,42,.07), inset 0 0 0 1px rgba(15,23,42,.04) !important;
 }
 html body.dark-mode #bottom-nav .nav-pill,
-html body.dark-mode #bottom-nav #nav-2:not(.nav-on){
+html body.dark-mode #bottom-nav #nav-4:not(.nav-on){
   box-shadow:0 10px 28px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.35), inset 0 0 0 1px #2a2a2a !important;
 }
 
@@ -14359,9 +14359,9 @@ html body .flat-list.cp-list.cp-grp, html body.dark-mode .flat-list.cp-list.cp-g
 }
 
 /* Workspace button in the bottom bar: when it isn't selected it matches the other icons (grey, thin outline) */
-html body #bottom-nav #nav-2:not(.nav-on){ color:#9ca3af !important; }
-html body #bottom-nav #nav-2:not(.nav-on) .ni-line, html body #bottom-nav #nav-2:not(.nav-on) .ni-line *{ stroke-width:1.15 !important; }
-html body.dark-mode #bottom-nav #nav-2:not(.nav-on){ color:#8b93a1 !important; }
+html body #bottom-nav #nav-4:not(.nav-on){ color:#9ca3af !important; }
+html body #bottom-nav #nav-4:not(.nav-on) .ni-line, html body #bottom-nav #nav-4:not(.nav-on) .ni-line *{ stroke-width:1.15 !important; }
+html body.dark-mode #bottom-nav #nav-4:not(.nav-on){ color:#8b93a1 !important; }
 
 /* Form fields are not search bars: example text like "Research Intern" contains "earch", which the
    search-bar rules above match. Put those fields back to the normal squircle type box, with no
@@ -15587,4 +15587,49 @@ html body.dark-mode .nb-act.nb-del{ color:#f87171; }
   html body #inbox-filterbar-row.mg-pills:not(#_):not(#__):not(#___){
     flex-wrap:wrap !important; overflow:visible !important; row-gap:8px; cursor:default; touch-action:auto !important;
   }
+}
+
+/* ===== Phones: header + bottom bar order =====
+   Top bar:    logo ........ [ + ] [ bell ]
+   Bottom bar: [ Feed  Jobs  Chats  Workspace ]  ( profile )
+   (the bell took the profile picture's place, Workspace took the bell's place in the pill, and the profile
+   picture took the round button's place) ===== */
+@media (max-width:1099px){
+  html body #topbar-icons #notif-bell-btn #notif-badge{ top:3px; right:3px; margin:0; }
+  html body #bottom-nav #nav-4 #nav-4-icon{ display:flex !important; align-items:center; justify-content:center; }
+  html body #bottom-nav #nav-4 #nav-4-icon > span.rounded-full{ width:40px !important; height:40px !important; }
+  html body #bottom-nav #nav-4 #nav-4-icon img{ width:100%; height:100%; object-fit:cover; }
+  html body #bottom-nav #nav-4.nav-on #nav-4-icon > span.rounded-full{ box-shadow:0 0 0 2px rgba(255,255,255,.92); }
+}
+
+/* ===== Phones: Notifications is a pull-up sheet, like the Notice Board =====
+   Everything here is inside the phone media query. Desktop keeps Notifications as a normal panel and
+   never shows the dim layer, so nothing pulls up from the bottom there. */
+#notif-sheet-scrim{ display:none; }
+@media (max-width:1099px){
+  html body #notif-sheet-scrim{ display:block; position:absolute; inset:0; z-index:11000; background:rgba(0,0,0,.5); animation:notifScrimIn .22s ease both; }
+  html body #overlay[data-kind="notifications"]:not(.hidden){
+    top:auto !important; bottom:0 !important;
+    height:82vh !important; height:82dvh !important; max-height:82vh !important; max-height:82dvh !important;
+    z-index:11001 !important; overflow:hidden;
+    border-radius:24px 24px 0 0 !important; background:#ffffff !important;
+    box-shadow:0 -10px 40px rgba(0,0,0,.18);
+    animation:shareSheetSlideUp .22s cubic-bezier(0.16,1,0.3,1);
+  }
+  html body #overlay[data-kind="notifications"]:not(.hidden)::before{ content:""; display:block; flex-shrink:0; width:40px; height:4px; border-radius:3px; background:#d1d5db; margin:10px auto 6px; }
+  html body #overlay[data-kind="notifications"]:not(.hidden) > .overflow-y-auto{ background:transparent !important; }
+  html body #overlay[data-kind="notifications"]:not(.hidden) .ov-notif-head{ padding-top:4px !important; }
+  html body #overlay[data-kind="notifications"]:not(.hidden) .notif-wrap{ padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px)) !important; }
+  html body.dark-mode #overlay[data-kind="notifications"]:not(.hidden){ background:#121212 !important; box-shadow:none !important; }
+  html body.dark-mode #overlay[data-kind="notifications"]:not(.hidden)::before{ background:#3a3a3c; }
+}
+@keyframes notifScrimIn{ from{ opacity:0; } to{ opacity:1; } }
+/* Desktop: never a dim layer, never a sheet */
+@media (min-width:1100px){ #notif-sheet-scrim{ display:none !important; } }
+
+/* Desktop: the notification detail pop-up (and any other bottom-aligned pop-up) opens as a box in the middle, never from the bottom */
+@media (min-width:1100px){
+  html body #notifDetailModal{ align-items:center !important; justify-content:center !important; }
+  html body #notifDetailModal > div{ border-radius:24px !important; max-width:480px; animation:dskPop .18s ease !important; }
+  html body #notifDetailModal > div > div[style*="width:42px;height:5px"]{ display:none !important; }
 }

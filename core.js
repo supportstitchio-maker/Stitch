@@ -2264,7 +2264,7 @@
       </div>
       <div class="flex items-center gap-4" id="topbar-icons">
         <button onclick="morphPlusIcon('topbar-create-icon');openOverlay('create')" class="hover:text-blue-300"><span id="topbar-create-icon" class="plus-morph-icon">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none"><line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>')}</span></button>
-        <button id="topbar-profile" onclick="tabTap(4)" aria-label="Profile" class="flex items-center" style="margin-left:2px;"><span id="topbar-profile-icon" class="inline-flex">${topbarProfileIconHTML()}</span></button>
+        <button id="notif-bell-btn" onclick="openOverlay('notifications')" aria-label="Notifications" class="relative flex items-center justify-center"><span class="notif-bell-icon" style="display:inline-flex;transform-origin:50% 10%;">${gradIcon(navLineIcon('bellOutline','w-6 h-6'))}</span>${unreadNotifCount() ? `<span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">${unreadNotifCount()}</span>` : ''}</button>
       </div>
     </div>
     <div class="max-w-2xl mx-auto px-5 pb-3" id="topbar-search-row">
@@ -2523,9 +2523,9 @@
         <button onclick="homeTabTap()" class="flex flex-col items-center nav-flat-item" id="nav-0" aria-label="Feed">${NavIcon('feed','feed','w-6 h-6')}<span class="nav-pill-label">Feed</span></button>
         <button onclick="tabTap(1)" class="flex flex-col items-center nav-flat-item" id="nav-1" aria-label="Opportunities">${NavIcon('bulb','bulb','w-7 h-7')}<span class="nav-pill-label">Jobs</span></button>
         <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Chats</span></button>
-        <button id="notif-bell-btn" onclick="openOverlay('notifications')" class="relative nav-flat-item text-gray-400" aria-label="Notifications"><span class="notif-bell-icon" style="display:inline-flex;transform-origin:50% 10%;">${NavIcon('bellOutline','bell','w-6 h-6')}</span><span class="nav-pill-label">Alerts</span>${unreadNotifCount() ? `<span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">${unreadNotifCount()}</span>` : ''}</button>
+        <button onclick="switchTab(2)" class="flex flex-col items-center nav-flat-item" id="nav-2" aria-label="Workspace">${NavIcon('desk','desk','w-6 h-6')}<span class="nav-pill-label">Workspace</span></button>
       </div>
-      <button onclick="switchTab(2)" class="nav-flat-item" id="nav-2" aria-label="Workspace">${NavIcon('desk','desk','w-6 h-6')}</button>
+      <button onclick="tabTap(4)" class="nav-flat-item" id="nav-4" aria-label="Profile"><span id="nav-4-icon" class="inline-flex">${navProfileIconHTML(undefined, true)}</span></button>
     </div>
   </div>
 
@@ -3055,17 +3055,38 @@
           return `flex-1 flex flex-col items-center relative nav-flat-item ${active ? `nav-on text-[${NAVY}]` : 'text-gray-400'}`;
         }
 
+        // Phones: the Notifications page is a sheet that pulls up from the bottom. This draws (or removes) the dim layer
+        // behind it; tapping the dim layer closes the sheet. Desktop never gets a layer (and CSS hides it there too).
+        function syncNotifSheetScrim(on){
+          try {
+            let scrim = document.getElementById('notif-sheet-scrim');
+            const ov = document.getElementById('overlay');
+            if (on && ov && ov.parentNode) {
+              if (!scrim) {
+                scrim = document.createElement('div');
+                scrim.id = 'notif-sheet-scrim';
+                scrim.setAttribute('aria-hidden', 'true');
+                scrim.addEventListener('click', function(){ if (typeof closeOverlay === 'function') closeOverlay(); });
+                scrim.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
+                ov.parentNode.insertBefore(scrim, ov);
+              }
+            } else if (scrim) {
+              scrim.remove();
+            }
+          } catch (e) {}
+        }
+
         let currentOverlayKind = null;
         function updateUtilityNavActive(){
           try {
-            const notifOn = currentOverlayKind === 'notifications' && window.innerWidth < 1100;
-            const bell = document.getElementById('notif-bell-btn');
-            if (bell) bell.classList.toggle('nav-on', notifOn);
-            document.body.classList.toggle('notif-nav-float', notifOn);
-            [0, 1, 2, 3].forEach(i => {
+            // Notifications is a pull-up sheet on phones: the tab underneath stays selected, and the sheet gets its dim layer
+            const sheetOn = currentOverlayKind === 'notifications' && window.innerWidth < 1100;
+            document.body.classList.remove('notif-nav-float');
+            [0, 1, 2, 3, 4].forEach(i => {
               const el = document.getElementById('nav-' + i);
-              if (el) el.classList.toggle('nav-on', !notifOn && (currentOverlayKind === 'conversation' ? i === 3 : (typeof currentTab !== 'undefined' && currentTab === i)));
+              if (el) el.classList.toggle('nav-on', currentOverlayKind === 'conversation' ? i === 3 : (typeof currentTab !== 'undefined' && currentTab === i));
             });
+            syncNotifSheetScrim(sheetOn);
           } catch (e) {}
           const map = {
             'dnav-notif': 'notifications',
