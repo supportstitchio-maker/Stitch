@@ -4159,11 +4159,18 @@ window.addEventListener('online', () => { realOfflineCheck(); });
 /* Desktop: bottom pull-up menus become anchored dropdowns, bottom form sheets become centred dialogs. */
 (function(){
   var MQ = window.matchMedia ? window.matchMedia('(min-width:1100px) and (hover:hover) and (pointer:fine)') : { matches:false };
-  var lastRect = null, lastAt = 0;
+  var lastRect = null, lastAt = 0, lastTrigger = null;
   document.addEventListener('pointerdown', function(e){
     var t = e.target && e.target.closest ? e.target.closest('button,[onclick],a,[role="button"]') : null;
-    if (t) { lastRect = t.getBoundingClientRect(); lastAt = Date.now(); }
+    if (t) { lastTrigger = t; lastRect = t.getBoundingClientRect(); lastAt = Date.now(); }
   }, true);
+  // A screen can name the exact button a menu belongs to (see togglePersonProfileMenu): the menu then
+  // always opens right under that button, whatever was clicked last.
+  window.dskAnchorMenu = function(menuEl, triggerEl){
+    if (!menuEl) return;
+    menuEl.__dskAnchor = triggerEl || null;
+    if (menuEl.__dsk === 'menu') place(menuEl);
+  };
 
   var MENU_ID = /^(career-menu-dropdown|job-sheet-menu|admin-menu-sheet|post-menu-dropdown-.+|inbox-filter-dropdown|convo-options-menu|convo-attach-sheet)$/;
   function styleOf(el){ return (el.getAttribute('style') || '').replace(/\s+/g, ''); }
@@ -4174,18 +4181,25 @@ window.addEventListener('online', () => { realOfflineCheck(); });
     if (s.indexOf('border-radius:24px24px00') < 0) return '';
     return s.indexOf('padding:10px0') >= 0 ? 'menu' : 'dialog';
   }
-  function place(el){
+  function place(el, first){
     if (el.id === 'inbox-filter-dropdown') return;   // placed under its own dots button by positionInboxFilterDropdown() in chat.js
+    // Remember the button that opened this menu, so the menu can follow it (layout shifts, resize, scroll)
+    if (first && !el.__dskAnchor && lastTrigger && lastTrigger.isConnected && Date.now() - lastAt < 4000 && !el.contains(lastTrigger)) el.__dskAnchor = lastTrigger;
     var w = el.offsetWidth || 272, h = el.offsetHeight || 200, vw = window.innerWidth, vh = window.innerHeight;
-    // The side panel sits on top of this area: keep the menu to the left of it so it is never covered
+    // Use the live position of the button, not the one from the moment it was pressed
+    var r = null;
+    var a = el.__dskAnchor;
+    if (a && a.isConnected) { var ar = a.getBoundingClientRect(); if (ar.width > 0 || ar.height > 0) r = ar; }
+    if (!r) r = (lastRect && Date.now() - lastAt < 4000) ? lastRect : { left: vw - 60, right: vw - 24, top: 56, bottom: 72 };
+    // The side panel sits on top of this area: keep the menu to the left of it so it is never covered.
+    // Only when the button itself is left of the panel -- a button inside the panel's box must get its menu right under it.
     try {
       var rp = document.getElementById('desktop-right-panel');
       if (rp && rp.offsetWidth > 0 && window.getComputedStyle(rp).display !== 'none') {
         var rpl = rp.getBoundingClientRect().left;
-        if (rpl > 200 && rpl < vw) vw = rpl;
+        if (rpl > 200 && rpl < vw && r.right <= rpl + 1) vw = rpl;
       }
     } catch (e) {}
-    var r = (lastRect && Date.now() - lastAt < 4000) ? lastRect : { left: vw - 60, right: vw - 24, top: 56, bottom: 72 };
     var left = (r.right - w >= 12 || (r.left + r.right) / 2 > vw / 2) ? r.right - w : r.left;
     left = Math.max(12, Math.min(left, vw - w - 12));
     var top = r.bottom + 8;
@@ -4194,15 +4208,32 @@ window.addEventListener('online', () => { realOfflineCheck(); });
     el.style.setProperty('top', top + 'px', 'important');
     // Inside the chat overlay (it is shifted with a CSS transform) "fixed" is measured from the overlay, not the window,
     // which pushed the menu to the right, under the side panel. Measure where it really landed and correct for it.
+    // A zero-size fixed probe next to the menu shows where "left:0; top:0" really is (immune to the opening animation).
     try {
-      var got = el.getBoundingClientRect();
-      var dx = got.left - left, dy = got.top - top;
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-        el.style.setProperty('left', (left - dx) + 'px', 'important');
-        el.style.setProperty('top', (top - dy) + 'px', 'important');
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;';
+      (el.parentNode || document.body).appendChild(probe);
+      var pr = probe.getBoundingClientRect();
+      probe.remove();
+      if (Math.abs(pr.left) > 1 || Math.abs(pr.top) > 1) {
+        el.style.setProperty('left', (left - pr.left) + 'px', 'important');
+        el.style.setProperty('top', (top - pr.top) + 'px', 'important');
       }
     } catch (e) {}
+    if (first) {
+      // Settle once the page has finished laying out
+      var again = function(){ if (el.isConnected && !el.classList.contains('hidden')) place(el); };
+      try { requestAnimationFrame(again); } catch (e) {}
+      setTimeout(again, 200);
+    }
   }
+  function replaceOpenMenus(){
+    if (!MQ.matches) return;
+    var l = document.querySelectorAll('.dsk-menu');
+    for (var i = 0; i < l.length; i++) { if (l[i].__dskAnchor && !l[i].classList.contains('hidden')) place(l[i]); }
+  }
+  window.addEventListener('resize', replaceOpenMenus);
+  window.addEventListener('scroll', replaceOpenMenus, true);
   function scrimOf(el){
     var p = el.previousElementSibling;
     return p && /fixed/.test(styleOf(p) + ' ' + p.className) ? p : null;
@@ -4212,7 +4243,7 @@ window.addEventListener('online', () => { realOfflineCheck(); });
     var k = kindOf(el); if (!k) return;
     el.__dsk = k;
     var sc = scrimOf(el);
-    if (k === 'menu') { el.classList.add('dsk-menu'); if (sc) sc.classList.add('dsk-scrim-clear'); if (!el.classList.contains('hidden')) place(el); }
+    if (k === 'menu') { el.classList.add('dsk-menu'); if (sc) sc.classList.add('dsk-scrim-clear'); if (!el.classList.contains('hidden')) place(el, true); }
     else { el.classList.add('dsk-dialog'); if (sc) sc.classList.add('dsk-scrim-dim'); }
   }
   function scan(n){
@@ -4226,7 +4257,7 @@ window.addEventListener('online', () => { realOfflineCheck(); });
         var m = ms[i];
         if (m.type === 'attributes') {
           var t = m.target;
-          if (t.id === 'convo-options-menu' || t.id === 'convo-attach-sheet') { tag(t); if (MQ.matches && !t.classList.contains('hidden')) place(t); }
+          if (t.id === 'convo-options-menu' || t.id === 'convo-attach-sheet') { tag(t); if (t.classList.contains('hidden')) { t.__dskAnchor = null; } else if (MQ.matches) { t.__dskAnchor = null; place(t, true); } }
         } else for (var j = 0; j < m.addedNodes.length; j++) scan(m.addedNodes[j]);
       }
     }).observe(document.body, { childList:true, subtree:true, attributes:true, attributeFilter:['class'] });

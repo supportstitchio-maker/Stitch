@@ -9035,11 +9035,17 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           ['width','max-width','left','top','right','margin'].forEach(prop => banner.style.removeProperty(prop));
         }
 
-        // Pressing anywhere on the banner except its three action buttons can start a drag
+        // Pressing anywhere on the banner except its three action buttons can start a drag.
+        // The pointer is NOT captured by the banner: capturing it sent the click to the banner itself
+        // instead of the name/timer row, so on desktop (mouse) tapping the minimized call did nothing.
+        // Move/up are listened for on the document instead, so a tap still reaches the row and opens the call.
         function callBannerDragStart(e){
           if (e.target.closest('button')) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
           const banner = document.getElementById('call-minimized-banner');
           if (!banner) return;
+          if (callBannerDrag) callBannerDragEnd();
+          callBannerJustDragged = false;
           const rect = banner.getBoundingClientRect();
           callBannerDrag = {
             pointerId: e.pointerId,
@@ -9047,10 +9053,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             originLeft: rect.left, originTop: rect.top, originHeight: rect.height,
             moved: false
           };
-          try { banner.setPointerCapture(e.pointerId); } catch(err) {}
-          banner.addEventListener('pointermove', callBannerDragMove);
-          banner.addEventListener('pointerup', callBannerDragEnd);
-          banner.addEventListener('pointercancel', callBannerDragEnd);
+          document.addEventListener('pointermove', callBannerDragMove);
+          document.addEventListener('pointerup', callBannerDragEnd);
+          document.addEventListener('pointercancel', callBannerDragEnd);
         }
 
         function callBannerDragMove(e){
@@ -9083,14 +9088,13 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function callBannerDragEnd(e){
-          const banner = document.getElementById('call-minimized-banner');
-          if (banner) {
-            banner.removeEventListener('pointermove', callBannerDragMove);
-            banner.removeEventListener('pointerup', callBannerDragEnd);
-            banner.removeEventListener('pointercancel', callBannerDragEnd);
-            if (callBannerDrag) { try { banner.releasePointerCapture(callBannerDrag.pointerId); } catch(err) {} }
-          }
+          document.removeEventListener('pointermove', callBannerDragMove);
+          document.removeEventListener('pointerup', callBannerDragEnd);
+          document.removeEventListener('pointercancel', callBannerDragEnd);
+          const wasDrag = !!(callBannerDrag && callBannerDrag.moved);
           callBannerDrag = null;
+          // The click that follows a drag must not open the call; clear the flag right after it, so the NEXT tap works
+          if (wasDrag) setTimeout(() => { callBannerJustDragged = false; }, 80);
         }
 
         // Keeps a dropped banner on screen if the viewport changes size (e.g. rotating the device)
@@ -9125,6 +9129,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (ov) { ov.classList.add('hidden'); ov.classList.remove('kb-fill','kb-fill-hold'); ov.innerHTML = ''; ov.style.top = OVERLAY_TOP; ov.style.bottom = '0'; ov.style.paddingTop = ''; }
           const appShellEl = document.getElementById('app-shell');
           if (appShellEl) { appShellEl.classList.remove('messaging-split'); appShellEl.classList.remove('call-fullscreen'); }
+          if (typeof restoreRightPanelAfterCall === 'function') restoreRightPanelAfterCall();
           if (typeof restoreRightPanelAfterChat === 'function') restoreRightPanelAfterChat();
           resetBottomNav();
           const isClassroomTab = currentTab === 2;
@@ -9687,7 +9692,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           callState = { convoId: null, type: 'audio', connected: false, seconds: 0, muted: false, speaker: false, camOff: false, mediaError: null, statusOverride: null, pendingRingTargets: null };
           groupCallFullscreenId = null;
           callSheetOpen = false;
-          if (window.__callOpenedRP) { window.__callOpenedRP = false; if (typeof closeRightPanel === 'function') closeRightPanel(); }
+          if (typeof restoreRightPanelAfterCall === 'function') restoreRightPanelAfterCall();
           if (wasMinimized) return;
           if (endedId && !endedWasMeeting) openConversation(endedId); else closeOverlay();
         }

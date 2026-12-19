@@ -190,6 +190,19 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
         function courseNavHasBack(){ return courseNavStack.length > 0; }
 
+        // Desktop calls swap the side panel to Notes; when the call screen goes away, put the panel back as it was
+        function restoreRightPanelAfterCall(){
+          try {
+            if (window.__callOpenedRP) {
+              window.__callOpenedRP = false; window.__callPrevRPMode = null;
+              if (typeof closeRightPanel === 'function') closeRightPanel();
+            } else if (window.__callPrevRPMode) {
+              const m = window.__callPrevRPMode; window.__callPrevRPMode = null;
+              if (typeof rightPanelMode !== 'undefined' && rightPanelMode === 'notes' && typeof openRightPanel === 'function') openRightPanel(m, false);
+            }
+          } catch (e) {}
+        }
+
         function overlayGoBack(){
           // A course quiz in progress: leaving hands it in (asks first)
           if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'courseItemDetail' && typeof courseQuizInProgress === 'function' && courseQuizInProgress()) { courseItemGoBack(); return; }
@@ -286,8 +299,12 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             if (kind === 'call' || kind === 'incomingCall') appShellEl.classList.add('call-fullscreen');
             else appShellEl.classList.remove('call-fullscreen');
             // Desktop calls keep the side panel: it can be collapsed / expanded and the call page resizes with it
-            if (kind === 'call' && window.innerWidth >= 1100 && !appShellEl.classList.contains('right-panel-open') && typeof openRightPanel === 'function') {
-              try { openRightPanel('profile', false); window.__callOpenedRP = true; } catch (e) {}
+            // The panel shows Notes during a call (pick a note or write a new one), not the profile
+            if (kind === 'call' && window.innerWidth >= 1100 && typeof openRightPanel === 'function') {
+              try {
+                if (!appShellEl.classList.contains('right-panel-open')) { openRightPanel('notes', false); window.__callOpenedRP = true; }
+                else if (typeof rightPanelMode !== 'undefined' && rightPanelMode !== 'notes') { window.__callPrevRPMode = rightPanelMode; openRightPanel('notes', false); }
+              } catch (e) {}
             }
           }
 
@@ -542,7 +559,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (navBackdropElClose) navBackdropElClose.style.display = 'none';
           const appShellEl = document.getElementById('app-shell');
           if (appShellEl) { appShellEl.classList.remove('messaging-split'); appShellEl.classList.remove('call-fullscreen'); appShellEl.classList.remove('rp-page-hidden'); }
-          if (window.__callOpenedRP) { window.__callOpenedRP = false; if (typeof closeRightPanel === 'function') closeRightPanel(); }
+          restoreRightPanelAfterCall();
           if (typeof restoreRightPanelAfterChat === 'function') restoreRightPanelAfterChat();
           examFocusExit();
           clearQuizBackground();
@@ -3522,6 +3539,12 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             host.id = 'pp-menu-host';
             host.innerHTML = personProfileDropdownMenuHTML(viewedProfile || {});
             document.body.appendChild(host);
+            // Desktop: open right under the three dots that were tapped (not wherever the page happens to put it)
+            try {
+              const dots = document.querySelector('[aria-label="More"][onclick*="togglePersonProfileMenu"]');
+              const sheet = host.querySelector('[style*="z-index:11001"]');
+              if (dots && sheet && typeof window.dskAnchorMenu === 'function') window.dskAnchorMenu(sheet, dots);
+            } catch (e) {}
           }
         }
 

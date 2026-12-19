@@ -1058,6 +1058,11 @@
       if (epm && !epm.classList.contains('hidden') && typeof discardEditProfileChanges === 'function') { discardEditProfileChanges(); return; }
     } catch(e){}
     try {
+      /* Call screens have no arrow of their own on desktop: the sidebar Back minimizes a live call (or declines a ringing one)
+         instead of closing the page, which would cut the call */
+      if (typeof currentOverlayKind !== 'undefined' && /^(call|incomingCall|incomingLectureCall|lectureCall)$/.test(currentOverlayKind || '') && typeof overlayBackAction !== 'undefined' && overlayBackAction[currentOverlayKind]) { overlayBackAction[currentOverlayKind](false); return; }
+    } catch(e){}
+    try {
       var sh = document.getElementById('app-shell');
       /* Inside a space the Back button steps out one page at a time: task page -> Tasks, chat -> Messages list, any tab -> Dashboard,
          then the Workspace (asks first), and only the Workspace's own Back goes on to the Feed */
