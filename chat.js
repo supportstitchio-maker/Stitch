@@ -5092,7 +5092,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               @media (prefers-reduced-motion: reduce){.cp-rise{animation:none;}}
             </style>
             <div id="convo-profile-scroll" ${embed ? '' : 'onscroll="mgCpHeadScroll(this)"'} class="mg-cp ${embed ? '' : 'flex-1 overflow-y-auto'}" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;">
-              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Group info' : 'Contact info'}</div><button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb cp-press">${cpDotsIcon()}</button></div>`}
+              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Group info' : 'Contact info'}</div><button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button></div>`}
               <div class="p-5 ${window.__cpNoRise ? '' : 'cp-rise'}" style="padding-top:8px;${embed ? 'position:relative;' : ''}">
                 ${embed ? `<button onclick="toggleCpMenu(event, true)" aria-label="More" class="cp-float-more cp-press" style="top:12px;right:12px;">${cpDotsIcon()}</button>` : ''}
                 <div class="flex items-center gap-5 mb-4">
@@ -5186,7 +5186,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
         window.mgCpHeadScroll = mgCpHeadScroll;
         // ---- Contact info: floating Telegram-style menu (Message, Mute, Call, Video, Search) ----
-        function cpDotsIcon(){ return '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>'; }
+        function cpDotsIcon(){ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>'; }
         function closeCpMenu(){ const m = document.getElementById('cp-menu-layer'); if (m) m.remove(); }
         function cpMenuDo(fn){ closeCpMenu(); try { fn(); } catch (e) {} }
         function toggleCpMenu(ev, embed){
@@ -5807,8 +5807,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const iconBtn = 'width:42px;height:42px;border-radius:9999px;display:flex;align-items:center;justify-content:center;flex-shrink:0;';
           const lead = paused
             ? `<button type="button" onclick="toggleConvoRecPreview()" id="convo-rec-play" aria-label="Play" style="${iconBtn}width:34px;height:34px;color:${NAVY};">${Icon(convoRecPlaying ? 'pause' : 'play','w-5 h-5')}</button>`
-            : `<span id="convo-rec-time" class="font-semibold" style="font-size:15px;min-width:38px;color:${dk ? 'rgba(255,255,255,0.88)' : '#111827'};font-variant-numeric:tabular-nums;">${formatCallTime(secs)}</span>`;
-          const trail = paused ? `<span id="convo-rec-time" class="font-semibold" style="font-size:13px;color:${dk ? 'rgba(255,255,255,0.6)' : '#6b7280'};font-variant-numeric:tabular-nums;">${formatCallTime(secs)}</span>` : '';
+            : `<span id="convo-rec-time" style="font-weight:400;font-size:15px;min-width:38px;color:${dk ? 'rgba(255,255,255,0.88)' : '#111827'};font-variant-numeric:tabular-nums;">${formatCallTime(secs)}</span>`;
+          const trail = paused ? `<span id="convo-rec-time" style="font-weight:400;font-size:13px;color:${dk ? 'rgba(255,255,255,0.6)' : '#6b7280'};font-variant-numeric:tabular-nums;">${formatCallTime(secs)}</span>` : '';
           return `
             <div id="convo-rec-panel" class="rounded-3xl convo-composer-pill" style="padding:12px 14px 12px;">
               <div style="display:flex;align-items:center;gap:10px;height:36px;">
@@ -8824,8 +8824,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const h = document.createElement('div');
             h.id = 'convo-rec-hold'; h.className = 'wa-pill convo-composer-pill';
             h.style.cssText = 'flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 16px;';
-            h.innerHTML = '<span style="width:10px;height:10px;border-radius:50%;background:#ef4444;flex-shrink:0;animation:convoRecBlink 1s ease-in-out infinite;"></span>' +
-              '<span id="convo-rec-time" class="font-semibold" style="font-size:16px;min-width:38px;font-variant-numeric:tabular-nums;color:' + (dk ? 'rgba(255,255,255,.9)' : '#111827') + ';">' + formatCallTime(secs) + '</span>' +
+            h.innerHTML = '<span style="display:flex;align-items:center;justify-content:center;width:22px;height:22px;color:#ef4444;flex-shrink:0;animation:convoRecBlink 1s ease-in-out infinite;"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M18 11a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.92V19H9.5a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H13v-2.08A6 6 0 0 0 18 11Z"/></svg></span>' +
+              '<span id="convo-rec-time" style="font-weight:400;font-size:16px;min-width:38px;font-variant-numeric:tabular-nums;color:' + (dk ? 'rgba(255,255,255,.9)' : '#111827') + ';">' + formatCallTime(secs) + '</span>' +
               '<span id="convo-rec-slide" class="cr-slide" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;white-space:nowrap;color:' + (dk ? 'rgba(255,255,255,.6)' : '#6b7280') + ';">' +
               '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Slide to cancel</span>';
             row.insertBefore(h, mic);

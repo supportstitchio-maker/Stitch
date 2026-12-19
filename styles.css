@@ -15951,3 +15951,13 @@ html body #convo-mic-btn[data-mode="mic"]:active svg{ animation:micPop .45s ease
   html body .cv-wa-head .cv-wa-main:not(#_):not(#__):not(#___){ margin-left:-26px; }
   html body #app-shell #chat-header-name:not(#_):not(#__):not(#___), html body #overlay #chat-header-name:not(#_):not(#__):not(#___){ font-size:14px !important; line-height:1.25 !important; }
 }
+
+
+/* Contact info: the three-dots button has no pill behind it (same as the back arrow) */
+html body .mg-rb.mg-rb-flat, html body.dark-mode .mg-rb.mg-rb-flat,
+html body .cp-float-more, html body.dark-mode .cp-float-more{ background:transparent !important; box-shadow:none !important; border:0 !important; }
+/* Voice note timer: regular weight */
+html body #convo-rec-time, html body #convo-rec-panel #convo-rec-time{ font-weight:400 !important; }
+
+/* Contact info / Group info: title centred between the back arrow and the three dots (both are 44px wide) */
+html body .mg-cpttl{ text-align:center; }

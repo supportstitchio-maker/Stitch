@@ -251,8 +251,8 @@
   .ws-main{border:0;grid-area:main;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1e90ff;color:#fff;flex-shrink:0}
   body.dark-mode .ws-main[data-mode="send"]{background:#f2f2f2;color:#111}
   .ws-main[data-mode="mic"]{background:var(--ws-card);color:var(--ws-ink)}
-  .ws-main[data-mode="rec"]{background:#ef4444;color:#fff;animation:wsPulse 1.2s ease-in-out infinite}
-  @keyframes wsPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.45)}50%{box-shadow:0 0 0 9px rgba(239,68,68,0)}}
+  .ws-main[data-mode="rec"]{background:#1e90ff;color:#fff;animation:wsRecPulse 1.2s ease-in-out infinite}
+  @keyframes wsRecPulse{0%,100%{box-shadow:0 0 0 0 rgba(30,144,255,.45)}50%{box-shadow:0 0 0 9px rgba(30,144,255,0)}}
   .ws-send{width:38px;height:38px;border-radius:50%;background:#1e90ff;color:#fff;display:flex;align-items:center;justify-content:center}
   .ws-stu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .ws-st{border-radius:22px;padding:16px;min-height:104px;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
