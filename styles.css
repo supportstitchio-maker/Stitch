@@ -15837,3 +15837,22 @@ html body .sheet-full:not(#_):not(#__){
 body.dark-mode .n-selring{ border-color:#55555b; }
 body.dark-mode .n-selring.on{ border-color:#1e90ff; }
 html body .nrow-in.sel{ box-shadow:inset 3px 0 0 #1e90ff !important; }
+
+/* ===== Header icons everywhere (phone and desktop): one line weight, the same as the + in the Feed header (1.3 on a 24 grid) ===== */
+html body :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
+  .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .dtop-new, .mg-duo > button,
+  #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ):not(#_):not(#__) svg :is(path, line, polyline, circle, rect, ellipse):not(.ib-dots):not(defs *):not(mask *){
+  stroke-width:1.3px !important;
+}
+html body #app-shell .mg-duo:not(#_):not(#__) button svg:not(.ib-dots){ stroke-width:1.3 !important; }
+
+/* ===== Header icons, every screen: catch-all so no header icon is heavier than the + (1.3) =====
+   Any outline icon inside a header bar / header button on phone or desktop gets the same line weight.
+   Avatars, filled shapes and the three-dots icon are left alone. */
+html body :is(
+  #top-bar, [class*="hdr"], [class*="header"], [class*="-head"], .ns-head, .dtop-bell, .dtop-new, .dtop-me, .mg-duo, .cv-wa-acts,
+  .ns-bare, .nb-bare, .cp-float-back, .cp-float-more, .ph-back-btn, .ph-gear-panel, .collab-pill-back, .feed-viewer-back, .post-detail-back,
+  .flow-pill-back, .nc-searchbar-back, .mc-back-bold, .sa-top-light .sa-glass, .wiz-back
+):not(#_):not(#__) :is(svg path, svg line, svg polyline, svg circle, svg rect, svg ellipse, svg polygon):not(.ib-dots):not(defs *):not(mask *):not([class*="avatar"] *):not([class*="-av"] *):not(.nav-av-c *){
+  stroke-width:1.3px !important;
+}
