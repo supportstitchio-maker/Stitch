@@ -2039,7 +2039,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             poster_denied: 'close',
             poster_frozen: 'lock',
             poster_unfrozen: 'check',
-            poster_blocked: 'lock',
+            poster_blocked: 'block',
             admin_message: 'comment',
             opportunity_reported: 'flag',
             content_reported: 'flag',

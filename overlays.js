@@ -3800,7 +3800,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             const rows = [
               { onclick: `${handlerName}('pin')`, icon: 'pin', label: 'Pin' },
               { onclick: `${handlerName}('read')`, icon: 'check', label: 'Mark as read' },
-              { onclick: `${handlerName}('block')`, icon: 'lock', label: 'Block' }
+              { onclick: `${handlerName}('block')`, icon: 'block', label: 'Block' }
             ];
             if (showDelete) rows.push({ onclick: `${handlerName}('delete')`, icon: 'trash', label: 'Delete', cls: 'text-red-500' });
             return classMenuSheetHTML(opts.sheetToggle, rows);
@@ -3809,7 +3809,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             <div class="absolute bg-white rounded-2xl border border-gray-100 py-2 z-20 menu-dropdown-inset" style="${side}top:3.5rem;width:13rem;">
               <button onclick="${handlerName}('pin')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('pin','w-4 h-4')} Pin</button>
               <button onclick="${handlerName}('read')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('check','w-4 h-4')} Mark as read</button>
-              <button onclick="${handlerName}('block')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('lock','w-4 h-4')} Block</button>
+              <button onclick="${handlerName}('block')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('block','w-4 h-4')} Block</button>
               ${showDelete ? `
               <div class="border-t border-gray-100 my-1"></div>
               <button onclick="${handlerName}('delete')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-500 menu-item-pill">${Icon('trash','w-4 h-4')} Delete</button>` : ''}
@@ -4195,6 +4195,17 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           markAllNotifsRead();
           renderNotifTab();
         }
+        // Outline icons for the select-bar and item menu (same stroke style as the trash icon)
+        const NB_OUTLINE = {
+          pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+          read: '<path d="M20 6 9 17l-5-5"/>',
+          block: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>'
+        };
+        function nbIcon(type, cls){
+          const p = NB_OUTLINE[type];
+          if (!p) return Icon(type, cls);
+          return `<svg viewBox="0 0 24 24" class="${cls || ''}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${p}</svg>`;
+        }
         const NS_BACK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
         function notifSheetHeadHTML(title, opts){
           opts = opts || {};
@@ -4215,8 +4226,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!notifSelecting()) return '';
           const sel = notifSelected.size;
           const allPinned = sel > 0 && Array.from(notifSelected).every(id => { const n = notifData.find(x => x.id === id); return n && n.pinned; });
-          const act = (fn, icon, label, cls) => `<button type="button" onclick="handleNotifAction('${fn}')" class="nb-act${cls ? ' ' + cls : ''}"${sel ? '' : ' disabled'}>${Icon(icon,'w-5 h-5')}<span>${label}</span></button>`;
-          return `<div class="nb-bar flex-shrink-0">${act('pin', 'pin', allPinned ? 'Unpin' : 'Pin')}${act('read', 'check', 'Mark read')}${act('block', 'lock', 'Block')}${act('delete', 'trash', 'Delete', 'nb-del')}</div>`;
+          const act = (fn, icon, label, cls) => `<button type="button" onclick="handleNotifAction('${fn}')" class="nb-act${cls ? ' ' + cls : ''}"${sel ? '' : ' disabled'}>${nbIcon(icon,'w-5 h-5')}<span>${label}</span></button>`;
+          return `<div class="nb-bar flex-shrink-0">${act('pin', 'pin', allPinned ? 'Unpin' : 'Pin')}${act('read', 'read', 'Mark read')}${act('block', 'block', 'Block')}${act('delete', 'trash', 'Delete', 'nb-del')}</div>`;
         }
         function notifSheetPopHTML(){
           if (!notifMenuOpen || notifSelecting()) return '';
@@ -4655,13 +4666,13 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         function notifItemMenuHTML(n, renderFn){
-          const item = (action, icon, label, cls) => `<button role="menuitem" onclick="event.stopPropagation(); notifItemAction('${n.id}','${action}','${renderFn}')" class="nmenu-item ${cls || ''}">${Icon(icon,'w-4 h-4')}<span>${label}</span></button>`;
+          const item = (action, icon, label, cls) => `<button role="menuitem" onclick="event.stopPropagation(); notifItemAction('${n.id}','${action}','${renderFn}')" class="nmenu-item ${cls || ''}">${nbIcon(icon,'w-4 h-4')}<span>${label}</span></button>`;
           return `
             <div role="menu" onclick="event.stopPropagation()" class="notif-item-menu nmenu">
               <button role="menuitem" onclick="event.stopPropagation(); notifItemSelect('${n.id}','${renderFn}')" class="nmenu-item">${Icon('check','w-4 h-4')}<span>Select</span></button>
               ${item('pin','pin', n.pinned ? 'Unpin' : 'Pin')}
-              ${n.read ? '' : item('read','check','Mark as read')}
-              ${item('block','lock','Block')}
+              ${n.read ? '' : item('read','read','Mark as read')}
+              ${item('block','block','Block')}
               <div class="nmenu-sep"></div>
               ${item('delete','trash','Delete','nmenu-danger')}
             </div>`;
@@ -5168,8 +5179,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const headRight = selecting
             ? `<div class="flex items-center gap-4"><button onclick="nbSelectAll()" class="nb-txt-btn">Select all</button><button onclick="noticeCancelSelect()" class="nb-txt-btn" aria-label="Cancel selection">Cancel</button></div>`
             : `<button onclick="toggleNoticeBoardMenu()" class="nb-bare" aria-label="More options" aria-haspopup="menu" aria-expanded="${noticeBoardMenuOpen ? 'true' : 'false'}">${NB_DOTS_H}</button>`;
-          const act = (fn, icon, label, cls) => `<button onclick="handleNoticeAction('${fn}')" class="nb-act${cls ? ' ' + cls : ''}"${sel ? '' : ' disabled'}>${Icon(icon,'w-5 h-5')}<span>${label}</span></button>`;
-          const bar = selecting ? `<div class="nb-bar flex-shrink-0">${act('pin', 'pin', allPinned ? 'Unpin' : 'Pin')}${act('read', 'check', 'Mark read')}${act('block', 'lock', 'Block')}${act('delete', 'trash', 'Delete', 'nb-del')}</div>` : '';
+          const act = (fn, icon, label, cls) => `<button onclick="handleNoticeAction('${fn}')" class="nb-act${cls ? ' ' + cls : ''}"${sel ? '' : ' disabled'}>${nbIcon(icon,'w-5 h-5')}<span>${label}</span></button>`;
+          const bar = selecting ? `<div class="nb-bar flex-shrink-0">${act('pin', 'pin', allPinned ? 'Unpin' : 'Pin')}${act('read', 'read', 'Mark read')}${act('block', 'block', 'Block')}${act('delete', 'trash', 'Delete', 'nb-del')}</div>` : '';
           const pop = (noticeBoardMenuOpen && !selecting) ? `
             <div onclick="toggleNoticeBoardMenu()" ontouchmove="event.preventDefault()" style="position:fixed;inset:0;z-index:11002;background:transparent;"></div>
             <div class="nb-pop" role="menu">
