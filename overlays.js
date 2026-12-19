@@ -4216,7 +4216,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const back = opts.back ? `<button type="button" onclick="${selecting ? 'notifCancelSelect' : opts.back}()" class="ns-bare ns-back" aria-label="Back">${NS_BACK}</button>` : '';
           const right = selecting
             ? `<div class="flex items-center gap-4"><button type="button" onclick="notifSelectAll()" class="ns-txt-btn">${allSel ? 'Deselect all' : 'Select all'}</button><button type="button" onclick="notifCancelSelect()" class="ns-txt-btn" aria-label="Cancel selection">Cancel</button></div>`
-            : `<button type="button" onclick="toggleNotifMenu()" class="ns-bare" aria-label="More options" aria-haspopup="menu" aria-expanded="${notifMenuOpen ? 'true' : 'false'}">${Icon('menuSliders','w-6 h-6')}</button>`;
+            : `<button type="button" onclick="toggleNotifMenu()" class="ns-bare" aria-label="More options" aria-haspopup="menu" aria-expanded="${notifMenuOpen ? 'true' : 'false'}">${Icon('menuLines','w-6 h-6')}</button>`;
           return `<div class="ns-head flex items-center justify-between px-5 pb-2 pt-1 flex-shrink-0" style="min-height:44px;">
               <div class="flex items-center gap-1 min-w-0">${back}<h1 class="text-base font-bold font-display grad-text truncate">${escapeHtml(head)}</h1></div>
               ${right}
@@ -4537,7 +4537,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           }
           return `
             <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
-              ${menuOverlayHeader(escapeHtml(title), notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: notifSelected.size ? 'notifCancelSelect' : 'notifGroupBack', hideMenuOnDesktop: true, notifHead: true, menuIcon: 'menuSliders' })}
+              ${menuOverlayHeader(escapeHtml(title), notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: notifSelected.size ? 'notifCancelSelect' : 'notifGroupBack', hideMenuOnDesktop: true, notifHead: true, menuIcon: 'menuLines' })}
               <div class="p-5">
                 ${topRow}
                 <div class="notif-list space-y-2">${cards}</div>
@@ -4575,7 +4575,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             } else {
               html = `
               <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
-                ${menuOverlayHeader('Notifications', notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: 'closeOverlay', hideBack: true, titleLeft: true, titleSize: 'text-base', hideMenuOnDesktop: true, shortDashes: true, notifHead: true, menuIcon: 'menuSliders', deskCrumb: [['Notifications']] })}
+                ${menuOverlayHeader('Notifications', notifMenuOpen, 'toggleNotifMenu', notifActionsDropdownHTML('handleNotifAction', { sheetToggle: 'toggleNotifMenu' }), { backFn: 'closeOverlay', hideBack: true, titleLeft: true, titleSize: 'text-base', hideMenuOnDesktop: true, shortDashes: true, notifHead: true, menuIcon: 'menuLines', deskCrumb: [['Notifications']] })}
                 <div class="px-5 pt-4 pb-8 notif-wrap">
                   ${notifSelectBarHTML()}
                   ${notifFilterChipsHTML()}
@@ -5164,7 +5164,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           noticeSelected.clear();
           if (hadBack) popModalBackHandler(fromPopState === true);
         }
-        const NB_DOTS_H = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+        const NB_DOTS_H = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg>';
         function renderNoticeSheet(){
           const wrap = document.getElementById('nb-sheet-wrap');
           if (!wrap) return;

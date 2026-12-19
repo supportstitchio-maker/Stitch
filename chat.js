@@ -10654,8 +10654,13 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const headRight = isMeetingCall
             ? `<button onclick="shareActiveMeetingLink()" title="Share meeting link" class="cu-glass">${Icon('link', 'w-5 h-5')}</button>`
             : `<div style="width:42px;height:42px;flex-shrink:0;"></div>`;
+          // Desktop: the same breadcrumb page header as the live lecture session (name | call type), with the timer on the right and no extra back arrow
+          const isDeskCall = window.innerWidth >= 1100;
+          const callKindLabel = isMeetingCall ? 'Meeting' : ((isGroup ? 'Group ' : '') + (isVideo ? 'video call' : 'voice call')).replace(/^./, ch => ch.toUpperCase());
+          const deskHeader = isDeskCall ? `<div id="call-header" class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="minimizeCall()"><span id="call-display-name">${escapeHtml(callDisplayName(meta))}</span></button><i>|</i><b>${callKindLabel}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;gap:10px;">${callStatusInMiddle() ? '' : statusHTML}${isMeetingCall ? headRight : ''}</div></div>` : '';
           return `
-            <div id="call-screen" class="cu-screen" style="padding-top:var(--top-safe-pad);">
+            <div id="call-screen" class="cu-screen${isDeskCall ? ' lc-desk' : ''}" style="padding-top:var(--top-safe-pad);">
+              ${isDeskCall ? deskHeader : `
               <div id="call-header" class="cu-top">
                 <button onclick="minimizeCall()" title="Back" class="cu-glass">${IconBold('back', 'w-5 h-5')}</button>
                 <div class="cu-title">
@@ -10663,7 +10668,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                   ${callStatusInMiddle() ? '' : `<div class="cu-status">${statusHTML}</div>`}
                 </div>
                 ${headRight}
-              </div>
+              </div>`}
               ${callState.mediaError && isVideo ? (/denied/i.test(callState.mediaError) ? `<button type="button" class="cu-grant" onclick="grantCameraMicAccess('call')">Tap to grant camera/mic access</button>` : `<div class="cu-grant cu-grant-text">${escapeHtml(callState.mediaError)}</div>`) : ''}
               ${callAdminBarHTML()}
               <div class="cu-stage" id="call-stage-wrap">${callStageHTML()}</div>

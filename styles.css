@@ -13670,6 +13670,19 @@ html body #auth-gate:has(#auth-panel-complete-profile.active) > .auth-brand-mark
   #lecture-call-screen.lc-desk > #lecture-controls-bar{ padding-left:var(--lc-col) !important; padding-right:var(--lc-col) !important; box-sizing:border-box; }
   body.dark-mode #lecture-call-screen.lc-desk > .ws-hdr .cu-status{ color:#9aa4b2; }
   body.dark-mode html body #overlay #lecture-call-screen.lc-desk > .ws-hdr.ws-hdr-s{ border-bottom-color:rgba(255,255,255,.08); }
+  /* Desktop messaging calls (voice / video / meeting): the same breadcrumb header as the live lecture session, no extra back arrow */
+  #call-screen.lc-desk{ --lc-side:max(40px, calc((100% - 1160px) / 2 + 40px)); }
+  html body #overlay #call-screen.lc-desk{ padding-top:0 !important; }
+  html body #overlay #call-screen.lc-desk > .ws-hdr.ws-hdr-s{
+    margin:-10px 0 18px var(--nav-width,246px) !important;
+    padding:calc(var(--top-safe-pad,0px) + 2px) var(--lc-side) 12px var(--lc-side) !important;
+    box-sizing:content-box !important; min-height:42px !important; height:42px !important;
+    border-bottom:1px solid var(--ws-line, #e6ebf2);
+    position:relative !important; flex-shrink:0;
+  }
+  #call-screen.lc-desk > .ws-hdr .cu-status{ font-size:13px; font-weight:600; color:var(--ws-sub, #6b7a90); margin-top:0; }
+  body.dark-mode #call-screen.lc-desk > .ws-hdr .cu-status{ color:#9aa4b2; }
+  body.dark-mode html body #overlay #call-screen.lc-desk > .ws-hdr.ws-hdr-s{ border-bottom-color:rgba(255,255,255,.08); }
 }
 
 /* ======================================================================

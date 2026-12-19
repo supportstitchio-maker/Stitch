@@ -2726,7 +2726,7 @@
     home:     ['home', 'Workspace home', "wsGo('home')"]
   };
   var WS_MENUS = {
-    'Workspace': [['create', 'join'], ['messages', 'notice']],
+    'Workspace': [['create', 'join'], ['messages']],
     'Spaces':    [['create', 'join'], ['messages', 'notice']],
     'Courses':   [['newcourse', 'spaces'], ['notice']],
     'Library':   [['upload', 'paste']],
