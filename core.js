@@ -6237,7 +6237,7 @@ function coverPickerHTML(o){
    leftmost and rightmost icon in each header and nudges it (and the icons grouped beside it) so the ink sits exactly on the margin,
    never outside it. Phones only; the desktop layouts are untouched. */
 (function(){
-  var EDGE = 20, MAX_PHONE = 1099, ROWS = '.cv-wa-head, .ws-hdr, .ws-fl-in, .ov-sticky-head, .ov-dcrumb-hdr, .wiz-top';
+  var EDGE = 20, MAX_PHONE = 1099, ROWS = '.cv-wa-head, .ws-hdr, .ws-fl-in, .ov-sticky-head, .ov-dcrumb-hdr, .wiz-top, .sa-top';
   var GROUPS = '.ws-hdr-bare, .ws-hdr-r, .cv-wa-acts, #topbar-icons, .mg-duo';
   var raf = 0;
 
