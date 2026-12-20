@@ -3937,7 +3937,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         // everything else keeps its themed icon tile.
         function notifAvatarHTML(n){
           const uid = notifUserIdFor(n);
-          if (!uid) return `<div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0" style="color:#9ca3af;">${NotifIcon(n.icon,'w-5 h-5')}</div>`;
+          if (!uid) return `<div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0" style="color:#9ca3af;">${NotifIcon(n.type === 'like' ? 'like' : n.icon,'w-5 h-5')}</div>`;
           const photo = notifPhotoFor(n);
           return `<div class="ph-av w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">${avatarMediaHTML(photo, 'user', 'w-5 h-5')}</div>`;
         }
@@ -4690,7 +4690,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
         function notifBadgeColor(n){
           const c = notifCategory(n);
-          if (n.type === 'like') return '#ef4444';
+          if (n.type === 'like') return '#1e90ff';
           if (n.type === 'missed_call' || n.type === 'call_attempt') return '#6b7280';
           if (n.type === 'connect_request' || n.type === 'connect_accepted') return '#0ea5a4';
           if (c === 'chats') return '#1e90ff';
@@ -4699,9 +4699,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
         function notifAvatar2(n){
           const uid = notifUserIdFor(n);
-          if (!uid) return `<div class="nav-av"><div class="nav-av-c nav-av-icon">${n.type === 'reward' ? NotifIcon('gift','w-5 h-5 nav-gift') : NotifIcon(n.icon || 'bell','w-5 h-5')}</div></div>`;
+          if (!uid) return `<div class="nav-av"><div class="nav-av-c nav-av-icon">${n.type === 'reward' ? NotifIcon('gift','w-5 h-5 nav-gift') : NotifIcon(n.type === 'like' ? 'like' : (n.icon || 'bell'),'w-5 h-5')}</div></div>`;
           const photo = notifPhotoFor(n);
-          return `<div class="nav-av"><div class="nav-av-c" style="color:#6b7280;">${avatarMediaHTML(photo, 'user', 'w-6 h-6')}</div><div class="nav-av-b" style="background:${notifBadgeColor(n)};">${NotifIcon(n.icon || 'bell','w-2.5 h-2.5')}</div></div>`;
+          return `<div class="nav-av"><div class="nav-av-c" style="color:#6b7280;">${avatarMediaHTML(photo, 'user', 'w-6 h-6')}</div><div class="nav-av-b" style="background:${notifBadgeColor(n)};">${NotifIcon(n.type === 'like' ? 'like' : (n.icon || 'bell'),'w-2.5 h-2.5')}</div></div>`;
         }
         function notifPreviewText(n){
           return (n.message || n.body || '') + '';

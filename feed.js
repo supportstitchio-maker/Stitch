@@ -610,6 +610,7 @@
         };
         function NotifIcon(type, cls){
           if (type === 'handRaised') return handRaisedImg(cls);
+          if (type === 'like') return likeIconHtml(false, cls || 'w-5 h-5');
           const path = NOTIF_OUTLINE_ICONS[type];
           if (!path) return Icon(type, cls);
           if (type === 'users') return Icon('users', cls);
@@ -5482,9 +5483,9 @@
               id: 'like-' + row.post_id + '-' + row.user_id,
               type: 'like',
               source: 'network',
-              icon: 'heart',
-              iconBg: 'bg-pink-50',
-              iconClass: 'text-pink-600',
+              icon: 'like',
+              iconBg: 'bg-blue-50',
+              iconClass: 'text-blue-600',
               name,
               message: `${name} liked your post`,
               otherUserId: row.user_id,
