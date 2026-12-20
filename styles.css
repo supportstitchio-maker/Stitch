@@ -16129,3 +16129,14 @@ html body.dark-mode .cxs-done .acts .go:active{ background:#262626 !important; }
 /* Lesson complete: thin progress bar in the darker blue (dark mode) */
 html body.dark-mode .cxs-done .pb .tr{ height:4px; border-radius:2px; }
 html body.dark-mode .cxs-done .pb .tr i{ border-radius:2px; background:#4169e1; }
+
+/* Search screen pills (Top / People / Posts), dark mode: same look as the Opportunities pills.
+   Dark fill, faint outline when not selected, white outline (no blue) when selected. */
+html body.dark-mode .ds-chip{
+  background:#1e1e1e !important; color:#f2f2f2 !important;
+  border:1.5px solid rgba(255,255,255,.18) !important; box-shadow:none !important;
+}
+html body.dark-mode .ds-chip.on{
+  background:#2a2a2a !important; color:#ffffff !important;
+  border:1.5px solid rgba(255,255,255,.85) !important; box-shadow:none !important;
+}
