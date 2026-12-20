@@ -15973,3 +15973,30 @@ html body.dark-mode .nb-sheet .nrow-t, html body.dark-mode .nb-sheet .nrow-m, ht
 html body.dark-mode .nb-sheet [data-notif-time], html body.dark-mode .nb-sheet .nav-av-icon, html body.dark-mode .nb-sheet .nav-av-icon svg{ color:#ffffff !important; }
 html body .nb-sheet .nav-av-icon svg [stroke]:not([stroke="none"]){ stroke:#1e90ff !important; }
 html body.dark-mode .nb-sheet .nav-av-icon svg [stroke]:not([stroke="none"]){ stroke:#ffffff !important; }
+
+/* Notifications: selecting a row only ticks its circle (same as the Notice Board). No row highlight, no left bar. */
+html body:not(#_) .nrow-in.sel, html body:not(#_) .notif-list .nrow-in.sel, html body:not(#_) .nrow-swipe .nrow-in.sel,
+html body.dark-mode:not(#_) .nrow-in.sel, html body.dark-mode:not(#_) .notif-list .nrow-in.sel{
+  background:transparent !important; background-color:transparent !important; box-shadow:none !important; border-radius:0 !important;
+}
+
+/* Notice Board: thin separator lines between the notices */
+html body:not(#_) .nb-sheet .nb-list .nrow-swipe, html body:not(#_) .nb-page .nb-list .nrow-swipe{
+  border-bottom:1px solid rgba(15,23,42,.12) !important; border-radius:0 !important; margin:0 !important;
+}
+html body.dark-mode:not(#_) .nb-sheet .nb-list .nrow-swipe, html body.dark-mode:not(#_) .nb-page .nb-list .nrow-swipe{
+  border-bottom-color:rgba(255,255,255,.18) !important;
+}
+
+/* Notice Board three dashes: Dodger blue like the "Notice Board" label, white in dark mode (never grey) */
+html body:not(#_) .nb-sheet .nb-bare, html body:not(#_) .nb-sheet .nb-bare svg{ color:#1e90ff !important; }
+html body:not(#_) .nb-sheet .nb-bare svg path{ stroke:#1e90ff !important; }
+html body.dark-mode:not(#_) .nb-sheet .nb-bare, html body.dark-mode:not(#_) .nb-sheet .nb-bare svg{ color:#ffffff !important; }
+html body.dark-mode:not(#_) .nb-sheet .nb-bare svg path{ stroke:#ffffff !important; }
+
+/* Notice Board label: white in dark mode (never blue) */
+html body.dark-mode:not(#_):not(#__) .nb-sheet h1, html body.dark-mode:not(#_):not(#__) .nb-sheet h1.grad-text,
+html.dark-mode body:not(#_):not(#__) .nb-sheet h1, html.dark-mode body:not(#_):not(#__) .nb-sheet h1.grad-text,
+html body.dark-mode:not(#_):not(#__) .nb-page h1, html body.dark-mode:not(#_):not(#__) .nb-page h1.grad-text{
+  color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; background:none !important; background-image:none !important;
+}
