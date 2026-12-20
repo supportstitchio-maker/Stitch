@@ -15966,13 +15966,6 @@ html body .mg-cpttl{ text-align:center; }
 /* Notifications: unread count circles are solid Dodger blue (no gradient) */
 html body .nrow-dot.nrow-count, html body.dark-mode .nrow-dot.nrow-count{ background:#1e90ff !important; background-image:none !important; }
 
-/* Notice Board sheet: the notices (title, message, date and icon) are Dodger blue like the "Notice Board" label, white in dark mode. No grey. */
-html body .nb-sheet .nrow-t, html body .nb-sheet .nrow-m, html body .nb-sheet .nrow-m-u,
-html body .nb-sheet [data-notif-time], html body .nb-sheet .nav-av-icon, html body .nb-sheet .nav-av-icon svg{ color:#1e90ff !important; }
-html body.dark-mode .nb-sheet .nrow-t, html body.dark-mode .nb-sheet .nrow-m, html body.dark-mode .nb-sheet .nrow-m-u,
-html body.dark-mode .nb-sheet [data-notif-time], html body.dark-mode .nb-sheet .nav-av-icon, html body.dark-mode .nb-sheet .nav-av-icon svg{ color:#ffffff !important; }
-html body .nb-sheet .nav-av-icon svg [stroke]:not([stroke="none"]){ stroke:#1e90ff !important; }
-html body.dark-mode .nb-sheet .nav-av-icon svg [stroke]:not([stroke="none"]){ stroke:#ffffff !important; }
 
 /* Notifications: selecting a row only ticks its circle (same as the Notice Board). No row highlight, no left bar. */
 html body:not(#_) .nrow-in.sel, html body:not(#_) .notif-list .nrow-in.sel, html body:not(#_) .nrow-swipe .nrow-in.sel,
