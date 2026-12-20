@@ -516,7 +516,7 @@
     var el = document.createElement('div');
     el.id = 'pay-receipt-modal'; el.className = 'pay-rc-modal';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.innerHTML = '<div class="pay-rc-scrim" onclick="payCloseReceipt()"></div><div class="pay-rc-box">' + '<div class="pay-rc-tear" aria-hidden="true"><i></i></div><div class="pay-rc-feed">' + receiptHTML(currentModel) + '</div></div>';
+    el.innerHTML = '<div class="pay-rc-scrim" onclick="payCloseReceipt()"></div><div class="pay-rc-box">' + '<div class="pay-rc-printer" aria-hidden="true"><div class="pr-top"><span class="pr-led"></span><span class="pr-brand">STITTCH</span><span class="pr-btns"><b></b><b></b></span></div><div class="pr-slot"></div></div><div class="pay-rc-feed">' + receiptHTML(currentModel) + '</div></div>';
     document.body.appendChild(el);
     payPlayPrint();
     if (typeof pushModalBackHandler === 'function') { el.__back = true; pushModalBackHandler(function(fromPop){ payCloseReceipt(true, fromPop); }); }
@@ -564,9 +564,10 @@
   window.payPlayPrint = function(){
     var feed = document.querySelector('#pay-receipt-modal .pay-rc-feed');
     if (!feed) return;
-    feed.classList.remove('printing'); void feed.offsetWidth; feed.classList.add('printing');
+    var box = feed.parentNode;
+    feed.classList.remove('printing'); box.classList.remove('printing'); void feed.offsetWidth; feed.classList.add('printing'); box.classList.add('printing');
     clearTimeout(printTimer);
-    printTimer = setTimeout(function(){ feed.classList.remove('printing'); }, 1500);
+    printTimer = setTimeout(function(){ feed.classList.remove('printing'); box.classList.remove('printing'); }, 2300);
   };
   function savePng(blob, name){
     var a = document.createElement('a');

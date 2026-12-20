@@ -10592,12 +10592,12 @@ body.dark-mode .pay-chip.on{background:#3a3a3e}
 .pay-rlink{color:var(--pay-blue);font-size:12.5px;font-weight:600;display:block;margin-left:auto}
 .pay-rd{display:none}
 /* receipt */
-.pay-rc-modal{--rc-flap-h:calc(env(safe-area-inset-top,0px) + 56px);position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-start;justify-content:center;padding:calc(var(--rc-flap-h) - 12px) 18px 18px}
+.pay-rc-modal{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px}
 .pay-rc-scrim{position:absolute;inset:0;background:rgba(15,23,42,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .pay-rc-box{position:relative;width:100%;max-width:400px;max-height:100%;display:flex;flex-direction:column;border-radius:6px}
 .pay-rc-x{position:absolute;top:22px;right:10px;z-index:2;font-size:26px;line-height:1;color:#6b7280}
 .pay-rc-paper{background:#fbfaf6;color:#1f2430;padding:26px 24px 30px;font-family:'Special Elite','American Typewriter','Courier Prime','Courier New',ui-monospace,monospace;box-shadow:0 20px 50px rgba(15,23,42,.3);
-  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 11px) no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='12' viewBox='0 0 160 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0H160V6L152 9L146 4L138 10L130 6L123 11L115 5L108 9L100 3L92 8L85 11L77 5L70 9L62 4L54 10L47 6L40 11L32 5L25 9L17 4L9 9L0 6Z'/%3E%3C/svg%3E") bottom/160px 12px repeat-x;mask:linear-gradient(#000,#000) top/100% calc(100% - 11px) no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='12' viewBox='0 0 160 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0H160V6L152 9L146 4L138 10L130 6L123 11L115 5L108 9L100 3L92 8L85 11L77 5L70 9L62 4L54 10L47 6L40 11L32 5L25 9L17 4L9 9L0 6Z'/%3E%3C/svg%3E") bottom/160px 12px repeat-x;padding-bottom:40px}
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;padding-bottom:40px}
 .pay-rc-paper hr{border:0;border-top:1.5px dashed #c9ccd3;margin:16px 0}
 .pay-rc-logo{display:flex;align-items:center;justify-content:center;gap:4px}
 .pay-rc-logo-img{display:block;height:44px;width:148px;margin-bottom:8px;background:#1f2430;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain}
@@ -10614,21 +10614,34 @@ body.dark-mode .pay-chip.on{background:#3a3a3e}
 .pay-rc-sh{border:1.5px solid #8b93a1;color:#6b7280;background:transparent}
 .pay-rc-bar{margin-top:20px;color:#2a2a2e}
 .pay-rc-foot{text-align:center;font-size:10.5px;color:#6b7280;margin-top:6px}
-/* Receipt: the app's own background is torn open at the top of the screen and the receipt slides out from under the tear */
-.pay-rc-tear{position:fixed;top:0;left:0;right:0;z-index:3;pointer-events:none;filter:drop-shadow(0 5px 7px rgba(15,23,42,.28))}
-.pay-rc-tear i{display:block;height:var(--rc-flap-h);background:var(--pg-bg,#f9fafb);-webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 15px) no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='16' viewBox='0 0 240 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0H240V8L232 11L225 6L217 12L209 8L202 14L194 7L186 11L179 5L171 10L163 15L156 8L148 12L140 6L133 11L125 7L117 13L110 9L102 14L94 8L87 12L79 5L72 10L64 15L57 9L49 12L41 6L34 11L26 8L18 13L10 7L4 10L0 8Z'/%3E%3C/svg%3E") bottom/240px 16px repeat-x;mask:linear-gradient(#000,#000) top/100% calc(100% - 15px) no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='16' viewBox='0 0 240 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0H240V8L232 11L225 6L217 12L209 8L202 14L194 7L186 11L179 5L171 10L163 15L156 8L148 12L140 6L133 11L125 7L117 13L110 9L102 14L94 8L87 12L79 5L72 10L64 15L57 9L49 12L41 6L34 11L26 8L18 13L10 7L4 10L0 8Z'/%3E%3C/svg%3E") bottom/240px 16px repeat-x}
-body.dark-mode .pay-rc-tear{filter:drop-shadow(0 5px 7px rgba(0,0,0,.6))}
-.pay-rc-feed{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
-/* While sliding out, the feed is a fixed window under the tear; the whole paper moves down through it as one piece */
+/* Receipt printer: a small thermal printer with a status light and a slot; the receipt feeds out of the slot, one print step at a time */
+.pay-rc-printer{position:relative;z-index:1;flex:0 0 auto;margin:0 -14px;height:78px;border-radius:26px 26px 14px 14px;
+  background:radial-gradient(120% 90% at 50% -10%,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(180deg,#6a7387 0%,#454c5d 34%,#2a2f3c 72%,#1d212b 100%);
+  box-shadow:0 16px 28px rgba(15,23,42,.42),0 2px 0 rgba(255,255,255,.05) inset,0 -3px 0 rgba(0,0,0,.4) inset}
+.pay-rc-printer:before{content:"";position:absolute;left:14px;right:14px;top:6px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0))}
+.pr-top{display:flex;align-items:center;gap:9px;padding:17px 24px 0}
+.pr-led{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 9px #34d399}
+.pr-brand{font-family:'Gendy','Montserrat',sans-serif;font-size:10px;letter-spacing:.3em;font-weight:600;color:#d3d8e3;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.pr-btns{margin-left:auto;display:flex;gap:7px}
+.pr-btns b{display:block;width:18px;height:8px;border-radius:5px;background:#12151c;box-shadow:inset 0 1px 2px rgba(0,0,0,.85),0 1px 0 rgba(255,255,255,.14)}
+.pr-slot{position:absolute;left:12px;right:12px;bottom:13px;height:13px;border-radius:8px;background:#05070a;box-shadow:inset 0 4px 6px rgba(0,0,0,.95),0 1.5px 0 rgba(255,255,255,.2)}
+.pay-rc-feed{position:relative;z-index:2;margin-top:-20px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+/* the slot's shadow falls on the top of the paper as it comes out */
+.pay-rc-feed:before{content:"";position:sticky;display:block;top:0;height:9px;margin-bottom:-9px;z-index:3;pointer-events:none;background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))}
+/* While printing, the feed is a fixed window at the slot; the paper (every line, the logo, buttons and barcode already on it) slides down through it as one piece */
 .pay-rc-feed.printing{overflow:hidden}
-.pay-rc-feed.printing .pay-rc-paper{animation:payRcFeed 1.1s cubic-bezier(.22,.85,.28,1) .25s both;pointer-events:none;will-change:transform;backface-visibility:hidden}
+.pay-rc-feed.printing .pay-rc-paper{animation:payRcFeed 2.2s steps(44,end) both;pointer-events:none;will-change:transform;backface-visibility:hidden}
+.pay-rc-box.printing .pay-rc-printer{animation:payRcShake .16s steps(2,end) infinite}
+.pay-rc-box.printing .pr-led{background:#fbbf24;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 9px #fbbf24;animation:payRcLed .5s steps(2,end) infinite}
 .pay-rc-modal .pay-rc-scrim{animation:payRcFade .25s ease-out both}
-.pay-rc-modal .pay-rc-tear{animation:payRcTear .35s cubic-bezier(.22,.85,.28,1) both}
+.pay-rc-modal .pay-rc-printer{animation:payRcPrinterIn .38s cubic-bezier(.22,.85,.28,1) both}
 @keyframes payRcFeed{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,0,0)}}
 @keyframes payRcFade{from{opacity:0}to{opacity:1}}
-@keyframes payRcTear{from{transform:translateY(-100%)}to{transform:none}}
+@keyframes payRcPrinterIn{from{opacity:0;transform:translateY(-16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes payRcShake{0%{transform:translate(0,0)}50%{transform:translate(.7px,.5px)}100%{transform:translate(-.5px,0)}}
+@keyframes payRcLed{0%{opacity:1}100%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){
-  .pay-rc-feed.printing .pay-rc-paper,.pay-rc-modal .pay-rc-scrim,.pay-rc-modal .pay-rc-tear{animation:none}
+  .pay-rc-feed.printing .pay-rc-paper,.pay-rc-modal .pay-rc-scrim,.pay-rc-modal .pay-rc-printer,.pay-rc-box.printing .pay-rc-printer,.pay-rc-box.printing .pr-led{animation:none}
 }
 
 /* desktop: pack grid beside the balance card, coupon grid, history as a table */
