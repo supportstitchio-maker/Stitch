@@ -16070,3 +16070,40 @@ html body #convo-search-bar{ padding-left:6px; gap:4px; }
 html body #convo-search-bar .csb-b{ width:36px; height:36px; color:#1f2937; }
 html body.dark-mode #convo-search-bar .csb-b{ color:#e5e7eb; }
 html body #convo-search-bar .csb-back{ width:40px; }
+
+/* ===== Quiz questions + answer choices: Montserrat (was Gendy) ===== */
+html body .ar-root .ar-card .text-lg.font-semibold,
+html body .ar-root .cq-q,
+html body .ar-root .ar-opt,
+html body .ar-root .ar-opt .l,
+html body .ar-root .ar-opt span,
+html body .ar-root .cq-opt-t,
+html body .quiz-q-text,
+html body .quiz-q-option,
+html body .cqe-opt,
+html body .cqe-opt *{
+  font-family:'Montserrat',system-ui,-apple-system,sans-serif !important;
+}
+
+/* ===== Full analytics button: flat Dodger blue, no gradient, no glow ===== */
+html body .cx-btn.p.cx-flat,
+html body.dark-mode .cx-btn.p.cx-flat:not(.ok){
+  background:#1E90FF !important;
+  background-image:none !important;
+  box-shadow:none !important;
+  border:0 !important;
+  color:#fff !important;
+}
+
+/* ===== Dark mode: course overview uses deep blues instead of bright Dodger blue ===== */
+body.dark-mode .cxs-page{ --cxs-blue:#2f5db3; }
+body.dark-mode .cxs-ring circle:nth-of-type(2){ stroke:#2f5db3 !important; }
+body.dark-mode .cxs-node.done .dot{ background:#2f5db3; color:#fff; }
+body.dark-mode .cxs-node.done:not(:last-child)::after{ background:#27406f; }
+body.dark-mode .cxs-node.cur .dot{ color:#5b86d6; box-shadow:0 0 0 3px #2f5db3, 0 0 0 9px rgba(47,93,179,.18); }
+body.dark-mode .cxs-res{ background:#2f5db3; }
+body.dark-mode .cxs-mini i,
+body.dark-mode .cxs-tr i,
+body.dark-mode .cxs-week i{ background:#2f5db3; }
+body.dark-mode .cxs-quiz b,
+body.dark-mode .cxs-cert:not([disabled]) .ic{ color:#5b86d6; }

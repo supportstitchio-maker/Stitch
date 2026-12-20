@@ -2874,7 +2874,7 @@ try {
               </button>`;
           } else {
             const ring = (() => { const r = 34, cc = 2 * Math.PI * r; return `<svg width="84" height="84" viewBox="0 0 84 84" class="cxs-ring"><circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--cxs-line)" stroke-width="9"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="#1e90ff" stroke-width="9" stroke-linecap="round" stroke-dasharray="${cc * pct / 100} ${cc}" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle">${pct}%</text></svg>`; })();
-            const segs = items.slice(0, 40).map(it => { const p = isCourseItemComplete(it) ? 100 : (next && it.id === next.id && courseVideoPos[it.id] && courseItemMinutes(it) ? Math.min(90, Math.round(courseVideoPos[it.id] / 60 / courseItemMinutes(it) * 100)) : 0); return `<i style="background:${p === 100 ? '#1e90ff' : p ? `linear-gradient(90deg,#1e90ff ${p}%,var(--cxs-line) ${p}%)` : 'var(--cxs-line)'}"></i>`; }).join('');
+            const segs = items.slice(0, 40).map(it => { const p = isCourseItemComplete(it) ? 100 : (next && it.id === next.id && courseVideoPos[it.id] && courseItemMinutes(it) ? Math.min(90, Math.round(courseVideoPos[it.id] / 60 / courseItemMinutes(it) * 100)) : 0); return `<i style="background:${p === 100 ? 'var(--cxs-blue,#1e90ff)' : p ? `linear-gradient(90deg,var(--cxs-blue,#1e90ff) ${p}%,var(--cxs-line) ${p}%)` : 'var(--cxs-line)'}"></i>`; }).join('');
             const nextPos = next ? Number(courseVideoPos[next.id] || 0) : 0;
             const cont = pct === 100 ? `
               <div class="cxs-cont"><small>COURSE COMPLETE</small><h4>You finished every lesson</h4>
@@ -5282,7 +5282,20 @@ try {
         }
 
         let courseStudentsFilter = 'all'; // all | progress | done | notstarted
-        function setCourseStudentsFilter(k){ courseStudentsFilter = k; const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseEnrolledPeopleHTML(); }
+        function setCourseStudentsFilter(k){
+          courseStudentsFilter = k;
+          const ov = document.getElementById('overlay');
+          if (!ov) return;
+          // Keep the scroll position: re-rendering recreates the scroller, which used to jump back to the top.
+          const sc = ov.querySelector('.cx-page');
+          const top = sc ? sc.scrollTop : 0;
+          ov.innerHTML = courseEnrolledPeopleHTML();
+          const sc2 = ov.querySelector('.cx-page');
+          if (sc2) {
+            sc2.scrollTop = top;
+            requestAnimationFrame(() => { const s3 = ov.querySelector('.cx-page'); if (s3) s3.scrollTop = top; });
+          }
+        }
         function courseStudentRowHTML(p, last){
           const pct = Math.max(0, Math.min(100, Number(p.progress) || 0));
           const hasP = p.progress !== undefined;
@@ -5322,7 +5335,7 @@ try {
                   ${A.modules.map(m => `<div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:5px;color:var(--cx-fg);"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px;">${escapeHtml(m.title)}</span><span>${m.pct}%</span></div><div class="cx-bar cx-t-blue"><i style="width:${m.pct}%"></i></div></div>`).join('')}
                 </div>` : ''}
               <div style="display:flex;gap:10px;margin:4px 0 14px;">
-                <button onclick="openCourseAnalytics('${c.id}')" class="cx-btn p" style="height:46px;font-size:14px;">${cxIcon('chart', 17)} Full analytics</button>
+                <button onclick="openCourseAnalytics('${c.id}')" class="cx-btn p cx-flat" style="height:46px;font-size:14px;box-shadow:none;background:#1E90FF;">${cxIcon('chart', 17)} Full analytics</button>
                 <button onclick="openCourseDetail('${c.id}'); setTimeout(function(){ setCourseDetailTab('engage'); }, 0);" class="cx-btn w" style="height:46px;font-size:14px;box-shadow:none;background:var(--cx-pill);color:var(--cx-fg);">${cxIcon('megaphone', 17)} Announce</button>
               </div>
               <div class="cx-pills" style="margin-bottom:12px;">
