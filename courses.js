@@ -2780,10 +2780,10 @@ try {
               const n = (m.items || []).length;
               const stuck = mi === worst && A.modules.length > 1 && st.pct < 100;
               return `
-                <div class="cx-mod ${stuck && users.length ? 'cx-t-amber' : ''}" ${stuck && users.length ? 'style="background:var(--tb);border-color:transparent;"' : ''}>
-                  <div class="hd"><span style="flex:1;min-width:0;"><b ${stuck && users.length ? 'style="color:var(--tf);"' : ''}>Module ${mi + 1}: ${escapeHtml(m.title || 'Untitled')}</b><small>${n} part${n === 1 ? '' : 's'}${users.length ? `, ${st.pct}% finish this` : ''}</small></span>${users.length ? `<span style="font-size:12.5px;font-weight:700;color:${stuck ? 'var(--tf)' : '#1E90FF'};">${st.pct}%</span>` : ''}</div>
+                <div class="cx-mod ${stuck && users.length ? 'cx-t-amber' : ''}" ${stuck && users.length ? 'style="background:var(--cx-card);border:1px solid var(--cx-line);"' : ''}>
+                  <div class="hd"><span style="flex:1;min-width:0;"><b>Module ${mi + 1}: ${escapeHtml(m.title || 'Untitled')}</b><small>${n} part${n === 1 ? '' : 's'}${users.length ? `, ${st.pct}% finish this` : ''}</small></span>${users.length ? `<span style="font-size:12.5px;font-weight:700;color:${stuck ? 'var(--tf)' : '#1E90FF'};">${st.pct}%</span>` : ''}</div>
                   ${users.length ? `<div class="cx-bar cx-t-${stuck ? 'amber' : 'blue'}" style="margin-bottom:${stuck ? '8px' : '12px'};"><i style="width:${st.pct}%"></i></div>` : ''}
-                  ${stuck && users.length ? `<div style="font-size:12.5px;color:var(--tm);margin-bottom:10px;">Most people stop here. A shorter lesson might help.</div>` : ''}
+                  ${stuck && users.length ? `<div style="font-size:12.5px;color:var(--tf);margin-bottom:10px;">Most people stop here. A shorter lesson might help.</div>` : ''}
                   <div class="rows">${(m.items || []).map((it, ii) => cxLessonRow(c, it, { edit: true, onclick: `openEngageItem('${c.id}', ${mi}, ${ii})` })).join('')}</div>
                   <button onclick="openCourseAddItemToModule('${c.id}', ${mi}, 'video')" class="cx-lrow" style="justify-content:center;margin-top:8px;background:transparent;border:1.5px dashed var(--cx-line);font-size:13px;font-weight:700;color:var(--cx-mut);">+ Add to this module</button>
                 </div>`;
