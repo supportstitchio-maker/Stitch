@@ -2874,7 +2874,7 @@ try {
               </button>`;
           } else {
             const ring = (() => { const r = 34, cc = 2 * Math.PI * r; return `<svg width="84" height="84" viewBox="0 0 84 84" class="cxs-ring"><circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--cxs-line)" stroke-width="9"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="#1e90ff" stroke-width="9" stroke-linecap="round" stroke-dasharray="${cc * pct / 100} ${cc}" transform="rotate(-90 42 42)"/><text x="42" y="48" text-anchor="middle">${pct}%</text></svg>`; })();
-            const segs = items.slice(0, 40).map(it => { const p = isCourseItemComplete(it) ? 100 : (next && it.id === next.id && courseVideoPos[it.id] && courseItemMinutes(it) ? Math.min(90, Math.round(courseVideoPos[it.id] / 60 / courseItemMinutes(it) * 100)) : 0); return `<i style="background:${p === 100 ? 'var(--cxs-blue,#1e90ff)' : p ? `linear-gradient(90deg,var(--cxs-blue,#1e90ff) ${p}%,var(--cxs-line) ${p}%)` : 'var(--cxs-line)'}"></i>`; }).join('');
+            const segs = items.slice(0, 40).map(it => { const p = isCourseItemComplete(it) ? 100 : (next && it.id === next.id && courseVideoPos[it.id] && courseItemMinutes(it) ? Math.min(90, Math.round(courseVideoPos[it.id] / 60 / courseItemMinutes(it) * 100)) : 0); return `<i style="background:${p === 100 ? 'var(--cxs-blue,rgb(30,144,255))' : p ? `linear-gradient(90deg,var(--cxs-blue,rgb(30,144,255)) ${p}%,var(--cxs-line) ${p}%)` : 'var(--cxs-line)'}"></i>`; }).join('');
             const nextPos = next ? Number(courseVideoPos[next.id] || 0) : 0;
             const cont = pct === 100 ? `
               <div class="cxs-cont"><small>COURSE COMPLETE</small><h4>You finished every lesson</h4>

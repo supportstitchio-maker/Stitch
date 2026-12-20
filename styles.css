@@ -16107,3 +16107,17 @@ body.dark-mode .cxs-tr i,
 body.dark-mode .cxs-week i{ background:#2f5db3; }
 body.dark-mode .cxs-quiz b,
 body.dark-mode .cxs-cert:not([disabled]) .ic{ color:#5b86d6; }
+
+/* Quiz questions + answer choices: regular weight, not bold */
+html body .ar-root .ar-card .text-lg.font-semibold,
+html body .ar-root .cq-q,
+html body .ar-root .ar-opt,
+html body .ar-root .ar-opt .l,
+html body .ar-root .ar-opt span,
+html body .ar-root .cq-opt-t,
+html body .quiz-q-text,
+html body .quiz-q-option,
+html body .cqe-opt,
+html body .cqe-opt *{
+  font-weight:400 !important;
+}
