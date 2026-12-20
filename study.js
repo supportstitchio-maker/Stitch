@@ -551,7 +551,7 @@ let studyFabMenuOpen = false;
         // Out of Stittch tokens (ai-proxy / tutor-media answer 402 {code:'low_tokens'}): say so and open the top-up screen once.
         let stitchLowTokensShownAt = 0;
         function stitchLowTokens(data){
-          const e = new Error((data && data.error) || "You're out of Stittch tokens for now. Your 10 free tokens refresh every day, or you can top up to keep going.");
+          const e = new Error((data && data.error) || "You're out of Stittch tokens for now. Your 5 free tokens refresh every day, or you can top up to keep going.");
           e.lowTokens = true; e.cost = data && data.cost;
           if (Date.now() - stitchLowTokensShownAt > 4000) {
             stitchLowTokensShownAt = Date.now();
