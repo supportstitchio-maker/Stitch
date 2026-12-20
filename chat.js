@@ -4699,12 +4699,12 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (!bar) {
             bar = document.createElement('div');
             bar.id = 'convo-search-bar';
-            bar.innerHTML = `<span class="csb-ic">${Icon('search','w-4 h-4')}</span>
-              <input id="convo-search-input" type="text" placeholder="Search in this chat" autocomplete="off" oninput="convoSearchRun(this.value)" onkeydown="if(event.key==='Enter'){convoSearchStep(event.shiftKey?-1:1)}else if(event.key==='Escape'){closeConvoSearch()}">
+            const sv = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+            bar.innerHTML = `<button onclick="closeConvoSearch()" title="Back" aria-label="Back" class="csb-b csb-back">${sv('<path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>')}</button>
+              <input id="convo-search-input" type="text" placeholder="Search…" autocomplete="off" oninput="convoSearchRun(this.value)" onkeydown="if(event.key==='Enter'){convoSearchStep(event.shiftKey?-1:1)}else if(event.key==='Escape'){closeConvoSearch()}">
               <span id="convo-search-count" class="csb-count"></span>
-              <button onclick="convoSearchStep(-1)" title="Previous" class="csb-b">&#8593;</button>
-              <button onclick="convoSearchStep(1)" title="Next" class="csb-b">&#8595;</button>
-              <button onclick="closeConvoSearch()" title="Close" class="csb-b">${Icon('close','w-4 h-4')}</button>`;
+              <button onclick="convoSearchStep(-1)" title="Previous" aria-label="Previous match" class="csb-b">${sv('<path d="M6 15l6-6 6 6"/>')}</button>
+              <button onclick="convoSearchStep(1)" title="Next" aria-label="Next match" class="csb-b">${sv('<path d="M6 9l6 6 6-6"/>')}</button>`;
             wrap.appendChild(bar);
           }
           bar.style.display = 'flex';

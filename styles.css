@@ -16054,3 +16054,19 @@ html body .ar-end .sheet-pill{ font-family:'Gendy','Montserrat',sans-serif !impo
 .lq-t small{ display:block; font-size:12.5px; color:var(--cx-mut); margin-top:3px; }
 .lq-go{ color:var(--cx-mut); display:inline-flex; flex-shrink:0; }
 body.dark-mode .lq-next{ box-shadow:0 8px 24px -8px rgba(0,0,0,.7), 0 0 0 1px #2b2b2b; }
+
+
+/* =====================================================================================
+   Search in this chat: one clean bar (like WhatsApp's). The text box inside it has no outline, no ring and no
+   shape of its own, the bar itself is a squircle, and the yellow match highlights in the messages stay.
+   ===================================================================================== */
+html body #convo-search-bar{ border-radius:22px !important; corner-shape:squircle; }
+html body #convo-search-bar input#convo-search-input,
+html body #convo-search-bar input#convo-search-input:focus,
+html body #convo-search-bar input#convo-search-input:focus-visible{
+  border:0 !important; outline:0 !important; box-shadow:none !important; background:transparent !important; border-radius:0 !important; padding-left:2px;
+}
+html body #convo-search-bar{ padding-left:6px; gap:4px; }
+html body #convo-search-bar .csb-b{ width:36px; height:36px; color:#1f2937; }
+html body.dark-mode #convo-search-bar .csb-b{ color:#e5e7eb; }
+html body #convo-search-bar .csb-back{ width:40px; }

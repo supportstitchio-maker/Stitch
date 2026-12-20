@@ -2890,7 +2890,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
               <div class="flex items-center gap-4 relative">
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <div class="font-semibold text-sm truncate text-gray-800">${escapeHtml(job.title)}</div>
+                    <div class="text-sm truncate text-gray-800" style="font-weight:400;">${escapeHtml(job.title)}</div>
                     ${jobStatusBadge(job)}
                   </div>
                   <div class="text-xs text-gray-400 truncate" style="margin-top:2px;font-family:'Gendy','Montserrat',sans-serif;">${job.type === 'Course' ? escapeHtml(stitchOrgName(job.sub)) : job.sub}, ${job.deadline}</div>

@@ -6275,13 +6275,31 @@ function coverPickerHTML(o){
     var g = btn.parentElement && btn.parentElement.matches(GROUPS) ? btn.parentElement : null;
     return g || btn;
   }
+  /* The empty space inside an icon button is a few pixels, never more. A bigger "correction" can only come from a bad
+     measurement (a page mid-slide, a header being swapped), so it is ignored instead of throwing the icons across the bar. */
+  var MAX_NUDGE = 24;
   function nudge(el, delta){
     var cur = parseFloat(el.getAttribute('data-edge-dx') || '0') || 0, nx = Math.round((cur + delta) * 10) / 10;
+    if (Math.abs(nx) > MAX_NUDGE) nx = 0;
     el.setAttribute('data-edge-dx', String(nx));
     el.style.translate = nx ? (nx + 'px 0') : '';
   }
+  /* A header inside a page that is still sliding in (tab change) or fading is not at its resting spot, so measuring it
+     now would nudge the icons by the wrong amount (the bell and menu ended up on top of the title). Wait until it settles. */
+  var settleTries = 0;
+  function moving(row){
+    try {
+      var all = document.getAnimations ? document.getAnimations() : [];
+      for (var k = 0; k < all.length; k++){
+        var a = all[k], t = a.effect && a.effect.target;
+        if (a.playState === 'running' && t && t.contains && t.contains(row) && a.effect.getComputedTiming().iterations !== Infinity) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
   function align(){
     raf = 0;
+    var sawMoving = false;
     var W = document.documentElement.clientWidth || window.innerWidth;
     var rows = document.querySelectorAll(ROWS), i, j;
     if (W > MAX_PHONE) {   /* desktop: remove anything a phone layout added */
@@ -6291,6 +6309,7 @@ function coverPickerHTML(o){
     }
     for (i = 0; i < rows.length; i++){
       var row = rows[i]; if (!visible(row)) continue;
+      if (moving(row)) { sawMoving = true; continue; }
       var rr = row.getBoundingClientRect(); if (rr.width < W * 0.8) continue;   /* only full-width bars */
       var btns = iconButtons(row); if (!btns.length) continue;
       var left = null, right = null, lb = 1e9, rb = -1e9;
@@ -6307,6 +6326,7 @@ function coverPickerHTML(o){
         var k2 = inkOf(right); if (k2) nudge(shiftTarget(right), (W - EDGE) - k2.r);
       }
     }
+    if (sawMoving && settleTries++ < 40) setTimeout(queue, 90); else if (!sawMoving) settleTries = 0;
   }
   function queue(){ if (!raf) raf = requestAnimationFrame(align); }
   function start(){
@@ -6321,6 +6341,8 @@ function coverPickerHTML(o){
     } catch (e) {}
     window.addEventListener('resize', queue);
     window.addEventListener('orientationchange', queue);
+    document.addEventListener('transitionend', queue, true);
+    document.addEventListener('animationend', queue, true);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
     queue();
   }
