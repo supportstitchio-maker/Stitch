@@ -16121,3 +16121,11 @@ html body .cqe-opt,
 html body .cqe-opt *{
   font-weight:400 !important;
 }
+
+/* Lesson complete: in dark mode the primary button is dark, not bright blue */
+html body.dark-mode .cxs-done .acts .go{ background:#1e1e1e !important; color:#f2f2f2 !important; border:1px solid #2f2f2f; box-shadow:none !important; }
+html body.dark-mode .cxs-done .acts .go:active{ background:#262626 !important; }
+
+/* Lesson complete: thin progress bar in the darker blue (dark mode) */
+html body.dark-mode .cxs-done .pb .tr{ height:4px; border-radius:2px; }
+html body.dark-mode .cxs-done .pb .tr i{ border-radius:2px; background:#4169e1; }
