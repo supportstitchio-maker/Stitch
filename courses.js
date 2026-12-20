@@ -4469,9 +4469,32 @@ try {
               ${flowBarHTML({ id: 'cq-foot-' + o.key, step: i + 1, total, counter: (i + 1) + ' / ' + total, backFn: o.prev, goFn: o.next, goLabel: 'Next', lastLabel: 'Submit quiz' })}
             </div></div>`;
         }
-        function cqRerender(html){
+        // Redraws the quiz screen without losing the place: the question-number strip and the page keep their
+        // scroll position, and for a pick or a mark ("still") the fade-in is skipped so the page doesn't blink.
+        function cqRerender(html, still){
           const ov = document.getElementById('overlay'); if (!ov) return;
+          if (!document.getElementById('cq-still-css')) {
+            const st = document.createElement('style'); st.id = 'cq-still-css';
+            st.textContent = '.cq-still, .cq-still *{animation:none !important;}';
+            document.head.appendChild(st);
+          }
+          const oldStrip = ov.querySelector('.ar-strip'), oldBox = ov.querySelector('#exam-scroll-container');
+          const sl = oldStrip ? oldStrip.scrollLeft : 0, bt = oldBox ? oldBox.scrollTop : 0, ot = ov.scrollTop;
+          if (still) html = html.replace('ar-root ar-page cq-take', 'ar-root ar-page cq-take cq-still').replace('ar-root ar-foot cq-foot', 'ar-root ar-foot cq-foot cq-still');
           ov.innerHTML = html;
+          const box = ov.querySelector('#exam-scroll-container'); if (box) box.scrollTop = bt;
+          ov.scrollTop = ot;
+          const strip = ov.querySelector('.ar-strip');
+          if (strip) {
+            strip.scrollLeft = sl;
+            // If the current number is off-screen (jumped via Next/Back), bring it into view
+            const cur = strip.querySelector('.ar-n.cur');
+            if (cur) {
+              const l = cur.offsetLeft - 20, r = cur.offsetLeft + cur.offsetWidth + 20;
+              if (l < strip.scrollLeft) strip.scrollLeft = Math.max(0, l);
+              else if (r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r - strip.clientWidth;
+            }
+          }
         }
 
         // ---- Course quiz state ----
@@ -4502,14 +4525,14 @@ try {
             warn: 'Stay on this page. Leaving ends the quiz and hands in your answers.',
           });
         }
-        function cqCourseRedraw(){ cqRerender(courseItemDetailHTML()); }
+        function cqCourseRedraw(still){ cqRerender(courseItemDetailHTML(), still === true); }
         function cqCoursePick(qi, oi){
           if (courseQuizSubmitted[currentCourseItemId]) return;
           { const { course: qc, item: it } = findCourseItem(); if (it && courseQuizTimed(qc, it)) { const end = courseQuizDeadline(it.id); if (!end || Date.now() >= end) return; } }
           if (!courseQuizAnswers[currentCourseItemId]) courseQuizAnswers[currentCourseItemId] = [];
           courseQuizAnswers[currentCourseItemId][qi] = oi;
           queueSaveUserState();
-          cqCourseRedraw();
+          cqCourseRedraw(true);
         }
         function cqCourseGo(k){
           const { item } = findCourseItem(); if (!item) return;
@@ -4518,7 +4541,7 @@ try {
         }
         function cqCourseMark(){
           const id = currentCourseItemId, i = window.__cqIdx[id] || 0;
-          const m = window.__cqMark[id] = window.__cqMark[id] || {}; m[i] = !m[i]; cqCourseRedraw();
+          const m = window.__cqMark[id] = window.__cqMark[id] || {}; m[i] = !m[i]; cqCourseRedraw(true);
         }
         function cqCourseSubmit(){
           const { item } = findCourseItem(); if (!item) return;
@@ -4551,11 +4574,11 @@ try {
             warn: secs ? 'Stay on this page. Leaving ends the quiz and hands in your answers.' : 'You get one try. Check your answers before you submit.',
           });
         }
-        function cqSpaceRedraw(){ cqRerender(classworkDetailHTML()); }
+        function cqSpaceRedraw(still){ cqRerender(classworkDetailHTML(), still === true); }
         function cqSpacePick(wid, qi, oi){
           const w = currentClasswork(); if (!w || w.id !== wid || myClassworkQuizSubmission(w)) return;
           const secs = (parseInt(w.timeLimit, 10) || 0) * 60; if (secs) { const end = spaceQuizDeadline(wid); if (!end || Date.now() >= end) return; }
-          (window.__sqAns[wid] = window.__sqAns[wid] || {})[qi] = oi; cqSpaceRedraw();
+          (window.__sqAns[wid] = window.__sqAns[wid] || {})[qi] = oi; cqSpaceRedraw(true);
         }
         function cqSpaceGo(wid, k){
           const w = currentClasswork(); if (!w || w.id !== wid) return;
@@ -4563,7 +4586,7 @@ try {
           window.__sqIdx[wid] = k; cqSpaceRedraw();
         }
         function cqSpaceMark(wid){
-          const i = window.__sqIdx[wid] || 0; const m = window.__sqMark[wid] = window.__sqMark[wid] || {}; m[i] = !m[i]; cqSpaceRedraw();
+          const i = window.__sqIdx[wid] || 0; const m = window.__sqMark[wid] = window.__sqMark[wid] || {}; m[i] = !m[i]; cqSpaceRedraw(true);
         }
         function cqSpaceSubmit(wid){
           const w = currentClasswork(); if (!w || w.id !== wid) return;

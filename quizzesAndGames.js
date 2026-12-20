@@ -1339,7 +1339,20 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
         function renderExamTake(preserveScroll){
           const prevContainer = document.getElementById('exam-scroll-container');
           const prevScrollTop = preserveScroll && prevContainer ? prevContainer.scrollTop : 0;
+          const prevStrip = document.querySelector('#overlay .ar-strip');
+          const prevStripLeft = prevStrip ? prevStrip.scrollLeft : 0;
           document.getElementById('overlay').innerHTML = examStage === 'result' ? examResultHTML() : examTakeHTML();
+          // Keep the question-number strip where it was (so tapping 9 doesn't snap it back to 1), and make sure the current number is visible
+          const strip = document.querySelector('#overlay .ar-strip');
+          if (strip) {
+            strip.scrollLeft = prevStripLeft;
+            const cur = strip.querySelector('.ar-n.cur');
+            if (cur) {
+              const l = cur.offsetLeft - 20, r = cur.offsetLeft + cur.offsetWidth + 20;
+              if (l < strip.scrollLeft) strip.scrollLeft = Math.max(0, l);
+              else if (r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r - strip.clientWidth;
+            }
+          }
           setNotebookNavLabel('Annotate');
           if (preserveScroll && prevScrollTop) {
             const newContainer = document.getElementById('exam-scroll-container');
@@ -1977,14 +1990,14 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           const marked = Object.keys(examMarked).filter(k => examMarked[k]).length;
           const isChallenge = examContext === 'challenge';
           const opts = q.type === 'written' ? writtenAnswerInputHTML(q, examQIndex, sel)
-            : q.options.map((o, i) => `<button onclick="selectExamOption(${i})" class="ar-opt ${sel === i ? 'on' : ''}"><span class="l">${String.fromCharCode(65 + i)}</span><span class="text-base">${escapeHtml(o)}</span></button>`).join('');
+            : q.options.map((o, i) => `<button onclick="selectExamOption(${i})" class="ar-opt ${sel === i ? 'on' : ''}"><span class="l">${String.fromCharCode(65 + i)}</span><span class="text-base cq-opt-t">${escapeHtml(o)}</span></button>`).join('');
           const legend = (c, t) => `<span class="inline-flex items-center gap-1.5 text-xs" style="color:var(--sub);font-weight:600;"><i style="width:10px;height:10px;border-radius:3px;background:${c};display:inline-block"></i>${t}</span>`;
           // The timer and its Hide button live in the page header (right side, next to the bell), like every other page header
           const timerHTML = examMode === 'timed'
             ? tqPillHTML({ id: 'exam-timer-display', inner: formatExamTime(examTimeLeft), hidden: examTimerHidden, low: examTimeLeft <= 60, toggle: 'toggleExamTimerHidden()', toggleId: 'exam-timer-toggle' })
             : `<div class="ar-hdr-timer"><span class="ar-chip on">Self-paced</span></div>`;
           return `
-            <div class="ar-root ar-page" id="exam-scroll-container"><div class="ar-in">
+            <div class="ar-root ar-page cq-sizes" id="exam-scroll-container"><div class="ar-in">
               ${(typeof wsHeader === 'function') ? wsHeader(examTest.title, '', 'examExit()', '', timerHTML) : `<div class="ar-top">
                 <div class="flex items-center gap-3 min-w-0"><button onclick="examExit()" class="exam-exit-txt text-sm font-semibold" style="color:#dc2626;">Exit</button><button onclick="examExit()" class="ws-circ ws-back exam-exit-arrow" aria-label="Back">${AR_WS_BACK_SVG}</button><div class="ar-title">${escapeHtml(examTest.title)}</div></div>
                 ${timerHTML}
@@ -1997,7 +2010,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
                     <button onclick="toggleExamMark()" aria-label="${examMarked[examQIndex] ? 'Unmark for review' : 'Mark for review'}" class="ar-chip ${examMarked[examQIndex] ? 'on' : ''}" style="padding:.45rem .6rem;line-height:0;${examMarked[examQIndex] ? 'color:#dc2626;border-color:#dc2626;background:rgba(220,38,38,.08);' : ''}">${Icon('bookmark','w-4 h-4 inline-block')}</button>
                   </div>
                   <div class="ar-bar mb-4"><i style="width:${Math.round((examQIndex + 1) / total * 100)}%;background:linear-gradient(90deg,#4169e1,#1e90ff)"></i></div>
-                  <div class="text-lg font-semibold leading-snug mb-5">${escapeHtml(q.text)}</div>
+                  <div class="text-lg font-semibold leading-snug mb-5 cq-q">${escapeHtml(q.text)}</div>
                   ${opts}
                   <div class="text-xs mt-1" style="color:#b91c1c;font-weight:600;">${Icon('alertTriangle','w-3.5 h-3.5 inline-block mr-1 -mt-0.5')}Stay on this tab. Leaving ends the ${isChallenge ? 'challenge' : 'test'} and locks in your score.</div>
                   <div class="ar-cardnav">
@@ -2011,7 +2024,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
                   <div class="ar-bar mb-4"><i style="width:${Math.round(answered / total * 100)}%;background:var(--ok)"></i></div>
                   <div class="ar-pal mb-4">${arNums()}</div>
                   <div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px;">${legend('#1e90ff','Current')}${legend('#16a34a','Answered')}${legend('#dc2626','Marked')}${legend('rgba(148,163,184,.5)','Not attempted')}</div>
-                  <div class="text-xs" style="color:var(--sub)">${marked} marked for review · ${total - answered} unanswered</div>
+                  <div class="text-xs" style="color:var(--sub)">${marked} marked for review, ${total - answered} unanswered</div>
                 </aside>
               </div>
             </div>

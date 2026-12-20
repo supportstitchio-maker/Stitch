@@ -16022,9 +16022,9 @@ html body.dark-mode:not(#_):not(#__) .nb-page h1, html body.dark-mode:not(#_):no
    buttons (Retake, Back to course) in the Gendy font.
    ===================================================================================== */
 @media (max-width:1099px){
-  html body .cq-take .ar-card .cq-q.cq-q{ font-size:.98rem !important; line-height:1.35 !important; margin-bottom:16px !important; }
-  html body .cq-take .ar-opt .cq-opt-t.cq-opt-t{ font-size:.82rem !important; line-height:1.4 !important; }
-  html body .cq-take .ar-card .ar-bar{ height:4px !important; }
+  html body .cq-take .ar-card .cq-q.cq-q, html body .cq-sizes .ar-card .cq-q.cq-q{ font-size:.98rem !important; line-height:1.35 !important; margin-bottom:16px !important; }
+  html body .cq-take .ar-opt .cq-opt-t.cq-opt-t, html body .cq-sizes .ar-opt .cq-opt-t.cq-opt-t{ font-size:.82rem !important; line-height:1.4 !important; }
+  html body .cq-take .ar-card .ar-bar, html body .cq-sizes .ar-card .ar-bar{ height:4px !important; }
   html body .cq-take .ar-in{ padding-bottom:120px !important; }
   html body .cq-foot{
     position:fixed !important; left:0; right:0; bottom:0; z-index:30;
