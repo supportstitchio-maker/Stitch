@@ -6537,7 +6537,7 @@ try {
             <div class="w-full px-5 pb-3 relative" style="padding-top:var(--top-safe-pad);">
               <div class="flex items-center justify-between">
                 <button onclick="closeOverlay()" class="w-8 h-8 flex items-center justify-center flex-shrink-0" style="color:${NAVY};">${IconBold('back','w-5 h-5')}</button>
-                <h1 class="text-base font-semibold text-[${NAVY}] font-display truncate" style="margin-left:auto;margin-right:auto;text-align:center;max-width:60%;">Join a Space</h1>
+                <h1 class="text-base font-semibold text-[${NAVY}] font-display truncate" style="flex:1 1 0;min-width:0;margin:0 12px;text-align:left;">Join a Space</h1>
                 <button onclick="toggleJoinClassMenu()" class="hdr-circ" style="color:${NAVY};">${Icon('menuDrop','w-6 h-6')}</button>
               </div>
               ${joinClassMenuOpen ? joinClassDropdownMenu() : ''}
@@ -6566,7 +6566,7 @@ try {
             <div class="w-full px-5 pb-3 relative" style="padding-top:var(--top-safe-pad);">
               <div class="flex items-center justify-between">
                 <button onclick="closeOverlay()" class="w-8 h-8 flex items-center justify-center flex-shrink-0" style="color:${NAVY};">${IconBold('back','w-5 h-5')}</button>
-                <h1 class="text-base font-semibold text-[${NAVY}] font-display truncate" style="margin-left:auto;margin-right:auto;text-align:center;max-width:60%;">Create a Space</h1>
+                <h1 class="text-base font-semibold text-[${NAVY}] font-display truncate" style="flex:1 1 0;min-width:0;margin:0 12px;text-align:left;">Create a Space</h1>
                 <button onclick="toggleCreateClassMenu()" class="hdr-circ" style="color:${NAVY};">${Icon('menuDrop','w-6 h-6')}</button>
               </div>
               ${createClassMenuOpen ? createClassDropdownMenu() : ''}
@@ -13374,7 +13374,7 @@ try {
               ${isTeacher ? `<div class="w-full px-5 relative" style="padding-top:var(--top-safe-pad);padding-bottom:20px;">
                 <div class="flex items-center justify-between">
                   <button onclick="classDetailTab='classwork'; openOverlay('classDetail')" class="w-8 h-8 flex items-center justify-center flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
-                  <h1 class="text-base font-bold font-display grad-text absolute left-1/2 -translate-x-1/2 truncate" style="max-width:60%;">${classworkTypeLabel(w.type)}</h1>
+                  <h1 class="text-base font-bold font-display grad-text truncate" style="flex:1 1 0;min-width:0;margin:0 12px;text-align:left;">${classworkTypeLabel(w.type)}</h1>
                   <button onclick="toggleClassworkDetailMenu()" class="w-8 h-8 flex items-center justify-center flex-shrink-0">${gradIcon(Icon('menuBars','w-6 h-6'))}</button>
                   ${classworkDetailMenuOpen ? classMenuSheetHTML('toggleClassworkDetailMenu', [{ onclick: 'deleteCurrentClasswork()', icon: 'trash', label: 'Delete', cls: 'text-red-500' }]) : ''}
                 </div>

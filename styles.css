@@ -15549,8 +15549,6 @@ body.dark-mode #pill-more-menu .pill-more-item.on{ color:#fff; background:#2f2f2
     box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
   }
   html body .ws-hdr.ws-hdr-hb .ws-hdr-bare{ margin-right:-8px; }
-  /* the title stays in the middle of the screen even though two icons sit on the right */
-  html body .ws-hdr.ws-hdr-hb .ws-hdr-t:not(#_):not(#__){ padding-left:34px !important; }
 }
 
 /* ===== Notice Board sheet (phones): bare horizontal dots, a menu that works without selecting, and an action bar for selected messages ===== */
@@ -15992,4 +15990,18 @@ html body.dark-mode:not(#_):not(#__) .nb-sheet h1, html body.dark-mode:not(#_):n
 html.dark-mode body:not(#_):not(#__) .nb-sheet h1, html.dark-mode body:not(#_):not(#__) .nb-sheet h1.grad-text,
 html body.dark-mode:not(#_):not(#__) .nb-page h1, html body.dark-mode:not(#_):not(#__) .nb-page h1.grad-text{
   color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; background:none !important; background-image:none !important;
+}
+
+/* ===== Phone headers: back arrow, then the title LEFT aligned beside it, icons at the far right
+   (same as Android Downloads and WhatsApp Archived). Applies to every Workspace page header. ===== */
+@media (max-width:1099px){
+  html body .ws-hdr .ws-hdr-t:not(#_):not(#__):not(#___),
+  html body .ws-hdr.ws-hdr-gap .ws-hdr-t:not(#_):not(#__):not(#___),
+  html body .ws-hdr-msgb .ws-hdr-t:not(#_):not(#__):not(#___){
+    position:static !important; left:auto !important; right:auto !important; top:auto !important; height:auto !important;
+    flex:1 1 0 !important; min-width:0 !important; margin:0 !important; padding:0 8px 0 6px !important;
+    text-align:left !important; pointer-events:auto;
+  }
+  html body .ws-hdr .ws-hdr-t b, html body .ws-hdr .ws-hdr-t span{ text-align:left !important; }
+  html body .ov-hdr .ov-ht{ text-align:left !important; padding-left:6px; }
 }

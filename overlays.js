@@ -794,8 +794,12 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             ? `${titleSize} font-bold font-display grad-text truncate`
             : opts.titleLeft
             ? `${titleSize} font-bold font-display grad-text truncate${opts.menuLeft ? ' text-right' : ''}`
-            : `${titleSize} font-bold font-display grad-text absolute left-1/2 -translate-x-1/2 truncate`;
-          const titleMaxWidth = (opts.titleLeft ? '80%' : '60%') + (opts.titleRight ? ';margin-left:auto;margin-right:12px;text-align:right' : '');
+            : `${titleSize} font-bold font-display grad-text truncate`;
+          // Title sits right after the back arrow and is left aligned (like Downloads / WhatsApp Archived); the menu stays at the far right
+          const titleFlex = !opts.titleRight && !opts.menuLeft;
+          const titleMaxWidth = titleFlex
+            ? `none;flex:1 1 0;min-width:0;margin:0 12px 0 ${opts.hideBack ? 0 : 12}px;text-align:left`
+            : ((opts.titleLeft ? '80%' : '60%') + (opts.titleRight ? ';margin-left:auto;margin-right:12px;text-align:right' : ''));
           const rowChildren = opts.menuLeft
             ? `${menuBtn}<h1 class="${titleClass}" style="max-width:${titleMaxWidth};">${title}</h1>`
             : `${backBtn}<h1 class="${titleClass}" style="max-width:${titleMaxWidth};">${title}</h1>${menuBtn}`;
@@ -833,7 +837,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             <div class="w-full px-5 relative" style="padding-top:var(--top-safe-pad);padding-bottom:calc(0.75rem + 10px);">
               <div class="flex items-center justify-between">
                 <button onclick="if(window.wsConfirmExitSpace){wsConfirmExitSpace()}else{openLeaveClassModal(function(){closeOverlay();switchTab(2)}, 'Leave this space?', 'Leave this space? You can join anytime from the Workspace.')}" title="Leave space" class="hdr-circ">${gradIcon(IconBold('back','w-5 h-5'))}</button>
-                <h1 class="nm-wrap text-base font-bold font-display absolute left-1/2 -translate-x-1/2" style="max-width:60%;"><span class="nm-inner grad-text">${escapeHtml(title)}</span></h1>
+                <h1 class="nm-wrap nm-left text-base font-bold font-display" style="flex:1 1 0;min-width:0;margin:0 12px;text-align:left;"><span class="nm-inner grad-text">${escapeHtml(title)}</span></h1>
                 <button onclick="toggleClassDetailMenu()" class="hdr-circ">${gradIcon(Icon('menuDrop','w-6 h-6'))}</button>
               </div>
               ${classDetailMenuOpen ? classDetailMenuDropdown(isTeacher) : ''}

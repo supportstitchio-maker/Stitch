@@ -451,7 +451,7 @@
             dashesShort: `<line x1="4" y1="6.5" x2="20" y2="6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="4" y1="17.5" x2="13" y2="17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
             dashesShortRight: `<line x1="4" y1="6.5" x2="20" y2="6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="11" y1="17.5" x2="20" y2="17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
             menuLines: `<path d="M4 7h16M4 12h11M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
-            dashesMid: `<line x1="5" y1="6.5" x2="19" y2="6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="11" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="5" y1="17.5" x2="19" y2="17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
+            dashesMid: `<line x1="5" y1="6.5" x2="19" y2="6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="5" y1="12" x2="13" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="5" y1="17.5" x2="19" y2="17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
             dashes: `<line x1="5" y1="6.5" x2="19" y2="6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="5" y1="17.5" x2="19" y2="17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
             listDots: `<circle cx="4" cy="6" r="1.4"/><line x1="8" y1="6" x2="20" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="4" cy="12" r="1.4"/><line x1="8" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="4" cy="18" r="1.4"/><line x1="8" y1="18" x2="20" y2="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
             arrowRight: `<path fill-rule="evenodd" d="M12.97 3.97a.75.75 0 011.06 0l7.5 7.5a.75.75 0 010 1.06l-7.5 7.5a.75.75 0 11-1.06-1.06l6.22-6.22H3a.75.75 0 010-1.5h16.19l-6.22-6.22a.75.75 0 010-1.06z" clip-rule="evenodd"/>`,
@@ -627,7 +627,7 @@
             trending: `<path d="M3 17l6-6 4 4 8-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
             dashesShortRight: `<line x1="4" y1="6.5" x2="20" y2="6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="11" y1="17.5" x2="20" y2="17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
             menuLines: `<path d="M4 7h16M4 12h11M4 17h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
-            dashesMid: `<line x1="5" y1="6.5" x2="19" y2="6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="11" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="5" y1="17.5" x2="19" y2="17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
+            dashesMid: `<line x1="5" y1="6.5" x2="19" y2="6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="5" y1="12" x2="13" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="5" y1="17.5" x2="19" y2="17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
             dashes: `<line x1="5" y1="6.5" x2="19" y2="6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="5" y1="17.5" x2="19" y2="17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
             filter: `<path d="M3.5 5h17M6.5 12h11M10 19h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
             listDots: `<circle cx="4" cy="6" r="1.7"/><line x1="8" y1="6" x2="20" y2="6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="4" cy="12" r="1.7"/><line x1="8" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="4" cy="18" r="1.7"/><line x1="8" y1="18" x2="20" y2="18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
@@ -6865,7 +6865,7 @@
         const POST_TYPES = [
           { key: 'news', label: 'News', pill: 'News', hint: 'Campus and student news, announcements, events', subs: [] },
           { key: 'academic', label: 'Academic writing', pill: 'Academic', hint: 'Essays, reports, assignments and coursework', subs: [
-            ['essay', 'Essay'], ['report', 'Report'], ['assignment', 'Assignment'], ['case', 'Case study'], ['review', 'Literature review'], ['thesis', 'Thesis'], ['notes', 'Study notes']
+            ['essay', 'Essay'], ['report', 'Report'], ['case', 'Case study'], ['review', 'Literature review'], ['thesis', 'Thesis']
           ] },
           { key: 'research', label: 'Research', pill: 'Research', hint: 'Papers, findings, data and proposals', subs: [
             ['paper', 'Research paper'], ['findings', 'Findings & data'], ['proposal', 'Proposal'], ['survey', 'Survey']
@@ -6889,10 +6889,8 @@
           const rules = [
             ['academic', 'essay',    ['essay', 'thesis statement', 'in conclusion', 'this essay', 'argue that']],
             ['academic', 'report',   ['lab report', 'report on', 'assignment report']],
-            ['academic', 'assignment', ['assignment', 'coursework', 'homework', 'term paper']],
             ['academic', 'case',     ['case study']],
             ['academic', 'review',   ['literature review', 'review of the literature']],
-            ['academic', 'notes',    ['lecture notes', 'study notes', 'class notes', 'summary of chapter']],
             ['research', 'paper',    ['research paper', 'abstract', 'methodology', 'hypothesis', 'literature']],
             ['research', 'findings', ['findings', 'results show', 'data shows', 'respondents', 'regression']],
             ['research', 'proposal', ['research proposal', 'proposal']],
