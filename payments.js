@@ -516,7 +516,7 @@
     var el = document.createElement('div');
     el.id = 'pay-receipt-modal'; el.className = 'pay-rc-modal';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.innerHTML = '<div class="pay-rc-scrim" onclick="payCloseReceipt()"></div><div class="pay-rc-box">' + '<div class="pay-rc-printer" aria-hidden="true"><div class="pr-top"><span class="pr-led"></span><span class="pr-brand">STITTCH</span><span class="pr-btns"><b></b><b></b></span></div><div class="pr-slot"></div></div><div class="pay-rc-feed">' + receiptHTML(currentModel) + '</div></div>';
+    el.innerHTML = '<div class="pay-rc-scrim" onclick="payCloseReceipt()"></div><div class="pay-rc-box">' + '<div class="pt" aria-hidden="true"><div class="pt-lcd"><span class="p">PRINTING<i>...</i></span><span class="d">PAYMENT OK</span></div><span class="pt-brand">STITTCH</span><div class="pt-keys"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="pt-slot"></div></div><div class="pay-rc-feed">' + receiptHTML(currentModel) + '</div></div>';
     document.body.appendChild(el);
     payPlayPrint();
     if (typeof pushModalBackHandler === 'function') { el.__back = true; pushModalBackHandler(function(fromPop){ payCloseReceipt(true, fromPop); }); }
