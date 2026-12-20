@@ -100,11 +100,68 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             <div id="inbox-filter-dropdown" class="bg-white" style="position:fixed;left:0;right:0;bottom:0;z-index:11001;border-radius:24px 24px 0 0;padding:10px 0 calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18);animation:shareSheetSlideUp .22s cubic-bezier(0.16,1,0.3,1);max-width:640px;margin:0 auto;">
               <div style="width:40px;height:4px;border-radius:3px;background:#d1d5db;margin:2px auto 10px;"></div>
               ${row("closeInboxFilterMenuDom();openOverlay('newMessage')", 'edit', 'New', false)}
-              ${row("toggleInboxViewFilter('unread')", 'comment', 'Unread only', inboxViewFilter === 'unread')}
+              ${row("closeInboxFilterMenuDom();openUnreadSheet()", 'comment', 'Unread', false)}
               ${row("toggleInboxViewFilter('pinned')", 'pin', 'Pinned', inboxViewFilter === 'pinned')}
               ${row("closeInboxFilterMenuDom();selectMode=true;selectedConvos.clear();renderInboxTab()", 'check', 'Select chats', false)}
             </div>`;
         }
+
+        // ---- Unread: a pull-up sheet (opened from the Messages menu), same behaviour as Notifications ----
+        function unreadSheetOpen(){ return !!document.getElementById('unread-sheet-wrap'); }
+        function openUnreadSheet(){
+          if (unreadSheetOpen()) return;
+          const wrap = document.createElement('div');
+          wrap.id = 'unread-sheet-wrap';
+          document.body.appendChild(wrap);
+          pushModalBackHandler(closeUnreadSheet);
+          wrap.setAttribute('data-back', '1');
+          renderUnreadSheet();
+        }
+        function closeUnreadSheet(fromPopState){
+          const wrap = document.getElementById('unread-sheet-wrap');
+          if (!wrap) return;
+          const hadBack = wrap.getAttribute('data-back') === '1';
+          wrap.remove();
+          if (hadBack) popModalBackHandler(fromPopState === true);
+        }
+        function openUnreadConvo(id){
+          closeUnreadSheet();
+          openConversation(id);
+        }
+        function renderUnreadSheet(){
+          const wrap = document.getElementById('unread-sheet-wrap');
+          if (!wrap) return;
+          const list = [...primaryConvos, ...collabConvos]
+            .filter(c => c.unread && !c.read)
+            .sort((a, b) => (b._lastMsgAt || b._localAt || 0) - (a._lastMsgAt || a._localAt || 0));
+          const total = list.reduce((n, c) => n + (c.unreadCount || 1), 0);
+          const rows = list.map(c => `
+            <div class="un-row" onclick="openUnreadConvo('${escapeForJsAttr(c.id)}')">
+              <div class="un-av mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">${avatarInnerHTML(c,'w-6 h-6')}</div>
+              <div class="un-mid">
+                <div class="un-name">${escapeHtml(c.name || '')}</div>
+                <div class="un-prev">${escapeHtml(convoRowPreviewPrefix(c))}${previewWithIconHTML(c.preview || '')}</div>
+              </div>
+              <div class="un-side">
+                <div class="un-time">${escapeHtml(c.time || '')}</div>
+                <div class="flex items-center gap-1.5">${c.mentioned ? mentionAtBadge() : ''}${unreadCountBadge(c.unreadCount, c.mentioned)}</div>
+              </div>
+            </div>`).join('');
+          wrap.innerHTML = `
+            <div onclick="closeUnreadSheet()" ontouchmove="event.preventDefault()" style="position:fixed;inset:0;z-index:11000;background:rgba(0,0,0,.5);"></div>
+            <div class="bg-white nb-sheet un-sheet" style="position:fixed;left:0;right:0;bottom:0;z-index:11001;border-radius:24px 24px 0 0;max-width:640px;margin:0 auto;height:82vh;display:flex;flex-direction:column;animation:shareSheetSlideUp .22s cubic-bezier(0.16,1,0.3,1);">
+              <div style="width:40px;height:4px;border-radius:3px;background:#d1d5db;margin:10px auto 6px;flex-shrink:0;"></div>
+              <div class="flex items-center justify-between px-5 pb-2 pt-1 flex-shrink-0" style="min-height:44px;">
+                <h1 class="text-base font-bold font-display grad-text">Unread${total ? ` (${total > 99 ? '99+' : total})` : ''}</h1>
+              </div>
+              <div class="nb-sheet-scroll overflow-y-auto no-scrollbar flex-1 px-5" style="padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));">
+                ${rows || '<div class="un-empty">You\'re all caught up. No unread messages.</div>'}
+              </div>
+            </div>`;
+        }
+        window.openUnreadSheet = openUnreadSheet;
+        window.closeUnreadSheet = closeUnreadSheet;
+        window.openUnreadConvo = openUnreadConvo;
 
         const primaryConvos = [];
         const requestConvos = [];
@@ -1321,7 +1378,6 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function inboxFilterBarRowHTML(){
-          const unreadOn = inboxFilter === 'general' && inboxViewFilter === 'unread';
           const pill = (key, label, on, onclick) => `<button onclick="${onclick}" ${on ? 'data-pill-active="1"' : ''} class="filter-pill flex-shrink-0 ${on ? 'on' : ''}">${label}</button>`;
           const out = [];
           inboxFilters.forEach(([key,label,count]) => {
@@ -1329,20 +1385,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               : key === 'collaborations' ? collabConvos.filter(c => c.unread && !c.read).reduce((n, c) => n + (c.unreadCount || 1), 0)
               : key === 'general' ? generalUnreadCount()
               : count;
-            const on = inboxFilter === key && !(key === 'general' && unreadOn);
+            const on = inboxFilter === key;
             out.push(pill(key, `${label}${effectiveCount ? ` <span class="mg-pc">${effectiveCount > 99 ? '99+' : effectiveCount}</span>` : ''}`, on, `inboxFilterTab('${key}')`));
-            if (key === 'general') out.push(pill('unread', 'Unread', unreadOn, 'inboxUnreadPill()'));
           });
           return out.join('');
         }
-        function inboxUnreadPill(){
-          const on = inboxFilter === 'general' && inboxViewFilter === 'unread';
-          inboxFilter = 'general';
-          inboxPillNudge = true;
-          inboxViewFilter = on ? 'all' : 'unread';
-          renderInboxTab();
-        }
-        window.inboxUnreadPill = inboxUnreadPill;
 
         // Tapping into a conversation (or any other action that flips a convo's read/unread flag)
         // used to only refresh #inbox-list

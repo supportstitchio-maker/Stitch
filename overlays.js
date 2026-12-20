@@ -5351,6 +5351,13 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
       if (sh) return { sheet: sh, scroll: wrap.querySelector('.nb-sheet-scroll'), scrim: wrap.firstElementChild,
         close: function(){ if (typeof closeNoticeBoardSheet === 'function') closeNoticeBoardSheet(); } };
     }
+    // The Unread sheet (Messages menu) pulls up and down exactly like the Notice Board sheet
+    var uwrap = document.getElementById('unread-sheet-wrap');
+    if (uwrap) {
+      var ush = uwrap.querySelector('.nb-sheet');
+      if (ush) return { sheet: ush, scroll: uwrap.querySelector('.nb-sheet-scroll'), scrim: uwrap.firstElementChild,
+        close: function(){ if (typeof closeUnreadSheet === 'function') closeUnreadSheet(); } };
+    }
     var ov = document.getElementById('overlay');
     if (ov && !ov.classList.contains('hidden') && typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'notifications') {
       return { sheet: ov, scroll: ov.querySelector('.ns-scroll'), scrim: document.getElementById('notif-sheet-scrim'),

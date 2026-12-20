@@ -2760,7 +2760,7 @@ try {
           const announcements = c.announcements || [];
           const resources = c.resources || [];
           const tint = cxTint(c);
-          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="op-pill op-tab${tab === k ? ' on' : ''}">${label}</button>`;
+          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="filter-pill flex-shrink-0${tab === k ? ' on' : ''}">${label}</button>`;
           const act = (label, fn, icon, t) => `<button onclick="${fn}" class="cx-act cx-t-${t}"><span class="cx-chip">${cxIcon(icon, 21)}</span><span>${label}</span></button>`;
           const worst = A.modules.length ? A.modules.reduce((m, x, i) => (x.pct < A.modules[m].pct ? i : m), 0) : -1;
           let body;
@@ -2832,7 +2832,7 @@ try {
           const sessions = (c.liveSessions || []).filter(l => !lectureIsExpired(l)).sort((a, b) => (b.status === 'live') - (a.status === 'live') || (a.date + a.time).localeCompare(b.date + b.time));
           const ls = sessions[0];
           const banner = ls ? courseSessionCardHTML(c, ls, false, true) : '';
-          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="op-pill op-tab${tab === k ? ' on' : ''}">${label}</button>`;
+          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="filter-pill flex-shrink-0${tab === k ? ' on' : ''}">${label}</button>`;
           const S = courseStatsOf(c);
           const items = S.items;
           const sv = (w, sw) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round">`;
@@ -2980,7 +2980,7 @@ try {
           const stats = [[String(mods.length), mods.length === 1 ? 'Module' : 'Modules', 'purple'], [totMin ? courseMinutesLabel(totMin) : String(total), totMin ? 'Total' : 'Parts', 'blue'], [String(c.enrolledCount || 0), 'Enrolled', 'green']];
           const learnPts = (c.learn || []).filter(Boolean);
           const learnHTML = learnPts.length ? `<div class="cxs-learn"><h4>What you'll learn</h4>${learnPts.map(x => `<div class="li"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span>${escapeHtml(x)}</span></div>`).join('')}${c.audience ? `<div class="cxs-mut" style="margin-top:8px;">For: ${escapeHtml(c.audience)}</div>` : ''}</div>` : '';
-          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="op-pill op-tab${tab === k ? ' on' : ''}">${label}</button>`;
+          const tabBtn = (k, label) => `<button onclick="setCourseDetailTab('${k}')" class="filter-pill flex-shrink-0${tab === k ? ' on' : ''}">${label}</button>`;
           const modRow = (m, i) => {
             const n = (m.items || []).length;
             return `
