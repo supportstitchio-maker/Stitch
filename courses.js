@@ -2234,7 +2234,7 @@ try {
         function cxLessonRow(c, it, opts){
           opts = opts || {};
           const isDone = !opts.edit && !opts.locked && isCourseItemComplete(it);
-          const meta = [courseItemTypeLabel(it.type), it.duration].filter(Boolean).map(escapeHtml).join(' · ');
+          const meta = [courseItemTypeLabel(it.type), it.duration].filter(Boolean).map(escapeHtml).join(', ');
           const st = opts.locked ? cxIcon('lock', 17)
             : opts.edit ? cxIcon('pencil', 17)
             : isDone ? `<span class="cx-done">${cxIcon('check', 15, 2.8)}</span>`
@@ -2242,7 +2242,7 @@ try {
             : (opts.plain ? '' : '<span class="cx-ring"></span>');
           const click = opts.onclick || (opts.locked ? '' : `openCourseItemDetail('${c.id}','${it.id}')`);
           const thumb = (it.mediaUrl && it.mediaType === 'image') ? `<div class="cx-chip"><img src="${escapeHtml(it.mediaUrl)}" alt=""></div>` : `<div class="cx-chip">${cxIcon(cxItemIcon(it.type), 18)}</div>`;
-          return `<button ${click ? `onclick="${click}"` : 'disabled'} class="cx-lrow cx-t-${opts.cur ? 'blue' : cxItemTint(it.type)}${opts.cur ? ' cur' : ''}">${thumb}<span class="grow"><b>${escapeHtml(it.title || 'Untitled')}</b><small>${opts.cur ? 'Up next · ' : ''}${meta}</small></span><span class="st">${st}</span></button>`;
+          return `<button ${click ? `onclick="${click}"` : 'disabled'} class="cx-lrow cx-t-${opts.cur ? 'blue' : cxItemTint(it.type)}${opts.cur ? ' cur' : ''}">${thumb}<span class="grow"><b>${escapeHtml(it.title || 'Untitled')}</b><small>${opts.cur ? 'Up next, ' : ''}${meta}</small></span><span class="st">${st}</span></button>`;
         }
 
         // Cover themes used when a course has no picture or theme of its own (brand blues only)
@@ -2260,10 +2260,10 @@ try {
             (c.modules || []).length ? `${(c.modules || []).length} module${(c.modules || []).length === 1 ? '' : 's'}` : (total ? `${total} part${total === 1 ? '' : 's'}` : 'No lessons yet'),
             c.deliveryType === 'live' ? 'Live now' : '',
             (mgr ? `${users.length || c.enrolledCount || 0} learners` : ''),
-          ].filter(Boolean).join(' · ');
+          ].filter(Boolean).join(', ');
           const cover = courseCoverOf(c);
           const enrolledN = c.enrolledCount || users.length || 0;
-          const meta2 = [(c.modules || []).length ? `${(c.modules || []).length} module${(c.modules || []).length === 1 ? '' : 's'}` : (total ? `${total} part${total === 1 ? '' : 's'}` : 'No lessons yet'), c.deliveryType === 'live' ? 'Live' : '', enrolledN ? `${enrolledN.toLocaleString()} enrolled` : ''].filter(Boolean).join(' \u00b7 ');
+          const meta2 = [(c.modules || []).length ? `${(c.modules || []).length} module${(c.modules || []).length === 1 ? '' : 's'}` : (total ? `${total} part${total === 1 ? '' : 's'}` : 'No lessons yet'), c.deliveryType === 'live' ? 'Live' : '', enrolledN ? `${enrolledN.toLocaleString()} enrolled` : ''].filter(Boolean).join(', ');
           return `
             <div onclick="openCourseDetail('${c.id}')" class="cx-card2">
               <div class="cv cx-t-${cxCoverTint(c)}" style="background:var(--tg);">
@@ -2291,7 +2291,7 @@ try {
               ${courseCoverOf(c) ? `<img class="photo" src="${escapeHtml(courseCoverOf(c))}" alt=""><div class="shade"></div>` : CX_WAVE}
               <span class="cx-badge">Enrolled</span>
               <div class="ttl" style="font-family:inherit;font-weight:700;font-size:22px;text-transform:uppercase;margin-top:14px;letter-spacing:-.005em;">${escapeHtml(c.title)}</div>
-              <div class="sub">Lesson ${lessonNo} of ${total} · ${escapeHtml(stitchOrgName(c.org))}</div>
+              <div class="sub">Lesson ${lessonNo} of ${total}, ${escapeHtml(stitchOrgName(c.org))}</div>
               <div class="row"><div class="prog"><i style="width:${pct}%"></i></div>
                 <button onclick="event.stopPropagation();${go}" class="cx-resume">${cxIcon('play', 14)} Resume</button></div>
             </div>`;
@@ -2468,7 +2468,7 @@ try {
               <div class="flex-1 overflow-y-auto no-scrollbar px-5" style="padding-bottom:110px;">
                 <div class="-mx-5 cx-hdr-w">${overlayHeader('Enroll', '20px', `openOverlay('courseDetail')`, null, { center: true, deskCrumb: courseDeskCrumb(c.id, 'Enroll') })}</div>
                 <div class="op-pg">
-                <div class="cxq-card op-card" style="margin-top:6px;"><div class="top"><span class="tx"><b>${escapeHtml(c.title)}</b><small>${escapeHtml(stitchOrgName(c.org))} · ${(c.modules || []).length} ${(c.modules || []).length === 1 ? 'module' : 'modules'}</small></span></div>
+                <div class="cxq-card op-card" style="margin-top:6px;"><div class="top"><span class="tx"><b>${escapeHtml(c.title)}</b><small>${escapeHtml(stitchOrgName(c.org))}, ${(c.modules || []).length} ${(c.modules || []).length === 1 ? 'module' : 'modules'}</small></span></div>
                   <div class="row"><div class="cell"><b>${escapeHtml(coursePriceLabel(c))}</b><span>Price</span></div><div class="cell"><b>${(c.modules || []).length}</b><span>Modules</span></div><div class="cell"><b>${total}</b><span>Parts</span></div></div></div>
                 <div class="op-sec">Your details</div>
                 <div class="op-sub" style="margin-bottom:4px;">Add your details and accept the course terms to unlock all modules.</div>
@@ -2652,7 +2652,7 @@ try {
                   </div>
                   ${!enrolled ? `
                     <button onclick="openCourseEnrollForm('${c.id}')" class="w-full flex items-center justify-center gap-2 rounded-full font-bold text-sm text-white mb-5" style="padding:14px 0;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 6px 18px rgba(65,105,225,0.35);">
-                      ${Icon('plus','w-4 h-4')} Enroll${courseIsPaid(c) ? ' · ' + coursePriceLabel(c) : ' for free'}
+                      ${Icon('plus','w-4 h-4')} Enroll${courseIsPaid(c) ? ' for ' + coursePriceLabel(c) : ' for free'}
                     </button>` : `
                     <div class="mb-5">
                       <div class="flat-post flex items-center gap-4 bg-white border border-gray-100 shadow-sm rounded-3xl p-4" style="padding:16px;">
@@ -2781,7 +2781,7 @@ try {
               const stuck = mi === worst && A.modules.length > 1 && st.pct < 100;
               return `
                 <div class="cx-mod ${stuck && users.length ? 'cx-t-amber' : ''}" ${stuck && users.length ? 'style="background:var(--tb);border-color:transparent;"' : ''}>
-                  <div class="hd"><span style="flex:1;min-width:0;"><b ${stuck && users.length ? 'style="color:var(--tf);"' : ''}>Module ${mi + 1} · ${escapeHtml(m.title || 'Untitled')}</b><small>${n} part${n === 1 ? '' : 's'}${users.length ? ` · ${st.pct}% finish this` : ''}</small></span>${users.length ? `<span style="font-size:12.5px;font-weight:700;color:${stuck ? 'var(--tf)' : '#1E90FF'};">${st.pct}%</span>` : ''}</div>
+                  <div class="hd"><span style="flex:1;min-width:0;"><b ${stuck && users.length ? 'style="color:var(--tf);"' : ''}>Module ${mi + 1}: ${escapeHtml(m.title || 'Untitled')}</b><small>${n} part${n === 1 ? '' : 's'}${users.length ? `, ${st.pct}% finish this` : ''}</small></span>${users.length ? `<span style="font-size:12.5px;font-weight:700;color:${stuck ? 'var(--tf)' : '#1E90FF'};">${st.pct}%</span>` : ''}</div>
                   ${users.length ? `<div class="cx-bar cx-t-${stuck ? 'amber' : 'blue'}" style="margin-bottom:${stuck ? '8px' : '12px'};"><i style="width:${st.pct}%"></i></div>` : ''}
                   ${stuck && users.length ? `<div style="font-size:12.5px;color:var(--tm);margin-bottom:10px;">Most people stop here. A shorter lesson might help.</div>` : ''}
                   <div class="rows">${(m.items || []).map((it, ii) => cxLessonRow(c, it, { edit: true, onclick: `openEngageItem('${c.id}', ${mi}, ${ii})` })).join('')}</div>
@@ -2861,7 +2861,7 @@ try {
               <div class="cxs-card">
                 <div class="cxs-row" style="justify-content:space-between;"><span class="cxs-h">This week</span><span class="cxs-mut">Goal: ${goal} lessons</span></div>
                 <div class="cxs-week">${week.map((v, i) => `<div><i style="height:${v ? Math.max(14, Math.round(v / mx * 84)) : 6}px;${v ? '' : 'background:var(--cxs-line);'}"></i><span>${'MTWTFSS'[i]}</span></div>`).join('')}</div>
-                <div class="cxs-mut" style="margin-top:10px;">${wk} lesson${wk === 1 ? '' : 's'} this week${wk >= goal ? ' · goal reached' : ' · ' + (goal - wk) + ' to reach your goal'}</div>
+                <div class="cxs-mut" style="margin-top:10px;">${wk} lesson${wk === 1 ? '' : 's'} this week${wk >= goal ? ', goal reached' : ', ' + (goal - wk) + ' to reach your goal'}</div>
               </div>
               <div class="cxs-chips">
                 ${chip(S.done.length + '/' + items.length, 'Parts done')}${chip(courseMinutesLabel(S.learned), 'Learned')}${(() => { const g = courseGradeOf(c); return chip(g.avg === null ? '—' : g.avg + '%', 'Course grade'); })()}
@@ -2881,20 +2881,20 @@ try {
                 <div class="cxs-row" style="justify-content:space-between;"><span class="cxs-mut">${courseMinutesLabel(S.learned)} learned</span><button onclick="openCourseCertificate('${c.id}')" class="cxs-res">${sv(15)}<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>Certificate</button></div></div>`
               : next ? `
               <div class="cxs-cont" onclick="openCourseItemDetail('${c.id}','${next.id}')"><small>${S.done.length || nextPos ? 'CONTINUE WHERE YOU LEFT OFF' : 'START HERE'}</small><h4>${escapeHtml(next.title || 'Next lesson')}</h4>
-                <div class="cxs-row" style="justify-content:space-between;"><span class="cxs-mut">${[next.duration ? escapeHtml(next.duration) : escapeHtml(courseItemTypeLabel(next.type)), nextPos > 5 ? fmtT(nextPos) + ' watched' : ''].filter(Boolean).join(' · ')}</span><button onclick="event.stopPropagation();openCourseItemDetail('${c.id}','${next.id}')" class="cxs-res">${ICO.play}${S.done.length || nextPos ? 'Resume' : 'Start'}</button></div></div>` : '';
+                <div class="cxs-row" style="justify-content:space-between;"><span class="cxs-mut">${[next.duration ? escapeHtml(next.duration) : escapeHtml(courseItemTypeLabel(next.type)), nextPos > 5 ? fmtT(nextPos) + ' watched' : ''].filter(Boolean).join(', ')}</span><button onclick="event.stopPropagation();openCourseItemDetail('${c.id}','${next.id}')" class="cxs-res">${ICO.play}${S.done.length || nextPos ? 'Resume' : 'Start'}</button></div></div>` : '';
             const node = (it) => {
               const isDone = isCourseItemComplete(it), isCur = !!(next && next.id === it.id);
               const q = courseQuizScoreOf(it);
-              const sub = isDone ? 'Done' + (q ? ' · quiz ' + q.right + '/' + q.total : '')
+              const sub = isDone ? 'Done' + (q ? ', quiz ' + q.right + '/' + q.total : '')
                 : isCur ? (courseVideoPos[it.id] ? 'In progress' : 'Up next')
-                : [courseItemTypeLabel(it.type), it.duration].filter(Boolean).join(' · ');
+                : [courseItemTypeLabel(it.type), it.duration].filter(Boolean).join(', ');
               const bar = isCur && courseVideoPos[it.id] && courseItemMinutes(it) ? `<span class="cxs-mini"><i style="width:${Math.min(95, Math.round(courseVideoPos[it.id] / 60 / courseItemMinutes(it) * 100))}%"></i></span>` : '';
               return `<button class="cxs-node ${isDone ? 'done' : isCur ? 'cur' : 'todo'}" onclick="openCourseItemDetail('${c.id}','${it.id}')"><span class="dot">${isDone ? ICO.check : isCur ? ICO.play : ICO.lock}</span><span class="tx"><b>${escapeHtml(it.title || 'Untitled')}</b><small>${escapeHtml(sub)}</small>${bar}</span></button>`;
             };
-            const groups = (c.modules || []).map((m, mi) => [`Module ${mi + 1} · ${escapeHtml(m.title || '')}`, m.items || []]).concat([['Final project', c.finalItems || []]]).filter(x => x[1].length);
+            const groups = (c.modules || []).map((m, mi) => [`Module ${mi + 1}: ${escapeHtml(m.title || '')}`, m.items || []]).concat([['Final project', c.finalItems || []]]).filter(x => x[1].length);
             body = `
               <div class="cxs-card">
-                <div class="cxs-row" style="gap:16px;">${ring}<div style="min-width:0;"><div class="cxs-big">${S.done.length} of ${items.length} part${items.length === 1 ? '' : 's'}</div><div class="cxs-mut" style="margin-top:4px;">${pct === 100 ? 'All done. Well done!' : curMod > -1 ? `You're on Module ${curMod + 1} · ${escapeHtml((c.modules[curMod] || {}).title || '')}` : 'Keep going'}</div></div></div>
+                <div class="cxs-row" style="gap:16px;">${ring}<div style="min-width:0;"><div class="cxs-big">${S.done.length} of ${items.length} part${items.length === 1 ? '' : 's'}</div><div class="cxs-mut" style="margin-top:4px;">${pct === 100 ? 'All done. Well done!' : curMod > -1 ? `You're on Module ${curMod + 1}: ${escapeHtml((c.modules[curMod] || {}).title || '')}` : 'Keep going'}</div></div></div>
                 ${items.length ? `<div class="cxs-segs">${segs}</div>` : ''}
                 <div class="cxs-row" style="justify-content:space-between;margin-top:10px;"><span class="cxs-mut">${S.startedAt ? 'Started ' + courseShortDate(S.startedAt) : ''}</span><span class="cxs-mut">${pct === 100 ? '' : S.left ? 'About ' + courseMinutesLabel(S.left) + ' left' : ''}</span></div>
               </div>
@@ -2987,8 +2987,8 @@ try {
             <button onclick="courseSwitchModule(${i});setCourseDetailTab('syllabus')" class="cx-mod cx-t-${tint}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;">
               <span class="cx-chip" style="${i === 0 ? '' : 'background:var(--cx-field);color:var(--cx-mut);'}">${i === 0 ? cxIcon('play', 16) : cxIcon('lock', 17)}</span>
               <span style="flex:1;min-width:0;">
-                <span style="display:block;font-weight:600;font-size:15px;color:var(--cx-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Module ${i + 1} · ${escapeHtml(m.title || 'Untitled')}</span>
-                <span style="display:block;font-size:12.5px;color:var(--cx-mut);">${n} lesson${n === 1 ? '' : 's'}${i === 0 ? ' · Free preview' : ''}</span>
+                <span style="display:block;font-weight:600;font-size:15px;color:var(--cx-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Module ${i + 1}: ${escapeHtml(m.title || 'Untitled')}</span>
+                <span style="display:block;font-size:12.5px;color:var(--cx-mut);">${n} lesson${n === 1 ? '' : 's'}${i === 0 ? ', Free preview' : ''}</span>
               </span>
               <span style="color:var(--cx-mut);display:flex;">${cxIcon('right', 18)}</span>
             </button>`;
@@ -2998,14 +2998,14 @@ try {
             const its = m.items || [];
             const min = its.reduce((n, it) => n + courseItemMinutes(it), 0);
             const closed = !!courseWiClosed[c.id + ':' + i];
-            const sub = its.length + ' part' + (its.length === 1 ? '' : 's') + (min ? ' · ' + courseMinutesLabel(min) : '');
+            const sub = its.length + ' part' + (its.length === 1 ? '' : 's') + (min ? ', ' + courseMinutesLabel(min) : '');
             return `<div class="cxw-card">
               <div role="button" tabindex="0" class="cxw-top" onclick="openCourseWi('${c.id}',${i})"><span class="num">${i + 1}</span><span class="tx"><b><span class="tt">${escapeHtml(m.title || 'Untitled')}</span>${i === 0 ? '<span class="free">Free preview</span>' : ''}</b><small>${sub}</small></span><span class="chev" role="button" aria-label="Show or hide lessons" onclick="event.stopPropagation();toggleCourseWi('${c.id}',${i})"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${closed ? '<path d="M6 9l6 6 6-6"/>' : '<path d="M6 15l6-6 6 6"/>'}</svg></span></div>
               ${closed || !its.length ? '' : `<div class="cxw-ls">${its.map(it => `<div class="li" onclick="openCourseWiItem('${c.id}',${i},'${it.id}')" style="cursor:pointer;"><span>${escapeHtml(it.title || 'Untitled')}</span><em>${escapeHtml(it.duration || courseItemTypeLabel(it.type))}</em></div>`).join('')}</div>`}
             </div>`;
           };
           const totMods = mods.length, shown = courseWiAll[c.id] ? mods : mods.slice(0, 4);
-          const wiHTML = !totMods ? '' : `<div class="cxs-sec" style="margin:18px 2px 2px;">What is inside</div><div class="cxs-mut" style="margin:0 2px 12px;">${totMods} module${totMods === 1 ? '' : 's'} · ${total} part${total === 1 ? '' : 's'}${totMin ? ' · ' + courseMinutesLabel(totMin) : ''}</div>${shown.map((m, i) => wiCard(m, i)).join('')}${totMods > 4 ? `<button type="button" class="cxw-all" onclick="toggleCourseWiAll('${c.id}')">${courseWiAll[c.id] ? 'Show fewer' : 'See all ' + totMods + ' modules'}</button>` : ''}`;
+          const wiHTML = !totMods ? '' : `<div class="cxs-sec" style="margin:18px 2px 2px;">What is inside</div><div class="cxs-mut" style="margin:0 2px 12px;">${totMods} module${totMods === 1 ? '' : 's'}, ${total} part${total === 1 ? '' : 's'}${totMin ? ', ' + courseMinutesLabel(totMin) : ''}</div>${shown.map((m, i) => wiCard(m, i)).join('')}${totMods > 4 ? `<button type="button" class="cxw-all" onclick="toggleCourseWiAll('${c.id}')">${courseWiAll[c.id] ? 'Show fewer' : 'See all ' + totMods + ' modules'}</button>` : ''}`;
           let body = '';
           if (tab === 'resources') {
             body = courseResourcesTabHTML(c, false);
@@ -3013,7 +3013,7 @@ try {
             body = !mods.length ? `<div class="cx-empty">No modules have been added to this course yet.</div>` : `
               <div style="margin-top:6px;">${mods.map((m, i) => wiCard(m, i)).join('')}</div>
               ${mods[0] && (mods[0].items || []).length ? `
-                <div class="cx-sec"><h3>Free preview · ${escapeHtml(mods[0].title || 'Module 1')}</h3></div>
+                <div class="cx-sec"><h3>Free preview: ${escapeHtml(mods[0].title || 'Module 1')}</h3></div>
                 ${mods[0].items.map(it => courseItemCardHTML(c, it)).join('')}` : ''}
               ${(c.finalItems && c.finalItems.length) ? `<div class="cx-sec"><h3>Final project</h3></div><div class="cx-empty"><div style="display:flex;justify-content:center;margin-bottom:8px;">${cxIcon('lock', 22)}</div>Enroll to unlock the final project.</div>` : ''}`;
           } else {
@@ -3045,7 +3045,7 @@ try {
               </div>
               <div class="cx-fl">
                 ${coursePreviewAsStudent ? '' : `<button onclick="shareCourseLink('${c.id}')" aria-label="Share" class="cx-btn w" style="width:52px;padding:0;">${cxIcon('share', 20)}</button>`}
-                <button onclick="${coursePreviewAsStudent ? 'exitCoursePreview()' : `openCourseEnrollForm('${c.id}')`}" class="cx-btn p">${coursePreviewAsStudent ? 'Exit preview' : 'Enroll' + (courseIsPaid(c) ? ' · ' + escapeHtml(coursePriceLabel(c)) : ' for free')}</button>
+                <button onclick="${coursePreviewAsStudent ? 'exitCoursePreview()' : `openCourseEnrollForm('${c.id}')`}" class="cx-btn p">${coursePreviewAsStudent ? 'Exit preview' : 'Enroll' + (courseIsPaid(c) ? ' for ' + escapeHtml(coursePriceLabel(c)) : ' for free')}</button>
               </div>
             </div>`;
         }
@@ -3060,7 +3060,7 @@ try {
           const c = allCourses.find(x => x.id === courseId);
           if (!c || !canManageCourse(c)) return;
           const cls = courseVirtualClass(courseId);
-          const lecture = { id: 'lec-' + Date.now(), title: c.title + ' · Live Session', date: '', time: '', status: 'live' };
+          const lecture = { id: 'lec-' + Date.now(), title: c.title + ': Live Session', date: '', time: '', status: 'live' };
           cls.lectures.unshift(lecture);
           queueSaveClassRemote(cls);
           ringClassMembersForLecture(cls, lecture);
@@ -3078,7 +3078,7 @@ try {
           const d = new Date(l.date + 'T00:00:00'), t = new Date(); t.setHours(0, 0, 0, 0);
           const diff = Math.round((d - t) / 86400000);
           const day = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : formatReminderDate(l.date);
-          return day + ' · ' + formatTime12(l.time);
+          return day + ', ' + formatTime12(l.time);
         }
         function courseSessionCardHTML(c, l, mgr, enrolled){
           const vid = 'course:' + c.id;
@@ -3141,7 +3141,7 @@ try {
               <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background:rgba(10,37,64,0.08);color:${NAVY};">${Icon(courseResInfo(r.type)[2],'w-5 h-5')}</div>
               <div class="flex-1 min-w-0">
                 <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(r.title || 'Untitled resource')}</div>
-                <div class="text-xs text-gray-400">${courseResInfo(r.type)[1]}${r.fileName ? ' · ' + escapeHtml(r.fileName) : ''}${r.duration ? ' · ' + escapeHtml(r.duration) : ''}${r.url ? '' : ' · No link added yet'}</div>
+                <div class="text-xs text-gray-400">${courseResInfo(r.type)[1]}${r.fileName ? ', ' + escapeHtml(r.fileName) : ''}${r.duration ? ', ' + escapeHtml(r.duration) : ''}${r.url ? '' : ', No link added yet'}</div>
               </div>
               ${r.url ? `<span class="text-gray-400 flex-shrink-0">${Icon('download','w-4 h-4')}</span>` : ''}
             </a>`).join('');
@@ -3256,7 +3256,7 @@ try {
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">File</label>
                 <input type="file" id="course-res-file-input" class="hidden" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip" onchange="handleCourseResourceFile(event)">
                 ${d.fileName ? `<div class="cx-res-file"><span class="ic">${Icon(courseResInfo(d.type)[2],'w-5 h-5')}</span><span class="tx"><b>${escapeHtml(d.fileName)}</b><small>${d.uploading ? '<span class="cx-btn-spin dk"></span>Uploading...' : 'Uploaded'}</small></span>${d.uploading ? '' : `<button type="button" onclick="removeCourseResourceFile()" class="rm">Remove</button>`}</div>`
-                  : `<button type="button" onclick="pickCourseResourceFile()" class="cx-res-up">${Icon('upload','w-5 h-5')}<span><b>Upload a file</b><small>PDF, Word, PowerPoint, Excel or text · up to 50 MB</small></span></button>`}
+                  : `<button type="button" onclick="pickCourseResourceFile()" class="cx-res-up">${Icon('upload','w-5 h-5')}<span><b>Upload a file</b><small>PDF, Word, PowerPoint, Excel or text, up to 50 MB</small></span></button>`}
               </div>
               ${d.fileName ? '' : `<div class="mb-4">
                 <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Or add a link</label>
@@ -3313,7 +3313,7 @@ try {
             ${items.length ? items.map(({ mi, ii, moduleTitle, item }) => `
               <button onclick="openEngageItem('${course.id}', ${mi}, ${ii})" class="op-prow">
                 <span class="op-ric">${opIcon(courseItemIsQuiz(item.type) ? 'quiz' : (typeIcon[item.type] || 'doc'))}</span>
-                <span class="tx"><b>${escapeHtml(item.title || 'Untitled')}</b><small>${[courseItemTypeLabel(item.type), item.duration, moduleTitle].filter(Boolean).map(escapeHtml).join(' · ')}</small></span>
+                <span class="tx"><b>${escapeHtml(item.title || 'Untitled')}</b><small>${[courseItemTypeLabel(item.type), item.duration, moduleTitle].filter(Boolean).map(escapeHtml).join(', ')}</small></span>
                 <span class="op-chev">${opIcon('chev')}</span>
               </button>`).join('') : `<div class="op-empty">No parts, quizzes, assignments or projects yet. Add one above.</div>`}`;
         }
@@ -3327,7 +3327,7 @@ try {
             <div class="op-sec op-sec-row">Announcements${isAdmin ? `<button class="op-link" onclick="openCourseAnnounceSheet('${course.id}')">New</button>` : ''}</div>
             ${list.length ? list.slice().reverse().map((a, revIdx) => {
               const i = list.length - 1 - revIdx;
-              return `<div class="op-prow op-ann"><span class="op-ric">${opIcon('bell')}</span><span class="tx"><b>${escapeHtml(a.text)}</b><small>${escapeHtml(isAdmin ? 'You' : TEAM_STITCH_TEACHER)} · ${escapeHtml(when(a.timestamp))}</small></span>${isAdmin ? `<button class="op-link" onclick="deleteCourseAnnouncement('${course.id}', ${i})">Delete</button>` : ''}</div>`;
+              return `<div class="op-prow op-ann"><span class="op-ric">${opIcon('bell')}</span><span class="tx"><b>${escapeHtml(a.text)}</b><small>${escapeHtml(isAdmin ? 'You' : TEAM_STITCH_TEACHER)}, ${escapeHtml(when(a.timestamp))}</small></span>${isAdmin ? `<button class="op-link" onclick="deleteCourseAnnouncement('${course.id}', ${i})">Delete</button>` : ''}</div>`;
             }).join('') : `<div class="op-empty">No announcements yet.${isAdmin ? ' Tap New to post one for everyone in the course.' : ''}</div>`}
           </div>`;
         }
@@ -3455,14 +3455,14 @@ try {
 
         function courseAddModuleHTML(){
           const d = courseAddModuleDraft;
-          const bar = (n) => `<div class="cam-step"><i><b class="${n === 1 ? 'on' : 'done'}"></b><b class="${n === 2 ? 'on' : ''}"></b></i>Step ${n} of 2 · ${n === 1 ? 'About' : 'Parts'}</div>`;
+          const bar = (n) => `<div class="cam-step"><i><b class="${n === 1 ? 'on' : 'done'}"></b><b class="${n === 2 ? 'on' : ''}"></b></i>Step ${n} of 2: ${n === 1 ? 'About' : 'Parts'}</div>`;
           if (d.step === 2) {
             const t = courseAddModuleTarget();
             if (!t.m) { d.step = 1; return courseAddModuleHTML(); }
             const items = t.m.items || [];
             const sv = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
             const tIco = { video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>', gradedQuiz: '<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6.5h9M11 12.5h9M11 18.5h9"/>', practiceQuiz: '<path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6.5h9M11 12.5h9M11 18.5h9"/>', assignment: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>', project: '<path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>' };
-            const meta = it => [courseItemTypeLabel(it.type), courseItemIsQuiz(it.type) ? ((it.questions || []).length + ' question' + ((it.questions || []).length === 1 ? '' : 's')) : it.duration].filter(Boolean).join(' · ');
+            const meta = it => [courseItemTypeLabel(it.type), courseItemIsQuiz(it.type) ? ((it.questions || []).length + ' question' + ((it.questions || []).length === 1 ? '' : 's')) : it.duration].filter(Boolean).join(', ');
             return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
             ${overlayHeader('Add Module', '20px', 'cancelCourseAddModule()', null, { center: true, pb: '20px', titleClass: 'cam-title', deskCrumb: courseDeskCrumb(courseAddModuleCourseId, 'Add module') })}
@@ -4040,7 +4040,7 @@ try {
                 </div>` : `
                 <div class="mb-5">
                   <input type="file" id="course-quiz-import-input" accept=".docx,.pdf,.txt,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain" class="hidden" onchange="handleCourseQuizImportFile(event)">
-                  <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2 block">Questions${d.questions.length > 1 ? ' · ' + d.questions.length : ''}</label>
+                  <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2 block">Questions${d.questions.length > 1 ? ' ' + d.questions.length : ''}</label>
                   ${courseQuizImport ? courseQuizImportHTML() : `
                   <div class="cqi-imp"><div class="row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><span><b>Import from a file</b><small>Upload a Word, PDF or text file of questions. Stittch reads them and makes the quiz for you.</small></span></div>
                     <button type="button" class="cqi-up" onclick="pickCourseQuizImportFile()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Upload a file</button>
@@ -4106,7 +4106,7 @@ try {
           const isBigMedia = (item.mediaType === 'image' || item.mediaType === 'video') && item.mediaUrl;
           if (!isBigMedia) return `<div style="margin-bottom:8px;">${cxLessonRow(course, item, { plain: true })}</div>`;
           const done = isCourseItemComplete(item);
-          const meta = [courseItemTypeLabel(item.type), item.duration].filter(Boolean).map(escapeHtml).join(' · ');
+          const meta = [courseItemTypeLabel(item.type), item.duration].filter(Boolean).map(escapeHtml).join(', ');
           return `
             <div onclick="openCourseItemDetail('${course.id}','${item.id}')" style="cursor:pointer;margin-bottom:14px;">
               <div class="relative w-full bg-black overflow-hidden" style="aspect-ratio:16/9;border-radius:24px;">
@@ -4402,7 +4402,7 @@ try {
               <h2>${pct === 100 ? 'Course complete' : 'Lesson complete'}</h2>
               <p>${escapeHtml(it.title || 'This lesson')} is done.<br>${next && next.type === 'gradedQuiz' && pct !== 100 ? `Next is a quiz: ${escapeHtml(next.title || 'Quiz')}. You need ${coursePassMarkOf(next)}% to go on.` : pct === 100 ? 'You finished every lesson in this course.' : `You are ${pct}% through the course.`}</p>
               <div class="trio">${q ? box(q.right + '/' + q.total, 'Quiz score') : box(courseItemTypeLabel(it.type), 'Finished')}${box(courseMinutesLabel(courseItemMinutes(it)), 'Learned')}${box(String(left), left === 1 ? 'Lesson left' : 'Lessons left')}</div>
-              <div class="pb"><div class="cxs-row" style="justify-content:space-between;"><b style="font-size:14px;">Course progress</b><span class="cxs-mut">${S.done.length} of ${S.items.length} · ${pct}%</span></div><div class="tr"><i style="width:${pct}%"></i></div></div>
+              <div class="pb"><div class="cxs-row" style="justify-content:space-between;"><b style="font-size:14px;">Course progress</b><span class="cxs-mut">${S.done.length} of ${S.items.length}, ${pct}%</span></div><div class="tr"><i style="width:${pct}%"></i></div></div>
             </div>
             <div class="acts">
               <button class="lnk" onclick="closeCourseLessonDone();openCourseDetail('${c.id}')">Back to course</button>
@@ -4461,7 +4461,7 @@ try {
                   <div class="ar-bar mb-4"><i style="width:${Math.round(answered / total * 100)}%;background:var(--ok)"></i></div>
                   <div class="ar-pal mb-4">${nums}</div>
                   <div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:12px;">${legend('#1e90ff','Current')}${legend('#16a34a','Answered')}${legend('#dc2626','Marked')}${legend('rgba(148,163,184,.5)','Not attempted')}</div>
-                  <div class="text-xs" style="color:var(--sub)">${marked} marked for review · ${total - answered} unanswered</div>
+                  <div class="text-xs" style="color:var(--sub)">${marked} marked for review, ${total - answered} unanswered</div>
                 </aside>
               </div>
             </div></div>
@@ -4648,7 +4648,7 @@ try {
           const all2 = courseAllItems(course); const k2 = all2.findIndex(x => x.id === item.id); const nx = k2 > -1 ? all2[k2 + 1] : null;
           const st = graded ? courseCertStatus(course) : null;
           const title = !graded ? 'Practice done' : ok ? 'You passed' : 'Not passed yet';
-          const sub = `${score} of ${n} right${graded ? ' · pass mark ' + pm + '%' : ''}`;
+          const sub = `${score} of ${n} right${graded ? ', pass mark ' + pm + '%' : ''}`;
           const act = !ok ? `<button onclick="cqRetake()" class="act">Retake</button>`
             : nx ? `<button onclick="courseLessonNext('${course.id}','${nx.id}')" class="act">Continue</button>`
             : `<button onclick="openCourseDetail('${course.id}')" class="act">Finish</button>`;
@@ -4678,7 +4678,7 @@ try {
           const marks = window.__sqMark[w.id] || {};
           const pc = sub.total ? Math.round(sub.autoScore / sub.total * 100) : 0;
           const pm = parseInt(w.passMark, 10) || 0, ok = !pm || pc >= pm;
-          const card = cxqCardHTML({ title: pm ? (ok ? 'You passed' : 'Not passed') : 'Quiz done', sub: `${sub.autoScore} of ${sub.total} right · submitted ${escapeHtml(sub.submittedAt)}`,
+          const card = cxqCardHTML({ title: pm ? (ok ? 'You passed' : 'Not passed') : 'Quiz done', sub: `${sub.autoScore} of ${sub.total} right, submitted ${escapeHtml(sub.submittedAt)}`,
             right: pc + '%', rightCls: pm ? (ok ? 'ok' : 'no') : '',
             cells: [[sub.autoScore + '/' + sub.total, 'Right'], [pm ? pm + '%' : '—', pm ? 'Pass mark' : 'No pass mark'], [w.points ? Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : '—', 'Points']] });
           const extra = sub.remark ? `<div class="ar-card mt-3"><div class="ar-h">Remark from your teacher</div><div class="text-sm" style="line-height:1.6;">${escapeHtml(String(sub.remark))}</div></div>` : '';
@@ -4698,7 +4698,7 @@ try {
           const lists = (course.modules || []).map(m => m.items || []).concat([course.finalItems || []]);
           const home = lists.find(l => l.some(x => x.id === nx.id)) || [];
           const later = home.slice(home.findIndex(x => x.id === nx.id) + 1);
-          const meta = (it) => [courseItemTypeLabel(it.type), (it.questions && it.questions.length && courseItemIsQuiz(it.type)) ? it.questions.length + (it.questions.length === 1 ? ' question' : ' questions') : it.duration].filter(Boolean).map(escapeHtml).join(' \u00b7 ');
+          const meta = (it) => [courseItemTypeLabel(it.type), (it.questions && it.questions.length && courseItemIsQuiz(it.type)) ? it.questions.length + (it.questions.length === 1 ? ' question' : ' questions') : it.duration].filter(Boolean).map(escapeHtml).join(', ');
           const state = (it) => isCourseItemComplete(it) ? `<span class="cx-done">${cxIcon('check', 15, 2.8)}</span>` : `<span class="lq-go">${cxIcon('right', 18, 2.4)}</span>`;
           const go = (it) => `courseLessonNext('${course.id}','${it.id}')`;
           const row = (it, cls) => `<button type="button" onclick="${go(it)}" class="${cls} cx-t-${cxItemTint(it.type)}"><div class="cx-chip">${cxIcon(cxItemIcon(it.type), 20)}</div><span class="lq-t"><b>${escapeHtml(it.title)}</b><small>${meta(it)}</small></span>${state(it)}</button>`;
@@ -4812,7 +4812,7 @@ try {
                   const graded = item.type === 'gradedQuiz', pm = coursePassMarkOf(item), ok = !graded || pct >= pm;
                   const all2 = c ? courseAllItems(c) : []; const k2 = all2.findIndex(x => x.id === item.id); const nx = k2 > -1 ? all2[k2 + 1] : null;
                   const title = !graded ? 'Practice done' : ok ? 'You passed' : 'Not passed yet';
-                  const sub = `${score} of ${questions.length} right${graded ? ' · pass mark ' + pm + '%' : ''}`;
+                  const sub = `${score} of ${questions.length} right${graded ? ', pass mark ' + pm + '%' : ''}`;
                   const st = c && graded ? courseCertStatus(c) : null;
                   // Same shape as the Stittch Tutor card: title and detail, the score in the round button, then a row of three cells
                   const act = !ok ? `<button onclick="retryCourseQuiz()" class="act">Retake</button>`
@@ -4942,7 +4942,7 @@ try {
                 <div class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(10,37,64,0.08);color:${NAVY};">${Icon(courseResInfo(r.type)[2],'w-4 h-4')}</div>
                 <div class="min-w-0">
                   <div class="text-sm font-semibold text-gray-800 truncate">${escapeHtml(r.title || 'Untitled resource')}</div>
-                  <div class="text-xs text-gray-400 truncate">${courseResInfo(r.type)[1]}${r.fileName ? ' · ' + escapeHtml(r.fileName) : ''}${r.duration ? ' · ' + escapeHtml(r.duration) : ''}${r.url ? '' : ' · No link yet'}</div>
+                  <div class="text-xs text-gray-400 truncate">${courseResInfo(r.type)[1]}${r.fileName ? ', ' + escapeHtml(r.fileName) : ''}${r.duration ? ', ' + escapeHtml(r.duration) : ''}${r.url ? '' : ', No link yet'}</div>
                 </div>
               </button>
               <div class="flex items-center gap-1 flex-shrink-0">
@@ -5256,7 +5256,7 @@ try {
               <div class="av">${escapeHtml(((p.name || p.username || '?').trim()[0] || '?').toUpperCase())}</div>
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:600;font-size:14.5px;color:var(--cx-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name || 'Unnamed')}</div>
-                <div style="font-size:12.5px;color:var(--cx-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.username ? '@' + escapeHtml(p.username) : ''}${p.username && p.email ? ' · ' : ''}${p.email ? escapeHtml(p.email) : ''}</div>
+                <div style="font-size:12.5px;color:var(--cx-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.username ? '@' + escapeHtml(p.username) : ''}${p.username && p.email ? ', ' : ''}${p.email ? escapeHtml(p.email) : ''}</div>
                 ${hasP ? `<div class="cx-bar" style="margin-top:8px;height:5px;"><i style="width:${pct}%"></i></div>` : ''}
               </div>
               ${hasP ? `<div style="text-align:right;font-family:'Gendy','Inter',sans-serif;font-size:16px;color:${pct >= 100 ? '#12905A' : 'var(--cx-fg)'};">${pct >= 100 ? 'Done' : pct + '%'}</div>` : ''}
@@ -5290,7 +5290,7 @@ try {
                 <button onclick="openCourseDetail('${c.id}'); setTimeout(function(){ setCourseDetailTab('engage'); }, 0);" class="cx-btn w" style="height:46px;font-size:14px;box-shadow:none;background:var(--cx-pill);color:var(--cx-fg);">${cxIcon('megaphone', 17)} Announce</button>
               </div>
               <div class="cx-pills" style="margin-bottom:12px;">
-                ${filters.map(([k, label, n]) => `<button onclick="setCourseStudentsFilter('${k}')" class="cx-pill${courseStudentsFilter === k ? ' on' : ''}">${label} · ${n}</button>`).join('')}
+                ${filters.map(([k, label, n]) => `<button onclick="setCourseStudentsFilter('${k}')" class="cx-pill${courseStudentsFilter === k ? ' on' : ''}">${label} ${n}</button>`).join('')}
               </div>
               ${sorted.length ? sorted.map((p, i) => courseStudentRowHTML(p, i === sorted.length - 1)).join('') : (people.length ? '<div class="cx-empty">No one in this group.</div>' : empty)}`;
           }
@@ -5868,7 +5868,7 @@ try {
               <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${(isEditing ? courseDeskCrumb(newCourseEditingId, 'Edit course') : [['Courses', 'closeOverlay()'], ['Create course']]).map((x, i, a) => (i === a.length - 1 || !x[1]) ? `<b>${x[0]}</b>` : `<button type=\"button\" onclick=\"${x[1]}\">${x[0]}</button>`).join('<i>|</i>')}</div></div>
               ${wizTopHTML('overlayGoBack()', step, 4)}
               <div class="max-w-2xl mx-auto px-5 pb-2">
-                <div class="text-[11px] font-bold uppercase tracking-wide text-gray-400" style="margin-top:14px;">Step ${step} of 4 · ${stepLabels[step - 1]}</div>
+                <div class="text-[11px] font-bold uppercase tracking-wide text-gray-400" style="margin-top:14px;">Step ${step} of 4: ${stepLabels[step - 1]}</div>
               </div>
             </div>
             <div class="flex-1 overflow-y-auto cx-form">
@@ -5970,7 +5970,7 @@ try {
                 return `
                   <div class="flex gap-3 bg-white rounded-3xl p-3 mb-3" style="box-shadow:0 4px 18px rgba(15,23,42,.08);border:1px solid rgba(0,0,0,.04);">
                     <div class="relative overflow-hidden flex-shrink-0" style="width:84px;height:84px;border-radius:18px;background:${courseFallbackGrad({ id: 'draft' })};">${d.photo ? `<img src="${escapeHtml(d.photo)}" alt="" class="absolute inset-0 w-full h-full object-cover">` : ''}</div>
-                    <div class="min-w-0 flex-1"><div class="font-bold text-base text-gray-800 truncate">${escapeHtml(d.title || 'Untitled course')}</div><div class="text-xs text-gray-400" style="margin:3px 0 6px;">${d.modules.length} module${d.modules.length === 1 ? '' : 's'} · ${parts} part${parts === 1 ? '' : 's'}</div><span class="text-xs font-bold" style="color:${price > 0 ? '#1E90FF' : '#059669'};">${price > 0 ? sym + price : 'Free'}</span></div>
+                    <div class="min-w-0 flex-1"><div class="font-bold text-base text-gray-800 truncate">${escapeHtml(d.title || 'Untitled course')}</div><div class="text-xs text-gray-400" style="margin:3px 0 6px;">${d.modules.length} module${d.modules.length === 1 ? '' : 's'}, ${parts} part${parts === 1 ? '' : 's'}</div><span class="text-xs font-bold" style="color:${price > 0 ? '#1E90FF' : '#059669'};">${price > 0 ? sym + price : 'Free'}</span></div>
                   </div>
                   ${(() => {
                     const checks = [
@@ -5984,7 +5984,7 @@ try {
                     <div class="bg-white rounded-3xl shadow-sm" style="padding:0 16px;">${checks.map((c, i) => row(c[0], c[1], c[2], i === 0)).join('')}</div>
                     <div class="text-xs text-gray-400" style="margin-top:10px;">Resources are optional${(d.resources || []).length ? ' (' + d.resources.length + ' added)' : ''}.</div>`;
                   })()}
-                  ${price > 0 ? `<div class="bg-white rounded-3xl p-4 mt-4" style="box-shadow:0 4px 18px rgba(15,23,42,.08);border:1px solid rgba(0,0,0,.04);"><div class="text-[11px] font-bold uppercase tracking-wide text-gray-400">You earn</div><div class="text-sm mt-1"><b>${sym}${net}</b> from each ${sym}${price} sale <span class="text-gray-400">· Stittch keeps ${PAID_SELLER_SHARE_PCT}%</span></div></div>` : ''}`;
+                  ${price > 0 ? `<div class="bg-white rounded-3xl p-4 mt-4" style="box-shadow:0 4px 18px rgba(15,23,42,.08);border:1px solid rgba(0,0,0,.04);"><div class="text-[11px] font-bold uppercase tracking-wide text-gray-400">You earn</div><div class="text-sm mt-1"><b>${sym}${net}</b> from each ${sym}${price} sale <span class="text-gray-400">Stittch keeps ${PAID_SELLER_SHARE_PCT}%</span></div></div>` : ''}`;
               })() : ''}
             </div>
             </div>
@@ -6007,7 +6007,7 @@ try {
                 <div class="flex items-center justify-between gap-2 px-1 py-3 course-draft-part" style="border-top:1px solid rgba(107,114,128,0.18);">
                   <button onclick="openCourseEditItemPage('${DRAFT_COURSE_ID}', ${mi}, ${ii})" class="min-w-0 flex-1 text-left">
                     <div class="text-sm font-semibold text-gray-700 truncate">${escapeHtml(it.title || 'Untitled')}</div>
-                    <div class="text-xs text-gray-400">${courseItemTypeLabel(it.type)}${it.duration ? ' · ' + escapeHtml(it.duration) : ''}</div>
+                    <div class="text-xs text-gray-400">${courseItemTypeLabel(it.type)}${it.duration ? ', ' + escapeHtml(it.duration) : ''}</div>
                   </button>
                   <div class="flex items-center gap-1 flex-shrink-0">
                     <button onclick="openCourseEditItemPage('${DRAFT_COURSE_ID}', ${mi}, ${ii})" class="text-gray-400" style="padding:2px;">${Icon('edit','w-4 h-4')}</button>
@@ -6036,7 +6036,7 @@ try {
                         <span class="text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-gray-200 text-gray-500 flex-shrink-0">Item</span>
                         <div class="text-sm font-semibold text-gray-700 truncate">${escapeHtml(it.title)}</div>
                       </div>
-                      <div class="text-xs text-gray-400">${courseItemTypeLabel(it.type)}${it.duration ? ' · ' + escapeHtml(it.duration) : ''}</div>
+                      <div class="text-xs text-gray-400">${courseItemTypeLabel(it.type)}${it.duration ? ', ' + escapeHtml(it.duration) : ''}</div>
                     </div>
                   </div>
                   <div class="flex items-center gap-1 flex-shrink-0">
@@ -7851,7 +7851,7 @@ try {
           const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
           const now = new Date();
           if (d.toDateString() === now.toDateString()) return t;
-          return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' · ' + t;
+          return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + t;
         }
         function classMsgDayLabel(iso){
           const d = new Date(iso); const now = new Date();
@@ -8098,7 +8098,7 @@ try {
             if (exists) { if (i !== -1) list.splice(i, 1); } else if (i !== -1) list[i] = data;
             classMsgRefresh();
             const recipient = cls.role === 'teacher' ? studentId : cls.teacherId;
-            try { sendPushTo(recipient, { title: (profileData && profileData.name || 'Space message') + ' · ' + cls.name, body: text.slice(0, 120), tag: 'class-msg-' + cls.id, data: { kind: 'classMessage', classId: cls.id } }); } catch (e) {}
+            try { sendPushTo(recipient, { title: (profileData && profileData.name || 'Space message') + ', ' + cls.name, body: text.slice(0, 120), tag: 'class-msg-' + cls.id, data: { kind: 'classMessage', classId: cls.id } }); } catch (e) {}
           } catch (e) {
             console.warn('Sending space message failed:', e);
             const list = classMsgs[cls.id] || [];
@@ -8181,7 +8181,7 @@ try {
           const R = isTeacher ? null : classMyReport(cls);
           const S = isTeacher ? null : classStudentExtras(cls, R, A);
           color('#000000'); font(32, true, true); doc.text('CLASS REPORT', PW / 2, 24, { align: 'center' });
-          const who = [txt(cls.name + (cls.section ? ' - ' + cls.section : '')), isTeacher ? '' : txt(profileData && profileData.name)].filter(Boolean).join('  ·  ');
+          const who = [txt(cls.name + (cls.section ? ' - ' + cls.section : '')), isTeacher ? '' : txt(profileData && profileData.name)].filter(Boolean).join(', ');
           color('#000000'); font(11, false, true);
           if (who) doc.text(clip(who, CW), PW / 2, 33, { align: 'center' });
           color('#6b7280'); font(9, false);
@@ -8585,7 +8585,7 @@ try {
               const a = cls.announcements.find(x => x.id === announcementId);
               const c = a && (a.comments || []).find(x => x.id === commentId);
               if (c) {
-                el.innerHTML = `<span class="font-semibold text-gray-700">${escapeHtml(streamCommentAuthor(c).name)}</span> · ${formatStreamCommentTime(c)}`;
+                el.innerHTML = `<span class="font-semibold text-gray-700">${escapeHtml(streamCommentAuthor(c).name)}</span>, ${formatStreamCommentTime(c)}`;
               }
             });
           }, 30000);
@@ -8707,7 +8707,7 @@ try {
                     <div class="flex items-start gap-2.5">
                       <span class="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${avatarMediaHTML(au.photo, 'user', 'w-3.5 h-3.5')}</span>
                       <div class="min-w-0">
-                        <div class="text-xs text-gray-400" data-comment-time="${a.id}:${c.id || ''}"><span class="font-semibold text-gray-700">${escapeHtml(au.name)}</span> · ${formatStreamCommentTime(c)}</div>
+                        <div class="text-xs text-gray-400" data-comment-time="${a.id}:${c.id || ''}"><span class="font-semibold text-gray-700">${escapeHtml(au.name)}</span>, ${formatStreamCommentTime(c)}</div>
                         <div class="text-sm text-gray-700 leading-snug">${escapeHtml(c.text)}</div>
                       </div>
                     </div>`; }).join('')}
@@ -8738,7 +8738,7 @@ try {
           cls.announcements.unshift(repostEntry);
           const post = PostsAPI.create({
             avatarIcon:'bell', avatarBg:'bg-blue-50', name:classTeacherDisplayName(cls),
-            meta: cls.name + ' · Announcement', tag:'Announcement', tagClass:`bg-blue-50 text-[${NAVY}]`,
+            meta: cls.name + ', Announcement', tag:'Announcement', tagClass:`bg-blue-50 text-[${NAVY}]`,
             timeAgo:'Just now',
             body: a.text, mediaHtml:null,
             reposts:1, reposted:true
@@ -8999,7 +8999,7 @@ try {
           if (!recs.length) return '';
           return `<div class="mb-5"><div class="text-sm font-semibold mb-2">Recordings</div>${recs.map(c => `
             <button onclick="playLectureRecording('${escapeHtml(c.recordingUrl)}')" class="w-full flex items-center justify-between p-3 mb-2 rounded-xl border text-left" style="font-weight:400;">
-              <span style="font-weight:400;"><span style="font-weight:400;font-size:15px;">${escapeHtml(c.title || 'Live session')}</span><br><small style="font-weight:400;color:#6b7280;">${new Date(c.endedAt).toLocaleDateString()} · ${Math.round((c.seconds || 0) / 60)} min</small></span>
+              <span style="font-weight:400;"><span style="font-weight:400;font-size:15px;">${escapeHtml(c.title || 'Live session')}</span><br><small style="font-weight:400;color:#6b7280;">${new Date(c.endedAt).toLocaleDateString()}, ${Math.round((c.seconds || 0) / 60)} min</small></span>
               <span class="text-xs" style="font-weight:400;background:#eceef2;color:#4b5563;border-radius:16px;corner-shape:squircle;padding:8px 16px;flex-shrink:0;margin-left:12px;">Watch</span>
             </button>`).join('')}</div>`;
         }
@@ -9061,7 +9061,7 @@ try {
         function lectureAlertKey(lid, ms){ return 'stitchLecAlert:' + lid + ':' + ms; }
         function fireLectureAlert(cls, l, label){
           const title = 'Call starts in ' + label;
-          const body = (l.title || 'Session') + ' · ' + cls.name;
+          const body = (l.title || 'Session') + ', ' + cls.name;
           if (typeof notifPrefAllows === 'function' && !notifPrefAllows('reminders')) { pushBellNotification(title, body); return; }
           if ('Notification' in window && Notification.permission === 'granted') {
             try { new Notification(title, { body, tag: 'lecture-countdown-' + l.id }); } catch (e) {}
@@ -9357,7 +9357,7 @@ try {
           const cls = myClasses.find(c => c.id === currentClassId);
           if (!cls) return;
           if (!cls.lectures) cls.lectures = [];
-          const lecture = { id: 'lec-' + Date.now(), title: cls.name + ' · Live Session', date: '', time: '', status: 'live' };
+          const lecture = { id: 'lec-' + Date.now(), title: cls.name + ': Live Session', date: '', time: '', status: 'live' };
           cls.lectures.unshift(lecture);
           queueSaveClassRemote(cls);
           ringClassMembersForLecture(cls, lecture);
@@ -10726,7 +10726,7 @@ try {
             notebookNotes[idx].text = trimmed;
           } else {
             const cls = lectureClassById(liveLectureState.classId);
-            notebookNotes.unshift({ id, text: trimmed, time: (cls ? cls.name + ' · ' : '') + 'Just now' });
+            notebookNotes.unshift({ id, text: trimmed, time: (cls ? cls.name + ', ' : '') + 'Just now' });
           }
           if (typeof refreshClassPadSurfaces === 'function') refreshClassPadSurfaces();
         }
@@ -10920,7 +10920,7 @@ try {
           const localTile = lectureTileWrapperHTML(
             `<div id="lecture-local-media" class="w-full h-full">${lectureLocalMediaHTML()}</div>`,
             `<div id="lecture-local-badges">${lectureLocalBadgesHTML()}</div>`,
-            iAmTeacher ? 'You · Host' : 'You',
+            iAmTeacher ? 'You (Host)' : 'You',
             'lecture-local-tile',
             localSharing ? 'bg-black' : null,
             spotlightId === 'local',
@@ -10941,7 +10941,7 @@ try {
               <video id="lecture-remote-video-${peerId}" autoplay playsinline class="w-full h-full ${isSpotlight ? 'object-contain' : 'object-cover'} ${showVideo ? '' : 'hidden'}"></video>
               ${!showVideo ? `<div class="w-full h-full flex items-center justify-center"><div class="cu-avatar ${LECTURE_TILE_COLORS[i % LECTURE_TILE_COLORS.length]}"><span class="text-white font-bold text-2xl">${escapeHtml((p.name || '?').trim().charAt(0).toUpperCase())}</span></div></div>` : ''}`;
             const badgesInner = `<div id="lecture-remote-badges-${peerId}">${lectureRemoteBadgesHTML(p)}</div>`;
-            const caption = `${escapeHtml(p.name)}${p.isTeacher ? ' · Host' : ''}`;
+            const caption = `${escapeHtml(p.name)}${p.isTeacher ? ' (Host)' : ''}`;
             otherTileHTML[peerId] = lectureTileWrapperHTML(videoInner, badgesInner, caption, null, null, isSpotlight, peerId);
           });
 
@@ -11995,12 +11995,12 @@ try {
                 const backFn = (isWhiteboard && isTeacher) ? 'toggleLectureWhiteboard()' : 'minimizeLecture()';
                 const clsName = escapeHtml(String((cls && cls.name) || 'Space'));
                 const pageName = view === 'whiteboard' ? 'Whiteboard' : (view === 'slides' ? escapeHtml(String(lectureSlides ? lectureSlides.fileName : 'Present')) : 'Live session');
-                return `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="${backFn}">${clsName}</button><i>|</i><b>${pageName}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;"><span id="lecture-call-timer">${formatCallTime(liveLectureState.seconds)}</span> \u00b7 Live</div></div>`;
+                return `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="${backFn}">${clsName}</button><i>|</i><b>${pageName}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;"><span id="lecture-call-timer">${formatCallTime(liveLectureState.seconds)}</span> Live</div></div>`;
               })() : `<div class="cu-top">
                 <button onclick="${(isWhiteboard && isTeacher) ? 'toggleLectureWhiteboard()' : 'minimizeLecture()'}" title="Back" class="cu-glass">${IconBold('back','w-5 h-5')}</button>
                 <div class="cu-title">
                   <div class="cu-title-name">${escapeHtml(headerLabel)}</div>
-                  <div class="cu-status"><span id="lecture-call-timer">${formatCallTime(liveLectureState.seconds)}</span> · Live</div>
+                  <div class="cu-status"><span id="lecture-call-timer">${formatCallTime(liveLectureState.seconds)}</span> Live</div>
                 </div>
                 <button onclick="openLecturePeopleSheet()" title="People" aria-label="People" class="cu-glass">
                   ${Icon('users','w-5 h-5')}
@@ -12531,7 +12531,7 @@ try {
               data: { kind: 'lecture-scheduled', classId: cls.id, lectureId: lecture.id },
             });
           });
-          pushInAppNotification('Session scheduled', `${lecture.title} · ${dateLabel} at ${timeLabel}. Members have been notified.`);
+          pushInAppNotification('Session scheduled', `${lecture.title}, ${dateLabel} at ${timeLabel}. Members have been notified.`);
         }
 
         // ---- Classroom notifications tab ----
@@ -12549,7 +12549,7 @@ try {
               sortKey: l.status === 'live' ? '0' : ('1' + l.date + l.time),
               icon: 'video', iconBg: 'bg-blue-50', iconClass: 'text-[' + NAVY + ']',
               title: l.status === 'live' ? 'Live session' : 'Upcoming session',
-              body: l.title + (l.status === 'live' ? ' is live now' : ' · ' + formatReminderDate(l.date) + ' at ' + formatTime12(l.time))
+              body: l.title + (l.status === 'live' ? ' is live now' : ', ' + formatReminderDate(l.date) + ' at ' + formatTime12(l.time))
             });
           });
           (cls.classwork || []).forEach(w => {
@@ -12558,7 +12558,7 @@ try {
               sortKey: '2' + w.dueRaw,
               icon: 'doc', iconBg: 'bg-amber-50', iconClass: 'text-amber-600',
               title: classworkTypeLabel(w.type) + ' due',
-              body: w.title + ' · due ' + formatReminderDate(w.dueRaw)
+              body: w.title + ', due ' + formatReminderDate(w.dueRaw)
             });
           });
           (cls.announcements || []).forEach(a => {
@@ -12664,7 +12664,7 @@ try {
           if (w.type === 'quiz') { const n = (w.questions || []).length; detail = n + (n === 1 ? ' question' : ' questions'); }
           else if (w.type === 'poll') { const n = (w.options || []).length; detail = n + (n === 1 ? ' choice' : ' choices'); }
           else if (w.type !== 'material') detail = w.points ? w.points + (w.points === 1 ? ' point' : ' points') : 'Not graded';
-          return [kind, detail, w.due ? 'Due ' + w.due : ''].filter(Boolean).join(' \u00b7 ');
+          return [kind, detail, w.due ? 'Due ' + w.due : ''].filter(Boolean).join(', ');
         }
 
         // Status shown at the right of a task row: [text, tone] where tone is done, open or idle
@@ -12861,7 +12861,7 @@ try {
               ${announcementDraftAttachments.map(a => `
                 <span class="flex items-center gap-1.5 bg-gray-100 rounded-full pl-1 pr-2 py-1 flex-shrink-0">
                   <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${isImageAttachmentFile(a) ? `<img alt="Post image" src="${a.url}" class="w-full h-full object-cover">` : Icon('doc','w-3.5 h-3.5')}</span>
-                  <span class="text-xs font-semibold text-gray-700 truncate" style="max-width:140px;">${escapeHtml(a.name)}${a.uploading ? ' · Uploading…' : ''}</span>
+                  <span class="text-xs font-semibold text-gray-700 truncate" style="max-width:140px;">${escapeHtml(a.name)}${a.uploading ? ' (Uploading…)' : ''}</span>
                   <button onclick="removeAnnouncementAttachment('${a.id}')" class="text-gray-400 flex-shrink-0">${Icon('close','w-3 h-3')}</button>
                 </span>`).join('')}
             </div>`;
@@ -13060,7 +13060,7 @@ try {
               ${classworkDraftAttachments.map(a => `
                 <span class="flex items-center gap-1.5 bg-gray-100 rounded-full pl-1 pr-2 py-1 flex-shrink-0">
                   <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center text-gray-600 flex-shrink-0">${Icon('doc','w-3.5 h-3.5')}</span>
-                  <span class="text-xs font-semibold text-gray-700 truncate" style="max-width:140px;">${escapeHtml(a.name)}${a.uploading ? ' · Uploading…' : ''}</span>
+                  <span class="text-xs font-semibold text-gray-700 truncate" style="max-width:140px;">${escapeHtml(a.name)}${a.uploading ? ' (Uploading…)' : ''}</span>
                   <button onclick="removeClassworkAttachment('${a.id}')" class="text-gray-400 flex-shrink-0">${Icon('close','w-3 h-3')}</button>
                 </span>`).join('')}
             </div>`;
@@ -13145,7 +13145,7 @@ try {
             list.forEach(q => { quizQuestionCounter++; box.insertAdjacentHTML('beforeend', quizQuestionBlockHTML(box.children.length, q)); });
             renumberSpaceQuizBlocks();
             const unsure = list.filter(q => q.correct === null).length;
-            say(`<b>${list.length} question${list.length === 1 ? '' : 's'} added</b> from ${escapeHtml(file.name)}${unsure ? ` · ${unsure} need the right answer picked` : ''}`);
+            say(`<b>${list.length} question${list.length === 1 ? '' : 's'} added</b> from ${escapeHtml(file.name)}${unsure ? `, ${unsure} need the right answer picked` : ''}`);
             spaceQuizBankHint();
           };
           if (qs.length) { add(qs); return; }
@@ -13404,8 +13404,8 @@ try {
 </div>
                 <div class="text-xl font-bold text-gray-800 mb-1">${escapeHtml(w.title)}</div>
                 <div class="text-xs text-gray-400 mb-4 flex items-center gap-2 flex-wrap">
-                  ${w.type === 'quiz' ? (isTeacher ? w.questions.length : spaceQuizIdx(w).length) + ' questions' + (isTeacher && w.randomCount ? ' · ' + w.randomCount + ' per member' : '') + (w.timeLimit ? ' · ' + w.timeLimit + ' min' : '') + (w.passMark ? ' · pass ' + w.passMark + '%' : '') : w.type === 'poll' ? w.options.length + ' options' : (w.points ? w.points + ' points' : 'Unscored')}
-                  ${w.due ? ' · Due ' + w.due : ''}
+                  ${w.type === 'quiz' ? (isTeacher ? w.questions.length : spaceQuizIdx(w).length) + ' questions' + (isTeacher && w.randomCount ? ', ' + w.randomCount + ' per member' : '') + (w.timeLimit ? ', ' + w.timeLimit + ' min' : '') + (w.passMark ? ', pass ' + w.passMark + '%' : '') : w.type === 'poll' ? w.options.length + ' options' : (w.points ? w.points + ' points' : 'Unscored')}
+                  ${w.due ? ', Due ' + w.due : ''}
                 </div>
                 ${w.instructions ? `<div class="mb-5 text-sm text-gray-700 leading-relaxed">${w.instructions}</div>` : ''}
                 ${(w.attachments && w.attachments.length) ? `
@@ -13441,7 +13441,7 @@ try {
               const sub = subs[sid];
               const name = classworkSubmitterName(cls, sid);
               const pts = parseFloat(w.points) || 0;
-              return cxqCardHTML({ title: escapeHtml(name), sub: `Turned in ${escapeHtml(sub.submittedAt)}${sub.graded ? ' · graded' : ' · not graded yet'}`,
+              return cxqCardHTML({ title: escapeHtml(name), sub: `Turned in ${escapeHtml(sub.submittedAt)}${sub.graded ? ', graded' : ', not graded yet'}`,
                 right: sub.graded ? escapeHtml(String(sub.score)) + (pts ? '<i>/' + pts + '</i>' : '') : '',
                 note: `<span>Their work</span><div class="whitespace-pre-wrap" style="margin-bottom:12px;">${escapeHtml(sub.text)}</div>
                   <div class="cxq-grade"><input type="number" id="classwork-score-input-${sid}" value="${sub.score !== null && sub.score !== undefined ? sub.score : ''}" placeholder="Score" class="cxq-in bg-transparent"><em>${pts ? 'out of ' + pts : 'points'}</em></div>
@@ -13453,7 +13453,7 @@ try {
           const mine = myClassworkSubmission(w);
           const submissionSection = mine ? `
             <div class="py-2 mb-4">
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2">Your submission · ${mine.submittedAt}</div>
+              <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2">Your submission: ${mine.submittedAt}</div>
               <div class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">${escapeHtml(mine.text)}</div>
             </div>
             ${mine.graded ? '' : `<button onclick="unsubmitClasswork('${w.id}')" class="text-xs font-semibold text-gray-400 mb-5">Unsubmit &amp; edit</button>`}
@@ -13536,7 +13536,7 @@ try {
               const name = classworkSubmitterName(cls, sid);
               const pc = sub.total ? Math.round(sub.autoScore / sub.total * 100) : 0;
               const pm = parseInt(w.passMark, 10) || 0, ok = !pm || pc >= pm;
-              return cxqCardHTML({ title: escapeHtml(name), sub: `${pm ? (ok ? 'Passed' : 'Not passed') + ' · ' : ''}submitted ${escapeHtml(sub.submittedAt)}`,
+              return cxqCardHTML({ title: escapeHtml(name), sub: `${pm ? (ok ? 'Passed' : 'Not passed') + ', ' : ''}submitted ${escapeHtml(sub.submittedAt)}`,
                 right: pc + '%', rightCls: pm ? (ok ? 'ok' : 'no') : '',
                 cells: [[sub.autoScore + '/' + sub.total, 'Right'], [pm ? pm + '%' : '—', 'Pass mark'], [w.points ? Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : '—', 'Points']],
                 note: `<textarea id="quiz-remark-input-${sid}" placeholder="Add a remark (optional)" rows="2" class="cxq-in bg-transparent">${sub.remark || ''}</textarea><button onclick="saveQuizRemark('${w.id}','${sid}')" class="cxq-save">Save remark</button>` });
@@ -13583,7 +13583,7 @@ try {
             ${(() => {
               const pc = sub.total ? Math.round(sub.autoScore / sub.total * 100) : 0;
               const pm = parseInt(w.passMark, 10) || 0, ok = !pm || pc >= pm;
-              return cxqCardHTML({ title: pm ? (ok ? 'You passed' : 'Not passed') : 'Quiz done', sub: `${sub.autoScore} of ${sub.total} right · submitted ${escapeHtml(sub.submittedAt)}`,
+              return cxqCardHTML({ title: pm ? (ok ? 'You passed' : 'Not passed') : 'Quiz done', sub: `${sub.autoScore} of ${sub.total} right, submitted ${escapeHtml(sub.submittedAt)}`,
                 right: pc + '%', rightCls: pm ? (ok ? 'ok' : 'no') : '',
                 cells: [[sub.autoScore + '/' + sub.total, 'Right'], [pm ? pm + '%' : '—', pm ? 'Pass mark' : 'No pass mark'], [w.points ? Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : '—', 'Points']] });
             })()}
@@ -13704,7 +13704,7 @@ try {
                 return `
                 <div class="py-2">
                   <div class="flex items-center justify-between mb-2">
-                    <div class="text-sm font-semibold text-gray-800">${escapeHtml(o.text)}${isMine ? ` <span class="text-[10px] font-bold uppercase text-sky-600">· Your vote</span>` : ''}</div>
+                    <div class="text-sm font-semibold text-gray-800">${escapeHtml(o.text)}${isMine ? ` <span class="text-[10px] font-bold uppercase text-sky-600">Your vote</span>` : ''}</div>
                     <div class="text-xs text-gray-400 flex-shrink-0">${pct}%</div>
                   </div>
                   <div class="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
@@ -14436,7 +14436,7 @@ try {
           const classes = classSchedule.filter(c => c.day === day).sort((a,b) => a.start.localeCompare(b.start));
           const pills = PLANNER_DAY_ORDER.map(d => {
             const n = classSchedule.filter(c => c.day === d).length;
-            return `<button type="button" onclick="plannerPickDay('${d}')" class="planner-chip${d === day ? ' on' : ''}" style="flex-shrink:0;">${d.slice(0,3)}${n ? ` <span style="opacity:.7;">· ${n}</span>` : ''}</button>`;
+            return `<button type="button" onclick="plannerPickDay('${d}')" class="planner-chip${d === day ? ' on' : ''}" style="flex-shrink:0;">${d.slice(0,3)}${n ? ` <span style="opacity:.7;">${n}</span>` : ''}</button>`;
           }).join('');
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
@@ -14444,7 +14444,7 @@ try {
             <div class="px-5" style="padding-bottom:110px;">
               ${plannerSwitchHTML('timetable')}
               <div class="pill-bleed no-scrollbar" style="display:flex;gap:8px;overflow-x:auto;padding-top:10px;padding-bottom:6px;">${pills}</div>
-              <div class="k stg-k" style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#9ca3af;text-transform:uppercase;margin:16px 4px 10px;">${day}${day === today ? ' · Today' : ''}</div>
+              <div class="k stg-k" style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#9ca3af;text-transform:uppercase;margin:16px 4px 10px;">${day}${day === today ? ' (Today)' : ''}</div>
               ${classes.length === 0
                 ? `<div class="stg-card" style="padding:26px 16px;text-align:center;"><div class="stg-title font-semibold" style="font-size:15px;">Free day</div><div class="stg-sub" style="font-size:12px;margin-top:3px;">No sessions on ${day}. Tap Add a class to set one.</div></div>`
                 : classes.map(c => `
@@ -14456,7 +14456,7 @@ try {
                     <div style="width:3px;align-self:stretch;border-radius:9px;background:#1E90FF;flex-shrink:0;"></div>
                     <div class="flex-1 min-w-0">
                       <div class="stg-title font-semibold truncate" style="font-size:15px;">${escapeHtml(c.subject)}</div>
-                      <div class="stg-sub truncate" style="font-size:12px;margin-top:2px;">${c.room ? escapeHtml(c.room) + ' · ' : ''}${plannerDurationText(c.start, c.end) || ''}</div>
+                      <div class="stg-sub truncate" style="font-size:12px;margin-top:2px;">${c.room ? escapeHtml(c.room) + ', ' : ''}${plannerDurationText(c.start, c.end) || ''}</div>
                     </div>
                     <button onclick="addClassToCalendar('${c.id}')" aria-label="Add to calendar" class="stg-ico flex-shrink-0">${Icon('calendar','w-4 h-4')}</button>
                     <button onclick="deleteClassEntry('${c.id}')" aria-label="Delete" class="stg-ico flex-shrink-0">${Icon('trash','w-4 h-4')}</button>
@@ -14763,13 +14763,13 @@ try {
               const leadKey = 'cls-lead-' + c.id + '-' + dateTag;
               if (diffMin <= lead && diffMin > lead - 1.5 && !notifiedKeys.has(leadKey)) {
                 notifiedKeys.add(leadKey);
-                fireStudyNotification('Upcoming session', c.subject + ' starts at ' + formatTime12(c.start) + (c.room ? ' · ' + c.room : ''));
+                fireStudyNotification('Upcoming session', c.subject + ' starts at ' + formatTime12(c.start) + (c.room ? ', ' + c.room : ''));
               }
             }
             const nowKey = 'cls-now-' + c.id + '-' + dateTag;
             if (diffMin <= 0 && diffMin > -1.5 && !notifiedKeys.has(nowKey)) {
               notifiedKeys.add(nowKey);
-              fireStudyNotification('Session starting now', c.subject + ' is starting now' + (c.room ? ' · ' + c.room : ''));
+              fireStudyNotification('Session starting now', c.subject + ' is starting now' + (c.room ? ', ' + c.room : ''));
             }
           });
           studyReminders.forEach(r => {
@@ -14806,7 +14806,7 @@ try {
               const key = 'lec-' + l.id;
               if (diffMin <= 10 && diffMin > 8.5 && !notifiedKeys.has(key)) {
                 notifiedKeys.add(key);
-                fireStudyNotification('Upcoming session', l.title + ' starts at ' + formatTime12(l.time) + ' · ' + cls.name);
+                fireStudyNotification('Upcoming session', l.title + ' starts at ' + formatTime12(l.time) + ', ' + cls.name);
               }
             });
             (cls.classwork || []).forEach(w => {

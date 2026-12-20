@@ -329,6 +329,7 @@
       short:   ['Needs more tokens', 'Above your allowance. Buy more tokens to unlock it.'],
       code:    ['Enter a code', 'Enter the token code you received.'],
       badcode: ['Code not valid', 'It may have expired or been used.'],
+      slow:    ['Too many tries', 'Please wait a few minutes and try again.'],
       missing: ['Tokens unavailable', 'Tokens aren\'t on for your account yet.']
     }[kind] || ['Tokens unavailable', 'Tokens aren\'t on for your account yet.'];
     if (typeof stitchWhy === 'function') stitchWhy(el, m[1], m[0]);
@@ -373,7 +374,7 @@
       S.busy = false;
       if (typeof stitchBusy === 'function') stitchBusy(el, null);
       if (typeof stitchShake === 'function') stitchShake(shakeRow);
-      payWhy(inp || el, 'badcode');
+      payWhy(inp || el, /rate_limited/i.test(String((e && e.message) || '')) ? 'slow' : 'badcode');
     }
   };
 

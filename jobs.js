@@ -2652,7 +2652,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           const keys = Object.keys(docs);
           if (!keys.length && !extra.length && !mine.coverNote) return '';
           const row = (label, name) => `<div class="op-row"><span class="ic">${opIcon('doc')}</span><span class="tx"><b>${escapeHtml(name || label)}</b><small>${escapeHtml(label)}</small></span></div>`;
-          return `<div class="op-lbl">Sent to the poster${mine.appliedAt ? ' · ' + escapeHtml(fmtJobDate(mine.appliedAt)) : ''}</div>
+          return `<div class="op-lbl">Sent to the poster${mine.appliedAt ? ', ' + escapeHtml(fmtJobDate(mine.appliedAt)) : ''}</div>
             <div class="op-rows">${keys.map(id => row(jobDocLabel(id), docs[id].fileName)).join('')}${extra.map(d => row('Other document', d.fileName)).join('')}</div>
             ${mine.coverNote ? `<div class="op-body" style="margin-top:8px;">${escapeHtml(mine.coverNote)}</div>` : ''}`;
         }
@@ -2679,7 +2679,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           let card;
           if (terminalMeta) {
             const cls = status === 'offer_accepted' ? 'ok' : (status === 'rejected' ? 'no' : '');
-            card = cxqCardHTML({ title: status === 'rejected' ? 'Not selected' : terminalMeta.label, sub: terminalMeta.message + (lastUpdate ? ' · ' + escapeHtml(fmtJobDate(lastUpdate)) : ''),
+            card = cxqCardHTML({ title: status === 'rejected' ? 'Not selected' : terminalMeta.label, sub: terminalMeta.message + (lastUpdate ? ', ' + escapeHtml(fmtJobDate(lastUpdate)) : ''),
               right: status === 'offer_accepted' ? opIcon('check') : '', rightCls: cls, cells });
           } else {
             const steps = JOB_PIPELINE_ORDER.filter(k => k !== 'saved');
@@ -2687,7 +2687,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             const meta = JOB_PIPELINE_META[status] || JOB_PIPELINE_META.applied;
             const short = { under_review: 'Review', shortlisted: 'Shortlist' };
             card = `<div class="cxq-card op-card">
-              <div class="top"><span class="tx"><b>${escapeHtml(meta.label)}</b><small>${escapeHtml(meta.message || '')}${lastUpdate ? ' · updated ' + escapeHtml(fmtJobDate(lastUpdate)) : ''}</small></span><span class="pc">${idx + 1}<i>/${steps.length}</i></span></div>
+              <div class="top"><span class="tx"><b>${escapeHtml(meta.label)}</b><small>${escapeHtml(meta.message || '')}${lastUpdate ? ', updated ' + escapeHtml(fmtJobDate(lastUpdate)) : ''}</small></span><span class="pc">${idx + 1}<i>/${steps.length}</i></span></div>
               <div class="op-track"><i style="width:${Math.round((idx + 0.5) / steps.length * 100)}%"></i></div>
               <div class="op-steps">${steps.map((k, i) => `<span class="${i === idx ? 'on' : ''}">${short[k] || JOB_PIPELINE_META[k].label}</span>`).join('')}</div>
               <div class="row">${cells.map(c => `<div class="cell"><b>${c[0]}</b><span>${c[1]}</span></div>`).join('')}</div>
@@ -2893,7 +2893,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
                     <div class="font-semibold text-sm truncate text-gray-800">${escapeHtml(job.title)}</div>
                     ${jobStatusBadge(job)}
                   </div>
-                  <div class="text-xs text-gray-400 truncate" style="margin-top:2px;font-family:'Gendy','Montserrat',sans-serif;">${job.type === 'Course' ? escapeHtml(stitchOrgName(job.sub)) : job.sub} · ${job.deadline}</div>
+                  <div class="text-xs text-gray-400 truncate" style="margin-top:2px;font-family:'Gendy','Montserrat',sans-serif;">${job.type === 'Course' ? escapeHtml(stitchOrgName(job.sub)) : job.sub}, ${job.deadline}</div>
                 </div>
                 ${`<button onclick="event.stopPropagation(); toggleSaveJob('${job.id}')" data-save-job="${job.id}" class="like-tap save-tap flex-shrink-0 p-1 opp-card-save${job.saved ? ' is-saved' : ''}" style="color:${job.saved ? ROYAL : '#9ca3af'};">${Icon(job.saved ? 'bookmark' : 'bookmarkOutline','w-5 h-5')}</button>`}
               </div>
@@ -3167,7 +3167,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             if (walletState.loaded) {
               try { const ch = chartColumnsCardHTML('', chartTimeline(paid, x => x.paid_at, x => Number(x.creator_net || 0) / CREATOR_AMOUNT_DIVISOR, 8, 7), '#1e90ff', chartCompact, 'Last 8 weeks'); if (ch) html += `<div class="op-sec">Your earnings</div>` + ch; } catch (e) {}
               const recent = paid.slice(0, 3);
-              if (recent.length) html += `<div class="op-sec">Recent sales</div>` + recent.map(x => walletRowHTML('money', escapeHtml(typeof creatorProductName === 'function' ? creatorProductName(x.product_type, x.product_id) : 'Sale'), `${escapeHtml(personName(walletState.people || {}, x.buyer_id))} · ${creatorDate(x.paid_at)}`, `<span class="op-st grn">+${dashMoney(x.creator_net)}</span>`)).join('');
+              if (recent.length) html += `<div class="op-sec">Recent sales</div>` + recent.map(x => walletRowHTML('money', escapeHtml(typeof creatorProductName === 'function' ? creatorProductName(x.product_type, x.product_id) : 'Sale'), `${escapeHtml(personName(walletState.people || {}, x.buyer_id))}, ${creatorDate(x.paid_at)}`, `<span class="op-st grn">+${dashMoney(x.creator_net)}</span>`)).join('');
             }
           }
           if (canSeePosterDashboard()) {
@@ -3175,7 +3175,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             const open = mine.filter(j => !(j.type !== 'Course' && isOpportunityDeadlinePassed(j)));
             const views = mine.reduce((n, j) => n + oppViewsOf(j.id), 0), people = mine.reduce((n, j) => n + (j.applicants || []).length, 0);
             const fresh = mine.reduce((n, j) => n + (j.type === 'Course' ? 0 : (j.applicants || []).filter(a => (a.status || 'applied') === 'applied').length), 0);
-            html += `<div class="op-sec">Your listings</div><button class="op-prow" onclick="${currentOverlayKind === 'adminDashboard' ? 'setAdminMyDashTab' : 'setDashboardTab'}('listings')"><span class="op-ric">${opIcon('briefcase')}</span><span class="tx"><b>${open.length} open · ${mine.length - open.length} closed</b><small>${views} views · ${people} ${people === 1 ? 'applicant' : 'applicants'}</small></span>${fresh ? `<span class="op-st">${fresh} new</span>` : ''}<span class="op-chev">${opIcon('chev')}</span></button>`;
+            html += `<div class="op-sec">Your listings</div><button class="op-prow" onclick="${currentOverlayKind === 'adminDashboard' ? 'setAdminMyDashTab' : 'setDashboardTab'}('listings')"><span class="op-ric">${opIcon('briefcase')}</span><span class="tx"><b>${open.length} open, ${mine.length - open.length} closed</b><small>${views} views, ${people} ${people === 1 ? 'applicant' : 'applicants'}</small></span>${fresh ? `<span class="op-st">${fresh} new</span>` : ''}<span class="op-chev">${opIcon('chev')}</span></button>`;
           }
           return html ? `<div class="op-pg">${html}</div>` : '<div class="op-empty">Nothing to show yet.</div>';
         }
@@ -3274,20 +3274,20 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           const row = j => {
             const n = newOf(j), c = (j.applicants || []).length, course = isCourseJob(j);
             const when = course ? (j.deadline || 'Self-paced') : ((j.type !== 'Course' && isOpportunityDeadlinePassed(j)) ? 'Closed' : 'Closes ' + ((j.deadline || '').replace(/^Deadline\s+/i, '') || '—'));
-            return `<button class="op-prow" onclick="openPosterListing('${j.id}')"><span class="tx"><b>${escapeHtml(j.title)}</b><small>${escapeHtml(when)} · ${oppViewsOf(j.id)} views · ${c} ${course ? 'enrolled' : (c === 1 ? 'applicant' : 'applicants')}</small></span>${n && !course ? `<span class="op-st">${n} new</span>` : ''}<span class="op-chev">${opIcon('chev')}</span></button>`;
+            return `<button class="op-prow" onclick="openPosterListing('${j.id}')"><span class="tx"><b>${escapeHtml(j.title)}</b><small>${escapeHtml(when)}, ${oppViewsOf(j.id)} views, ${c} ${course ? 'enrolled' : (c === 1 ? 'applicant' : 'applicants')}</small></span>${n && !course ? `<span class="op-st">${n} new</span>` : ''}<span class="op-chev">${opIcon('chev')}</span></button>`;
           };
-          const draftRow = r => `<div class="op-prow"><button class="tx" style="text-align:left;" onclick="openOppDraft('${r.id}')"><b>${escapeHtml((r.draft && r.draft.title) || 'Untitled listing')}</b><small>Draft · saved ${escapeHtml(fmtJobDate(r.at))} · step ${(r.page || 0) + 1} of 3</small></button><span class="op-st gry">Draft</span><button class="op-link" onclick="deleteOppDraft('${r.id}')">Delete</button></div>`;
+          const draftRow = r => `<div class="op-prow"><button class="tx" style="text-align:left;" onclick="openOppDraft('${r.id}')"><b>${escapeHtml((r.draft && r.draft.title) || 'Untitled listing')}</b><small>Draft, saved ${escapeHtml(fmtJobDate(r.at))}, step ${(r.page || 0) + 1} of 3</small></button><span class="op-st gry">Draft</span><button class="op-link" onclick="deleteOppDraft('${r.id}')">Delete</button></div>`;
           const list = posterListTab === 'drafts' ? drafts.map(draftRow).join('') : (posterListTab === 'closed' ? closed : open).map(row).join('');
           const needs = [];
           jobs.forEach(j => { if (isCourseJob(j)) return; (j.applicants || []).forEach(a => { const st = a.status || 'applied'; if (st === 'applied') needs.push({ j, a, t: 'New applicant', ts: a.appliedAt }); else if (st === 'offer_accepted' && Date.now() - (a.statusUpdatedAt || 0) < 7 * 864e5) needs.push({ j, a, t: 'Accepted your offer', ts: a.statusUpdatedAt }); }); });
           needs.sort((x, y) => (y.ts || 0) - (x.ts || 0));
           return `<div class="op-pg">
-              <div class="cxq-card op-card" style="margin-top:4px;"><div class="top"><span class="tx"><b>All listings</b><small>${open.length} open · ${closed.length} closed${drafts.length ? ' · ' + drafts.length + (drafts.length === 1 ? ' draft' : ' drafts') : ''}</small></span></div>
-                <div class="row"><div class="cell"><b>${views}</b><span>Views</span></div><div class="cell"><b>${people}</b><span>Applicants · ${pct(people, views)}</span></div><div class="cell"><b>${interviews}</b><span>Interviews · ${pct(interviews, people)}</span></div></div>
+              <div class="cxq-card op-card" style="margin-top:4px;"><div class="top"><span class="tx"><b>All listings</b><small>${open.length} open, ${closed.length} closed${drafts.length ? ', ' + drafts.length + (drafts.length === 1 ? ' draft' : ' drafts') : ''}</small></span></div>
+                <div class="row"><div class="cell"><b>${views}</b><span>Views</span></div><div class="cell"><b>${people}</b><span>Applicants ${pct(people, views)}</span></div><div class="cell"><b>${interviews}</b><span>Interviews ${pct(interviews, people)}</span></div></div>
                 ${opActs([`<button class="act" onclick="openPostOpportunity()">New listing</button>`, `<button class="act" onclick="sharePosterListings()">Share</button>`])}</div>
               <div class="op-pills" style="margin:16px 0 4px;">${tabs.map(([k, l, n]) => `<button class="op-pill op-tab${posterListTab === k ? ' on' : ''}" onclick="setPosterListTab('${k}')">${l}${n ? ' ' + n : ''}</button>`).join('')}</div>
               ${list || `<div class="op-empty">${posterListTab === 'drafts' ? 'No drafts. Use Save as draft in a new listing to finish it later.' : (posterListTab === 'closed' ? 'No closed listings.' : 'No open listings right now.')}</div>`}
-              ${needs.length ? `<div class="op-sec" style="margin-top:22px;">Needs you</div>${needs.slice(0, 6).map(x => `<button class="op-prow" onclick="openPosterListing('${x.j.id}');setTimeout(function(){openJobDashboardApplicant('${x.a.id}')},0)">${jobApplicantAvatarHTML(x.a, 'w-11 h-11', 'w-5 h-5')}<span class="tx"><b>${escapeHtml(x.a.name || 'Applicant')}</b><small>${escapeHtml(x.t)} · ${escapeHtml(x.j.title)}</small></span><span class="op-chev">${opIcon('chev')}</span></button>`).join('')}` : ''}
+              ${needs.length ? `<div class="op-sec" style="margin-top:22px;">Needs you</div>${needs.slice(0, 6).map(x => `<button class="op-prow" onclick="openPosterListing('${x.j.id}');setTimeout(function(){openJobDashboardApplicant('${x.a.id}')},0)">${jobApplicantAvatarHTML(x.a, 'w-11 h-11', 'w-5 h-5')}<span class="tx"><b>${escapeHtml(x.a.name || 'Applicant')}</b><small>${escapeHtml(x.t)}, ${escapeHtml(x.j.title)}</small></span><span class="op-chev">${opIcon('chev')}</span></button>`).join('')}` : ''}
             </div>`;
         }
 
@@ -3697,7 +3697,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           notifyUserRemote(applicantId, {
             type: 'interview_scheduled',
             title: rescheduled ? 'Interview rescheduled' : 'Interview scheduled',
-            message: `Your interview for "${job.title}" is on ${jobInterviewWhenText(iv)} · ${jobInterviewWhereText(iv)}.`,
+            message: `Your interview for "${job.title}" is on ${jobInterviewWhenText(iv)}, ${jobInterviewWhereText(iv)}.`,
             jobId: job.id,
             metadata: { jobId: job.id, jobTitle: job.title, date: iv.date, time: iv.time, mode: iv.mode, location: iv.location },
           });
@@ -4083,11 +4083,11 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           const steps = [['applied','Applied'],['under_review','Review'],['shortlisted','Shortlist'],['interview','Interview'],['offer','Offer']];
           if (terminal) {
             const cls = cur === 'offer_accepted' ? 'ok' : (cur === 'rejected' ? 'no' : '');
-            return cxqCardHTML({ title: cur === 'rejected' ? 'Not selected' : terminal.label, sub: terminal.message + (a.statusUpdatedAt ? ' · ' + escapeHtml(fmtJobDate(a.statusUpdatedAt)) : ''), right: cur === 'offer_accepted' ? opIcon('check') : '', rightCls: cls }) + more;
+            return cxqCardHTML({ title: cur === 'rejected' ? 'Not selected' : terminal.label, sub: terminal.message + (a.statusUpdatedAt ? ', ' + escapeHtml(fmtJobDate(a.statusUpdatedAt)) : ''), right: cur === 'offer_accepted' ? opIcon('check') : '', rightCls: cls }) + more;
           }
           const idx = Math.max(0, steps.findIndex(x => x[0] === cur));
           const meta = JOB_PIPELINE_META[cur] || JOB_PIPELINE_META.applied;
-          const iv = a.interview && a.interview.date && cur === 'interview' ? jobInterviewWhenText(a.interview) + ' · ' + jobInterviewWhereText(a.interview) : '';
+          const iv = a.interview && a.interview.date && cur === 'interview' ? jobInterviewWhenText(a.interview) + ', ' + jobInterviewWhereText(a.interview) : '';
           const sub = iv || (cur === 'offer' ? 'Offer sent. Waiting for their reply.' : cur === 'applied' ? 'New. Tap a stage below to move them along.' : 'Tap a stage below to move them along.');
           const pill = (k, label) => {
             const on = k === cur, done = steps.findIndex(x => x[0] === k) < idx;
@@ -4112,7 +4112,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           const roleItem = qa.find(x => x.id === 'role' || /which role/i.test(x.q));
           const qaRest = qa.filter(x => x !== roleItem);
           const age = jobAgeFromISO(a.dob);
-          const sub = [a.location || '', age !== '' ? age + ' years old' : '', a.appliedAt ? 'applied ' + fmtJobDate(a.appliedAt) : ''].filter(Boolean).join(' · ');
+          const sub = [a.location || '', age !== '' ? age + ' years old' : '', a.appliedAt ? 'applied ' + fmtJobDate(a.appliedAt) : ''].filter(Boolean).join(', ');
           const info = (ic, v, l, link) => v ? `<div class="op-row"><span class="ic">${opIcon(ic)}</span><span class="tx"><b>${escapeHtml(v)}</b><small>${l}</small></span>${link || ''}</div>` : '';
           const tel = String(a.phone || '').replace(/[^0-9+]/g, '');
           const contact = info('mail', a.email, 'Email', a.email ? `<a class="op-link" href="mailto:${encodeURIComponent(a.email).replace(/%40/g, '@')}">Email</a>` : '') + info('phone', a.phone, 'Phone', tel ? `<a class="op-link" href="tel:${tel}">Call</a>` : '') + info('pin', a.location, 'Location') + info('calendar', a.dob ? isoToTypedDate(a.dob) : '', 'Date of birth');
@@ -4190,7 +4190,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
               ${menuOverlayHeader(isCourse ? 'Overview' : 'Your listing', jobDashboardMenuOpen, 'toggleJobDashboardMenu', jobDashboardMenuDropdownHTML(job), {backFn: 'jobDashboardBack', titleSize: 'text-lg', shortDashes: true, menuEnd: true, deskCrumb: [['Opportunities', "jobDashboardBack()"], ['Overview']] })}
               <div class="flex-1 overflow-y-auto px-5 pb-8">
                 <div class="op-pg" style="margin-top:6px;"><div class="op-title" style="font-size:21px;">${escapeHtml(job.title)}</div>
-                  <div class="op-sub">${isCourse ? 'Course listing' : (isOpportunityDeadlinePassed(job) ? 'Closed · ' : 'Closes ') + escapeHtml((job.deadline || '').replace(/^Deadline\s+/i, '') || 'no deadline') + (!isOpportunityDeadlinePassed(job) && oppDaysLeftLabel(job) ? ' · ' + escapeHtml(oppDaysLeftLabel(job)) : '')}</div></div>
+                  <div class="op-sub">${isCourse ? 'Course listing' : (isOpportunityDeadlinePassed(job) ? 'Closed, ' : 'Closes ') + escapeHtml((job.deadline || '').replace(/^Deadline\s+/i, '') || 'no deadline') + (!isOpportunityDeadlinePassed(job) && oppDaysLeftLabel(job) ? ', ' + escapeHtml(oppDaysLeftLabel(job)) : '')}</div></div>
                 ${(() => { const v = oppViewsOf(job.id), n = people.length, sl = people.filter(a => ['shortlisted', 'interview', 'offer', 'offer_accepted'].includes(a.status || 'applied')).length;
                   return `<div class="cxq-card op-card"><div class="top"><span class="tx"><b>How it's doing</b><small>Each person counts once</small></span><span class="pc">${v ? Math.round(n / v * 100) + '%' : '—'}</span></div>
                     <div class="row"><div class="cell"><b>${v}</b><span>Views</span></div><div class="cell"><b>${n}</b><span>${isCourse ? 'Enrolled' : 'Applicants'}</span></div><div class="cell"><b>${isCourse ? '—' : sl}</b><span>${isCourse ? '' : 'Shortlisted'}</span></div></div>
@@ -4413,7 +4413,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           const payBits = [byKey.payType && byKey.payType.value, byKey.stipend && byKey.stipend.value, byKey.pay && byKey.pay.value].filter(Boolean);
           const used = { where: 1, studyWhere: 1, payType: 1, stipend: 1, pay: 1, length: 1, employment: 1, hours: 1 };
           det.forEach(x => { if (!used[x.key]) cards.push({ icon: x.icon || 'check', label: x.label, value: x.value, sub: '' }); });
-          if (payBits.length) cards.push({ icon: 'money', label: 'Pay', value: payBits[0], sub: payBits.slice(1).join(' · ') });
+          if (payBits.length) cards.push({ icon: 'money', label: 'Pay', value: payBits[0], sub: payBits.slice(1).join(', ') });
           if (isCourse) cards.push({ icon: 'money', label: 'Price', value: job.priceType === 'paid' ? (job.price || 'Paid') : 'Free', sub: '' });
           return cards;
         }
@@ -4441,12 +4441,12 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           const dl = (job.deadline || '').replace(/^Deadline\s+/i, '');
           if (dl) rows.push(opFactRow('calendar', dl, isCourse ? 'Start' : 'Deadline', isCourse ? '' : escapeHtml(oppDaysLeftLabel(job))));
           const whereDet = byKey.where || byKey.studyWhere;
-          rows.push(opFactRow('pin', [job.mode || 'On-site', whereDet && whereDet.value !== job.mode ? whereDet.value : ''].filter(Boolean).join(' · '), 'Location'));
+          rows.push(opFactRow('pin', [job.mode || 'On-site', whereDet && whereDet.value !== job.mode ? whereDet.value : ''].filter(Boolean).join(', '), 'Location'));
           const payBits = [byKey.pay && byKey.pay.value, byKey.stipend && byKey.stipend.value, byKey.payType && byKey.payType.value].filter(Boolean);
-          if (payBits.length) rows.push(opFactRow('money', payBits[0], ['Pay'].concat(payBits.slice(1)).join(' · ')));
+          if (payBits.length) rows.push(opFactRow('money', payBits[0], ['Pay'].concat(payBits.slice(1)).join(', ')));
           if (isCourse) rows.push(opFactRow('money', job.priceType === 'paid' ? (job.price || 'Paid') : 'Free', 'Price'));
           const pattern = [byKey.length && byKey.length.value, byKey.employment && byKey.employment.value, byKey.hours && byKey.hours.value, job.duration].filter(Boolean);
-          if (pattern.length) rows.push(opFactRow('clock', pattern.slice(0, 2).join(' · '), 'Length'));
+          if (pattern.length) rows.push(opFactRow('clock', pattern.slice(0, 2).join(', '), 'Length'));
           const used = { where: 1, studyWhere: 1, payType: 1, stipend: 1, pay: 1, length: 1, employment: 1, hours: 1 };
           det.forEach(x => { if (!used[x.key]) rows.push(opFactRow('check', x.value, x.label || '')); });
           const secs = oppDescSections(job.description).filter(x => !/^HOW TO (APPLY|JOIN)$/.test(x.h));
@@ -4762,7 +4762,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           const doc = jobApplyDraft.documents[docId];
           const inputId = 'job-apply-doc-input-' + docId;
           return `<div class="op-row"><input type="file" id="${inputId}" accept="${accept}" class="hidden" onchange="handleJobApplyDocSelect(event, '${docId}')">
-            <span class="ic">${opIcon('doc')}</span><span class="tx"><b>${escapeHtml(label)}</b><small>${doc ? escapeHtml(doc.fileName) + (doc.saved ? ' · from your saved files' : '') : (required ? 'Required' : 'Optional')}</small></span>
+            <span class="ic">${opIcon('doc')}</span><span class="tx"><b>${escapeHtml(label)}</b><small>${doc ? escapeHtml(doc.fileName) + (doc.saved ? ', from your saved files' : '') : (required ? 'Required' : 'Optional')}</small></span>
             ${doc ? `<span class="op-st">Attached</span><button class="op-link" onclick="clearJobApplyDoc('${docId}')">Remove</button>` : `<button class="op-link" onclick="document.getElementById('${inputId}').click()">Add</button>`}</div>`;
         }
 
@@ -5675,7 +5675,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <circle cx="295" cy="768" r="32" fill="#1a7cff"/>
               <path d="M280 768l11 11 20-22" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
               <text x="354" y="781" font-size="40" font-weight="800" fill="#0f1f3d">CV scanned</text>
-              ${card(222, 92, 'UI Designer', 'Accra · Full-time', 0.3)}
+              ${card(222, 92, 'UI Designer', 'Accra, Full-time', 0.3)}
               ${card(432, 86, 'UX Researcher', 'Remote', 0.5)}
               ${card(642, 74, 'Brand Intern', 'Kumasi', 0.7)}
             </svg>`;
@@ -5777,7 +5777,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <span class="flex-shrink-0 flex items-center justify-center" style="width:22px;height:22px;border-radius:9999px;${selected ? 'background:#1e90ff;border:2px solid #1e90ff;' : 'border:2px solid #c5cedd;'}">${selected ? '<span style="width:8px;height:8px;border-radius:9999px;background:#fff;"></span>' : ''}</span>
               <span class="flex-1 min-w-0">
                 <span style="font-size:16px;font-weight:700;color:#0f172a;">${plan.label}</span>
-                <span class="block" style="font-size:11.5px;color:#64748b;margin-top:1px;">Billed every ${plan.unit}${best ? ` · <b style="white-space:nowrap;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#1e90ff;font-size:10px;">Best value</b>` : ''}</span>
+                <span class="block" style="font-size:11.5px;color:#64748b;margin-top:1px;">Billed every ${plan.unit}${best ? `, <b style="white-space:nowrap;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#1e90ff;font-size:10px;">Best value</b>` : ''}</span>
               </span>
               <span class="text-right flex-shrink-0"><span style="font-family:'Gendy','Montserrat',sans-serif;font-size:24px;color:${selected ? '#1e90ff' : '#0f172a'};">GHS ${plan.price}</span><span style="font-size:12px;color:#64748b;"> /${plan.unit}</span></span>
             </button>`;
@@ -5816,7 +5816,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               </div>
             </div>
             </div>
-            ${chosen ? `<div class="flow-float"><div class="max-w-2xl mx-auto"><button type="button" class="flow-pill flow-pill-go" style="width:100%;" onclick="openCareerSubscribeSheet()">Continue with ${chosen.label} · GHS ${chosen.price}</button></div></div>` : ''}
+            ${chosen ? `<div class="flow-float"><div class="max-w-2xl mx-auto"><button type="button" class="flow-pill flow-pill-go" style="width:100%;" onclick="openCareerSubscribeSheet()">Continue with ${chosen.label} for GHS ${chosen.price}</button></div></div>` : ''}
             `;
         }
         // Slide-up sheet shown when "Subscribe" is tapped: spells out the plan, price, end date and
@@ -5844,7 +5844,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <div class="text-sm text-gray-500 mb-4">Stittch Bot is your job-hunting assistant inside Stittch. This plan is what keeps it working for you until ${escapeHtml(careerPlanDateLabel(careerPlanEndDate(plan)))}.</div>
             </div>
             <div class="mb-3">
-              ${row('Plan', escapeHtml(plan.label) + ' · GH₵' + plan.price + ' per ' + plan.unit)}
+              ${row('Plan', escapeHtml(plan.label) + ', GH₵' + plan.price + ' per ' + plan.unit)}
               ${row('You pay today', 'GH₵' + plan.price)}
               ${row('Access until', escapeHtml(careerPlanDateLabel(careerPlanEndDate(plan))))}
             </div>
@@ -5962,7 +5962,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (!showSubscribe && !showRenew) return '';
           const label = showSubscribe ? 'Subscribe' : 'Renew subscription';
           const note = showSubscribe
-            ? (active ? `Cancelled · access until ${careerPlanDateLabel(sub.expiresAt)}` : 'Your Stittch Bot subscription has ended')
+            ? (active ? `Cancelled, access until ${careerPlanDateLabel(sub.expiresAt)}` : 'Your Stittch Bot subscription has ended')
             : `Ends ${careerPlanDateLabel(sub.expiresAt)}`;
           return `
             <div id="career-subscribe-pill-wrap" class="flex-shrink-0 w-full px-5" style="padding-top:10px;padding-bottom:max(18px, env(safe-area-inset-bottom));background:linear-gradient(to top, rgba(255,255,255,0.96) 70%, rgba(255,255,255,0));">
@@ -6464,7 +6464,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const funnel = '';
           const trendTotal = s.weekly.reduce((a, b) => a + b, 0);
           const trend = card(`
-            ${title('Applications sent', `Last 6 weeks${trendTotal ? ' · ' + trendTotal : ''}`)}
+            ${title('Applications sent', `Last 6 weeks${trendTotal ? ', ' + trendTotal : ''}`)}
             ${careerTrendSVG(s.weekly, s.weekLabels)}`);
           const statusSegs = [
             { label: 'Waiting', n: s.waiting, color: '#94a3b8' }, { label: 'Under review', n: s.reviewing, color: '#b45309' },
@@ -6976,7 +6976,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                   <div class="flex items-start gap-2">
                     <div class="flex-1 min-w-0">
                       <div class="text-sm font-semibold text-gray-800 truncate">${escapeHtml(x.job.title)}</div>
-                      <div class="text-xs text-gray-400 truncate">${escapeHtml(stitchOrgName(x.job.org || x.job.sub || ''))}${x.job.org || x.job.sub ? ' · ' : ''}Sent ${escapeHtml(careerPlanDateLabel(x.rec.ts))}</div>
+                      <div class="text-xs text-gray-400 truncate">${escapeHtml(stitchOrgName(x.job.org || x.job.sub || ''))}${x.job.org || x.job.sub ? ', ' : ''}Sent ${escapeHtml(careerPlanDateLabel(x.rec.ts))}</div>
                       ${x.rec.sent && x.rec.sent.length ? `<div class="text-xs text-gray-500" style="margin-top:2px;">Documents sent: ${escapeHtml(x.rec.sent.join(', '))}</div>` : ''}
                     </div>
                     <span class="flex-shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full jb-pill" style="${x.rec.by === 'auto' ? `background:rgba(10,37,64,0.08);color:${NAVY};` : 'background:rgba(128,128,128,0.15);color:#6b7280;'}">${x.rec.by === 'auto' ? 'Auto' : 'You chose'}</span>
@@ -7015,17 +7015,17 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <div class="flex items-center gap-3" style="margin-top:4px;">
                 ${botIcon}
                 <div class="flex-1 min-w-0">
-                  <div style="font-size:15px;font-weight:700;color:#0f172a;">Stittch Bot · ${escapeHtml(plan.label)}</div>
+                  <div style="font-size:15px;font-weight:700;color:#0f172a;">Stittch Bot: ${escapeHtml(plan.label)}</div>
                   <div style="font-size:12px;font-weight:800;color:${statusColor};">${status}</div>
                 </div>
               </div>
               <div style="margin:22px 0 4px;">
                 <div class="disp" style="font-family:'Gendy','Montserrat',sans-serif;font-size:46px;line-height:1;color:${bigColor};">${active ? `${leftDays} day${leftDays === 1 ? '' : 's'}` : 'Ended'}</div>
-                <div style="font-size:12.5px;color:#64748b;margin-top:6px;">${active ? (sub.cancelled ? 'left · then matching and auto apply stop' : (soon ? 'left · auto apply pauses after this' : `left · renews ${escapeHtml(careerPlanDateLabel(sub.expiresAt))}`)) : `on ${escapeHtml(careerPlanDateLabel(sub.expiresAt))} · auto apply is paused`}</div>
+                <div style="font-size:12.5px;color:#64748b;margin-top:6px;">${active ? (sub.cancelled ? 'left, then matching and auto apply stop' : (soon ? 'left, auto apply pauses after this' : `left, renews ${escapeHtml(careerPlanDateLabel(sub.expiresAt))}`)) : `on ${escapeHtml(careerPlanDateLabel(sub.expiresAt))}, auto apply is paused`}</div>
               </div>
               <div style="height:7px;border-radius:9999px;background:#e5eaf3;overflow:hidden;margin:12px 0 18px;"><div style="height:100%;width:${active ? pct : 100}%;border-radius:9999px;background:${active ? barBg : '#ef4444'};"></div></div>
               <div>
-                ${row('Plan', escapeHtml(plan.label) + ' · GH₵' + (sub.amount != null ? sub.amount : plan.price) + ' per ' + plan.unit)}
+                ${row('Plan', escapeHtml(plan.label) + ', GH₵' + (sub.amount != null ? sub.amount : plan.price) + ' per ' + plan.unit)}
                 ${row('Started', escapeHtml(careerPlanDateLabel(sub.startedAt)))}
                 ${row(!active ? 'Ended' : (sub.cancelled ? 'Access until' : (soon ? 'Ends' : 'Renews')), escapeHtml(careerPlanDateLabel(sub.expiresAt)))}
                 ${sub.cancelled && sub.cancelledAt ? row('Cancelled on', escapeHtml(careerPlanDateLabel(sub.cancelledAt))) : ''}
@@ -7092,7 +7092,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const plural = t => ({ Job: 'Jobs', Internship: 'Internships', Scholarship: 'Scholarships', Course: 'Courses', 'Part-time': 'Part-time', Other: 'Other' })[t] || t;
           const row = j => {
             const when = j.type === 'Course' ? 'course' : ((j.type !== 'Course' && isOpportunityDeadlinePassed(j)) ? 'closed' : 'closes ' + ((j.deadline || '').replace(/^Deadline\s+/i, '') || '—'));
-            return `<div class="op-prow"><button class="tx" style="text-align:left;background:none;padding:0;" onclick="openJobDetail('${j.id}')"><b>${escapeHtml(j.title)}</b><small>${escapeHtml([j.org || j.company, when].filter(Boolean).join(' · '))}</small></button><button class="op-save on" aria-label="Remove from saved" onclick="toggleSaveJob('${j.id}')">${opIcon('bookmark')}</button></div>`;
+            return `<div class="op-prow"><button class="tx" style="text-align:left;background:none;padding:0;" onclick="openJobDetail('${j.id}')"><b>${escapeHtml(j.title)}</b><small>${escapeHtml([j.org || j.company, when].filter(Boolean).join(', '))}</small></button><button class="op-save on" aria-label="Remove from saved" onclick="toggleSaveJob('${j.id}')">${opIcon('bookmark')}</button></div>`;
           };
           return `
             <div class="flex-1 overflow-y-auto" style="padding-bottom:30px;">
@@ -7121,7 +7121,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (!sub) return '';
           const plan = CAREER_PLANS[sub.plan] || CAREER_PLANS.monthly;
           const active = careerSubscriptionActive();
-          const status = !active ? `Ended ${careerPlanDateLabel(sub.expiresAt)}` : (sub.cancelled ? `Cancelled · access until ${careerPlanDateLabel(sub.expiresAt)}` : `${plan.label} plan · paid through ${careerPlanDateLabel(sub.expiresAt)}`);
+          const status = !active ? `Ended ${careerPlanDateLabel(sub.expiresAt)}` : (sub.cancelled ? `Cancelled, access until ${careerPlanDateLabel(sub.expiresAt)}` : `${plan.label} plan, paid through ${careerPlanDateLabel(sub.expiresAt)}`);
           return `
             <div class="px-1 mb-5">
               <div class="flex items-center gap-3">
@@ -7155,7 +7155,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <div class="max-w-2xl mx-auto" style="display:flex;gap:5px;">${segs}</div>
             </div>
             <div class="px-5" style="padding-top:18px;padding-bottom:12px;"><div class="max-w-2xl mx-auto">
-              <div class="pa-kick">Step ${stepNum} of ${total} · ${careerStartPageKick[stepId] || ''}</div>
+              <div class="pa-kick">Step ${stepNum} of ${total}: ${careerStartPageKick[stepId] || ''}</div>
               <h2 class="pa-h2">${careerStartStepTitle(stepId)}</h2>
               <div class="pa-sub">${careerStartStepSub(stepId)}</div>
             </div></div>
@@ -7888,7 +7888,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                 const key = 'iv:' + job.id + ':' + mine.interview.date + mine.interview.time;
                 if (!p.botSeen[key]) {
                   p.botSeen[key] = 1; changed = true;
-                  careerBotLog(`Interview session for "${job.title}": ${jobInterviewWhenText(mine.interview)} · ${jobInterviewWhereText(mine.interview)}.`, job.id, true);
+                  careerBotLog(`Interview session for "${job.title}": ${jobInterviewWhenText(mine.interview)}, ${jobInterviewWhereText(mine.interview)}.`, job.id, true);
                 }
               }
             } else if ((p.matches || []).some(m => m.id === job.id)) {
@@ -8029,7 +8029,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                   
                   <div class="flex-1 min-w-0">
                     <div class="text-sm font-semibold text-gray-800 truncate">${p.resumeFileName ? escapeHtml(p.resumeFileName) : 'No resume attached'}</div>
-                    <div class="text-xs text-gray-400">${escapeHtml(p.fullName || '')}${p.fullName && p.email ? ' · ' : ''}${escapeHtml(p.email || '')}</div>
+                    <div class="text-xs text-gray-400">${escapeHtml(p.fullName || '')}${p.fullName && p.email ? ', ' : ''}${escapeHtml(p.email || '')}</div>
                   </div>
                   
                 </div>
@@ -8349,7 +8349,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const isCourse = job.type === 'Course';
           const busy = jobApplyPaymentBusy || jobApplySubmitBusy;
           const header = menuOverlayHeader(isCourse ? 'Enroll' : 'Apply', false, 'toggleJobApplyMenu', '', { center: true, shortDashes: false, menuIcon: 'dashesMid', deskCrumb: [[isCourse ? 'Courses' : 'Opportunities', "closeOverlay()"], [isCourse ? 'Enroll' : 'Apply']] });
-          const mini = `<div class="op-row" style="padding-top:2px;"><span class="tx"><b>${escapeHtml(job.title)}</b><small>${isCourse ? escapeHtml(stitchOrgName(job.org)) : escapeHtml([job.org, (job.deadline || '').replace(/^Deadline\s+/i, 'closes ')].filter(Boolean).join(' · '))}</small></span></div>`;
+          const mini = `<div class="op-row" style="padding-top:2px;"><span class="tx"><b>${escapeHtml(job.title)}</b><small>${isCourse ? escapeHtml(stitchOrgName(job.org)) : escapeHtml([job.org, (job.deadline || '').replace(/^Deadline\s+/i, 'closes ')].filter(Boolean).join(', '))}</small></span></div>`;
           const step = n => `<div class="op-step"><span class="op-pill op-tab on">Step ${n} of 3</span><span class="op-sub">${['Your details', 'Questions and documents', 'Check and send'][n - 1]}</span></div>`;
           const details = `${jobApplyFieldRow('Full name', 'fullName', 'e.g. Ama Konadu')}${jobApplyFieldRow('Email', 'email', 'e.g. you@email.com', 'email')}${jobApplyFieldRow('Phone', 'phone', 'e.g. 024 123 4567', 'tel')}${jobApplyDobRow()}${jobApplyFieldRow('Location', 'location', 'e.g. Accra, Ghana')}`;
           const foot = (btns) => `<div class="op-foot">${btns}</div>`;
@@ -8376,7 +8376,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             const nDocs = Object.keys(d.documents || {}).length + (d.additionalDocuments || []).length;
             const nAns = Object.values(d.answers || {}).filter(v => String(v || '').trim()).length;
             body = `${step(3)}
-              <div class="cxq-card op-card"><div class="top"><span class="tx"><b>${escapeHtml(job.title)}</b><small>${escapeHtml(job.org || '')} · goes straight to the poster</small></span></div>
+              <div class="cxq-card op-card"><div class="top"><span class="tx"><b>${escapeHtml(job.title)}</b><small>${escapeHtml(job.org || '')}, goes straight to the poster</small></span></div>
                 <div class="row"><div class="cell"><b>${escapeHtml((d.fullName || '').split(' ')[0] || '—')}</b><span>Your details</span></div><div class="cell"><b>${nAns}</b><span>${nAns === 1 ? 'Answer' : 'Answers'}</span></div><div class="cell"><b>${nDocs}</b><span>${nDocs === 1 ? 'Document' : 'Documents'}</span></div></div>
                 ${opActs([`<button class="act" onclick="jobApplyGo(1)">Edit details</button>`, `<button class="act" onclick="jobApplyGo(2)">Edit answers</button>`])}</div>
               ${oppApplyConfig(job) ? '' : `<div class="op-lbl">Cover note (optional)</div><textarea oninput="updateJobApplyField('letterText', this.value)" placeholder="A short note to the poster..." rows="4" class="op-in bg-transparent">${escapeHtml(d.letterText || '')}</textarea>`}
@@ -8605,7 +8605,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             requiredDocs: d.requiredDocs || [], roles: d.roles || [], details: (function(){ try { return oppPostDetails(); } catch (e) { return []; } })(), applicants: [], applyMethod: d.applyMethod || 'inapp', website: d.website || '', priceType: d.priceType, price: d.price, coverImage: d.coverImage || '' };
           let body = ''; try { body = jobDetailBodyHTML(job); } catch (e) { body = `<div class="op-body">${escapeHtml(job.description)}</div>`; }
           const w = document.createElement('div'); w.id = 'op-preview'; w.className = 'op-preview';
-          w.innerHTML = `<div class="op-prev-top"><span class="op-sub">Preview · how applicants see it</span><button class="op-link" onclick="closeOppPreview()">Close</button></div>
+          w.innerHTML = `<div class="op-prev-top"><span class="op-sub">Preview: how applicants see it</span><button class="op-link" onclick="closeOppPreview()">Close</button></div>
             <div class="op-prev-body op-pg"><div class="op-title" style="margin-top:6px;">${escapeHtml(job.title)}</div><div class="op-sub" style="margin-bottom:10px;">${escapeHtml(job.org)}</div>${body}</div>`;
           document.body.appendChild(w);
         }
@@ -8750,8 +8750,8 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             const iconByType = { Job:'briefcase', Internship:'graduate', 'Part-time':'briefcase', Scholarship:'graduate', Course:'chart', Other:'briefcase' };
             const priceLabel = isCourse ? (d.priceType === 'paid' ? d.price.trim() : 'Free') : '';
             const sub = isCourse
-              ? [d.org, (d.place || '').trim(), d.duration].filter(Boolean).join(' · ')
-              : [d.org, d.mode === 'Online' ? (d.location || 'Online') : (d.location || 'On-site'), d.mode === 'Online' ? (d.place || '').trim() : '', d.duration].filter(Boolean).join(' · ');
+              ? [d.org, (d.place || '').trim(), d.duration].filter(Boolean).join(', ')
+              : [d.org, d.mode === 'Online' ? (d.location || 'Online') : (d.location || 'On-site'), d.mode === 'Online' ? (d.place || '').trim() : '', d.duration].filter(Boolean).join(', ');
             const fields = {
               icon: iconByType[d.type] || 'briefcase',
               title: d.title.trim(),
@@ -9410,7 +9410,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const outcome = item.decision === 'listing_removed' ? 'Listing removed' : 'Dismissed';
           return `
             <div class="py-3 border-b border-gray-200">
-              <div class="text-xs text-gray-400 mb-0.5">${outcome}${when ? ' · ' + when : ''}</div>
+              <div class="text-xs text-gray-400 mb-0.5">${outcome}${when ? ', ' + when : ''}</div>
               <div class="text-sm text-gray-700">Report on ${item.job ? escapeHtml(item.job.title) : 'a listing'} by ${who}</div>
             </div>`;
         }
@@ -9428,7 +9428,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const isApproved = app.poster_status === 'approved';
           const details = open ? `
             <div class="pt-3">
-              <div class="text-xs text-gray-500 mb-2">${escapeHtml(roleLabel)}${categoryLabel ? ' · ' + escapeHtml(categoryLabel) : ''}${established ? ' · Est. ' + established : ''}${app.poster_business_website ? ` · <a href="${escapeHtml(app.poster_business_website)}" target="_blank" rel="noopener" style="color:${NAVY};">Website</a>` : ''}</div>
+              <div class="text-xs text-gray-500 mb-2">${escapeHtml(roleLabel)}${categoryLabel ? ', ' + escapeHtml(categoryLabel) : ''}${established ? ', Est. ' + established : ''}${app.poster_business_website ? `, <a href="${escapeHtml(app.poster_business_website)}" target="_blank" rel="noopener" style="color:${NAVY};">Website</a>` : ''}</div>
               ${app.poster_business_info ? `<div class="text-xs text-gray-600 mb-3" style="white-space:pre-wrap;">${escapeHtml(app.poster_business_info)}</div>` : `<div class="text-xs text-gray-400 mb-3">No additional details provided.</div>`}
               <div class="flex items-center gap-2 mb-2">
                 ${posterIdVerificationBadgeHTML(app.poster_id_verification_status)}
@@ -9451,7 +9451,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                 <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${p.photo ? `<img alt="Profile photo" src="${escapeHtml(p.photo)}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5')}</div>
                 <div class="flex-1 min-w-0">
                   <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(name)}</div>
-                  <div class="text-xs text-gray-400 truncate">${p.username ? '@' + escapeHtml(p.username) : ''}${app.poster_business_name ? (p.username ? ' · ' : '') + escapeHtml(app.poster_business_name) : ''}${when ? ' · ' + when : ''}</div>
+                  <div class="text-xs text-gray-400 truncate">${p.username ? '@' + escapeHtml(p.username) : ''}${app.poster_business_name ? (p.username ? ', ' : '') + escapeHtml(app.poster_business_name) : ''}${when ? ', ' + when : ''}</div>
                 </div>
               </button>
               <button type="button" onclick="event.stopPropagation(); openAdminPosterMenu('${app.user_id}')" aria-label="More options" class="w-9 h-9 flex items-center justify-center text-gray-400 flex-shrink-0">${IconBold('dots','w-5 h-5')}</button>
@@ -9635,7 +9635,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             const [cls, lab] = chipFor(status, hasFile);
             return `<div class="cd-vrow"><div class="cd-vic">${Icon(icon, 'w-5 h-5')}</div><div class="cd-vmain"><div class="cd-vtitle">${title}</div>${detail ? `<div class="cd-vsub">${escapeHtml(detail)}</div>` : ''}</div><span class="cd-chip ${cls}">${lab}</span></div>`;
           };
-          const idDetail = [app.poster_id_type ? (app.poster_id_type + (app.poster_id_country ? ' (' + app.poster_id_country + ')' : '')) : '', resultNote(app.poster_id_verification_result)].filter(Boolean).join(' · ');
+          const idDetail = [app.poster_id_type ? (app.poster_id_type + (app.poster_id_country ? ' (' + app.poster_id_country + ')' : '')) : '', resultNote(app.poster_id_verification_result)].filter(Boolean).join(', ');
           const selfieDetail = resultNote(app.poster_selfie_verification_result) || (app.poster_selfie_url ? 'Live selfie compared with the ID photo' : '');
           const tile = (url, label) => {
             if (!url) return `<div class="cd-tile cd-tile-empty"><span>${Icon('doc', 'w-6 h-6')}</span><div class="cd-tile-lab">${escapeHtml(label)}</div><div class="cd-tile-sub">Not provided</div></div>`;
@@ -9857,14 +9857,14 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             return `
               <button type="button" onclick="adminOpenPrivateFile('${enc}','image','')" class="flex flex-col rounded-2xl overflow-hidden bg-gray-100 flex-1" style="min-width:130px;">
                 <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="${enc}" onload="adminHydratePrivateImg(this)" class="w-full object-cover" style="height:150px;" alt="${escapeHtml(label)}">
-                <span class="text-xs font-semibold text-gray-600 px-3 py-2 text-center">${escapeHtml(label)} · tap to enlarge</span>
+                <span class="text-xs font-semibold text-gray-600 px-3 py-2 text-center">${escapeHtml(label)}, tap to enlarge</span>
               </button>`;
           }
           const fileName = `${label}${/\.pdf$/i.test(url) ? '.pdf' : ''}`;
           return `
             <button type="button" onclick="adminOpenPrivateFile('${enc}','doc','${encodeURIComponent(fileName)}')" class="flex flex-col items-center justify-center gap-2 rounded-2xl bg-gray-100 text-gray-600 flex-1" style="min-width:130px;height:150px;">
               ${Icon('doc','w-7 h-7')}
-              <span class="text-xs font-semibold px-2 text-center">${escapeHtml(label)} · view document</span>
+              <span class="text-xs font-semibold px-2 text-center">${escapeHtml(label)}, view document</span>
             </button>`;
         }
 
@@ -11057,7 +11057,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
 
           // ---- header: plain background, centered title ----
           color('#000000'); font(32, true, true); doc.text('MY ACTIVITY', PW / 2, 24, { align: 'center' });
-          const who = [txt(profileData && profileData.name), profileData && profileData.username ? '@' + txt(profileData.username) : ''].filter(Boolean).join('  ·  ');
+          const who = [txt(profileData && profileData.name), profileData && profileData.username ? '@' + txt(profileData.username) : ''].filter(Boolean).join(', ');
           color('#000000'); font(11, false, true);
           if (who) doc.text(who, PW / 2, 33, { align: 'center' });
           color('#6b7280'); font(9, false);
