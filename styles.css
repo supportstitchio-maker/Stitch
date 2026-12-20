@@ -14669,7 +14669,7 @@ html body .cxw-top .tt{ margin:0 !important; }
 .cam-step i b.on{ background:#1e90ff; width:18px; border-radius:4px; }
 .cam-step i b.done{ background:#1e90ff; }
 body.dark-mode .cam-step{ background:#2c2c2e; color:#c7c9ce; }
-.cam-title{ flex:1; text-align:center; padding-right:44px; }
+.cam-title{ flex:1; text-align:left; }
 /* Lesson page: "Next" after a lesson is done */
 .cx-btn.cx-next{ display:inline-flex; align-items:center; justify-content:center; gap:6px; }
 /* Module picker (the app's own, not the phone's dropdown) */
@@ -15317,7 +15317,7 @@ html body.dark-mode .tq-pill .tq-sep{ background:#48484d; }
 
 /* Mobile messaging header: title the same size as other page headers; pen + menu in one round floating pill */
 @media (max-width:1099px){
-  html body .mg-cpttl{ font-size:21px; }
+  html body .mg-cpttl{ font-size:17px; }
 }
 html body .mg-duo:not(#_){ height:42px; padding:0 4px; border-radius:9999px !important; corner-shape:round !important; background:var(--fp-bg, #fff) !important; border:1px solid var(--fp-bd, transparent) !important; box-shadow:var(--fp-sh, 0 4px 14px rgba(15,40,90,.10)) !important; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
 html body .mg-duo:not(#_) button, html body .mg-duo #inbox-filter-btn:not(#_):not(#__):not(#___){ width:38px !important; height:40px !important; }
@@ -15957,8 +15957,8 @@ html body .cp-float-more, html body.dark-mode .cp-float-more{ background:transpa
 /* Voice note timer: regular weight */
 html body #convo-rec-time, html body #convo-rec-panel #convo-rec-time{ font-weight:400 !important; }
 
-/* Contact info / Group info: title centred between the back arrow and the three dots (both are 44px wide) */
-html body .mg-cpttl{ text-align:center; }
+/* Contact info / Group info: title left aligned beside the back arrow, same size as the other page headers */
+html body .mg-cpttl{ text-align:left; font-size:17px; line-height:1.15; }
 
 
 /* Notifications: unread count circles are solid Dodger blue (no gradient) */
@@ -16004,4 +16004,13 @@ html body.dark-mode:not(#_):not(#__) .nb-page h1, html body.dark-mode:not(#_):no
   }
   html body .ws-hdr .ws-hdr-t b, html body .ws-hdr .ws-hdr-t span{ text-align:left !important; }
   html body .ov-hdr .ov-ht{ text-align:left !important; padding-left:6px; }
+}
+
+/* Contact info / Group info (phones): same title size as New listing and the other page headers, left aligned right after the back arrow */
+@media (max-width:1099px){
+  html body .mg-cphead:not(#_):not(#__){ gap:8px !important; }
+  html body .mg-cphead .mg-cpttl:not(#_):not(#__){
+    flex:1 1 0 !important; min-width:0 !important; margin:0 !important; padding:0 !important;
+    text-align:left !important; font-size:17px !important; line-height:1.15 !important;
+  }
 }
