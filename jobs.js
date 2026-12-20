@@ -64,7 +64,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             <div id="career-titlebar" class="sticky top-0 z-20 px-5 pb-3 border-b border-gray-100" style="padding-top:var(--top-safe-pad);background:#f9fafb;">
               <div class="relative flex items-center justify-between">
                 <h1 class="text-base font-bold font-display grad-text whitespace-nowrap">Opportunities</h1>
-                <button id="career-dashes-btn" onclick="toggleCareerMenu()" aria-label="Career menu" class="h-10 flex items-center justify-end" style="width:32px;margin-right:-2px;">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg>')}</button>
+                <button id="career-dashes-btn" onclick="toggleCareerMenu()" aria-label="Career menu" class="h-10 flex items-center justify-end" style="width:32px;margin-right:-2px;">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 6.5h14M5 12h8M5 17.5h14"/></svg>')}</button>
               </div>
             </div>
             <div id="career-searchbar" class="sticky z-10 bg-gray-50 px-5 pt-4" style="padding-bottom:8px;">
@@ -10173,9 +10173,9 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           verified: '<path d="M12 3l2.4 1.7 2.9-.1 1 2.7 2.3 1.8-.9 2.8.9 2.8-2.3 1.8-1 2.7-2.9-.1L12 21l-2.4-1.7-2.9.1-1-2.7-2.3-1.8.9-2.8-.9-2.8 2.3-1.8 1-2.7 2.9.1z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/>',
           shield: '<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
           back: '<path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4"/>',
-          menu: '<path d="M4 7h16M4 12h10M4 17h16"/>'
+          menu: '<path d="M5 6.5h14M5 12h8M5 17.5h14"/>'
         };
-        const adminSvg = (name, size) => `<svg viewBox="0 0 24 24" width="${size || 20}" height="${size || 20}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ADMIN_NAV_ICONS[name]}</svg>`;
+        const adminSvg = (name, size) => `<svg viewBox="0 0 24 24" width="${size || 20}" height="${size || 20}" fill="none" stroke="currentColor" stroke-width="${name === 'menu' ? 1.6 : 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ADMIN_NAV_ICONS[name]}</svg>`;
         const ADMIN_NAV_GROUPS = [
           { label: 'Overview', tabs: [['overview', 'grid'], ['mydashboard', 'user']] },
           { label: 'Posters', tabs: [['applications', 'brief'], ['approved', 'check'], ['declined', 'x'], ['frozen', 'clock'], ['blocked', 'ban']] },
@@ -10222,7 +10222,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <div class="max-w-2xl mx-auto px-5 pb-3 flex items-center gap-3">
                 <button type="button" onclick="adminBack()" aria-label="Back" class="admin-hdr-btn admin-hdr-back">${adminSvg('back', 22)}</button>
                 <div id="admin-cur-section-m" class="font-semibold text-lg font-display grad-text" style="flex:1;min-width:0;">${adminCurrentSectionLabel()}</div>
-                <button type="button" onclick="openAdminMenu()" aria-label="Open sections menu" class="admin-hdr-btn admin-hdr-menu">${adminSvg('menu', 22)}</button>
+                <button type="button" onclick="openAdminMenu()" aria-label="Open sections menu" class="admin-hdr-btn admin-hdr-menu">${adminSvg('menu', 24)}</button>
               </div>
             </div>`;
         }

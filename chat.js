@@ -1309,7 +1309,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <div class="mg-duo flex-shrink-0">
                   <button onclick="closeInboxFilterMenuDom();openOverlay('newMessage')" title="New message" aria-label="New message"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
                   <i aria-hidden="true"></i>
-                  <button id="inbox-filter-btn" onclick="toggleInboxFilterMenu()" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h16"/></svg></button>
+                  <button id="inbox-filter-btn" onclick="toggleInboxFilterMenu()" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 6.5h14M5 12h8M5 17.5h14"/></svg></button>
                 </div>
               `}
             </div>`;

@@ -698,7 +698,7 @@
   P.clip = '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>';
   P.mic = '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>';
   /* new header-menu icons */
-  P.menu = '<path d="M4 7h16M4 12h11M4 17h16"/>';
+  P.menu = '<path d="M5 6.5h14M5 12h8M5 17.5h14"/>';
   P.notice = '<path d="M3 11v2a1 1 0 001 1h2l7 4V6L6 10H4a1 1 0 00-1 1zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>';
   P.addspace = '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>';
   P.joinspace = '<path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/>';
@@ -713,12 +713,12 @@
   P.sparkle = '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>';
   P.target = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>';
   P.ringdots = '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="12" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="16" cy="12" r=".8"/>';
-  P.menur = '<path d="M4 7h16M9 12h11M4 17h16"/>';
+  P.menur = '<path d="M5 6.5h14M5 12h8M5 17.5h14"/>';
   P.dotgrid = '<circle cx="7" cy="7" r="1.4"/><circle cx="17" cy="7" r="1.4"/><circle cx="7" cy="17" r="1.4"/><circle cx="17" cy="17" r="1.4"/><circle cx="12" cy="12" r="1.4"/>';
   P.bookmark = '<path d="M6 3h12v18l-6-4-6 4z"/>';
   P.chatbub = '<path d="M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-6l-4 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2zM8 10h8M8 13h5"/>';
   P.stop = '<rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor"/>';
-  function I(n, s){ s = s || 20; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||'')+'</svg>'; }
+  function I(n, s){ s = s || 20; return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+((n === 'menu' || n === 'menur') ? '1.6' : '2')+'" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||'')+'</svg>'; }
   /* the app's custom people icon (same as the Spaces/Members screens), falling back to the plain one */
   function PI(s){ s = s || 20; try { if (typeof Icon === 'function') return '<span class="ws-pi" style="display:inline-flex;width:' + s + 'px;height:' + s + 'px;flex-shrink:0">' + Icon('users', 'w-full h-full') + '</span>'; } catch (e) {} return I('users', s); }
   P.file = '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>';

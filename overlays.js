@@ -5168,7 +5168,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           noticeSelected.clear();
           if (hadBack) popModalBackHandler(fromPopState === true);
         }
-        const NB_DOTS_H = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg>';
+        const NB_DOTS_H = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5h14M5 12h8M5 17.5h14"/></svg>';
         function renderNoticeSheet(){
           const wrap = document.getElementById('nb-sheet-wrap');
           if (!wrap) return;
