@@ -4121,9 +4121,22 @@ try {
             </div>`;
         }
 
+        // Which module an item sits in (0 = the free first module). The final project counts as after the last module. -1 if not found.
+        function courseItemModuleIdx(c, itemId){
+          const mods = c.modules || [];
+          for (let i = 0; i < mods.length; i++) if ((mods[i].items || []).some(it => it.id === itemId)) return i;
+          if ((c.finalItems || []).some(it => it.id === itemId)) return mods.length;
+          return -1;
+        }
         function openCourseItemDetail(courseId, itemId){
           if (courseQuizLeaveGuard(function(){ openCourseItemDetail(courseId, itemId); })) return;
           const gc = allCourses.find(x => x.id === courseId);
+          // Only the first module is the free preview. Anything after it (the next module, the final project) needs
+          // enrolling, however the student got here: Next, "Up next", the lesson-done sheet or a module card.
+          if (gc) {
+            const mi = courseItemModuleIdx(gc, itemId);
+            if (mi > 0 && !courseWiCanOpen(gc, mi)) { closeCourseLessonDone(); courseWiLocked(gc); return; }
+          }
           const blk = gc && enrolledCourseIds.includes(courseId) ? courseItemBlocker(gc, itemId) : null;
           if (blk) {
             const isQ = blk.type === 'gradedQuiz';
