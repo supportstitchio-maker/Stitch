@@ -4434,7 +4434,7 @@ try {
           const state = k => k === i ? 'cur' : o.isMarked(k) ? 'mark' : o.isAnswered(k) ? 'ans' : '';
           const nums = Array.from({ length: total }, (_, k) => `<button class="ar-n ${state(k)}" onclick="${o.jump(k)}" aria-label="Question ${k + 1}">${k + 1}</button>`).join('');
           const legend = (c, t) => `<span class="inline-flex items-center gap-1.5 text-xs" style="color:var(--sub);font-weight:600;"><i style="width:10px;height:10px;border-radius:3px;background:${c};display:inline-block"></i>${t}</span>`;
-          const opts = (q.options || []).map((opt, oi) => `<button onclick="${o.pick(oi)}" class="ar-opt ${o.sel === oi ? 'on' : ''}"><span class="l">${String.fromCharCode(65 + oi)}</span><span class="text-base">${escapeHtml(opt)}</span></button>`).join('');
+          const opts = (q.options || []).map((opt, oi) => `<button onclick="${o.pick(oi)}" class="ar-opt ${o.sel === oi ? 'on' : ''}"><span class="l">${String.fromCharCode(65 + oi)}</span><span class="text-base cq-opt-t">${escapeHtml(opt)}</span></button>`).join('');
           const isMk = o.isMarked(i);
           return `
             <div class="ar-root ar-page cq-take" id="exam-scroll-container"><div class="ar-in">
@@ -4447,7 +4447,7 @@ try {
                     <button onclick="${o.mark}" aria-label="${isMk ? 'Unmark for review' : 'Mark for review'}" class="ar-chip ${isMk ? 'on' : ''}" style="padding:.45rem .6rem;line-height:0;${isMk ? 'color:#dc2626;border-color:#dc2626;background:rgba(220,38,38,.08);' : ''}">${Icon('bookmark','w-4 h-4 inline-block')}</button>
                   </div>
                   <div class="ar-bar mb-4"><i style="width:${Math.round((i + 1) / total * 100)}%;background:linear-gradient(90deg,#4169e1,#1e90ff)"></i></div>
-                  <div class="text-lg font-semibold leading-snug mb-5">${escapeHtml(q.text || '')}</div>
+                  <div class="text-lg font-semibold leading-snug mb-5 cq-q">${escapeHtml(q.text || '')}</div>
                   ${opts}
                   ${o.warn ? `<div class="text-xs mt-1" style="color:#b91c1c;font-weight:600;">${Icon('alertTriangle','w-3.5 h-3.5 inline-block mr-1 -mt-0.5')}${o.warn}</div>` : ''}
                   <div class="ar-cardnav">
@@ -4465,7 +4465,7 @@ try {
                 </aside>
               </div>
             </div></div>
-            <div class="ar-root ar-foot"><div class="ar-foot-in">
+            <div class="ar-root ar-foot cq-foot"><div class="ar-foot-in">
               ${flowBarHTML({ id: 'cq-foot-' + o.key, step: i + 1, total, counter: (i + 1) + ' / ' + total, backFn: o.prev, goFn: o.next, goLabel: 'Next', lastLabel: 'Submit quiz' })}
             </div></div>`;
         }
@@ -4689,6 +4689,26 @@ try {
         }
         window.cqSpaceRedraw = function(){ cqRerender(classworkDetailHTML()); };
 
+        // Under a lesson: the very next part floats as a card, the parts after it rest on the page separated by thin lines
+        function courseLessonQueueHTML(course, item){
+          const all = courseAllItems(course);
+          const k = all.findIndex(x => x.id === item.id);
+          const nx = k > -1 ? all[k + 1] : null;
+          if (!nx) return '';
+          const lists = (course.modules || []).map(m => m.items || []).concat([course.finalItems || []]);
+          const home = lists.find(l => l.some(x => x.id === nx.id)) || [];
+          const later = home.slice(home.findIndex(x => x.id === nx.id) + 1);
+          const meta = (it) => [courseItemTypeLabel(it.type), (it.questions && it.questions.length && courseItemIsQuiz(it.type)) ? it.questions.length + (it.questions.length === 1 ? ' question' : ' questions') : it.duration].filter(Boolean).map(escapeHtml).join(' \u00b7 ');
+          const state = (it) => isCourseItemComplete(it) ? `<span class="cx-done">${cxIcon('check', 15, 2.8)}</span>` : `<span class="lq-go">${cxIcon('right', 18, 2.4)}</span>`;
+          const go = (it) => `courseLessonNext('${course.id}','${it.id}')`;
+          const row = (it, cls) => `<button type="button" onclick="${go(it)}" class="${cls} cx-t-${cxItemTint(it.type)}"><div class="cx-chip">${cxIcon(cxItemIcon(it.type), 20)}</div><span class="lq-t"><b>${escapeHtml(it.title)}</b><small>${meta(it)}</small></span>${state(it)}</button>`;
+          return `<div class="lq">
+            <div class="lq-h">Up next</div>
+            ${row(nx, 'lq-next')}
+            ${later.length ? `<div class="lq-h lq-h2">Later in this module</div><div class="lq-list">${later.map(it => row(it, 'lq-row')).join('')}</div>` : ''}
+          </div>`;
+        }
+
         function courseItemDetailHTML(){
           const { course, item } = findCourseItem();
           if (!course || !item) { setTimeout(closeOverlay, 0); return '<div class="flex-1"></div>'; }
@@ -4731,6 +4751,7 @@ try {
                 ${(item.type === 'reading' || item.type === 'assignment' || item.type === 'project') ? `
                   <div style="font-size:14.5px;line-height:1.65;color:var(--cx-sub);margin-bottom:18px;">${item.description ? renderRichText(item.description) : 'No additional content was added for this item yet.'}</div>` : ''}
                 ${isQuiz ? courseQuizFormHTML(item) : ''}
+                ${!isQuiz ? courseLessonQueueHTML(course, item) : ''}
               </div>
               ${!isQuiz ? `<div class="cx-fl">
                 <button onclick="openCourseDetail('${course.id}')" class="cx-btn w" style="width:110px;">Back</button>

@@ -16014,3 +16014,43 @@ html body.dark-mode:not(#_):not(#__) .nb-page h1, html body.dark-mode:not(#_):no
     text-align:left !important; font-size:17px !important; line-height:1.15 !important;
   }
 }
+
+
+/* =====================================================================================
+   Course quiz (phones): smaller question and answer text, a thin progress bar, Back / Next
+   floating over the page with no bar behind them and no "3 / 9" counter, and the results page
+   buttons (Retake, Back to course) in the Gendy font.
+   ===================================================================================== */
+@media (max-width:1099px){
+  html body .cq-take .ar-card .cq-q.cq-q{ font-size:.98rem !important; line-height:1.35 !important; margin-bottom:16px !important; }
+  html body .cq-take .ar-opt .cq-opt-t.cq-opt-t{ font-size:.82rem !important; line-height:1.4 !important; }
+  html body .cq-take .ar-card .ar-bar{ height:4px !important; }
+  html body .cq-take .ar-in{ padding-bottom:120px !important; }
+  html body .cq-foot{
+    position:fixed !important; left:0; right:0; bottom:0; z-index:30;
+    background:transparent !important; border-top:0 !important; box-shadow:none !important;
+    padding:0 20px calc(env(safe-area-inset-bottom,8px) + 14px) !important;
+    pointer-events:none;
+  }
+  html body .cq-foot .fb-count{ display:none !important; }
+  html body .cq-foot .fb{ gap:0 !important; }
+  html body .cq-foot .flow-pill{ pointer-events:auto; }
+}
+html body .ar-end .sheet-pill{ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; letter-spacing:.01em; }
+
+
+/* Lesson page: the next part floats as a card, later parts rest on the page with thin lines between them */
+.lq{ margin:6px 0 24px; }
+.lq-h{ font-size:11.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--cx-mut); margin:0 4px 10px; font-family:'Gendy','Montserrat',sans-serif; }
+.lq-h2{ margin-top:26px; margin-bottom:4px; }
+.lq-next, .lq-row{ display:flex; align-items:center; gap:14px; width:100%; text-align:left; border:0; background:none; color:var(--cx-fg); -webkit-tap-highlight-color:transparent; }
+.lq-next{ padding:14px; border-radius:22px; background:var(--cx-card); box-shadow:0 8px 24px -8px rgba(15,31,51,.20), 0 1px 3px rgba(15,31,51,.06); transition:transform .12s ease; }
+.lq-next:active{ transform:scale(.98); }
+.lq-row{ padding:14px 4px; border-radius:0; border-top:1px solid var(--cx-line); }
+.lq-row:first-child{ border-top:0; }
+.lq-row:active{ opacity:.6; }
+.lq-t{ flex:1; min-width:0; }
+.lq-t b{ display:block; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:16px; line-height:1.25; }
+.lq-t small{ display:block; font-size:12.5px; color:var(--cx-mut); margin-top:3px; }
+.lq-go{ color:var(--cx-mut); display:inline-flex; flex-shrink:0; }
+body.dark-mode .lq-next{ box-shadow:0 8px 24px -8px rgba(0,0,0,.7), 0 0 0 1px #2b2b2b; }
