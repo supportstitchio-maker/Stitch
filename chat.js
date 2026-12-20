@@ -1315,9 +1315,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             </div>`;
         }
 
-        // "General" should only count unread DMs
+        // "General" counts unread direct chats and collaborations
         function generalUnreadCount(){
-          return primaryConvos.filter(c => c.unread && !c.read).reduce((n, c) => n + (c.unreadCount || 1), 0);
+          return [...primaryConvos, ...collabConvos].filter(c => c.unread && !c.read).reduce((n, c) => n + (c.unreadCount || 1), 0);
         }
 
         function inboxFilterBarRowHTML(){
@@ -1881,7 +1881,10 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (inboxFilter === 'meetings') inboxFilter = 'general';
           if (inboxFilter === 'general') {
             dedupeDirectConvos();
-            const list = sortConvosByRecentActivity(applyView(primaryConvos.filter(c => !(c && (c.meeting || isMeetingConvo(c.id))))));
+            // General shows everything (direct chats and collaborations) until the Collaborations pill separates them out
+            const generalSeen = new Set();
+            const generalAll = [...primaryConvos, ...collabConvos].filter(c => c && !generalSeen.has(c.id) && generalSeen.add(c.id));
+            const list = sortConvosByRecentActivity(applyView(generalAll.filter(c => !(c.meeting || isMeetingConvo(c.id)))));
             return list.length ? list.map(c => convoRow(c)).join('') : emptyState('Your inbox is empty', 'Tap the menu in the top right corner to start messaging your contacts. Your conversations will show up here.', 'No messages.');
           }
           if (inboxFilter === 'requests') {
