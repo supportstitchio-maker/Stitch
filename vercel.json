@@ -131,6 +131,10 @@
   ],
   "rewrites": [
     {
+      "source": "/r/:id",
+      "destination": "/receipt.html?id=:id"
+    },
+    {
       "source": "/u/:username",
       "destination": "/api/profile-api?u=:username"
     },
