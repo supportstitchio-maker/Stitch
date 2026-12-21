@@ -1672,7 +1672,7 @@
         '<span class="wd-act-t"><b>' + t + '</b><small>' + s + '</small></span><span class="wd-act-go">' + I('back', 18) + '</span></button>';
     };
     var pill = function(fn, ic, col, t){ return '<button class="wd-pill" onclick="' + fn + '"><i style="color:' + col + '">' + I(ic, 20) + '</i>' + t + '</button>'; };
-    var practiceRows = [['wsPractice()', 'ptest', 'Practice tests', 'Past questions and mock tests, timed or at your own pace'], ['wsArena()', 'arena', 'Challenge Arena', 'Go head-to-head with another student'], ['wsFocus()', 'focus', 'Focus timer', wsFocusToday() + ' minutes focused today']].map(function(x){
+    var practiceRows = [['wsPractice()', 'ptest', 'Practice tests', 'Past questions and mock tests, timed or at your own pace'], ['wsArena()', 'arena', 'Challenge Arena', 'Go head-to-head with another student'], ['wsFocusTimer()', 'focus', 'Focus timer', wsFocusToday() + ' minutes focused today']].map(function(x){
       return '<button class="wd-row" onclick="' + x[0] + '"><span class="wd-dot wd-grey">' + I(x[1], 18) + '</span><span class="wd-row-t"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>';
     }).join('');
     var spaces = cs.length ? cs.slice(0, 5).map(function(c){
@@ -1693,7 +1693,7 @@
       '<div class="wd-top"><div><h1 class="wd-h1">' + (nm ? 'Hello, ' + E(nm) : 'Hello') + '</h1>' +
       '<p class="wd-sub">' + E(wsQuote()) + '</p></div>' +
       '<div class="wd-acts"><button class="wd-cta wd-cta-alt" onclick="wsArena()">' + I('arena', 18) + 'Challenge Arena</button><button class="wd-cta" onclick="wsPractice()">' + I('ptest', 18) + 'Practice tests</button></div></div>' +
-      '<div class="wd-stats">' + stat('Focus', wsFocusToday() + 'm', 'Focused today', 'focus', '#1e90ff', "wsFocus()") + stat('Courses', nCrs, 'You are enrolled in', 'courses', '#1fa463', "wsGo('courses')") +
+      '<div class="wd-stats">' + stat('Focus', wsFocusToday() + 'm', 'Focused today', 'focus', '#1e90ff', "wsFocusTimer()") + stat('Courses', nCrs, 'You are enrolled in', 'courses', '#1fa463', "wsGo('courses')") +
         stat('Sources', nSrc, 'In your library', 'book', '#f59e0b', "wsSources()") + stat('Quizzes', nSaved, 'Practice questions', 'pen', '#8b6cf0', "wsQuiz()") + '</div>' +
       '<div class="wd-two wd-one">' +
         '<div class="wd-card wd-cont wd-flowcard wd-fcard wd-tap" onclick="if(!event.target.closest(\'button\'))wsContinue()">' +
@@ -1707,7 +1707,7 @@
             pill('wsOpenSub(\'diagrams\')', 'tree', '#e0488c', 'Diagrams') + pill('wsOpenSub(\'cheat\')', 'lines', '#b4286f', 'Quick revision') +
             pill('wsOpenSub(\'video\')', 'play', '#e24d3f', 'Video') + pill('wsGo(\'tutor\')', 'board', '#8b6cf0', 'Talk to Stittch') +
             pill('wsSources()', 'upload', '#f59e0b', 'Add sources') + pill('wsGo(\'courses\')', 'courses', '#14a3b8', 'Browse courses') +
-            pill('wsPractice()', 'ptest', '#1fa463', 'Practice tests') + pill('wsArena()', 'arena', '#f59e0b', 'Challenge Arena') + pill('wsFocus()', 'focus', '#1e90ff', 'Focus timer') +
+            pill('wsPractice()', 'ptest', '#1fa463', 'Practice tests') + pill('wsArena()', 'arena', '#f59e0b', 'Challenge Arena') + pill('wsFocusTimer()', 'focus', '#1e90ff', 'Focus timer') +
           '</div></div>' +
       '</div>' +
       '<div class="wd-two wd-two-eq wd-pair">' +
@@ -1734,7 +1734,7 @@
       '<button class="ws-tool" onclick="wsOpenSub(\'flashcards\')"><span class="i" style="color:#f7774a">' + I('card', 22) + '</span>Flashcards</button>' +
       '<button class="ws-tool" onclick="wsPractice()"><span class="i" style="color:#8b6cf0">' + I('ptest', 22) + '</span>Practice tests</button>' +
       '<button class="ws-tool" onclick="wsArena()"><span class="i" style="color:#f59e0b">' + I('arena', 22) + '</span>Challenge Arena</button>' +
-      '<button class="ws-tool" onclick="wsFocus()"><span class="i" style="color:#1e90ff">' + I('focus', 22) + '</span>Focus timer</button></div>' + '</div>';
+      '<button class="ws-tool" onclick="wsFocusTimer()"><span class="i" style="color:#1e90ff">' + I('focus', 22) + '</span>Focus timer</button></div>' + '</div>';
   }
 
   /* ---------- Practice tests, Challenge Arena and the Focus timer ---------- */
@@ -1744,36 +1744,36 @@
   window.wsFocusToday = function(){ try { return Math.round(focusLog().today); } catch (e) { return 0; } };
   function focusAdd(mins){ var f = focusLog(); f.all[f.key] = (f.all[f.key] || 0) + mins; var keys = Object.keys(f.all); if (keys.length > 40) keys.slice(0, keys.length - 40).forEach(function(k){ delete f.all[k]; }); try { localStorage.setItem('ws-focus-log', JSON.stringify(f.all)); } catch (e) {} }
   var FT = { mins: 25, endAt: 0, left: 25 * 60000, run: false, t: null, startedLeft: 25 * 60000 };
-  window.wsFocus = function(){
+  window.wsFocusTimer = function(){
     if (!document.getElementById('ws-focus-css')) {
       var st = document.createElement('style'); st.id = 'ws-focus-css';
-      st.textContent = '#ws-focus{--f-bg:#fff;--f-ink:#111;--f-sub:#6b7280;--f-surf:#f4f5f7;--f-head:#1e90ff;position:fixed;inset:0;z-index:8800;background:var(--f-bg);color:var(--f-ink);display:flex;flex-direction:column;font-family:Inter,Montserrat,system-ui,sans-serif}' +
-        'body.dark-mode #ws-focus{--f-bg:#121212;--f-ink:#f2f2f2;--f-sub:#9aa3b2;--f-surf:#1e1e1e;--f-head:#f2f2f2}' +
-        '#ws-focus .fh{display:flex;align-items:center;gap:6px;padding:calc(var(--top-safe-pad,0px) + 8px) 8px 8px}' +
-        '#ws-focus .fh button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--f-head)}' +
-        '#ws-focus .fh b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:19px;color:var(--f-head)}' +
-        '#ws-focus .fm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px;gap:18px}' +
-        '#ws-focus .ring{position:relative;width:250px;height:250px}#ws-focus .ring svg{transform:rotate(-90deg)}' +
-        '#ws-focus .tt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}' +
-        '#ws-focus .tt b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:52px;font-variant-numeric:tabular-nums;letter-spacing:.02em}' +
-        '#ws-focus .tt small{font-size:13px;color:var(--f-sub);margin-top:4px}' +
-        '#ws-focus .pr{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}' +
-        '#ws-focus .pr button{height:36px;padding:0 16px;border:0;border-radius:13px;corner-shape:squircle;background:var(--f-surf);color:var(--f-sub);font-family:Gendy,Montserrat,sans-serif;font-size:14px}' +
-        '#ws-focus .pr button.on{background:#1e90ff;color:#fff}body.dark-mode #ws-focus .pr button.on{background:#f2f2f2;color:#121212}' +
-        '#ws-focus .pr button:disabled{opacity:.45}' +
-        '#ws-focus .st{font-size:13px;color:var(--f-sub);text-align:center}' +
-        '#ws-focus .ff{display:flex;gap:10px;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 16px)}' +
-        '#ws-focus .ff button{flex:1;height:52px;border:0;border-radius:18px;corner-shape:squircle;font-family:Gendy,Montserrat,sans-serif;font-size:16px;background:#1e90ff;color:#fff}' +
-        '#ws-focus .ff button.g{background:var(--f-surf);color:var(--f-ink);flex:0 0 34%}' +
-        'body.dark-mode #ws-focus .ff button:not(.g){background:#2f2f32;color:#f2f2f2}' +
-        '@media(min-width:1100px){#ws-focus{left:auto;width:520px;box-shadow:-10px 0 30px rgba(15,35,80,.10)}}';
+      st.textContent = '#ws-ftimer{--f-bg:#fff;--f-ink:#111;--f-sub:#6b7280;--f-surf:#f4f5f7;--f-head:#1e90ff;position:fixed;inset:0;z-index:8800;background:var(--f-bg);color:var(--f-ink);display:flex;flex-direction:column;font-family:Inter,Montserrat,system-ui,sans-serif}' +
+        'body.dark-mode #ws-ftimer{--f-bg:#121212;--f-ink:#f2f2f2;--f-sub:#9aa3b2;--f-surf:#1e1e1e;--f-head:#f2f2f2}' +
+        '#ws-ftimer .fh{display:flex;align-items:center;gap:6px;padding:calc(var(--top-safe-pad,0px) + 8px) 8px 8px}' +
+        '#ws-ftimer .fh button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--f-head)}' +
+        '#ws-ftimer .fh b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:19px;color:var(--f-head)}' +
+        '#ws-ftimer .fm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px;gap:18px}' +
+        '#ws-ftimer .ft-ring{position:relative;width:250px;height:250px}#ws-ftimer .ft-ring svg{transform:rotate(-90deg)}' +
+        '#ws-ftimer .tt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}' +
+        '#ws-ftimer .tt b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:52px;font-variant-numeric:tabular-nums;letter-spacing:.02em}' +
+        '#ws-ftimer .tt small{font-size:13px;color:var(--f-sub);margin-top:4px}' +
+        '#ws-ftimer .pr{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}' +
+        '#ws-ftimer .pr button{height:36px;padding:0 16px;border:0;border-radius:13px;corner-shape:squircle;background:var(--f-surf);color:var(--f-sub);font-family:Gendy,Montserrat,sans-serif;font-size:14px}' +
+        '#ws-ftimer .pr button.on{background:#1e90ff;color:#fff}body.dark-mode #ws-ftimer .pr button.on{background:#f2f2f2;color:#121212}' +
+        '#ws-ftimer .pr button:disabled{opacity:.45}' +
+        '#ws-ftimer .st{font-size:13px;color:var(--f-sub);text-align:center}' +
+        '#ws-ftimer .ff{display:flex;gap:10px;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 16px)}' +
+        '#ws-ftimer .ff button{flex:1;height:52px;border:0;border-radius:18px;corner-shape:squircle;font-family:Gendy,Montserrat,sans-serif;font-size:16px;background:#1e90ff;color:#fff}' +
+        '#ws-ftimer .ff button.g{background:var(--f-surf);color:var(--f-ink);flex:0 0 34%}' +
+        'body.dark-mode #ws-ftimer .ff button:not(.g){background:#2f2f32;color:#f2f2f2}' +
+        '@media(min-width:1100px){#ws-ftimer{left:auto;width:520px;box-shadow:-10px 0 30px rgba(15,35,80,.10)}}';
       document.head.appendChild(st);
     }
-    var el = document.getElementById('ws-focus');
-    if (!el) { el = document.createElement('div'); el.id = 'ws-focus'; el.setAttribute('role', 'dialog'); document.body.appendChild(el); }
+    var el = document.getElementById('ws-ftimer');
+    if (!el) { el = document.createElement('div'); el.id = 'ws-ftimer'; el.setAttribute('role', 'dialog'); document.body.appendChild(el); }
     var R = 112, C = 2 * Math.PI * R;
     el.innerHTML = '<div class="fh"><button data-x aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Focus timer</b></div>' +
-      '<div class="fm"><div class="ring"><svg width="250" height="250" viewBox="0 0 250 250"><circle cx="125" cy="125" r="' + R + '" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="6"/><circle data-arc cx="125" cy="125" r="' + R + '" fill="none" stroke="#1e90ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
+      '<div class="fm"><div class="ft-ring"><svg width="250" height="250" viewBox="0 0 250 250"><circle cx="125" cy="125" r="' + R + '" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="6"/><circle data-arc cx="125" cy="125" r="' + R + '" fill="none" stroke="#1e90ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
       '<div class="tt"><b data-t>25:00</b><small data-s>Ready</small></div></div>' +
       '<div class="pr">' + [15, 25, 45, 60, 90].map(function(m){ return '<button data-m="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
       '<div class="st" data-today></div></div>' +
@@ -1801,7 +1801,7 @@
     el.querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(){ if (FT.run) return; FT.mins = +b.dataset.m; FT.left = FT.startedLeft = FT.mins * 60000; paint(); }; });
     el.querySelector('[data-go]').onclick = function(){
       if (FT.run) { FT.left = Math.max(0, FT.endAt - Date.now()); bank(); FT.run = false; clearInterval(FT.t); }
-      else { if (FT.left <= 0) FT.left = FT.mins * 60000; FT.startedLeft = FT.left; FT.endAt = Date.now() + FT.left; FT.run = true; clearInterval(FT.t); FT.t = setInterval(function(){ if (document.getElementById('ws-focus')) paint(); else if (FT.run && Date.now() >= FT.endAt) finish(); }, 500); }
+      else { if (FT.left <= 0) FT.left = FT.mins * 60000; FT.startedLeft = FT.left; FT.endAt = Date.now() + FT.left; FT.run = true; clearInterval(FT.t); FT.t = setInterval(function(){ if (document.getElementById('ws-ftimer')) paint(); else if (FT.run && Date.now() >= FT.endAt) finish(); }, 500); }
       paint();
     };
     el.querySelector('[data-r]').onclick = function(){ if (FT.run) { FT.left = Math.max(0, FT.endAt - Date.now()); bank(); } FT.run = false; clearInterval(FT.t); FT.left = FT.startedLeft = FT.mins * 60000; paint(); };
@@ -2875,7 +2875,7 @@
     messages: ['chatbub', 'Messages', "openClassMessages()"],
     practice: ['ptest', 'Practice tests', "wsPractice()"],
     arena:    ['arena', 'Challenge Arena', "wsArena()"],
-    focus:    ['focus', 'Focus timer', "wsFocus()"],
+    focus:    ['focus', 'Focus timer', "wsFocusTimer()"],
     search:   ['search', 'Search', "var i=document.querySelector('.ws-search input');if(i)i.focus()"],
     library:  ['library', 'Library', "wsOpenSub('library')"],
     flash:    ['layers', 'Flashcards', "wsOpenSub('flashcards')"],
