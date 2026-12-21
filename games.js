@@ -2583,7 +2583,7 @@ let userPoints = 0;
         function openAppAlertModal(message, title, onClose){
           const el = document.createElement('div');
           el.className = 'fixed left-1/2 -translate-x-1/2 z-50 bg-white rounded-2xl shadow-lg px-3 py-2 flex items-start gap-3';
-          message = shortToast(message, 60); if (title) title = shortToast(title, 36);
+          message = shortToast(message, 220); if (title) title = shortToast(title, 90);
           // Tapping something repeatedly must not pile up the same notice: if it is already showing, leave it be
           const toastKey = (title || '') + '|' + (message || '');
           if (Array.from(document.querySelectorAll('.app-toast')).some(o => o.isConnected && o.dataset.toastKey === toastKey)) return;

@@ -4862,7 +4862,7 @@
     el.style.cssText = 'top:calc(env(safe-area-inset-top, 12px) + 12px);';
     // same sizing as the normal in-app notice: short heading, one small line under it
     /* phones keep the short one-line notice; the desktop dialog has room for the full text */
-    if (typeof shortToast === 'function' && window.innerWidth < 1100) { title = shortToast(title, opts.yesLabel ? 44 : 36); body = shortToast(body, opts.yesLabel ? 90 : 60); }
+    if (typeof shortToast === 'function' && window.innerWidth < 1100) { title = shortToast(title, 90); body = shortToast(body, 220); }
     el.innerHTML =
       '<div class="dct-text"><div class="dct-title">' + esc(title) + '</div>' +
       (body ? '<div class="dct-body">' + esc(body) + '</div>' : '') + '</div>' +

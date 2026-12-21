@@ -6,6 +6,94 @@ const SUPABASE_ANON_KEY = 'sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// ---- Receipt scan: a short flip animation (receipt card turns into the profile card), then on into the app ----
+// Only used when the link carries ?s=r (the QR on a Stittch receipt). Every other visit redirects straight away as before.
+const FLIP_HOLD_MS = 2300; // how long the page shows before opening the app (the flip itself takes ~0.9s)
+function flipTail({ name, username, bio, photo, target }) {
+  const initial = esc(String(name || username || 'S').replace(/^@/, '').trim().charAt(0).toUpperCase() || 'S');
+  const safePhoto = /^https:\/\//i.test(photo || '') ? photo : '';
+  const avatar = safePhoto
+    ? `<img src="${esc(safePhoto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`
+    : '';
+  return `<noscript><meta http-equiv="refresh" content="0;url=${esc(target)}"></noscript>
+<style>
+:root{--bg:#f3f4f7;--ink:#14161b;--mute:#7b8190;--line:#dfe2e8;--card:#fff;--blue:#4169e1}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--ink:#f4f5f7;--mute:#8d93a1;--line:#2a2e37;--card:#191c22}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Montserrat',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+body{display:grid;place-items:center;overflow:hidden;cursor:pointer}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:22px;padding:24px}
+.scene{perspective:1100px;width:min(300px,82vw);height:380px}
+.card{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:flip .9s .55s cubic-bezier(.3,.9,.3,1.05) forwards}
+.face{position:absolute;inset:0;border-radius:24px;background:var(--card);box-shadow:0 14px 30px rgba(15,23,42,.16);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.back{transform:rotateY(180deg);justify-content:center;padding:28px 24px;text-align:center}
+/* front: a little receipt */
+.front{padding:26px 24px;align-items:stretch}
+.brand{height:22px;width:96px;background:var(--ink);-webkit-mask:url(/assets/stitch-wordmark.png) left center/contain no-repeat;mask:url(/assets/stitch-wordmark.png) left center/contain no-repeat}
+.front small{display:block;margin-top:14px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.sep{position:relative;margin:22px -24px;border-top:1.5px dashed var(--line)}
+.sep:before,.sep:after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg)}
+.sep:before{left:-10px}.sep:after{right:-10px}
+.sk{height:11px;border-radius:6px;background:var(--line);margin:0 0 12px}
+.sk.s{width:55%}.sk.m{width:78%}
+.ok{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#16a34a}
+.ok svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* back: the profile */
+.av{position:relative;width:96px;height:96px;border-radius:50%;background:#cfd4dc;display:grid;place-items:center;opacity:0}
+@media (prefers-color-scheme:dark){.av{background:#454b57}}
+.av img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.nm{margin:16px 0 0;font-size:21px;font-weight:800;letter-spacing:-.01em;line-height:1.2;max-width:100%;overflow-wrap:anywhere;opacity:0;transform:translateY(8px)}
+.un{margin:4px 0 0;font-size:14px;font-weight:500;color:var(--mute);opacity:0;transform:translateY(8px)}
+.bio{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;opacity:0;transform:translateY(8px)}
+.hint{font-size:12.5px;font-weight:500;color:var(--mute);opacity:0}
+.bar{width:120px;height:3px;border-radius:2px;background:var(--line);overflow:hidden;opacity:0}
+.bar b{display:block;height:100%;width:0;background:var(--blue);border-radius:2px}
+.go{position:absolute;opacity:0;pointer-events:none}
+@keyframes flip{0%{transform:rotateY(0) scale(1)}45%{transform:rotateY(100deg) scale(1.04)}100%{transform:rotateY(180deg) scale(1)}}
+@keyframes rise{to{opacity:1;transform:none}}
+@keyframes fill{to{width:100%}}
+@keyframes show{to{opacity:1}}
+.av{animation:show .4s 1.3s forwards}
+.nm{animation:rise .5s 1.45s ease-out forwards}
+.un{animation:rise .5s 1.55s ease-out forwards}
+.bio{animation:rise .5s 1.65s ease-out forwards}
+.hint{animation:show .4s 1.5s forwards}
+.bar{animation:show .3s 1.5s forwards}
+.bar b{animation:fill ${Math.max(300, FLIP_HOLD_MS - 1500)}ms 1.5s linear forwards}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}.card{transform:rotateY(180deg)}.av,.nm,.un,.bio,.hint,.bar{opacity:1;transform:none}.bar b{width:100%}}
+</style>
+<script>
+(function(){
+  var target = ${JSON.stringify(target)}, go = function(){ location.replace(target); };
+  var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  setTimeout(go, reduce ? 0 : ${FLIP_HOLD_MS});
+  document.addEventListener('click', go);
+})();
+</script>
+</head><body>
+<div class="wrap">
+  <div class="scene"><div class="card">
+    <div class="face front">
+      <div class="brand" role="img" aria-label="Stittch"></div>
+      <small>Receipt</small>
+      <div class="sep"></div>
+      <div class="sk m"></div><div class="sk s"></div><div class="sk m"></div>
+      <div class="ok"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Verified by Stittch</div>
+    </div>
+    <div class="face back">
+      <div class="av"><svg viewBox="0 0 24 24" width="52" height="52" fill="#fff" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.8 21c.4-4.6 3.8-7.2 8.2-7.2s7.8 2.6 8.2 7.2z"/></svg>${avatar}</div>
+      <h1 class="nm">${esc(name)}</h1>
+      ${username ? `<p class="un">@${esc(username)}</p>` : ''}
+      ${bio ? `<p class="bio">${esc(bio)}</p>` : ''}
+    </div>
+  </div></div>
+  <div class="hint">Opening profile\u2026</div>
+  <div class="bar"><b></b></div>
+  <a class="go" href="${esc(target)}">Open ${esc(name)} on Stittch</a>
+</div>
+</body></html>`;
+}
+
 module.exports = async function handler(req, res) {
   const raw = String((req.query && req.query.u) || '').trim().replace(/^@/, '');
   const username = /^[A-Za-z0-9._-]{1,40}$/.test(raw) ? raw : '';
@@ -40,6 +128,14 @@ module.exports = async function handler(req, res) {
   const url = `${origin}/u/${encodeURIComponent(username)}`;
   const target = username ? `/?u=${encodeURIComponent(username)}` : '/';
 
+  // Receipt QR scans (?s=r) get a short flip animation first; everyone else is redirected straight away.
+  const fromReceipt = String((req.query && req.query.s) || '') === 'r' && !!(p && username);
+  const tail = fromReceipt
+    ? flipTail({ name, username: (p && p.username) || username, bio, photo: p && p.photo, target })
+    : `<meta http-equiv="refresh" content="0;url=${esc(target)}">
+<script>location.replace(${JSON.stringify(target)});</script>
+</head><body style="font-family:sans-serif;padding:24px"><a href="${esc(target)}">Open ${esc(name)} on Stittch</a></body></html>`;
+
   const html = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -58,9 +154,7 @@ ${imgMeta}<meta property="og:image:alt" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(image)}">
 <meta name="twitter:image:alt" content="${esc(title)}">
-<meta http-equiv="refresh" content="0;url=${esc(target)}">
-<script>location.replace(${JSON.stringify(target)});</script>
-</head><body style="font-family:sans-serif;padding:24px"><a href="${esc(target)}">Open ${esc(name)} on Stittch</a></body></html>`;
+${tail}`;
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');

@@ -7503,7 +7503,9 @@ body.dark-mode #overlay .ws-hdr-s{ background:#121212; }
 .app-toast{ padding:7px 14px !important; border-radius:14px !important; box-shadow:0 6px 18px rgba(15,23,42,.14) !important; min-width:0 !important; }
 .app-toast .text-sm{ font-size:12.5px !important; line-height:1.25 !important; }
 .app-toast .text-xs{ font-size:11px !important; line-height:1.25 !important; }
-.app-toast .truncate, .app-toast .break-words{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* long text wraps instead of ending in "...": heading up to 2 lines, message up to 4 */
+.app-toast .truncate{ white-space:normal; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+.app-toast .break-words{ white-space:normal; overflow:hidden; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
 .nbn{ padding:7px 11px !important; border-radius:16px !important; gap:9px !important; max-width:320px !important; box-shadow:0 8px 22px rgba(15,23,42,.16) !important; }
 .nbn > :first-child{ zoom:.78; }
 .nbn-t{ font-size:13px !important; } .nbn-m{ font-size:12px !important; } .nbn-time{ font-size:10px !important; }

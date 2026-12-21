@@ -528,9 +528,18 @@
     s = s.replace(/[_-]+/g, ' ');
     return s && s === s.toLowerCase() ? s.replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); }) : s;
   }
-  // What the QR opens: a page that checks the receipt and plays the verified animation (receipt.html, via /r/<id>).
-  // Only the receipt's own id goes in the link, never a coupon code or any personal detail.
-  function receiptLink(rec){ return 'https://stittch.com/r/' + encodeURIComponent(rec.id); }
+  // What the QR opens: the person's own profile, the same link the profile "share / scan" QR uses (/u/<username>),
+  // so scanning a receipt shows their profile. Only the public username goes in the link, never a coupon code or any
+  // private detail. If the username isn't known yet, it falls back to the receipt check page (receipt.html, via /r/<id>).
+  function myUsername(){
+    try { var u = (typeof profileData !== 'undefined' && profileData && profileData.username) ? String(profileData.username).replace(/^@/, '').trim() : ''; return u; } catch (e) { return ''; }
+  }
+  function receiptLink(rec){
+    var u = myUsername();
+    return u ? 'https://stittch.com/u/' + encodeURIComponent(u) + '?s=r' : 'https://stittch.com/r/' + encodeURIComponent(rec.id); // ?s=r = scanned from a receipt (plays the flip animation)
+  }
+  // Small caption under the QR: the @username when the QR opens a profile, otherwise the receipt reference.
+  function qrCaption(rec, fallback){ var u = myUsername(); return u ? '@' + u : fallback; }
   function receiptModel(rec){
     var d = new Date(rec.at), no = receiptNo(rec);
     var dateStr = dayShort(d) + ' ' + d.getFullYear(), timeStr = timeOf(d);
@@ -541,7 +550,7 @@
         left: { big: '+' + num(rec.tokens), a: 'Tokens added', b: dateStr },
         right: { big: 'Coupon', a: 'Reward', b: timeStr },
         rows: compact([['Coupon code', rec.couponCode || ''], ['Note', rec.detail || ''], ['New balance', bal]]),
-        foot: ['Reward coupon', num(rec.tokens) + ' tokens'], ref: rec.couponCode || rec.id,
+        foot: ['Reward coupon', num(rec.tokens) + ' tokens'], ref: qrCaption(rec, rec.couponCode || rec.id),
         qr: receiptLink(rec), file: 'stitch-coupon-' + no };
     }
     var pk = PACKS.filter(function(p){ return p.tokens === rec.tokens; })[0];
@@ -550,7 +559,7 @@
       left: { big: '+' + num(rec.tokens), a: 'Tokens added', b: dateStr },
       right: { big: prettyMethod(rec.method) || 'Paid', a: 'Payment', b: timeStr },
       rows: compact([['Reference', rec.reference || ''], ['Plan', 'None \u00b7 pay once'], ['New balance', bal]]),
-      foot: [name + ' pack', 'GH' + CEDI + Number(rec.amount || 0).toFixed(2)], ref: rec.reference || rec.id,
+      foot: [name + ' pack', 'GH' + CEDI + Number(rec.amount || 0).toFixed(2)], ref: qrCaption(rec, rec.reference || rec.id),
       qr: receiptLink(rec), file: 'stitch-receipt-' + no };
   }
 
@@ -647,14 +656,14 @@
     var TOP = 148, QRH = 243, BOT = 16 + m.rows.length * 27 + 14 + 28 + 20, TH = TOP + QRH + BOT, H = TH + PAD * 2;
     var c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = W * K; c.height = H * K; x.scale(K, K);
-    x.fillStyle = '#17181c'; x.fillRect(0, 0, W, H);
-    x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 24; x.shadowOffsetY = 8;
+    // transparent background: the ticket sits on nothing, so the side notches below are true cut-outs
+        x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 24; x.shadowOffsetY = 8;
     x.fillStyle = '#ffffff'; rr(x, X, PAD, TW, TH, 22); x.fill(); x.restore();
     function fit(t, w){ t = String(t); if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + '\u2026').width > w) t = t.slice(0, -1); return t + '\u2026'; }
     function txt(t, px, py, font, color, align, w){ x.font = font; x.fillStyle = color; x.textAlign = align || 'left'; x.textBaseline = 'alphabetic'; x.fillText(w ? fit(t, w) : t, px, py); }
     function sep(sy){
       x.save(); x.strokeStyle = T_LINE; x.lineWidth = 1.5; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(X + 22, sy); x.lineTo(X + TW - 22, sy); x.stroke(); x.restore();
-      x.fillStyle = '#17181c'; x.beginPath(); x.arc(X, sy, 10, 0, 7); x.fill(); x.beginPath(); x.arc(X + TW, sy, 10, 0, 7); x.fill();
+      x.save(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.beginPath(); x.arc(X, sy, 10, 0, 7); x.fill(); x.beginPath(); x.arc(X + TW, sy, 10, 0, 7); x.fill(); x.restore();
     }
     var y = PAD;
     // header: logo left, receipt number right
