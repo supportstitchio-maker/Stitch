@@ -12373,11 +12373,7 @@ html body .ws-fab.ws-fab.ws-fab, html body .ws-stream-fab.ws-stream-fab, html bo
   html body .ws-fab.ws-fab.ws-fab, html body .ws-stream-fab.ws-stream-fab, html body #study-fab-btn, html body .cx-fab.cx-fab, html body .sk-ws-fab, html body .sk-ws-deskfab{ corner-shape:squircle !important; border-radius:22px !important; }
 }
 
-/* ===== Your profile (phones): no bottom nav; the back arrow returns home ===== */
-@media (max-width:1099px){
-  html body:has(#screen #profile-screen-root) #bottom-nav{ display:none !important; }
-  html body:has(#screen #profile-screen-root) #screen{ padding-bottom:env(safe-area-inset-bottom, 0px) !important; }
-}
+/* ===== Your profile (phones): it is a tab now, so the bottom bar stays (see nav5 below) ===== */
 
 /* ===== Glimpse skeleton: the top-left badge looks like the real white + button ===== */
 html body .skel-story-badge.skel-story-badge{ background:#fff !important; animation:none !important; border:0; box-shadow:0 2px 8px rgba(15,23,42,.14); display:flex; align-items:center; justify-content:center; }
@@ -16245,3 +16241,35 @@ html body .ws-st-hdr .ws-st-ht small:not(#_){ margin-top:9px !important; }
 /* Grab bars on every pull-up sheet stay visible in dark mode */
 body.dark-mode .ws-grab, body.dark-mode .convo-sheet-grabber, body.dark-mode .gc-grab, body.dark-mode .pro3-grab,
 body.dark-mode .cc-sheet .grab, body.dark-mode .share-sheet-panel .share-sheet-grabber, body.dark-mode .cu-bsheet-grab{background:#5c5c60 !important}
+
+/* ---- Phone bottom bar (nav5): one floating squircle bar, Feed · Jobs · Workspace · Messages · Profile,
+   a name under every icon. The open tab shows its solid icon and a bold name (dodger blue; white in dark mode).
+   No pills, circles or sliding highlight. ---- */
+html body #bottom-nav.nav5 .nav-float-row{ display:block !important; gap:0 !important; }
+html body #bottom-nav.nav5 .nav-pill{ display:flex !important; justify-content:space-around !important; align-items:center !important; gap:0 !important;
+  height:70px !important; padding:0 6px !important; border-radius:30px !important; corner-shape:squircle !important; background:#ffffff !important;
+  box-shadow:0 8px 26px rgba(15,35,80,.14) !important; }
+@supports (corner-shape:squircle){ html body #bottom-nav.nav5 .nav-pill{ border-radius:44px !important; } }
+html body #bottom-nav.nav5 .nav-pill .nav-slider{ display:none !important; }
+html body #bottom-nav.nav5 .nav-pill .nav-flat-item, html body #bottom-nav.nav5 #nav-4{
+  flex:1 1 0 !important; min-width:0 !important; width:auto !important; height:auto !important; padding:6px 0 !important; margin:0 !important;
+  display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important; gap:4px !important;
+  background:transparent !important; box-shadow:none !important; border-radius:0 !important; color:#9aa0a9 !important; }
+html body #bottom-nav.nav5 .nav-pill .nav-flat-item.nav-on, html body #bottom-nav.nav5 #nav-4.nav-on{ color:#1e90ff !important; background:transparent !important; box-shadow:none !important; }
+html body #bottom-nav.nav5 .nav-pill .nav-flat-item .nav-pill-label, html body #bottom-nav.nav5 .nav-pill .nav-on .nav-pill-label{ display:block !important; font-size:10.5px !important; font-weight:500 !important; line-height:1 !important; letter-spacing:0 !important;
+  color:inherit !important; white-space:nowrap; padding:0 !important; animation:none !important; }
+html body #bottom-nav.nav5 .nav-on .nav-pill-label{ font-weight:700 !important; }
+html body #bottom-nav.nav5 .nav-float-row svg{ width:24px !important; height:24px !important; }
+html body #bottom-nav.nav5 .nav-on svg{ animation:none !important; }
+html body #bottom-nav.nav5 #nav-4 #nav-4-icon, html body #bottom-nav.nav5 #nav-4 #nav-4-icon > span.rounded-full:not(#_):not(#__):not(#___), html body #bottom-nav.nav5 #nav-4 #nav-4-icon > span, html body #bottom-nav.nav5 #nav-4 #nav-4-icon img{ width:26px !important; height:26px !important; min-width:0 !important; }
+html body #bottom-nav.nav5 #nav-4 #nav-4-icon svg{ width:16px !important; height:16px !important; }
+html body #bottom-nav.nav5 #nav-4 #nav-4-icon > span.rounded-full:not(#_):not(#__):not(#___){ border-radius:50% !important; box-shadow:0 0 0 1.5px #c3c8d0 !important; }
+html body #bottom-nav.nav5 #nav-4.nav-on #nav-4-icon > span.rounded-full:not(#_):not(#__):not(#___){ box-shadow:0 0 0 2px #1e90ff !important; }
+html body #bottom-nav.nav5 .nav-flat-item:active{ transform:scale(.94); }
+html body.dark-mode #bottom-nav.nav5 .nav-pill{ background:#1e1e1e !important; box-shadow:0 8px 26px rgba(0,0,0,.5) !important; }
+html body.dark-mode #bottom-nav.nav5 .nav-pill .nav-flat-item, html body.dark-mode #bottom-nav.nav5 #nav-4{ color:#8a8f98 !important; background:transparent !important; }
+html body.dark-mode #bottom-nav.nav5 .nav-pill .nav-flat-item.nav-on, html body.dark-mode #bottom-nav.nav5 #nav-4.nav-on{ color:#f2f2f2 !important; background:transparent !important; box-shadow:none !important; }
+html body.dark-mode #bottom-nav.nav5 #nav-4 #nav-4-icon > span.rounded-full:not(#_):not(#__):not(#___){ box-shadow:0 0 0 1.5px #555 !important; }
+html body.dark-mode #bottom-nav.nav5 #nav-4.nav-on #nav-4-icon > span.rounded-full:not(#_):not(#__):not(#___){ box-shadow:0 0 0 2px #f2f2f2 !important; }
+/* Profile is a tab on phones: no back arrow at the top */
+@media (max-width:1099px){ #profile-screen-root .ph-back-btn{ visibility:hidden !important; pointer-events:none !important; } }

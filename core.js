@@ -2526,15 +2526,15 @@
   <div id="nav-bottom-backdrop" class="bg-white" style="display:none;position:absolute;left:0;right:0;bottom:0;height:calc(5rem + env(safe-area-inset-bottom, 0px));z-index:5;pointer-events:none;"></div>
 
   <!-- Bottom Nav -->
-  <div id="bottom-nav" class="bg-white flex-shrink-0 sticky bottom-0 z-10 nav-bar-floating nav-bare">
+  <div id="bottom-nav" class="bg-white flex-shrink-0 sticky bottom-0 z-10 nav-bar-floating nav-bare nav5">
     <div class="max-w-2xl mx-auto nav-float-row">
       <div class="nav-pill">
         <button onclick="homeTabTap()" class="flex flex-col items-center nav-flat-item" id="nav-0" aria-label="Feed">${NavIcon('feed','feed','w-6 h-6')}<span class="nav-pill-label">Feed</span></button>
         <button onclick="tabTap(1)" class="flex flex-col items-center nav-flat-item" id="nav-1" aria-label="Opportunities">${NavIcon('bulb','bulb','w-7 h-7')}<span class="nav-pill-label">Jobs</span></button>
-        <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Chats</span></button>
         <button onclick="switchTab(2)" class="flex flex-col items-center nav-flat-item" id="nav-2" aria-label="Workspace">${NavIcon('desk','desk','w-6 h-6')}<span class="nav-pill-label">Workspace</span></button>
+        <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Messages</span></button>
+        <button onclick="tabTap(4)" class="flex flex-col items-center nav-flat-item" id="nav-4" aria-label="Profile"><span id="nav-4-icon" class="inline-flex">${navProfileIconHTML(undefined, true)}</span><span class="nav-pill-label">Profile</span></button>
       </div>
-      <button onclick="tabTap(4)" class="nav-flat-item" id="nav-4" aria-label="Profile"><span id="nav-4-icon" class="inline-flex">${navProfileIconHTML(undefined, true)}</span></button>
     </div>
   </div>
 
@@ -5611,7 +5611,7 @@ function coverPickerHTML(o){
    The page follows the finger one-to-one, then (like Instagram / WhatsApp) the old page keeps
    gliding out while the next one slides in right behind it. A short flick is enough. */
 (function(){
-  var SEQ = [0, 1, 3, 2];              // Same order as the bottom bar: Feed, Jobs, Chats, Workspace. Notifications is a pull-up sheet now, not a page in this row
+  var SEQ = [0, 1, 3, 4];              // Feed, Jobs, Messages, Profile. Workspace sits in the middle of the bar and is tap-only (never swiped to)
   var EASE = 'cubic-bezier(0.22, 0.85, 0.28, 1)';   // fast start, long soft landing
   var sx = 0, sy = 0, ok = false, lock = null, drag = false, busy = false;
   var ox = 0, lt = 0, vx = 0, W = 0, scr = null, curX = 0, pts = [];
@@ -5638,7 +5638,7 @@ function coverPickerHTML(o){
     if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind) return null;
     if (typeof currentTab === 'undefined') return null;
     // Workspace has swipes of its own: you can swipe INTO it from Chats, but not out of it with this gesture
-    return (currentTab === 0 || currentTab === 1 || currentTab === 3) ? currentTab : null;
+    return (currentTab === 0 || currentTab === 1 || currentTab === 3 || currentTab === 4) ? currentTab : null;
   }
   function surface(){
     return document.getElementById('screen');
