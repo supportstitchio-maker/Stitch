@@ -131,7 +131,7 @@
 
         function openCreatorWallet(){
           if (!canCurrentUserSellPaid() && currentUserCreatorStatus !== 'suspended') {
-            openAppAlertModal('The Wallet is for approved creators. Apply from Career Space → Add course & paid spaces.', 'Wallet');
+            openAppAlertModal('The Wallet is for approved creators. Apply from Career Space → Sell courses.', 'Wallet');
             return;
           }
           walletTab = 'students';
@@ -560,7 +560,7 @@
           const rows = receiptsState.rows;
           const body = receiptsState.loading && !receiptsState.loaded ? `<div class="text-center text-gray-400 text-sm py-8">Loading…</div>`
             : receiptsState.missing ? creatorEmpty('Receipts are not set up yet.', ghostSample(() => { const m = receiptsState.missing; receiptsState.missing = false; const h = ghostWith(receiptsState, 'rows', ghostPay(3), receiptsBodyHTML); receiptsState.missing = m; return h; }))
-            : !rows.length ? creatorEmpty('No purchases yet. Receipts for paid spaces show up here.', ghostWith(receiptsState, 'rows', ghostPay(3), receiptsBodyHTML))
+            : !rows.length ? creatorEmpty('No purchases yet. Receipts for paid courses show up here.', ghostWith(receiptsState, 'rows', ghostPay(3), receiptsBodyHTML))
             : (() => {
                 const paid = rows.filter(r => r.status === 'paid'), refunds = rows.filter(r => r.status === 'refunded');
                 const spent = paid.reduce((n, r) => n + Number(r.gross_amount || 0), 0);
@@ -660,7 +660,7 @@
           const btn = (cls, onclick, label) => `<button onclick="${onclick}" class="flex-1 py-2 rounded-full text-xs font-semibold ${cls}">${label}</button>`;
           const out = [];
           if (c.status === 'pending' || !c.status) {
-            out.push(btn('text-white', `adminDo('approve_creator',{userId:'${uid}'},'Approve this creator?','They can create paid spaces and earn ${creatorShareLabel()} of each sale.','Approve')" style="${creatorNavyBtn}`, 'Approve'));
+            out.push(btn('text-white', `adminDo('approve_creator',{userId:'${uid}'},'Approve this creator?','They can create paid courses and earn ${creatorShareLabel()} of each sale.','Approve')" style="${creatorNavyBtn}`, 'Approve'));
             out.push(btn('bg-gray-100 text-gray-600', `adminDo('reject_creator',{userId:'${uid}'},'Reject this application?','They are told it was not approved.','Reject')`, 'Reject'));
           } else if (c.status === 'approved') {
             out.push(btn('bg-amber-50 text-amber-700', `adminDo('${c.payouts_held ? 'release_payouts' : 'hold_payouts'}',{userId:'${uid}'},'${c.payouts_held ? 'Release payouts?' : 'Hold payouts?'}','${c.payouts_held ? 'They can withdraw again.' : 'They cannot withdraw until you release them.'}','${c.payouts_held ? 'Release' : 'Hold'}')`, c.payouts_held ? 'Release payouts' : 'Hold payouts'));

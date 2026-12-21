@@ -4337,6 +4337,14 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             }
             return;
           }
+          if (/^cw_/.test(n.type || '') && n.collabId) {
+            n.read = true;
+            queueSaveUserState();
+            refreshNotifBadge();
+            closeOverlay();
+            if (window.CW) CW.openFromNotice(n);
+            return;
+          }
           if (n.liveFileId && window.LW) {
             n.read = true;
             queueSaveUserState();
@@ -4693,7 +4701,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!n) return 'other';
           if (n.source === 'classroom' || n.type === 'classroom' || n.type === 'meeting_admin' || n.type === 'meeting_reminder') return 'classes';
           if (n.type === 'message' || n.type === 'missed_call' || n.type === 'call_attempt' || n.type === 'group' || (n.type === 'info' && n.convoId)) return 'chats';
-          if (/^livefile_/.test(n.type || '')) return 'chats';
+          if (/^livefile_/.test(n.type || '') || /^cw_/.test(n.type || '')) return 'chats';
           if (n.type === 'post' || n.type === 'comment' || n.type === 'like' || n.type === 'repost' || n.type === 'tag' || n.type === 'share') return 'posts';
           return 'other';
         }

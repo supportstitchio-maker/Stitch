@@ -171,9 +171,9 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           // First-time applicants (haven't applied to post yet) don't see this at all
           if (currentUserPosterStatus !== 'pending' && currentUserPosterStatus !== 'approved') return '';
           if (currentUserPaidSellerRequested) {
-            return careerMenuRowHTML("closeCareerMenuThen(() => openPaidSellerApplicationForm())", 'clock', 'Paid spaces request pending', 'text-gray-400');
+            return careerMenuRowHTML("closeCareerMenuThen(() => openPaidSellerApplicationForm())", 'clock', 'Course seller request pending', 'text-gray-400');
           }
-          return careerMenuRowHTML("closeCareerMenuThen(() => openPaidSellerApplicationForm())", 'plus', 'Add course & paid spaces');
+          return careerMenuRowHTML("closeCareerMenuThen(() => openPaidSellerApplicationForm())", 'plus', 'Sell courses');
         }
 
         // Dashboard row: admins get the Admin Dashboard, everyone else gets their own Dashboard
@@ -253,9 +253,9 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           if (currentUserCreatorStatus === 'suspended') return careerMenuTileHTML("openCreatorWallet()", 'lock', 'Creator access paused', 'Open your wallet', true);
           if (currentUserPosterStatus !== 'pending' && currentUserPosterStatus !== 'approved') return '';
           if (currentUserPaidSellerRequested) {
-            return careerMenuTileHTML("openPaidSellerApplicationForm()", 'clock', 'Paid spaces request pending', 'An admin is reviewing it', true);
+            return careerMenuTileHTML("openPaidSellerApplicationForm()", 'clock', 'Course seller request pending', 'An admin is reviewing it', true);
           }
-          return careerMenuTileHTML("openPaidSellerApplicationForm()", 'coin', 'Add course & paid spaces', 'Sell courses and run paid spaces');
+          return careerMenuTileHTML("openPaidSellerApplicationForm()", 'coin', 'Sell courses', 'Sell your own courses on Stittch');
         }
 
         function careerMenuPageHTML(){
@@ -1003,7 +1003,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         // Reached from "Add course & paid classes" in the Career Space menu, which only shows once
         // someone has applied to post (pending or approved) without ticking the paid-courses box
         function openPaidSellerApplicationForm(){
-          if (isCurrentUserAdmin()) { openAppAlertModal('Admins can already create paid spaces and courses.'); return; }
+          if (isCurrentUserAdmin()) { openAppAlertModal('Admins can already create paid courses.'); return; }
           if (currentUserPaidSellerRequested) { openAppAlertModal(`Your request to sell paid courses and spaces is with an admin -- you'll hear back within ${PAID_SELLER_APPROVAL_HOURS} hours.`); return; }
           resetPosterAppDraft();
           posterAppDraft.intent = 'post';
@@ -1233,7 +1233,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           if (stage === 'bizdoc') return 'Helps admins verify faster -- a registration certificate, permit, receipt, or anything else that shows your business is real.';
           if (stage === 'iddoc') return "National ID, passport, driver's license, etc. -- any country.";
           if (stage === 'selfie') return "We automatically check that this is a live photo and that it matches your ID -- an admin still reviews everything.";
-          if (stage === 'paidchoice') return 'Tick the box if yes. If not, you can apply later from \"Add course & paid spaces\" in the Career Space menu.';
+          if (stage === 'paidchoice') return 'Tick the box if yes. If not, you can apply later from \"Sell courses\" in the Career Space menu.';
           if (stage === 'paidplan') return `What topics will you teach, who is it for, and what will students walk away with? At least ${PAID_SELLER_MIN_PLAN_WORDS} words.`;
           if (stage === 'paidprice') return 'Just a ballpark -- you set the real price on each course or space, and you can change it later.';
           if (stage === 'paidpayout') return "You'll add the actual mobile money number or bank details later, when you make your first withdrawal. Nothing to enter now.";
@@ -2051,6 +2051,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             livefile_task: 'check',
             livefile_due: 'calendar',
             livefile_poll: 'comment',
+            cw_new: 'check', cw_grade: 'check', cw_remind: 'calendar', cw_due: 'calendar', cw_join: 'users', cw_join_ok: 'users',
             class_join_approved: 'check',
             account_verified: 'check',
           };
@@ -2101,6 +2102,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             jobId: row.job_id || null,
             meetingCode: (row.metadata && row.metadata.code) || null,
             ...(/^livefile_/.test(row.type || '') ? { source: 'app', liveFileId: (row.metadata && row.metadata.fileId) || null, commentId: (row.metadata && row.metadata.commentId) || null } : {}),
+            ...(/^cw_/.test(row.type || '') ? { source: 'app', collabId: (row.metadata && row.metadata.collabId) || null, workId: (row.metadata && row.metadata.workId) || null } : {}),
             ...(row.type === 'class_join_approved' ? { type: 'classroom', source: 'classroom', classId: (row.metadata && row.metadata.classId) || null } : {}),
           });
         }
@@ -11269,7 +11271,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           } else empty('Chat with people and the ones you talk to most show up here.');
 
           // ---- payments ----
-          section(C.green, 'Payments and receipts', A.pays.length ? A.pays.length + ' purchase' + (A.pays.length === 1 ? '' : 's') + '  -  ' + money(A.spent) + ' spent' : 'Paid spaces and courses', 60);
+          section(C.green, 'Payments and receipts', A.pays.length ? A.pays.length + ' purchase' + (A.pays.length === 1 ? '' : 's') + '  -  ' + money(A.spent) + ' spent' : 'Paid courses', 60);
           if (A.pays.length) {
             pie([
               { label: 'Paid', value: A.pays.filter(r => A.PAID.includes(r.status)).length, color: C.green },
@@ -11288,7 +11290,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               color('#9ca3af'); font(7.5, false); doc.text(txt((typeof creatorDate === 'function' ? creatorDate(r.paid_at) : '') + '  -  ' + (r.status || '') + (r.paystack_reference ? '  -  Ref ' + r.paystack_reference : '')), M, y + 7);
               y += 11;
             });
-          } else empty(A.paymentsMissing ? 'Receipts are not set up yet.' : 'No purchases yet. Receipts for paid spaces show up here.');
+          } else empty(A.paymentsMissing ? 'Receipts are not set up yet.' : 'No purchases yet. Receipts for paid courses show up here.');
 
           // ---- screen time ----
           section(C.purple, 'Screen time', 'Time spent in Stittch on this device, last 7 days', 80);
@@ -11510,13 +11512,13 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                 <div class="text-xs font-semibold text-gray-600" style="margin:18px 0 10px;">Most interaction</div>
                 ${chatList}`)}
 
-              ${actSectionHTML(ACT_COLORS.green, 'Payments & receipts', A.pays.length ? `${A.pays.length} purchase${A.pays.length === 1 ? '' : 's'} &middot; ${ghs(A.spent)} spent` : 'Paid spaces and courses', A.pays.length ? `
+              ${actSectionHTML(ACT_COLORS.green, 'Payments & receipts', A.pays.length ? `${A.pays.length} purchase${A.pays.length === 1 ? '' : 's'} &middot; ${ghs(A.spent)} spent` : 'Paid courses', A.pays.length ? `
                 ${actPieHTML(payStatusPie)}
                 <div class="text-xs font-semibold text-gray-600" style="margin:18px 0 8px;">Purchases over time (higher = bigger amount)</div>
                 ${actScatterHTML(payPts.map(p => ({ ...p, x: p.x })), { xLeft: 'First purchase', xRight: 'Latest', yMax: ghs(Math.max(...A.pays.map(r => Number(r.gross_amount || 0)))), legend: '' })}
                 <div style="margin-top:14px;">${receiptsPreview}</div>
                 <button onclick="overlayReturnTo='profileAnalytics';openReceipts()" class="w-full text-center text-xs font-semibold" style="padding-top:10px;color:${ROYAL};">View all receipts</button>`
-                : `<div class="text-xs text-gray-400">${A.paymentsMissing ? 'Receipts are not set up yet.' : (myActivityData === null ? 'Loading...' : 'No purchases yet. Receipts for paid spaces show up here.')}</div>`, true)}
+                : `<div class="text-xs text-gray-400">${A.paymentsMissing ? 'Receipts are not set up yet.' : (myActivityData === null ? 'Loading...' : 'No purchases yet. Receipts for paid courses show up here.')}</div>`, true)}
 
               ${actSectionHTML(ACT_COLORS.purple, 'Screen time', 'Time spent in Stittch on this device, last 7 days', `
                 <div class="flex gap-3" style="margin-bottom:12px;">

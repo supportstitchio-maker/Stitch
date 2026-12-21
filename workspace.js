@@ -736,6 +736,9 @@
   P.notice = '<path d="M3 11v2a1 1 0 001 1h2l7 4V6L6 10H4a1 1 0 00-1 1zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>';
   P.addspace = '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>';
   P.joinspace = '<path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/>';
+  P.ptest = '<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4.5V3.5h6v1"/><path d="M8.8 13.2l2.2 2.2 4.4-4.6"/>';
+  P.arena = '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>';
+  P.focus = '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4M19 5.5l1.5-1.5"/>';
   P.library = '<path d="M4 5h4v14H4zM10 5h4v14h-4zM16.3 6.2l3.4 12.8"/>';
   P.layers = '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>';
   P.quiz = '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/>';
@@ -877,7 +880,7 @@
   window.wsHeader = header;
   function fab(){
     if (view === 'courses') { var can = false; try { can = canCreateCourses(); } catch(e){} return can ? '<button class="ws-fab" onclick="openNewCourse()" aria-label="Create a course">' + I('plus', 22) + '</button>' : ''; }
-    return (view !== 'tutor' && classes().length) ? '<button class="ws-fab" onclick="wsCreateJoin(\'create\')" aria-label="Create or join a space">' + I('plus', 22) + '</button>' : '';
+    return '';
   }
   function dock(){
     var d = function(k, ic){ return '<button class="' + ((view === k || (k === 'home' && view === 'spaces')) ? 'on' : '') + '" onclick="wsGo(\'' + k + '\')" aria-label="' + k + '">' + I(ic, 24) + '</button>'; };
@@ -1669,6 +1672,9 @@
         '<span class="wd-act-t"><b>' + t + '</b><small>' + s + '</small></span><span class="wd-act-go">' + I('back', 18) + '</span></button>';
     };
     var pill = function(fn, ic, col, t){ return '<button class="wd-pill" onclick="' + fn + '"><i style="color:' + col + '">' + I(ic, 20) + '</i>' + t + '</button>'; };
+    var practiceRows = [['wsPractice()', 'ptest', 'Practice tests', 'Past questions and mock tests, timed or at your own pace'], ['wsArena()', 'arena', 'Challenge Arena', 'Go head-to-head with another student'], ['wsFocus()', 'focus', 'Focus timer', wsFocusToday() + ' minutes focused today']].map(function(x){
+      return '<button class="wd-row" onclick="' + x[0] + '"><span class="wd-dot wd-grey">' + I(x[1], 18) + '</span><span class="wd-row-t"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>';
+    }).join('');
     var spaces = cs.length ? cs.slice(0, 5).map(function(c){
       var p = pal(c);
       return '<button class="wd-row" onclick="wsOpenCourse(\'' + c.id + '\')"><span class="wd-dot wd-grey">' + E(String(c.name || 'S').charAt(0).toUpperCase()) + '</span>' +
@@ -1686,8 +1692,8 @@
     return '<div class="ws-dsk-only wd">' +
       '<div class="wd-top"><div><h1 class="wd-h1">' + (nm ? 'Hello, ' + E(nm) : 'Hello') + '</h1>' +
       '<p class="wd-sub">' + E(wsQuote()) + '</p></div>' +
-      '<div class="wd-acts"><button class="wd-cta wd-cta-alt" onclick="wsCreateJoin(\'join\')">' + PI(18) + 'Join space</button><button class="wd-cta" onclick="wsCreateJoin(\'create\')">' + I('plus', 18) + 'Create space</button></div></div>' +
-      '<div class="wd-stats">' + stat('Spaces', cs.length, 'Active spaces', 'users', '#1e90ff', "wsGo('spaces')") + stat('Courses', nCrs, 'You are enrolled in', 'courses', '#1fa463', "wsGo('courses')") +
+      '<div class="wd-acts"><button class="wd-cta wd-cta-alt" onclick="wsArena()">' + I('arena', 18) + 'Challenge Arena</button><button class="wd-cta" onclick="wsPractice()">' + I('ptest', 18) + 'Practice tests</button></div></div>' +
+      '<div class="wd-stats">' + stat('Focus', wsFocusToday() + 'm', 'Focused today', 'focus', '#1e90ff', "wsFocus()") + stat('Courses', nCrs, 'You are enrolled in', 'courses', '#1fa463', "wsGo('courses')") +
         stat('Sources', nSrc, 'In your library', 'book', '#f59e0b', "wsSources()") + stat('Quizzes', nSaved, 'Practice questions', 'pen', '#8b6cf0', "wsQuiz()") + '</div>' +
       '<div class="wd-two wd-one">' +
         '<div class="wd-card wd-cont wd-flowcard wd-fcard wd-tap" onclick="if(!event.target.closest(\'button\'))wsContinue()">' +
@@ -1701,10 +1707,11 @@
             pill('wsOpenSub(\'diagrams\')', 'tree', '#e0488c', 'Diagrams') + pill('wsOpenSub(\'cheat\')', 'lines', '#b4286f', 'Quick revision') +
             pill('wsOpenSub(\'video\')', 'play', '#e24d3f', 'Video') + pill('wsGo(\'tutor\')', 'board', '#8b6cf0', 'Talk to Stittch') +
             pill('wsSources()', 'upload', '#f59e0b', 'Add sources') + pill('wsGo(\'courses\')', 'courses', '#14a3b8', 'Browse courses') +
+            pill('wsPractice()', 'ptest', '#1fa463', 'Practice tests') + pill('wsArena()', 'arena', '#f59e0b', 'Challenge Arena') + pill('wsFocus()', 'focus', '#1e90ff', 'Focus timer') +
           '</div></div>' +
       '</div>' +
       '<div class="wd-two wd-two-eq wd-pair">' +
-        '<div class="wd-card wd-fcard"><div class="wd-card-h"><div><h3>Your spaces</h3><small>Jump back in</small></div>' + (cs.length ? '<button onclick="wsGo(\'spaces\')">All ' + I('back', 14) + '</button>' : '') + '</div>' + spaces + '</div>' +
+        '<div class="wd-card wd-fcard"><div class="wd-card-h"><div><h3>Practice and focus</h3><small>Test yourself or study without distractions</small></div></div>' + practiceRows + '</div>' +
         '<div class="wd-card wd-fcard"><div class="wd-card-h"><div><h3>Recently added</h3><small>Files you added lately</small></div><button onclick="wsSources()">Library ' + I('back', 14) + '</button></div>' + recent + '</div>' +
       '</div>' +
       '<div class="wd-two wd-one wd-chats">' +
@@ -1715,24 +1722,91 @@
   /* ---------- Home ---------- */
   function homeHTML(){
     var cs = classes(), last = lget('ws-tutor-last', null), nm = firstName();
-    var fresh = cs.filter(function(c){ var t = spaceCreatedAt(c); return t && Date.now() - t < 30 * 864e5; }).sort(function(a, b){ return (parseInt(String(b.id).replace(/\D/g,'')) || 0) - (parseInt(String(a.id).replace(/\D/g,'')) || 0); }).slice(0, 8);
-    var now = Date.now();
     return header('Workspace', '', '', 'ws-hdr-home') + homeDesk(cs, last, nm) + '<div class="ws-mob-only">' +
       '<h1 class="ws-h1 font-display">' + (nm ? 'Hello, ' + E(nm) : 'Hello') + '</h1><div class="ws-sub">' + E(wsQuote()) + '</div>' +
-      (cs.length ? '' : '<div class="ws-tiles"><button class="ws-tile ws-t1" onclick="wsCreateJoin(\'create\')"><span class="ic">' + I('plus', 20) + '</span><b>Create space</b><span class="s">Start a space for your class or group</span></button>' +
-      '<button class="ws-tile ws-t2" onclick="wsCreateJoin(\'join\')"><span class="ic">' + PI(20) + '</span><b>Join space</b><span class="s">Enter a code or link</span></button></div>') +
+
       '<div class="ws-h2">Continue with Stittch Tutor</div>' +
       '<div class="ws-card ws-cont"><div class="r" onclick="wsContinue()"><div><b>' + E(last ? last.title : 'Stittch Tutor') + '</b><small>' + (last ? 'Continue where you stopped' : 'Add your sources and start studying') + '</small></div><span class="ws-cap">' + I('cap', 20) + '</span></div>' +
       '<div class="ws-acts"><button onclick="wsOpenSub(\'summary\')" aria-label="Summary">' + I('lines') + '</button><button onclick="wsOpenSub(\'saved\')" aria-label="Saved">' + I('folder') + '</button><button onclick="wsOpenSub(\'diagrams\')" aria-label="Diagrams">' + I('tree') + '</button></div></div>' +
       '<div class="ws-h2">Study tools</div><div class="ws-tools">' +
       '<button class="ws-tool" onclick="wsSources()"><span class="i" style="color:#1e90ff">' + I('book', 22) + '</span>Resources</button>' +
       '<button class="ws-tool" onclick="wsQuiz()"><span class="i" style="color:#1fa463">' + I('pen', 22) + '</span>Quiz</button>' +
-      '<button class="ws-tool" onclick="wsOpenSub(\'flashcards\')"><span class="i" style="color:#f7774a">' + I('card', 22) + '</span>Flashcards</button></div>' +
-      (fresh.length ? '<div class="ws-h2" style="display:flex;justify-content:space-between">New spaces<a style="font-size:13px;color:#1e90ff;font-weight:600" onclick="wsGo(\'spaces\')">See all</a></div><div class="ws-hs">' +
-        fresh.map(function(c, ix){ var p = pal(c), ts = parseInt(String(c.id).replace(/\D/g,'')) || 0;
-          return '<div class="ws-sp" onclick="wsOpenCourse(\'' + c.id + '\')">' + 
-            '<b>' + E(c.name) + '</b><small>' + E(teacher(c)) + (teacher(c) ? ' \u00b7 ' : '') + members(c) + ' members</small></div>'; }).join('') + '</div>' : '') + '</div>';
+      '<button class="ws-tool" onclick="wsOpenSub(\'flashcards\')"><span class="i" style="color:#f7774a">' + I('card', 22) + '</span>Flashcards</button>' +
+      '<button class="ws-tool" onclick="wsPractice()"><span class="i" style="color:#8b6cf0">' + I('ptest', 22) + '</span>Practice tests</button>' +
+      '<button class="ws-tool" onclick="wsArena()"><span class="i" style="color:#f59e0b">' + I('arena', 22) + '</span>Challenge Arena</button>' +
+      '<button class="ws-tool" onclick="wsFocus()"><span class="i" style="color:#1e90ff">' + I('focus', 22) + '</span>Focus timer</button></div>' + '</div>';
   }
+
+  /* ---------- Practice tests, Challenge Arena and the Focus timer ---------- */
+  window.wsPractice = function(){ if (typeof openPracticeTestsOverlay === 'function') { try { syncQuizBank(); } catch (e) {} openPracticeTestsOverlay(); } };
+  window.wsArena = function(){ try { syncQuizBank(); } catch (e) {} if (typeof openChallengeSetupModal === 'function') openChallengeSetupModal(); };
+  function focusLog(){ var d = lget('ws-focus-log', {}); var k = new Date().toDateString(); return { all: d, key: k, today: d[k] || 0 }; }
+  window.wsFocusToday = function(){ try { return Math.round(focusLog().today); } catch (e) { return 0; } };
+  function focusAdd(mins){ var f = focusLog(); f.all[f.key] = (f.all[f.key] || 0) + mins; var keys = Object.keys(f.all); if (keys.length > 40) keys.slice(0, keys.length - 40).forEach(function(k){ delete f.all[k]; }); try { localStorage.setItem('ws-focus-log', JSON.stringify(f.all)); } catch (e) {} }
+  var FT = { mins: 25, endAt: 0, left: 25 * 60000, run: false, t: null, startedLeft: 25 * 60000 };
+  window.wsFocus = function(){
+    if (!document.getElementById('ws-focus-css')) {
+      var st = document.createElement('style'); st.id = 'ws-focus-css';
+      st.textContent = '#ws-focus{--f-bg:#fff;--f-ink:#111;--f-sub:#6b7280;--f-surf:#f4f5f7;--f-head:#1e90ff;position:fixed;inset:0;z-index:8800;background:var(--f-bg);color:var(--f-ink);display:flex;flex-direction:column;font-family:Inter,Montserrat,system-ui,sans-serif}' +
+        'body.dark-mode #ws-focus{--f-bg:#121212;--f-ink:#f2f2f2;--f-sub:#9aa3b2;--f-surf:#1e1e1e;--f-head:#f2f2f2}' +
+        '#ws-focus .fh{display:flex;align-items:center;gap:6px;padding:calc(var(--top-safe-pad,0px) + 8px) 8px 8px}' +
+        '#ws-focus .fh button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--f-head)}' +
+        '#ws-focus .fh b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:19px;color:var(--f-head)}' +
+        '#ws-focus .fm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px;gap:18px}' +
+        '#ws-focus .ring{position:relative;width:250px;height:250px}#ws-focus .ring svg{transform:rotate(-90deg)}' +
+        '#ws-focus .tt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}' +
+        '#ws-focus .tt b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:52px;font-variant-numeric:tabular-nums;letter-spacing:.02em}' +
+        '#ws-focus .tt small{font-size:13px;color:var(--f-sub);margin-top:4px}' +
+        '#ws-focus .pr{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}' +
+        '#ws-focus .pr button{height:36px;padding:0 16px;border:0;border-radius:13px;corner-shape:squircle;background:var(--f-surf);color:var(--f-sub);font-family:Gendy,Montserrat,sans-serif;font-size:14px}' +
+        '#ws-focus .pr button.on{background:#1e90ff;color:#fff}body.dark-mode #ws-focus .pr button.on{background:#f2f2f2;color:#121212}' +
+        '#ws-focus .pr button:disabled{opacity:.45}' +
+        '#ws-focus .st{font-size:13px;color:var(--f-sub);text-align:center}' +
+        '#ws-focus .ff{display:flex;gap:10px;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 16px)}' +
+        '#ws-focus .ff button{flex:1;height:52px;border:0;border-radius:18px;corner-shape:squircle;font-family:Gendy,Montserrat,sans-serif;font-size:16px;background:#1e90ff;color:#fff}' +
+        '#ws-focus .ff button.g{background:var(--f-surf);color:var(--f-ink);flex:0 0 34%}' +
+        '@media(min-width:1100px){#ws-focus{left:auto;width:520px;box-shadow:-10px 0 30px rgba(15,35,80,.10)}}';
+      document.head.appendChild(st);
+    }
+    var el = document.getElementById('ws-focus');
+    if (!el) { el = document.createElement('div'); el.id = 'ws-focus'; el.setAttribute('role', 'dialog'); document.body.appendChild(el); }
+    var R = 112, C = 2 * Math.PI * R;
+    el.innerHTML = '<div class="fh"><button data-x aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Focus timer</b></div>' +
+      '<div class="fm"><div class="ring"><svg width="250" height="250" viewBox="0 0 250 250"><circle cx="125" cy="125" r="' + R + '" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="6"/><circle data-arc cx="125" cy="125" r="' + R + '" fill="none" stroke="#1e90ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
+      '<div class="tt"><b data-t>25:00</b><small data-s>Ready</small></div></div>' +
+      '<div class="pr">' + [15, 25, 45, 60, 90].map(function(m){ return '<button data-m="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
+      '<div class="st" data-today></div></div>' +
+      '<div class="ff"><button class="g" data-r>Reset</button><button data-go>Start</button></div>';
+    var arc = el.querySelector('[data-arc]');
+    if (document.body.classList.contains('dark-mode')) arc.setAttribute('stroke', '#f2f2f2');
+    function paint(){
+      var left = FT.run ? Math.max(0, FT.endAt - Date.now()) : FT.left, s = Math.ceil(left / 1000);
+      el.querySelector('[data-t]').textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
+      el.querySelector('[data-s]').textContent = FT.run ? 'Focusing' : (left < FT.mins * 60000 && left > 0 ? 'Paused' : left === 0 ? 'Done' : 'Ready');
+      arc.setAttribute('stroke-dashoffset', String(C * (1 - left / (FT.mins * 60000))));
+      el.querySelector('[data-go]').textContent = FT.run ? 'Pause' : (left < FT.mins * 60000 && left > 0 ? 'Keep going' : 'Start');
+      el.querySelectorAll('[data-m]').forEach(function(b){ b.classList.toggle('on', +b.dataset.m === FT.mins); b.disabled = FT.run; });
+      el.querySelector('[data-today]').textContent = wsFocusToday() + ' minutes focused today';
+      if (FT.run && left <= 0) finish();
+    }
+    function bank(){ var used = (FT.startedLeft - (FT.run ? Math.max(0, FT.endAt - Date.now()) : FT.left)) / 60000; if (used > 0.2) focusAdd(used); FT.startedLeft = FT.run ? Math.max(0, FT.endAt - Date.now()) : FT.left; }
+    function finish(){
+      bank(); FT.run = false; FT.left = 0; clearInterval(FT.t);
+      try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) {}
+      try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + 1.2); o.start(); o.stop(a.currentTime + 1.2); } catch (e) {}
+      try { if (typeof showToast === 'function') showToast('Focus session done. Take a short break.'); } catch (e) {}
+      paint();
+    }
+    el.querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(){ if (FT.run) return; FT.mins = +b.dataset.m; FT.left = FT.startedLeft = FT.mins * 60000; paint(); }; });
+    el.querySelector('[data-go]').onclick = function(){
+      if (FT.run) { FT.left = Math.max(0, FT.endAt - Date.now()); bank(); FT.run = false; clearInterval(FT.t); }
+      else { if (FT.left <= 0) FT.left = FT.mins * 60000; FT.startedLeft = FT.left; FT.endAt = Date.now() + FT.left; FT.run = true; clearInterval(FT.t); FT.t = setInterval(function(){ if (document.getElementById('ws-focus')) paint(); else if (FT.run && Date.now() >= FT.endAt) finish(); }, 500); }
+      paint();
+    };
+    el.querySelector('[data-r]').onclick = function(){ if (FT.run) { FT.left = Math.max(0, FT.endAt - Date.now()); bank(); } FT.run = false; clearInterval(FT.t); FT.left = FT.startedLeft = FT.mins * 60000; paint(); };
+    el.querySelector('[data-x]').onclick = function(){ el.remove(); };
+    paint();
+  };
 
   /* ---------- Spaces list ---------- */
   var cFilter = 'all', cQuery = '';
@@ -2798,8 +2872,9 @@
   var WS_ITEMS = {
     notice:   ['bell', 'Notice Board', "openClassroomNavOverlay('classAnnouncements')"],
     messages: ['chatbub', 'Messages', "openClassMessages()"],
-    create:   ['addspace', 'Create space', "wsCreateJoin('create')"],
-    join:     ['joinspace', 'Join space', "wsCreateJoin('join')"],
+    practice: ['ptest', 'Practice tests', "wsPractice()"],
+    arena:    ['arena', 'Challenge Arena', "wsArena()"],
+    focus:    ['focus', 'Focus timer', "wsFocus()"],
     search:   ['search', 'Search', "var i=document.querySelector('.ws-search input');if(i)i.focus()"],
     library:  ['library', 'Library', "wsOpenSub('library')"],
     flash:    ['layers', 'Flashcards', "wsOpenSub('flashcards')"],
@@ -2818,9 +2893,9 @@
     home:     ['home', 'Workspace home', "wsGo('home')"]
   };
   var WS_MENUS = {
-    'Workspace': [['create', 'join'], ['messages']],
-    'Spaces':    [['create', 'join']],
-    'Courses':   [['newcourse', 'spaces'], ['notice']],
+    'Workspace': [['practice', 'arena', 'focus']],
+    'Spaces':    [['practice', 'arena', 'focus']],
+    'Courses':   [['newcourse'], ['notice']],
     'Library':   [['upload', 'paste']],
     'Flashcards':[['quiz', 'summary']],
     'Quiz':      [['flash', 'summary']],

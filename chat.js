@@ -210,6 +210,13 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               out.push({ type: 'stitch/livefile', name: String(a.name || '').slice(0, 120), fileId: fid, kind: ['doc','sheet','slides'].includes(a.kind) ? a.kind : 'doc' });
               return;
             }
+            if (c.type === 'stitch/work') {
+              // A quiz, assignment, exam or practice set in a collaboration (opened by collab-work.js)
+              const wid = String(a.workId || '');
+              if (!/^[0-9a-f-]{36}$/i.test(wid)) return;
+              out.push({ type: 'stitch/work', name: String(a.name || '').slice(0, 140), workId: wid, kind: ['assignment','quiz','exam','practice'].includes(a.kind) ? a.kind : 'assignment', groups: !!a.groups });
+              return;
+            }
             if (c.type === 'stitch/challenge') {
               const code = String(a.code || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
               if (!code) return;
@@ -884,8 +891,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const id = activeConvoId;
           const meta = convoMeta[id] || {};
           const members = meta.members || [];
-          const iAmCreator = isMe(meta.createdBy) || meta.createdBy === 'me';
-          const canAddMembers = iAmCreator || !!meta.membersCanAdd;
+          const iAmCreator = isMe(meta.createdBy) || meta.createdBy === 'me' || (window.CW && CW.isAdmin(id));
+          const canAddMembers = iAmCreator || (window.CW ? CW.allows(id, 'add') : !!meta.membersCanAdd);
           return `
             <div class="flex-shrink-0 w-full" style="padding-top:var(--top-safe-pad);">
               <div class="px-5 pb-3 flex items-center gap-4">
@@ -909,9 +916,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                     <div class="w-11 h-11 rounded-full ${m.avatarBg || 'bg-gray-100'} flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${avatarInnerHTML(m,'w-5 h-5')}</div>
                     <div class="flex-1 min-w-0">
                       <div class="text-[15px] text-gray-900 truncate">${escapeHtml(m.name)}${m.mine ? ' (You)' : ''}</div>
-                      ${meta.createdBy && m.otherUserId === meta.createdBy ? `<div class="text-xs text-gray-400 mt-0.5">Creator</div>` : ''}
+                      ${(m.role === 'admin' || (meta.createdBy && m.otherUserId === meta.createdBy)) ? `<div class="text-xs text-gray-400 mt-0.5">Admin</div>` : ''}
                     </div>
-                    ${(!m.mine && (iAmCreator || meta.createdBy === undefined)) ? `
+                    ${(!m.mine && window.CW && CW.isAdmin(id) && m.otherUserId !== meta.createdBy) ? `
+                      <button onclick="CW.memberMenu(event,'${m.otherUserId || ''}','${escapeHtml(m.name).replace(/'/g,"\\'")}')" class="p-2 text-gray-500 flex-shrink-0" title="Member options" aria-label="Member options">${typeof cpDotsIcon === 'function' ? cpDotsIcon() : '...'}</button>
+                    ` : (!m.mine && (iAmCreator || meta.createdBy === undefined)) ? `
                       <button onclick="removeCollabMemberTap('${m.otherUserId || ''}','${escapeHtml(m.name).replace(/'/g,"\\'")}')" class="p-2 text-red-500 flex-shrink-0" title="Remove">${Icon('close','w-4 h-4')}</button>
                     ` : ''}
                   </div>`).join('')}
@@ -1112,7 +1121,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (!sb) { openAppAlertModal("Couldn't join right now. Please try again."); return; }
           const { data, error } = await sb.rpc('join_collaboration_by_id', { p_collab_id: collabId });
           if (error || !data || data.status !== 'joined') {
-            openAppAlertModal(data && data.status === 'not_found' ? "That invite link isn't valid anymore." : "Couldn't join that collaboration. Please try again.");
+            openAppAlertModal(data && data.status === 'pending' ? 'Request sent. An admin will let you in.' : data && data.status === 'not_found' ? "That invite link isn't valid anymore." : "Couldn't join that collaboration. Please try again.");
             return;
           }
           pendingCollabJoinId = null;
@@ -1204,7 +1213,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           joiningGeneralCollabIds.delete(id);
           if (!ok) {
             rerenderInboxList();
-            openAppAlertModal(status === 'not_found' ? 'That collaboration no longer exists.' : status === 'full' ? 'That collaboration is full.' : "Couldn't join that collaboration. Please try again.");
+            openAppAlertModal(status === 'pending' ? 'Request sent. An admin will let you in.' : status === 'not_found' ? 'That collaboration no longer exists.' : status === 'full' ? 'That collaboration is full.' : "Couldn't join that collaboration. Please try again.");
             return;
           }
           generalCollabs = generalCollabs.map(g => g.id === id ? { ...g, is_member: true, member_count: (Number(g.member_count) || 0) + 1 } : g);
@@ -1248,6 +1257,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         // ---- Collaboration photo/rename/leave/delete ----
         function triggerCollabPhotoUpload(){
+          if (window.CW && !CW.guard(activeConvoId, 'edit')) return;
           let input = document.getElementById('collab-photo-input');
           if (!input) {
             input = document.createElement('input');
@@ -1293,6 +1303,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function renameCollaboration(){
+          if (window.CW && !CW.guard(activeConvoId, 'edit')) return;
           const id = activeConvoId;
           const meta = convoMeta[id];
           if (!meta) return;
@@ -1312,6 +1323,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function editCollabDescription(){
+          if (window.CW && !CW.guard(activeConvoId, 'edit')) return;
           const id = activeConvoId;
           const meta = convoMeta[id];
           if (!meta) return;
@@ -2939,7 +2951,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             } : {
               title: (typeof profileData !== 'undefined' && profileData.name) || 'New message',
               body: text ? (text.length > 120 ? text.slice(0, 117) + '...' : text)
-                : (attachments && attachments.length && (attachments[0].type === 'stitch/post' || attachments[0].type === 'stitch/challenge' || attachments[0].type === 'stitch/livefile')) ? (typeof convoAttachmentPreviewText === 'function' ? convoAttachmentPreviewText(attachments) : 'Shared a post')
+                : (attachments && attachments.length && (attachments[0].type === 'stitch/post' || attachments[0].type === 'stitch/challenge' || attachments[0].type === 'stitch/livefile' || attachments[0].type === 'stitch/work')) ? (typeof convoAttachmentPreviewText === 'function' ? convoAttachmentPreviewText(attachments) : 'Shared a post')
                 : (attachments && attachments.length ? 'Sent a photo' : 'Sent a voice message'),
               tag: 'msg-' + convoId,
               data: { kind: 'message', convoId },
@@ -3214,6 +3226,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             return first.caption ? `Shared a post: "${first.caption.slice(0,60)}"` : 'Shared a post';
           }
           if (first && first.type === 'stitch/livefile') return (window.LW && LW.previewText) ? LW.previewText(first) : 'Shared a document';
+          if (first && first.type === 'stitch/work') return (window.CW && CW.previewText) ? CW.previewText(first) : 'New work: ' + (first.name || '');
           if (first && first.type === 'stitch/challenge') return mine ? 'You sent a challenge invite' : (first.fromName ? `${first.fromName} challenged you` : 'Challenge invite');
           if (first && first.type && first.type.startsWith('image/')) return '📷 Photo';
           if (first && first.type && first.type.startsWith('video/')) return '🎥 Video';
@@ -3756,13 +3769,14 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const ids = [...new Set(myRows.map(r => r.collab_id))];
             const [{ data: collabs, error: collabsErr }, { data: allMembers }] = await Promise.all([
               (async () => {
-                let res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility').in('id', ids);
+                let res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility,perms,parent_id,work_id,project,leader').in('id', ids);
+                if (res.error) res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility').in('id', ids);
                 if (res.error) {
                   res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add').in('id', ids);
                 }
                 return res;
               })(),
-              sb.from(COLLAB_MEMBERS_TABLE).select('collab_id,user_id,name,avatar_bg,icon,photo').in('collab_id', ids),
+              sb.from(COLLAB_MEMBERS_TABLE).select('collab_id,user_id,name,avatar_bg,icon,photo,role').in('collab_id', ids).then(r => r.error ? sb.from(COLLAB_MEMBERS_TABLE).select('collab_id,user_id,name,avatar_bg,icon,photo').in('collab_id', ids) : r),
             ]);
             if (!collabs) return;
             const membersByCollab = {};
@@ -3771,6 +3785,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               const id = row.id;
               const members = (membersByCollab[id] || []).map(m => ({
                 otherUserId: m.user_id, name: m.name, avatarBg: m.avatar_bg || 'bg-blue-100', icon: m.icon || 'user', photo: m.photo || null, mine: m.user_id === myId,
+                role: m.role || (m.user_id === row.created_by ? 'admin' : 'member'),
               }));
               const existing = convoMeta[id];
               const displayName = row.name || members.filter(m => !m.mine).map(m => m.name).slice(0, 3).join(', ') || 'Collaboration';
@@ -3778,7 +3793,10 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 icon: 'users', avatarBg: (existing && existing.avatarBg) || 'bg-emerald-100', name: displayName, photo: row.photo || null,
                 preview: (existing && existing.preview) || 'Collaboration', members, createdBy: row.created_by, membersCanAdd: !!row.members_can_add,
                 description: row.description || (existing && existing.description) || '', visibility: row.visibility || 'private',
+                perms: row.perms || {}, parentId: row.parent_id || null, workId: row.work_id || null, project: row.project || '', leader: row.leader || null,
               };
+              // a group inside a collaboration has its own chat, but it is reached from the collaboration, not listed in Messages
+              if (row.parent_id) { if (!conversationMessages[id]) conversationMessages[id] = []; return; }
               if (!collabConvos.some(c => c.id === id)) {
                 collabConvos.unshift({ id, icon: 'users', avatarBg: 'bg-emerald-100', name: displayName, photo: row.photo || null, preview: 'You were added to this collaboration', time: formatRequestTime(Date.now()), unread: true, read: false, unreadCount: 1 });
                 if (!conversationMessages[id]) conversationMessages[id] = [{ from: 'them', text: `You were added to "${displayName}".`, time: Date.now() }];
@@ -4732,6 +4750,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         // Opens the Schedule meeting form with this collaboration's name filled in
         function groupScheduleCall(){
           closeGroupCallMenu();
+          if (window.CW && !CW.guard(activeConvoId, 'schedule')) return;
           const meta = convoMeta[activeConvoId] || {};
           meetingKindFromMeetings = false;
           meetingInline = false;
@@ -5191,7 +5210,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             ? [['phone','Voice',`startCall('${cid}','audio')`],['video','Video',`startCall('${cid}','video')`],['send','Invite','shareCollabInviteLink()'],['search','Search','cpOpenSearch()']]
             : [...(embed ? [] : [['comment','Message','closeConvoProfile()']]), ['phone','Voice',`startCall('${cid}','audio')`],['video','Video',`startCall('${cid}','video')`],['search','Search','cpOpenSearch()']];
           const memList = isGroup && typeof orderedCollabMembers === 'function' ? orderedCollabMembers(meta.members || []) : (meta.members || []);
-          const canAdd = isGroup && ((isMe(meta.createdBy) || meta.createdBy === 'me') || !!meta.membersCanAdd);
+          const canAdd = isGroup && (window.CW ? CW.allows(activeConvoId, 'add') : ((isMe(meta.createdBy) || meta.createdBy === 'me') || !!meta.membersCanAdd));
           const stats = isGroup
             ? [[memList.length, 'Members', 'openCollabMembers()'], [images.length, 'Media', 'openConvoMediaLinksDocs()'], [docs.length, 'Docs', 'openConvoMediaLinksDocs()']]
             : [[images.length, 'Media', 'openConvoMediaLinksDocs()'], [links.length, 'Links', 'openConvoMediaLinksDocs()'], [docs.length, 'Docs', 'openConvoMediaLinksDocs()']];
@@ -5250,18 +5269,20 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                   ${stats.map(x => `<button onclick="${x[2]}" class="mg-st cp-press"><b>${x[0]}</b><span>${x[1]}</span></button>`).join('')}
                 </div>
 
+                ${isGroup && window.CW ? CW.infoRowsHTML(activeConvoId) : ''}
                 ${isGroup ? `
                 <div class="mg-sec"><span>Members</span>${canAdd ? `<button onclick="openAddCollabMembers()" class="mg-lnk">Add</button>` : ''}</div>
                 <div class="mg-mems">
                   ${memList.slice(0, 4).map(m => `
                     <div class="mg-mem">
                       <div class="mg-av w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">${avatarInnerHTML(m,'w-5 h-5')}</div>
-                      <div class="mg-mtx"><span class="truncate">${escapeHtml(m.name || 'Member')}${m.mine ? ' (You)' : ''}</span>${meta.createdBy && (m.otherUserId === meta.createdBy || (m.mine && (isMe(meta.createdBy) || meta.createdBy === 'me'))) ? '<em class="mg-chip">Creator</em>' : ''}</div>
+                      <div class="mg-mtx"><span class="truncate">${escapeHtml(m.name || 'Member')}${m.mine ? ' (You)' : ''}</span>${(m.role === 'admin' || (meta.createdBy && (m.otherUserId === meta.createdBy || (m.mine && (isMe(meta.createdBy) || meta.createdBy === 'me'))))) ? '<em class="mg-chip">Admin</em>' : ''}</div>
                     </div>`).join('')}
                 </div>
                 ${memList.length > 4 || memList.length === 0 ? `<button onclick="openCollabMembers()" class="mg-lnk" style="margin-top:8px;">${memList.length ? 'See all ' + memList.length : 'See members'}</button>` : ''}
                 ` : ''}
 
+                ${isGroup && window.CW ? CW.adminRowsHTML(activeConvoId) : ''}
                 <div class="mg-sec"><span>Chat</span></div>
                 <div class="flat-list cp-list mg-rows">
                   ${cpRow('star','Starred messages', '', 'cpOpenStarred()')}
@@ -5776,6 +5797,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             ${convoConnectBannerHTML()}
             <div id="convo-pinned-bar" class="flex-shrink-0">${convoPinnedBarHTML()}</div>
             <div id="lw-live-slot" class="flex-shrink-0"></div>
+            <div id="cw-slot" class="flex-shrink-0"></div>
             <div id="convo-log-wrap" class="flex-1 relative" style="min-height:0;">
               <div id="convo-log" class="overflow-y-auto p-5 flex flex-col gap-3" style="height:100%;overflow-x:hidden;">
                 ${convoLogHTML()}
@@ -5857,6 +5879,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function openConvoAttachSheet(){
+          if (window.CW && !CW.guard(activeConvoId, 'media')) return;
           try { const i = document.getElementById('convo-input'); if (i) i.blur(); } catch (e) {}
           const sh = document.getElementById('convo-attach-sheet'), bd = document.getElementById('convo-attach-backdrop');
           if (!sh) { const f = document.getElementById('convo-file-input'); if (f) f.click(); return; }
@@ -5873,6 +5896,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function handleConvoFileSelect(event){
+          if (window.CW && !CW.guard(activeConvoId, 'media')) { try { event.target.value = ''; } catch (e) {} return; }
           const files = Array.from(event.target.files || []);
           const allowed = /^image\/|^video\/|application\/pdf|application\/msword|application\/vnd\.openxmlformats|application\/vnd\.ms-excel|application\/vnd\.ms-powerpoint|text\/plain|text\/csv|application\/zip|^audio\//;
           files.forEach(f => {
@@ -6032,6 +6056,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         async function toggleConvoVoiceNote(){
+          if (!convoRecording && window.CW && !CW.guard(activeConvoId, 'messages')) return;
           if (convoRecording) return;
           if (convoPendingVoice) { discardConvoPendingVoice(); return; }
           if (!activeConvoId) return;
@@ -6367,16 +6392,17 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const sharedChallenges = (m.attachments || []).filter(f => f.type === 'stitch/challenge');
             const glimpseReplies = (m.attachments || []).filter(f => f.type === 'stitch/glimpse');
             const liveFiles = (m.attachments || []).filter(f => f.type === 'stitch/livefile');
+            const workCards = (m.attachments || []).filter(f => f.type === 'stitch/work');
             const images = (m.attachments || []).filter(f => f.type && f.type.startsWith('image/') && (f.dataUrl || f.url));
             const videos = (m.attachments || []).filter(f => f.type && f.type.startsWith('video/') && (f.url || f.file));
-            const files = (m.attachments || []).filter(f => !images.includes(f) && !videos.includes(f) && !sharedPosts.includes(f) && !sharedChallenges.includes(f) && !glimpseReplies.includes(f) && !liveFiles.includes(f));
+            const files = (m.attachments || []).filter(f => !images.includes(f) && !videos.includes(f) && !sharedPosts.includes(f) && !sharedChallenges.includes(f) && !glimpseReplies.includes(f) && !liveFiles.includes(f) && !workCards.includes(f));
             const hasBubbleContent = !!m.text || files.length > 0;
             const mine = m.from === 'me';
             const voiceHTML = m.voice ? convoVoiceNoteHTML(m.voice, mine, m) : '';
             // Time (and read ticks on your own messages) sit inside the bubble, bottom right, when the
             // message is just a bubble; messages with photos, videos, voice or shared items keep the line below
             const timeInBubble = hasBubbleContent && !glimpseReplies.length && !m.voice && !m.unsent
-              && !(m.attachments || []).some(f => f && (f.type === 'stitch/post' || f.type === 'stitch/challenge' || f.type === 'stitch/livefile' || (f.type && (f.type.startsWith('image/') || f.type.startsWith('video/')) && (f.dataUrl || f.url || f.file))));
+              && !(m.attachments || []).some(f => f && (f.type === 'stitch/post' || f.type === 'stitch/challenge' || f.type === 'stitch/livefile' || f.type === 'stitch/work' || (f.type && (f.type.startsWith('image/') || f.type.startsWith('video/')) && (f.dataUrl || f.url || f.file))));
             const inMeta = timeInBubble
               ? `<span class="${mine ? 'cv-meta-mine' : ''}" style="float:right;display:inline-flex;align-items:center;gap:3px;margin:7px 0 -3px 12px;font-size:10px;line-height:1;white-space:nowrap;${mine ? 'color:rgba(255,255,255,.85);' : 'color:#9ca3af;'}">${convoMsgFlagsHTML(m)}${timeLabel}${mine ? convoReadTicksHTML(m) : ''}</span>`
               : '';
@@ -6385,7 +6411,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 ? `<div class="cv-bub text-white text-sm" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
                 : `<div class="cv-bub bg-gray-100 text-sm text-gray-700" style="border-radius:20px 20px 20px 0;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
             ) : '';
-            const sharedPostsHTML = convoSharedPostAttachmentsHTML(sharedPosts, mine) + convoSharedChallengeAttachmentsHTML(sharedChallenges, mine) + ((liveFiles.length && window.LW && LW.chatCardHTML) ? LW.chatCardHTML(liveFiles, mine) : '');
+            const sharedPostsHTML = convoSharedPostAttachmentsHTML(sharedPosts, mine) + convoSharedChallengeAttachmentsHTML(sharedChallenges, mine) + ((liveFiles.length && window.LW && LW.chatCardHTML) ? LW.chatCardHTML(liveFiles, mine) : '') + ((workCards.length && window.CW && CW.chatCardHTML) ? CW.chatCardHTML(workCards, mine, m) : '');
             const imagesHTML = convoImageAttachmentsHTML(images);
             const videosHTML = convoVideoAttachmentsHTML(videos);
             const footer = timeInBubble ? '' : mine
@@ -6656,6 +6682,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           convoRerenderKeepScroll(convoId);
         }
         function msgMenuTogglePin(){
+          if (window.CW && !CW.guard(activeConvoId, 'pin')) return;
           const { convoId, time, msg } = msgActionTarget();
           closeMessageActionSheet();
           const meta = convoMeta[convoId];
@@ -7305,7 +7332,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
           const text = msg.text || '';
           const attachments = Array.isArray(msg.attachments)
-            ? msg.attachments.map(a => a && a.type === 'stitch/livefile'
+            ? msg.attachments.filter(a => !(a && a.type === 'stitch/work')).map(a => a && a.type === 'stitch/livefile'
                 ? ({ type: 'stitch/livefile', name: a.name, fileId: a.fileId, kind: a.kind })
                 : ({ name: a.name, type: a.type, url: a.url, dataUrl: a.dataUrl, size: a.size || 0 }))
             : [];
@@ -9058,6 +9085,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         document.addEventListener('pointercancel', (e) => convoMicPointerEnd(e, true));
 
         function sendConvoMessage(){
+          if (window.CW && !CW.guard(activeConvoId, 'messages')) return;
           if (window.haptic) window.haptic(6);
           closeConvoMentionPop();
           const inputEl = document.getElementById('convo-input');
@@ -9162,6 +9190,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         async function startCall(id, type, answering, opts){
           if (!id) return;
+          if (!answering && window.CW && !CW.guard(id, 'calls')) return;
           // No Internet: the call screen never opens, the person just gets the notification
           if (typeof blockIfOffline === 'function' && blockIfOffline()) return;
           // Only accepted connections can be called. Calling someone you're not connected to rings
@@ -12772,6 +12801,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const d = e && e.data;
             if (d && d.type === 'open-meeting' && d.code) openMeetingByCode(d.code);
             if (d && d.type === 'open-livefile' && d.fileId && window.LW) LW.openFile(d.fileId, null, { comment: d.commentId || null });
+            if (d && d.type === 'open-collabwork' && d.workId && window.CW) CW.openWork(d.workId);
             // Tapping a "wants to connect" push opens Messages > Requests.
             // A call push while the app is in the background rings like a normal call.
             if (d && d.type === 'call-push' && d.data && d.data.convoId) {

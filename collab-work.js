@@ -1,0 +1,1451 @@
+/* Stittch: collaborations with class tools
+   Quizzes, assignments, exams and practice; groups with their own chats and live files;
+   member permissions, join requests, scheduled calls and the class report.
+   Loaded after live.js. Everything here is checked again on the server. */
+(function(){
+  'use strict';
+  if (window.CW) return;
+  var CW = window.CW = {};
+
+  /* ---------------- basics ---------------- */
+  function sb(){ return window.LW ? LW.sb() : null; }
+  function me(){ return window.LW ? LW.me() : { id: '', name: 'You' }; }
+  function toast(t){ if (window.LW) LW.toast(t); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function jsq(s){ return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/</g, '\\x3c'); }
+  function meta(cid){ try { return (typeof convoMeta !== 'undefined' && convoMeta[cid]) || null; } catch (e) { return null; } }
+  function isCollab(cid){ return !!cid && String(cid).indexOf('collab-') === 0; }
+  function isMeId(id){ var my = me().id; return !!id && (id === my || id === 'me' || (typeof isMe === 'function' && isMe(id))); }
+  function first(n){ return String(n || '').trim().split(/\s+/)[0] || 'Someone'; }
+  function isUuid(s){ return /^[0-9a-f-]{36}$/i.test(String(s || '')); }
+  function isDesk(){ return window.innerWidth >= 1100; }
+
+  var KIND = {
+    assignment: { label: 'Assignment', noun: 'assignment' },
+    quiz: { label: 'Quiz', noun: 'quiz' },
+    exam: { label: 'Exam', noun: 'exam' },
+    practice: { label: 'Practice', noun: 'practice set' }
+  };
+
+  /* ---------------- icons (thin outline, no emojis) ---------------- */
+  var PATH = {
+    check: '<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4.5V3.5h6v1"/><path d="M8.8 13.2l2.2 2.2 4.4-4.6"/>',
+    doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+    files: '<path d="M8 7V5a2 2 0 0 1 2-2h6l4 4v10a2 2 0 0 1-2 2h-2"/><rect x="4" y="7" width="12" height="14" rx="2"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+    shield: '<path d="M12 3l7.5 3v6c0 4.5-3.2 7.9-7.5 9-4.3-1.1-7.5-4.5-7.5-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/><path d="M18.5 4.5v4M16.5 6.5h4"/>',
+    link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>',
+    hand: '<path d="M12 3v12M7.5 10.5L12 15l4.5-4.5"/><path d="M4 17v1.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V17"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
+    upload: '<path d="M12 16V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l5-3v9l-5-3"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    arrow: '<path d="M9 5l7 7-7 7"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    share: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    star: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'
+  };
+  function ic(n, s, sw){ s = s || 22; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (PATH[n] || '') + '</svg>'; }
+  function people(s){ try { if (typeof membersOutlineIcon === 'function') return membersOutlineIcon('w-[' + (s || 22) + 'px] h-[' + (s || 22) + 'px]'); } catch (e) {} return ic('person', s); }
+  var EYE = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6M6.6 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+
+  /* ---------------- styles ---------------- */
+  (function css(){
+    if (document.getElementById('cw-css')) return;
+    var st = document.createElement('style'); st.id = 'cw-css';
+    st.textContent = [
+      '.cw-page{--c-bg:#fff;--c-surf:#f4f5f7;--c-line:#eceef1;--c-ink:#111;--c-txt:#1f2937;--c-sub:#6b7280;--c-blue:#1e90ff;--c-head:#1e90ff;position:fixed;inset:0;z-index:8800;background:var(--c-bg);color:var(--c-txt);display:flex;flex-direction:column;font-family:Inter,Montserrat,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;animation:cwIn .2s ease}',
+      'body.dark-mode .cw-page{--c-bg:#121212;--c-surf:#1e1e1e;--c-line:#262626;--c-ink:#f2f2f2;--c-txt:#e6e6e6;--c-sub:#9aa3b2;--c-head:#f2f2f2}',
+      '@media(min-width:1100px){.cw-page{left:auto;width:520px;border-left:1px solid var(--c-line);box-shadow:-10px 0 30px rgba(15,35,80,.10)}}',
+      '@keyframes cwIn{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}',
+      '.cw-hd{display:flex;align-items:center;gap:6px;padding:calc(var(--top-safe-pad,0px) + 8px) 8px 8px;flex-shrink:0}',
+      '.cw-hd .cw-b{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--c-head);background:none;border:0}',
+      '.cw-ttl{flex:1;min-width:0;font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:19px;color:var(--c-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.cw-bd{flex:1;overflow-y:auto;padding:4px 18px 24px;-webkit-overflow-scrolling:touch}',
+      '.cw-ft{flex-shrink:0;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:10px}',
+      '.cw-pb{flex:1;height:50px;border:0;border-radius:18px;corner-shape:squircle;background:#1e90ff;color:#fff;font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:16px;letter-spacing:.01em}',
+      '.cw-pb.g{background:var(--c-surf);color:var(--c-txt)}',
+      '.cw-pb:disabled{opacity:.5}',
+      '.cw-pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 0 10px}',
+      '.cw-pills::-webkit-scrollbar{display:none}',
+      '.cw-pill{flex-shrink:0;height:34px;padding:0 15px;border-radius:13px;corner-shape:squircle;background:var(--c-surf);color:var(--c-sub);font-family:Gendy,Montserrat,sans-serif;font-size:13.5px;font-weight:400;border:0}',
+      '.cw-pill.on{background:#1e90ff;color:#fff}',
+      'body.dark-mode .cw-pill.on{background:#f2f2f2;color:#121212}',
+      '.cw-row{display:flex;align-items:center;gap:13px;width:100%;padding:13px 0;border:0;border-bottom:1px solid var(--c-line);background:none;text-align:left;color:inherit}',
+      '.cw-row:last-child{border-bottom:0}',
+      '.cw-row .cw-ri{width:24px;display:flex;justify-content:center;color:var(--c-sub);flex-shrink:0}',
+      '.cw-row .cw-rm{flex:1;min-width:0}',
+      '.cw-row b{display:block;font-size:15px;font-weight:500;color:var(--c-txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.cw-row small{display:block;font-size:12.5px;color:var(--c-sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.cw-row .cw-rv{font-size:13px;color:var(--c-sub);flex-shrink:0}',
+      '.cw-row .cw-ra{color:#c4c8cf;flex-shrink:0;display:flex}',
+      '.cw-row.d b{color:#dc2626}',
+      '.cw-av{width:36px;height:36px;border-radius:50%;background:#e5e7eb;color:#374151;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;overflow:hidden}',
+      'body.dark-mode .cw-av{background:#2f2f32;color:#f2f2f2}',
+      '.cw-av img{width:100%;height:100%;object-fit:cover}',
+      '.cw-sec{font-size:12.5px;font-weight:600;color:var(--c-sub);margin:18px 0 2px;text-transform:none}',
+      '.cw-top{padding:6px 0 12px;border-bottom:1px solid var(--c-line)}',
+      '.cw-kind{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:10px;corner-shape:squircle;background:var(--c-surf);color:var(--c-sub);font-size:12px;font-weight:600}',
+      '.cw-h1{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:22px;color:var(--c-ink);margin:10px 0 4px;line-height:1.25}',
+      '.cw-meta{font-size:13px;color:var(--c-sub)}',
+      '.cw-ins{font-size:14.5px;line-height:1.55;color:var(--c-txt);margin-top:10px;white-space:pre-wrap}',
+      '.cw-note{font-size:13px;color:var(--c-sub);line-height:1.5;margin:12px 0}',
+      '.cw-score{display:flex;align-items:baseline;gap:8px;margin:14px 0 4px}',
+      '.cw-score b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:38px;color:var(--c-ink)}',
+      '.cw-score span{font-size:14px;color:var(--c-sub)}',
+      '.cw-f{display:flex;flex-direction:column;gap:6px;margin:12px 0;font-size:12.5px;color:var(--c-sub)}',
+      '.cw-f input,.cw-f select,.cw-f textarea{height:44px;border:1px solid var(--c-line);border-radius:14px;corner-shape:squircle;padding:0 13px;font-size:15px;background:var(--c-bg);color:var(--c-txt);outline:none;font-family:inherit}',
+      'body.dark-mode .cw-f input,body.dark-mode .cw-f select,body.dark-mode .cw-f textarea{border-color:#2f2f32}',
+      '.cw-f textarea{height:auto;min-height:90px;padding:11px 13px;resize:vertical;line-height:1.45}',
+      '.cw-f input:focus,.cw-f textarea:focus,.cw-f select:focus{border-color:#1e90ff}',
+      '.cw-two{display:flex;gap:10px}.cw-two>*{flex:1;min-width:0}',
+      '.cw-opt{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--c-line);background:none;text-align:left;color:inherit}',
+      '.cw-opt:last-child{border-bottom:0}',
+      '.cw-opt .cw-rd{width:20px;height:20px;border-radius:50%;border:2px solid #c4c8cf;flex-shrink:0;position:relative}',
+      '.cw-opt.on .cw-rd{border-color:#1e90ff}.cw-opt.on .cw-rd:after{content:"";position:absolute;inset:3px;border-radius:50%;background:#1e90ff}',
+      '.cw-opt b{display:block;font-size:15px;font-weight:500}.cw-opt small{display:block;font-size:12.5px;color:var(--c-sub);margin-top:2px}',
+      '.cw-seg{display:inline-flex;background:var(--c-surf);border-radius:12px;corner-shape:squircle;padding:3px;flex-shrink:0}',
+      '.cw-seg button{height:30px;padding:0 11px;border:0;border-radius:9px;corner-shape:squircle;background:none;font-size:12.5px;font-weight:600;color:var(--c-sub)}',
+      '.cw-seg button.on{background:var(--c-bg);color:var(--c-txt);box-shadow:0 1px 3px rgba(0,0,0,.08)}',
+      'body.dark-mode .cw-seg button.on{background:#2f2f32}',
+      '.cw-tog{width:46px;height:28px;border-radius:14px;background:#d1d5db;position:relative;border:0;flex-shrink:0;transition:background .15s}',
+      '.cw-tog:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}',
+      '.cw-tog.on{background:#1e90ff}.cw-tog.on:after{transform:translateX(18px)}',
+      'body.dark-mode .cw-tog{background:#3a3a3d}',
+      '.cw-sm{height:32px;padding:0 12px;border-radius:11px;corner-shape:squircle;border:0;background:var(--c-surf);color:var(--c-txt);font-size:13px;font-weight:600;flex-shrink:0}',
+      '.cw-sm.p{background:#1e90ff;color:#fff}',
+      '.cw-q{padding:14px 0;border-bottom:1px solid var(--c-line)}',
+      '.cw-q textarea{width:100%}',
+      '.cw-qo{display:flex;align-items:center;gap:10px;margin-top:8px}',
+      '.cw-qo input[type=text]{flex:1;height:40px;border:1px solid var(--c-line);border-radius:12px;corner-shape:squircle;padding:0 12px;font-size:14.5px;background:var(--c-bg);color:var(--c-txt);outline:none}',
+      '.cw-qo .cw-rd{width:22px;height:22px;border-radius:50%;border:2px solid #c4c8cf;flex-shrink:0;position:relative;background:none}',
+      '.cw-qo .cw-rd.on{border-color:#16a34a}.cw-qo .cw-rd.on:after{content:"";position:absolute;inset:3px;border-radius:50%;background:#16a34a}',
+      '.cw-qx{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--c-sub)}',
+      '.cw-link{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:#1e90ff;font-size:13.5px;font-weight:600;padding:8px 0;white-space:nowrap}',
+      'body.dark-mode .cw-link{color:#f2f2f2}',
+      '.cw-tq{font-size:12.5px;color:var(--c-sub);margin:8px 0 6px}',
+      '.cw-tqq{font-size:18px;line-height:1.45;color:var(--c-ink);font-weight:500;margin-bottom:16px;white-space:pre-wrap}',
+      '.cw-ch{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:12px 14px;margin-bottom:10px;border-radius:18px;corner-shape:squircle;background:var(--c-surf);border:2px solid transparent;text-align:left;color:var(--c-txt);font-size:15px}',
+      '.cw-ch.on{border-color:#1e90ff;background:rgba(30,144,255,.08)}',
+      'body.dark-mode .cw-ch.on{border-color:#f2f2f2;background:#2f2f32}',
+      '.cw-ch.ok{border-color:#16a34a;background:rgba(22,163,74,.08)}.cw-ch.no{border-color:#dc2626;background:rgba(220,38,38,.07)}',
+      '.cw-ch .cw-l{width:26px;height:26px;border-radius:9px;corner-shape:squircle;background:var(--c-bg);display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:var(--c-sub);flex-shrink:0}',
+      '.cw-dots{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}',
+      '.cw-dot{width:30px;height:30px;border-radius:10px;corner-shape:squircle;border:0;background:var(--c-surf);font-size:12px;font-weight:600;color:var(--c-sub)}',
+      '.cw-dot.done{background:rgba(30,144,255,.14);color:#1e90ff}.cw-dot.cur{outline:2px solid #1e90ff}',
+      'body.dark-mode .cw-dot.done{background:#2f2f32;color:#f2f2f2}',
+      '.cw-tbl{width:100%;border-collapse:collapse;font-size:13px}',
+      '.cw-tbl th{font-weight:600;color:var(--c-sub);text-align:left;padding:8px 6px;border-bottom:1px solid var(--c-line);white-space:nowrap}',
+      '.cw-tbl td{padding:9px 6px;border-bottom:1px solid var(--c-line);white-space:nowrap}',
+      '.cw-tblw{overflow-x:auto;margin:8px -18px 0;padding:0 18px}',
+      '.cw-empty{text-align:center;color:var(--c-sub);font-size:14px;padding:40px 10px;line-height:1.5}',
+      '.cw-tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:7px;background:rgba(220,38,38,.1);color:#dc2626;margin-left:6px;vertical-align:1px}',
+      /* chat cards */
+      '.cw-card{display:flex;align-items:center;gap:11px;width:100%;min-width:230px;max-width:320px;padding:11px 12px;border-radius:18px;corner-shape:squircle;background:#fff;border:1px solid #eceef1;text-align:left;color:#1f2937}',
+      'body.dark-mode .cw-card{background:#1e1e1e;border-color:#2f2f32;color:#e6e6e6}',
+      '.cw-card .cw-ci{width:40px;height:40px;border-radius:13px;corner-shape:squircle;background:rgba(30,144,255,.1);color:#1e90ff;display:flex;align-items:center;justify-content:center;flex-shrink:0}',
+      'body.dark-mode .cw-card .cw-ci{background:#2f2f32;color:#f2f2f2}',
+      '.cw-card small{display:block;font-size:11.5px;color:#6b7280;font-weight:600}',
+      '.cw-card b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.cw-card em{display:block;font-style:normal;font-size:12px;color:#6b7280;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.cw-card .cw-co{font-family:Gendy,Montserrat,sans-serif;font-size:13px;color:#1e90ff;flex-shrink:0}',
+      'body.dark-mode .cw-card .cw-co{color:#f2f2f2}',
+      /* bars under the chat header */
+      '.cw-bar{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;border:0;border-bottom:1px solid #eceef1;background:#fff;text-align:left;color:#1f2937}',
+      'body.dark-mode .cw-bar{background:#121212;border-color:#262626;color:#e6e6e6}',
+      '.cw-bar .cw-bi{color:#1e90ff;display:flex;flex-shrink:0}',
+      'body.dark-mode .cw-bar .cw-bi{color:#f2f2f2}',
+      '.cw-bar .cw-bm{flex:1;min-width:0}',
+      '.cw-bar b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.cw-bar small{display:block;font-size:11.5px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.cw-bar .cw-bn{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#1e90ff;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}',
+      '.cw-bar .cw-ra{color:#c4c8cf;display:flex}',
+      '.cw-ro{padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);text-align:center;font-size:13px;color:#6b7280;border-top:1px solid #eceef1}',
+      'body.dark-mode .cw-ro{border-color:#262626;color:#9aa3b2}',
+      '.cw-timer{display:inline-flex;align-items:center;gap:4px}',
+      '.cw-timer .cw-tt{font-family:Gendy,Montserrat,sans-serif;font-size:18px;color:var(--c-head);font-variant-numeric:tabular-nums}',
+      '.cw-timer .cw-tt.low{color:#dc2626}',
+      '.cw-timer.off .cw-tt{display:none}',
+      '.cw-timer .cw-eye{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--c-head)}'
+    ].join('\n');
+    document.head.appendChild(st);
+  })();
+
+  /* ---------------- pages ---------------- */
+  var pages = [];
+  function page(o){
+    var el = document.createElement('div'); el.className = 'cw-page'; el.setAttribute('role', 'dialog');
+    el.innerHTML = '<div class="cw-hd"><button class="cw-b" data-back aria-label="Back">' + ic('back', 24, 2.2) + '</button><div class="cw-ttl">' + esc(o.title || '') + '</div><div class="cw-hr"></div></div><div class="cw-bd"></div><div class="cw-ft" style="display:none"></div>';
+    document.body.appendChild(el);
+    var api = { el: el, body: el.querySelector('.cw-bd'), right: el.querySelector('.cw-hr'), closed: false };
+    api.close = function(){ if (api.closed) return; api.closed = true; el.remove(); pages = pages.filter(function(p){ return p !== api; }); if (o.onClose) o.onClose(); };
+    api.title = function(t){ el.querySelector('.cw-ttl').textContent = t; };
+    api.foot = function(btns){
+      var ft = el.querySelector('.cw-ft');
+      btns = (btns || []).filter(Boolean);
+      ft.style.display = btns.length ? 'flex' : 'none';
+      ft.innerHTML = btns.map(function(b, i){ return '<button class="cw-pb' + (b.ghost ? ' g' : '') + '" data-f="' + i + '"' + (b.disabled ? ' disabled' : '') + '>' + esc(b.label) + '</button>'; }).join('');
+      ft.querySelectorAll('[data-f]').forEach(function(b){ b.onclick = function(){ var it = btns[+b.dataset.f]; if (it && it.run) it.run(b); }; });
+    };
+    el.querySelector('[data-back]').onclick = api.close;
+    pages.push(api);
+    if (o.foot) api.foot(o.foot);
+    return api;
+  }
+  function closeAll(){ pages.slice().forEach(function(p){ p.close(); }); }
+  CW.closeAll = closeAll;
+  function loading(p){ p.body.innerHTML = '<div class="cw-empty">Loading...</div>'; }
+  function rowHTML(o){
+    return '<button class="cw-row' + (o.danger ? ' d' : '') + '"' + (o.id ? ' data-r="' + o.id + '"' : '') + '>' +
+      (o.av != null ? o.av : '<span class="cw-ri">' + (o.icon || '') + '</span>') +
+      '<span class="cw-rm"><b>' + esc(o.label) + (o.tag ? '<span class="cw-tag">' + esc(o.tag) + '</span>' : '') + '</b>' + (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') + '</span>' +
+      (o.val ? '<span class="cw-rv">' + esc(o.val) + '</span>' : '') + (o.right || '') + (o.noArrow ? '' : '<span class="cw-ra">' + ic('arrow', 16, 2.4) + '</span>') + '</button>';
+  }
+  function bind(root, map){ root.querySelectorAll('[data-r]').forEach(function(b){ var f = map[b.dataset.r]; if (f) b.onclick = function(e){ f(e, b); }; }); }
+  function avatar(m){
+    var n = (m && m.name) || '?', init = n.split(/\s+/).map(function(x){ return x[0] || ''; }).join('').slice(0, 2).toUpperCase();
+    var ph = m && (m.photo || m.avatar);
+    return '<span class="cw-av">' + (ph && /^https:\/\//.test(ph) ? '<img src="' + esc(ph) + '" alt="">' : esc(init)) + '</span>';
+  }
+
+  /* ---------------- dates ---------------- */
+  function fmtWhen(iso){
+    if (!iso) return '';
+    var d = new Date(iso), now = new Date();
+    var t = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    var day0 = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var diff = Math.round((day0(d) - day0(now)) / 86400000);
+    if (diff === 0) return 'today at ' + t;
+    if (diff === 1) return 'tomorrow at ' + t;
+    if (diff === -1) return 'yesterday at ' + t;
+    if (diff > 1 && diff < 7) return d.toLocaleDateString(undefined, { weekday: 'long' }) + ' at ' + t;
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' at ' + t;
+  }
+  function dueLabel(w){
+    if (!w) return '';
+    if (w.closed) return 'Closed';
+    if (w.kind === 'practice') return 'Practice, no marks';
+    if (!w.due_at) return 'No due date';
+    return (Date.parse(w.due_at) < Date.now() ? 'Was due ' : 'Due ') + fmtWhen(w.due_at);
+  }
+  function toLocalInput(iso){ if (!iso) return ''; var d = new Date(iso); var p = function(n){ return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function ago(iso){ return window.LW && LW.ago ? LW.ago(Date.parse(iso)) : fmtWhen(iso); }
+
+  /* =====================================================================
+     Roles and permissions
+     ===================================================================== */
+  CW.isAdmin = function(cid, depth){
+    var m = meta(cid); if (!m || !isCollab(cid)) return false;
+    if (isMeId(m.createdBy)) return true;
+    var my = me().id;
+    var mm = (m.members || []).find(function(x){ return x.mine || (my && x.otherUserId === my); });
+    if (mm && mm.role === 'admin') return true;
+    if (m.parentId && !(depth > 2)) return CW.isAdmin(m.parentId, (depth || 0) + 1);
+    return false;
+  };
+  var PERMS = [
+    ['messages', 'Send messages'],
+    ['calls', 'Start calls'],
+    ['schedule', 'Schedule calls'],
+    ['livefiles', 'Create and share live files'],
+    ['livetasks', 'Give tasks in live files'],
+    ['media', 'Share media and docs'],
+    ['pin', 'Pin messages'],
+    ['add', 'Add people'],
+    ['edit', 'Edit name, photo and description'],
+    ['work', 'Create tasks and quizzes'],
+    ['report', 'See the class report']
+  ];
+  var PHRASE = { messages: 'send messages', calls: 'start calls', schedule: 'schedule calls', livefiles: 'make live files', livetasks: 'give tasks', media: 'share media and documents', pin: 'pin messages', add: 'add people', edit: 'change the name, photo or description', work: 'set work' };
+  function permDefault(m, k){
+    if (k === 'messages' || k === 'calls' || k === 'livefiles' || k === 'media') return 'everyone';
+    if (k === 'add') return m.membersCanAdd ? 'everyone' : 'admins';
+    if (k === 'schedule' || k === 'livetasks') return m.parentId ? 'everyone' : 'admins';
+    if (k === 'report') return 'own';
+    return 'admins';
+  }
+  function permVal(m, k){ var p = (m && m.perms) || {}; return p[k] || permDefault(m || {}, k); }
+  CW.allows = function(cid, k){
+    if (!isCollab(cid)) return true;
+    var m = meta(cid); if (!m) return true;
+    if (CW.isAdmin(cid)) return true;
+    return permVal(m, k) === 'everyone';
+  };
+  CW.guard = function(cid, k){
+    if (CW.allows(cid, k)) return true;
+    toast('Only admins can ' + (PHRASE[k] || 'do that') + ' here');
+    return false;
+  };
+
+  function nonAdminMembers(cid){
+    var m = meta(cid); if (!m) return [];
+    return (m.members || []).filter(function(x){ return x.otherUserId && x.role !== 'admin' && x.otherUserId !== m.createdBy && !(x.mine && CW.isAdmin(cid)); });
+  }
+  function adminMembers(cid){
+    var m = meta(cid); if (!m) return [];
+    var my = me().id;
+    return (m.members || []).map(function(x){ return x.mine && !x.otherUserId ? Object.assign({}, x, { otherUserId: my }) : x; })
+      .filter(function(x){ return x.otherUserId && (x.role === 'admin' || x.otherUserId === m.createdBy || (x.otherUserId === my && CW.isAdmin(cid))); });
+  }
+  function memberName(cid, uid){
+    var m = meta(cid); var x = m && (m.members || []).find(function(y){ return y.otherUserId === uid; });
+    if (x) return x.name || 'Member';
+    if (uid === me().id) return me().name;
+    return 'Member';
+  }
+  function memberObj(cid, uid){ var m = meta(cid); return (m && (m.members || []).find(function(y){ return y.otherUserId === uid; })) || { name: memberName(cid, uid) }; }
+
+  /* ---------------- notices ---------------- */
+  async function notify(uids, o){
+    var my = me(), rows = [];
+    (uids || []).forEach(function(u){ if (!u || u === my.id || rows.some(function(r){ return r.user_id === u; })) return;
+      rows.push({ user_id: u, sender_id: my.id, type: o.type, title: o.title, message: String(o.message || '').slice(0, 400), metadata: Object.assign({ collabId: o.collabId, workId: o.workId || null, name: my.name }, o.meta || {}) });
+    });
+    if (!rows.length) return;
+    try { await sb().from('notifications').insert(rows); } catch (e) { console.warn('cw notify', e); }
+    rows.forEach(function(r){ try { if (typeof sendPushTo === 'function') sendPushTo(r.user_id, { title: o.pushTitle || o.title, body: String(o.message || '').slice(0, 160), tag: 'cw-' + (o.workId || o.collabId), data: { type: o.type, kind: 'collabwork', workId: o.workId || null, collabId: o.collabId } }); } catch (e) {} });
+  }
+  CW.openFromNotice = function(n){
+    if (n.workId) return CW.openWork(n.workId);
+    if (n.type === 'cw_join' && n.collabId) return openChat(n.collabId, function(){ CW.openRequests(n.collabId); });
+    if (n.collabId) openChat(n.collabId);
+  };
+  async function openChat(cid, after){
+    if (!meta(cid) && typeof loadMyCollaborations === 'function') { try { await loadMyCollaborations(); } catch (e) {} }
+    if (!meta(cid)) { toast("That collaboration isn't available"); return; }
+    closeAll();
+    try { if (typeof closeConvoProfile === 'function' && document.querySelector('.mg-cphead')) closeConvoProfile(); } catch (e) {}
+    try { openConversation(cid); } catch (e) { console.warn(e); }
+    if (after) setTimeout(after, 250);
+  }
+  CW.openChat = openChat;
+
+  /* ---------------- posting a card in the chat ---------------- */
+  async function postCard(cid, w, note){
+    try {
+      var m = meta(cid); if (!m) return false;
+      var att = [{ type: 'stitch/work', name: String(w.title || '').slice(0, 140), workId: w.id, kind: w.kind, groups: w.mode === 'groups' }];
+      var text = note || '';
+      var localId = 'lm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      var msg = { from: 'me', text: text, attachments: att, time: Date.now(), read: false, localId: localId };
+      (conversationMessages[cid] = conversationMessages[cid] || []).push(msg);
+      try { queueSaveUserState(); } catch (e) {}
+      try { refreshConvoLogIfOpen(cid); } catch (e) {}
+      try { updateConvoPreview(cid, CW.previewText(att[0])); } catch (e) {}
+      var rec = (m.members || []).filter(function(x){ return !x.mine && x.otherUserId; });
+      var res = await Promise.all(rec.map(function(x){ return sendMessageRemote(cid, x.otherUserId, text, null, null, att, localId); }));
+      if (rec.length && res.every(function(x){ return !x; })) msg.unsent = true;
+      try { refreshConvoLogIfOpen(cid); } catch (e) {}
+      return !msg.unsent;
+    } catch (e) { console.warn('cw card', e); return false; }
+  }
+  CW.previewText = function(a){ var k = KIND[a && a.kind] ? a.kind : 'assignment'; return 'New ' + KIND[k].noun + (a && a.name ? ': ' + a.name : ''); };
+
+  var cardCache = {};
+  CW.chatCardHTML = function(list){
+    var html = (list || []).map(function(a){
+      if (!isUuid(a.workId)) return '';
+      var k = KIND[a.kind] ? a.kind : 'assignment';
+      return '<button type="button" class="cw-card" onclick="event.stopPropagation();CW.openWork(\'' + a.workId + '\')"><span class="cw-ci">' + (a.groups ? people(22) : ic(k === 'assignment' ? 'doc' : 'check', 22)) + '</span>' +
+        '<span style="min-width:0;flex:1"><small>' + KIND[k].label + (a.groups ? ', in groups' : '') + '</small><b>' + esc(a.name || KIND[k].label) + '</b><em data-cwcard="' + a.workId + '">' + esc(cardCache[a.workId] || 'Tap to open') + '</em></span><span class="cw-co">Open</span></button>';
+    }).join('');
+    setTimeout(fillCards, 30);
+    return html;
+  };
+  var fillT = null;
+  function fillCards(){
+    var els = document.querySelectorAll('[data-cwcard]'); if (!els.length) return;
+    var need = [];
+    els.forEach(function(e){ var id = e.dataset.cwcard; if (cardCache[id]) e.textContent = cardCache[id]; else if (need.indexOf(id) < 0) need.push(id); });
+    if (!need.length || fillT) return;
+    fillT = setTimeout(async function(){
+      fillT = null;
+      try {
+        var r = await sb().from('collab_work').select('id,kind,due_at,closed').in('id', need);
+        (r.data || []).forEach(function(w){ cardCache[w.id] = dueLabel(w); });
+        need.forEach(function(id){ if (!cardCache[id]) cardCache[id] = 'No longer available'; });
+        document.querySelectorAll('[data-cwcard]').forEach(function(e){ if (cardCache[e.dataset.cwcard]) e.textContent = cardCache[e.dataset.cwcard]; });
+      } catch (e) {}
+    }, 200);
+  }
+
+  /* =====================================================================
+     Group info rows
+     ===================================================================== */
+  function infoRow(icon, label, val, onclick, danger){
+    return '<button onclick="' + onclick + '" class="cp-row cp-press w-full flex items-center text-left' + (danger ? ' cp-row-danger' : '') + '" style="gap:14px;padding:13px 0;">' +
+      '<span class="cp-ico flex items-center justify-center flex-shrink-0" style="width:24px;">' + icon + '</span>' +
+      '<span class="cp-lbl flex-1 min-w-0 truncate" style="font-size:15px;font-weight:500;">' + esc(label) + '</span>' +
+      (val ? '<span class="cp-val flex-shrink-0" style="font-size:13px;"' + (val.id ? ' id="' + val.id + '"' : '') + '>' + esc(typeof val === 'object' ? val.text : val) + '</span>' : '') +
+      (danger ? '' : (typeof RowArrow === 'function' ? RowArrow('w-4 h-4 text-gray-300 flex-shrink-0') : '')) + '</button>';
+  }
+  CW.infoRowsHTML = function(cid){
+    if (!isCollab(cid)) return '';
+    var m = meta(cid); if (!m) return '';
+    if (m.parentId) {
+      var pm = meta(m.parentId);
+      setTimeout(function(){ groupDocInfo(cid); }, 50);
+      return '<div class="mg-sec"><span>Group</span></div><div class="flat-list cp-list mg-rows">' +
+        (m.project ? infoRow(ic('star'), 'Project', { text: m.project.length > 26 ? m.project.slice(0, 25) + '...' : m.project }, "CW.showProject('" + cid + "')") : '') +
+        infoRow(ic('doc'), 'Group document', '', "CW.openGroupDoc('" + cid + "')") +
+        infoRow(ic('hand'), 'Hand in for the group', { id: 'cw-gstat', text: '' }, "CW.handInGroup('" + cid + "')") +
+        (pm ? infoRow(people(22), 'Back to ' + (pm.name || 'the collaboration'), '', "CW.openChat('" + m.parentId + "')") : '') +
+        '</div>';
+    }
+    return '<div class="mg-sec"><span>Class</span></div><div class="flat-list cp-list mg-rows">' +
+      infoRow(ic('check'), 'Quizzes and assignments', '', "CW.openList('" + cid + "')") +
+      infoRow(ic('files'), 'Live files', '', "CW.openLiveFiles('" + cid + "')") +
+      infoRow(ic('cal'), 'Scheduled calls', '', "CW.openCalls('" + cid + "')") +
+      infoRow(ic('chart'), 'Class report', '', "CW.openReport('" + cid + "')") +
+      '</div>';
+  };
+  CW.adminRowsHTML = function(cid){
+    if (!isCollab(cid) || !CW.isAdmin(cid)) return '';
+    var m = meta(cid); if (!m || m.parentId) return '';
+    setTimeout(function(){ countRequests(cid); }, 50);
+    return '<div class="mg-sec"><span>Admin</span></div><div class="flat-list cp-list mg-rows">' +
+      infoRow(ic('shield'), 'Member permissions', '', "CW.openPerms('" + cid + "')") +
+      infoRow(ic('person'), 'Join requests', { id: 'cw-jr-count', text: (m.perms && m.perms.approve) ? '' : 'Off' }, "CW.openRequests('" + cid + "')") +
+      infoRow(ic('link'), 'Invite link', '', "CW.openInvite('" + cid + "')") +
+      '</div>';
+  };
+  async function countRequests(cid){
+    try {
+      var r = await sb().from('collab_join_requests').select('user_id', { count: 'exact', head: true }).eq('collab_id', cid);
+      var el = document.getElementById('cw-jr-count'); if (!el) return;
+      if (r.count) el.textContent = String(r.count);
+    } catch (e) {}
+  }
+  CW.openLiveFiles = function(cid){ if (window.LW) LW.openWorkSheet(cid); };
+
+  /* ---------------- member actions ---------------- */
+  CW.memberMenu = function(ev, uid, name){
+    var cid = typeof activeConvoId !== 'undefined' ? activeConvoId : null;
+    if (!cid || !uid) return;
+    var m = meta(cid), x = (m.members || []).find(function(y){ return y.otherUserId === uid; });
+    var isAdm = x && x.role === 'admin';
+    var anchor = (ev && ev.currentTarget) || document.body; anchor.title = name;
+    LW.menu(anchor, [
+      { label: isAdm ? 'Remove as admin' : 'Make admin', icon: 'users', run: function(){ setRole(cid, uid, isAdm ? 'member' : 'admin', name); } },
+      { label: 'Remove from the group', icon: 'x', danger: true, run: function(){ if (typeof removeCollabMemberTap === 'function') removeCollabMemberTap(uid, name); } }
+    ]);
+  };
+  async function setRole(cid, uid, role, name){
+    var r = await sb().from('collaboration_members').update({ role: role }).eq('collab_id', cid).eq('user_id', uid);
+    if (r.error) { toast("That didn't work. Try again."); return; }
+    var m = meta(cid), x = (m.members || []).find(function(y){ return y.otherUserId === uid; }); if (x) x.role = role;
+    try { queueSaveUserState(); } catch (e) {}
+    try { if (typeof sendGroupSystemEvent === 'function') sendGroupSystemEvent(cid, me().name + (role === 'admin' ? ' made ' + name + ' an admin' : ' removed ' + name + ' as admin')); } catch (e) {}
+    toast(role === 'admin' ? name + ' is now an admin' : name + ' is no longer an admin');
+    try { if (typeof openCollabMembers === 'function' && document.querySelector('[onclick="openAddCollabMembers()"], [onclick^="CW.memberMenu"]')) openCollabMembers(); } catch (e) {}
+  }
+
+  /* ---------------- member permissions ---------------- */
+  CW.openPerms = function(cid){
+    var m = meta(cid); if (!m) return;
+    var p = page({ title: 'Member permissions' });
+    function draw(){
+      var perms = Object.assign({}, m.perms || {});
+      p.body.innerHTML = '<div class="cw-note">Admins can always do everything. Choose what members can do.</div>' +
+        '<div>' + PERMS.map(function(it){
+          var k = it[0], v = permVal(m, k);
+          var opts = k === 'report' ? [['own', 'Own only'], ['everyone', 'Everyone']] : [['everyone', 'Everyone'], ['admins', 'Admins']];
+          return '<div class="cw-row" style="cursor:default"><span class="cw-rm"><b style="white-space:normal">' + esc(it[1]) + '</b>' + (k === 'report' ? '<small>Who members can see in the report</small>' : '') + '</span><span class="cw-seg">' +
+            opts.map(function(o){ return '<button data-k="' + k + '" data-v="' + o[0] + '" class="' + (v === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</span></div>';
+        }).join('') + '</div>' +
+        '<div class="cw-sec">Joining</div>' +
+        '<div class="cw-row" style="cursor:default"><span class="cw-rm"><b style="white-space:normal">Approve people before they join</b><small>New people wait until an admin lets them in</small></span><button class="cw-tog' + (perms.approve ? ' on' : '') + '" data-tog aria-label="Approve people before they join"></button></div>';
+      p.body.querySelectorAll('[data-k]').forEach(function(b){ b.onclick = function(){ save(b.dataset.k, b.dataset.v); }; });
+      p.body.querySelector('[data-tog]').onclick = function(){ save('approve', !(m.perms || {}).approve); };
+    }
+    async function save(k, v){
+      var before = Object.assign({}, m.perms || {});
+      var next = Object.assign({}, before); next[k] = v;
+      m.perms = next; draw();
+      var upd = { perms: next };
+      if (k === 'add') { upd.members_can_add = v === 'everyone'; m.membersCanAdd = v === 'everyone'; }
+      var r = await sb().from('collaborations').update(upd).eq('id', cid);
+      if (r.error) { m.perms = before; draw(); toast("That didn't save. Try again."); return; }
+      try { queueSaveUserState(); } catch (e) {}
+    }
+    draw();
+  };
+
+  /* ---------------- join requests ---------------- */
+  CW.openRequests = async function(cid){
+    var m = meta(cid); if (!m) return;
+    var p = page({ title: 'Join requests' });
+    async function load(){
+      loading(p);
+      var r = await sb().from('collab_join_requests').select('user_id,name,photo,created_at').eq('collab_id', cid).order('created_at');
+      var list = r.data || [];
+      var on = !!(m.perms && m.perms.approve);
+      p.body.innerHTML = (on ? '' : '<div class="cw-note">Anyone with the invite link joins straight away. Turn on "Approve people before they join" in Member permissions to check people first.</div>') +
+        (list.length ? list.map(function(x){
+          return '<div class="cw-row" style="cursor:default">' + avatar(x) + '<span class="cw-rm"><b>' + esc(x.name || 'Someone') + '</b><small>Asked ' + esc(ago(x.created_at)) + '</small></span>' +
+            '<button class="cw-sm" data-no="' + x.user_id + '">Decline</button><button class="cw-sm p" data-yes="' + x.user_id + '">Let in</button></div>';
+        }).join('') : '<div class="cw-empty">No one is waiting to join.</div>') +
+        (on ? '' : '<button class="cw-link" data-perm>Open member permissions</button>');
+      p.body.querySelectorAll('[data-yes],[data-no]').forEach(function(b){ b.onclick = function(){ answer(b.dataset.yes || b.dataset.no, !!b.dataset.yes, list); }; });
+      var pb = p.body.querySelector('[data-perm]'); if (pb) pb.onclick = function(){ p.close(); CW.openPerms(cid); };
+    }
+    async function answer(uid, yes, list){
+      var r = await sb().rpc('answer_collab_join', { p_collab_id: cid, p_user: uid, p_accept: yes });
+      if (r.error || !r.data || (r.data.status !== 'accepted' && r.data.status !== 'declined')) { toast("That didn't work. Try again."); return; }
+      if (yes) {
+        var x = list.find(function(y){ return y.user_id === uid; }) || {};
+        if (!(m.members || []).some(function(y){ return y.otherUserId === uid; })) (m.members = m.members || []).push({ otherUserId: uid, name: x.name || 'Member', photo: x.photo || null, avatarBg: 'bg-blue-100', icon: 'user', role: 'member' });
+        try { queueSaveUserState(); } catch (e) {}
+        try { if (typeof sendGroupSystemEvent === 'function') sendGroupSystemEvent(cid, me().name + ' let ' + (x.name || 'someone') + ' in'); } catch (e) {}
+        try { sendPushTo(uid, { title: m.name || 'Collaboration', body: 'You were let into ' + (m.name || 'the collaboration'), tag: 'cw-join-' + cid, data: { kind: 'collab_join', convoId: cid } }); } catch (e) {}
+      }
+      load();
+    }
+    load();
+  };
+
+  /* ---------------- invite link ---------------- */
+  CW.openInvite = function(cid){
+    var link = typeof buildCollabInviteLink === 'function' ? buildCollabInviteLink(cid) : (location.origin + '/?joinCollab=' + encodeURIComponent(cid));
+    var m = meta(cid) || {};
+    var s = LW.sheet({ title: 'Invite link', html:
+      '<div style="font-size:13.5px;color:var(--lw-sub);line-height:1.5;margin:0 2px 12px">Anyone with this link can ' + ((m.perms && m.perms.approve) ? 'ask to join' : 'join') + ' "' + esc(m.name || 'this collaboration') + '". Joining is free.</div>' +
+      '<div style="padding:12px 14px;border-radius:14px;corner-shape:squircle;background:var(--lw-surf);font-size:13.5px;word-break:break-all;margin-bottom:12px">' + esc(link) + '</div>' +
+      '<div class="lw-actions"><button class="lw-btn g" data-copy>' + ic('copy', 16) + ' Copy</button><button class="lw-btn p" data-share>' + ic('share', 16) + ' Share</button></div>' });
+    s.body.querySelector('[data-copy]').onclick = function(){ try { navigator.clipboard.writeText(link); toast('Link copied'); } catch (e) { toast(link); } };
+    s.body.querySelector('[data-share]').onclick = function(){ if (navigator.share) navigator.share({ title: m.name || 'Stittch', text: 'Join "' + (m.name || 'our collaboration') + '" on Stittch', url: link }).catch(function(){}); else { try { navigator.clipboard.writeText(link); toast('Link copied'); } catch (e) {} } };
+  };
+
+  /* ---------------- scheduled calls ---------------- */
+  CW.openCalls = function(cid){
+    var p = page({ title: 'Scheduled calls', foot: CW.allows(cid, 'schedule') ? [{ label: 'Schedule a call', run: function(){ p.close(); try { closeConvoProfile(); } catch (e) {} setTimeout(function(){ try { groupScheduleCall(); } catch (e) {} }, 120); } }] : null });
+    var msgs = (typeof conversationMessages !== 'undefined' && conversationMessages[cid]) || [];
+    var calls = [];
+    msgs.forEach(function(x){
+      var t = String(x.text || '');
+      var mm = t.match(/Group call scheduled for (.+?):\s*(https?:\/\/\S+)/i);
+      if (mm) { var code = (mm[2].match(/[?&]meeting=([^&\s]+)/) || [])[1]; calls.push({ when: mm[1], link: mm[2], code: code ? decodeURIComponent(code) : '', time: x.time, by: x.from === 'me' ? 'You' : (x.senderName || '') }); }
+    });
+    calls.reverse();
+    p.body.innerHTML = calls.length ? calls.map(function(c, i){ return rowHTML({ id: 'c' + i, icon: ic('video'), label: c.when, sub: (c.by ? c.by + ' scheduled this ' : 'Scheduled ') + (c.time ? ago(new Date(c.time).toISOString()) : ''), val: 'Join' }); }).join('')
+      : '<div class="cw-empty">No calls scheduled yet.</div>';
+    var map = {};
+    calls.forEach(function(c, i){ map['c' + i] = function(){ closeAll(); if (c.code && typeof openMeetingByCode === 'function') openMeetingByCode(c.code); else location.href = c.link; }; });
+    bind(p.body, map);
+  };
+
+  /* =====================================================================
+     Quizzes and assignments: the list
+     ===================================================================== */
+  CW.openList = async function(cid, tab){
+    var m = meta(cid); if (!m) return;
+    var admin = CW.isAdmin(cid);
+    var p = page({ title: 'Quizzes and assignments', foot: CW.allows(cid, 'work') ? [{ label: 'Set new work', run: function(){ CW.openNew(cid, function(){ load(); }); } }] : null });
+    tab = tab || 'all';
+    var works = [], subs = [];
+    async function load(){
+      loading(p);
+      var r = await sb().from('collab_work').select('id,kind,title,due_at,closed,mode,points,questions,created_at').eq('collab_id', cid).order('created_at', { ascending: false });
+      works = r.data || [];
+      var s = await sb().from('collab_submissions').select('work_id,user_id,group_id,status,score,max_score').eq('collab_id', cid);
+      subs = s.data || [];
+      draw();
+    }
+    function status(w){
+      var mine = subs.filter(function(x){ return x.work_id === w.id; });
+      if (admin) {
+        var n = nonAdminMembers(cid).length;
+        if (w.kind === 'assignment') {
+          if (w.mode === 'groups') { var g = mine.filter(function(x){ return x.group_id && x.status !== 'working'; }).length; return g + ' of ' + mine.filter(function(x){ return x.group_id; }).length + ' groups handed in'; }
+          var h = {}; mine.forEach(function(x){ if (x.status !== 'working') h[x.user_id] = 1; }); return Object.keys(h).length + ' of ' + n + ' handed in';
+        }
+        var t = {}; mine.forEach(function(x){ t[x.user_id] = 1; }); return Object.keys(t).length + ' of ' + n + ' took it';
+      }
+      if (w.kind === 'assignment') {
+        var my = mine[0]; if (!my) return dueLabel(w);
+        if (my.status === 'returned') return 'Returned, ' + fmtN(my.score) + '/' + fmtN(my.max_score || w.points);
+        if (my.status === 'handed_in') return 'Handed in';
+        return 'In progress, ' + dueLabel(w).toLowerCase();
+      }
+      if (!mine.length) return dueLabel(w);
+      var best = mine.reduce(function(a, b){ return (b.score || 0) > (a.score || 0) ? b : a; });
+      return (w.kind === 'practice' ? 'Best ' : 'Score ') + fmtN(best.score) + '/' + fmtN(best.max_score);
+    }
+    function draw(){
+      var tabs = [['all', 'All'], ['assignment', 'Assignments'], ['quiz', 'Quizzes'], ['practice', 'Practice']];
+      var list = works.filter(function(w){ return tab === 'all' || w.kind === tab || (tab === 'quiz' && w.kind === 'exam'); });
+      p.body.innerHTML = '<div class="cw-pills">' + tabs.map(function(t){ return '<button class="cw-pill' + (tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+        (list.length ? list.map(function(w){ return rowHTML({ id: w.id, icon: w.mode === 'groups' ? people(22) : ic(w.kind === 'assignment' ? 'doc' : 'check'), label: w.title, sub: KIND[w.kind].label + ', ' + status(w) }); }).join('')
+          : '<div class="cw-empty">' + (CW.allows(cid, 'work') ? 'Nothing set yet. Set an assignment, quiz, exam or practice set and it posts in the chat.' : 'Nothing has been set yet.') + '</div>');
+      p.body.querySelectorAll('[data-t]').forEach(function(b){ b.onclick = function(){ tab = b.dataset.t; draw(); }; });
+      var map = {}; works.forEach(function(w){ map[w.id] = function(){ CW.openWork(w.id, load); }; }); bind(p.body, map);
+    }
+    load();
+  };
+  function fmtN(n){ if (n == null || n === '') return '-'; n = Number(n); return Math.round(n * 10) / 10 + ''; }
+
+  /* ---------------- setting new work ---------------- */
+  CW.openNew = function(cid, done){
+    if (!CW.guard(cid, 'work')) return;
+    var types = [
+      ['assignment', 'Assignment', 'Members hand in a live document or a file', 'doc'],
+      ['quiz', 'Quiz', 'Marked for them as soon as they finish', 'check'],
+      ['exam', 'Exam', 'One try, locks if they leave the app', 'lock'],
+      ['practice', 'Practice', 'Answers shown, no marks, as many tries as they like', 'star']
+    ];
+    var s = LW.sheet({ title: 'Set new work', html: '<div class="lw-list">' + types.map(function(t){ return '<button class="lw-li" data-k="' + t[0] + '"><span class="lw-li-ic">' + ic(t[3], 20) + '</span><span style="flex:1">' + t[1] + '<small>' + t[2] + '</small></span></button>'; }).join('') + '</div>' });
+    s.body.querySelectorAll('[data-k]').forEach(function(b){ b.onclick = function(){ s.close(); if (b.dataset.k === 'assignment') assignmentForm(cid, done); else quizForm(cid, b.dataset.k, done); }; });
+  };
+
+  function seedDocUpdate(title, ins){
+    return LW.kindModule('doc').then(function(mod){
+      if (!mod.fromHTML) return null;
+      var Y = window.LWV.Y, d = new Y.Doc(); if (mod.init) mod.init(d, Y);
+      var html = '<h1>' + esc(title) + '</h1>' + (ins ? String(ins).split(/\n+/).map(function(l){ return '<p>' + esc(l) + '</p>'; }).join('') : '') + '<p><br></p>';
+      d.getText('quill').applyDelta(mod.fromHTML(html).ops);
+      var u = Y.encodeStateAsUpdate(d); d.destroy(); return u;
+    }).catch(function(){ return null; });
+  }
+
+  function assignmentForm(cid, done){
+    var p = page({ title: 'New assignment' });
+    var st = { mode: 'own', fk: 'doc' };
+    var modes = [
+      ['own', 'Their own live document', 'Each person works in a private document only they and the admins can see'],
+      ['shared', 'One shared document', 'Everyone works together in one live document'],
+      ['upload', 'Upload a file', 'They hand in a file from their phone or computer'],
+      ['groups', 'In groups', 'You put people in groups; each group gets a chat and a live document']
+    ];
+    p.body.innerHTML =
+      '<label class="cw-f">Title<input name="t" maxlength="140" placeholder="Assignment 3: Demand and supply"></label>' +
+      '<label class="cw-f">Instructions<textarea name="i" maxlength="4000" placeholder="What should they do?"></textarea></label>' +
+      '<div class="cw-two"><label class="cw-f">Points<input name="p" type="number" min="0" max="1000" value="10"></label><label class="cw-f">Due<input name="d" type="datetime-local"></label></div>' +
+      '<div class="cw-sec">How members do it</div><div data-modes></div>' +
+      '<div data-fk><div class="cw-sec">Kind of live file</div><div class="cw-pills">' + [['doc', 'Document'], ['sheet', 'Spreadsheet'], ['slides', 'Slides']].map(function(k){ return '<button class="cw-pill' + (k[0] === 'doc' ? ' on' : '') + '" data-k="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div></div>';
+    function drawModes(){
+      p.body.querySelector('[data-modes]').innerHTML = modes.map(function(x){ return '<button class="cw-opt' + (st.mode === x[0] ? ' on' : '') + '" data-m="' + x[0] + '"><span class="cw-rd"></span><span style="flex:1;min-width:0"><b>' + x[1] + '</b><small>' + x[2] + '</small></span></button>'; }).join('');
+      p.body.querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(){ st.mode = b.dataset.m; drawModes(); }; });
+      p.body.querySelector('[data-fk]').style.display = st.mode === 'upload' ? 'none' : '';
+      p.foot([{ label: st.mode === 'groups' ? 'Next: make groups' : 'Post to the chat', run: save }]);
+    }
+    p.body.querySelectorAll('[data-k]').forEach(function(b){ b.onclick = function(){ st.fk = b.dataset.k; p.body.querySelectorAll('[data-k]').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
+    drawModes();
+    var busy = false;
+    async function save(btn){
+      if (busy) return;
+      var f = function(n){ return p.body.querySelector('[name="' + n + '"]').value; };
+      var title = f('t').trim(); if (!title) { toast('Give it a title'); return; }
+      var due = f('d') ? new Date(f('d')).toISOString() : null;
+      if (due && Date.parse(due) < Date.now()) { toast('Pick a due date in the future'); return; }
+      busy = true; btn.disabled = true;
+      try {
+        var row = { collab_id: cid, kind: 'assignment', title: title, instructions: f('i').trim() || null, points: Math.max(0, Math.min(1000, parseInt(f('p'), 10) || 0)), due_at: due, mode: st.mode, settings: { fileKind: st.fk }, created_by: me().id };
+        var r = await sb().from('collab_work').insert(row).select('*').single();
+        if (r.error) throw r.error;
+        var w = r.data;
+        if (st.mode === 'shared') {
+          await LW.vendor();
+          var seed = st.fk === 'doc' ? await seedDocUpdate(title, row.instructions) : null;
+          var file = await LW.create(cid, st.fk, title, seed);
+          if (file) { await sb().from('collab_work').update({ shared_file_id: file.id }).eq('id', w.id); w.shared_file_id = file.id; }
+        }
+        p.close();
+        if (st.mode === 'groups') { setupGroups(cid, w, done); return; }
+        await announce(cid, w);
+        if (done) done();
+        toast('Posted to the chat');
+      } catch (e) { console.warn(e); toast("That didn't save. Check your connection and try again."); busy = false; btn.disabled = false; }
+    }
+  }
+  async function announce(cid, w){
+    await postCard(cid, w, '');
+    var m = meta(cid);
+    notify(nonAdminMembers(cid).map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: cid, workId: w.id, title: (m && m.name) || 'New work', pushTitle: 'New ' + KIND[w.kind].noun + ' in ' + ((m && m.name) || 'your collaboration'), message: first(me().name) + ' set "' + w.title + '"' + (w.due_at ? ', due ' + fmtWhen(w.due_at) : '') });
+  }
+
+  function quizForm(cid, kind, done){
+    var p = page({ title: 'New ' + KIND[kind].noun });
+    var qs = [{ q: '', o: ['', '', '', ''], a: null }];
+    p.body.innerHTML =
+      '<label class="cw-f">Title<input name="t" maxlength="140" placeholder="' + (kind === 'exam' ? 'Mid-semester exam' : 'Quiz 2: Elasticity') + '"></label>' +
+      '<label class="cw-f">Instructions<textarea name="i" maxlength="2000" style="min-height:70px" placeholder="Optional"></textarea></label>' +
+      '<div class="cw-two"><label class="cw-f">Time limit (minutes)<input name="m" type="number" min="1" max="600" placeholder="None"></label>' +
+      (kind === 'practice' ? '' : '<label class="cw-f">Due<input name="d" type="datetime-local"></label>') + '</div>' +
+      (kind === 'quiz' ? '<div class="cw-two"><label class="cw-f">Tries<select name="a"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="99">As many as they like</option></select></label>' +
+        '<label class="cw-f">Show the answers<select name="s"><option value="after_close">After the due date</option><option value="after_submit">Right after they finish</option><option value="never">Never</option></select></label></div>' : '') +
+      (kind === 'exam' ? '<label class="cw-f">Show the answers<select name="s"><option value="after_close">After the due date</option><option value="never">Never</option></select></label><div class="cw-note">Members get one try. If they leave the app for more than 4 seconds, the exam hands itself in.</div>' : '') +
+      '<div class="cw-sec">Questions</div><div data-qs></div><button class="cw-link" data-add>' + ic('plus', 15, 2.2) + ' Add a question</button>';
+    function drawQs(){
+      var box = p.body.querySelector('[data-qs]');
+      box.innerHTML = qs.map(function(q, i){
+        return '<div class="cw-q" data-q="' + i + '"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:12.5px;font-weight:600;color:var(--c-sub);flex:1">Question ' + (i + 1) + '</span>' + (qs.length > 1 ? '<button class="cw-qx" data-delq="' + i + '" aria-label="Remove question">' + ic('trash', 17) + '</button>' : '') + '</div>' +
+          '<label class="cw-f" style="margin:0"><textarea data-qt="' + i + '" style="min-height:60px" maxlength="1000" placeholder="Type the question">' + esc(q.q) + '</textarea></label>' +
+          q.o.map(function(o, j){ return '<div class="cw-qo"><button class="cw-rd' + (q.a === j ? ' on' : '') + '" data-ok="' + i + ':' + j + '" aria-label="Mark as the right answer"></button><input type="text" data-ot="' + i + ':' + j + '" maxlength="300" value="' + esc(o) + '" placeholder="Option ' + String.fromCharCode(65 + j) + '">' + (q.o.length > 2 ? '<button class="cw-qx" data-delo="' + i + ':' + j + '" aria-label="Remove option">' + ic('x', 16) + '</button>' : '') + '</div>'; }).join('') +
+          (q.o.length < 6 ? '<button class="cw-link" data-addo="' + i + '">Add an option</button>' : '') +
+          '<div style="font-size:12px;color:' + (q.a == null ? '#dc2626' : 'var(--c-sub)') + ';margin-top:4px">' + (q.a == null ? 'Tap the circle beside the right answer' : 'Right answer: ' + String.fromCharCode(65 + q.a)) + '</div></div>';
+      }).join('');
+      box.querySelectorAll('[data-qt]').forEach(function(t){ t.oninput = function(){ qs[+t.dataset.qt].q = t.value; }; });
+      box.querySelectorAll('[data-ot]').forEach(function(t){ t.oninput = function(){ var a = t.dataset.ot.split(':'); qs[+a[0]].o[+a[1]] = t.value; }; });
+      box.querySelectorAll('[data-ok]').forEach(function(b){ b.onclick = function(){ var a = b.dataset.ok.split(':'); qs[+a[0]].a = +a[1]; drawQs(); }; });
+      box.querySelectorAll('[data-delo]').forEach(function(b){ b.onclick = function(){ var a = b.dataset.delo.split(':'), q = qs[+a[0]], j = +a[1]; q.o.splice(j, 1); if (q.a === j) q.a = null; else if (q.a > j) q.a--; drawQs(); }; });
+      box.querySelectorAll('[data-addo]').forEach(function(b){ b.onclick = function(){ qs[+b.dataset.addo].o.push(''); drawQs(); }; });
+      box.querySelectorAll('[data-delq]').forEach(function(b){ b.onclick = function(){ qs.splice(+b.dataset.delq, 1); drawQs(); }; });
+    }
+    p.body.querySelector('[data-add]').onclick = function(){ qs.push({ q: '', o: ['', '', '', ''], a: null }); drawQs(); setTimeout(function(){ var l = p.body.querySelectorAll('[data-qt]'); var t = l[l.length - 1]; if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (isDesk()) t.focus(); } }, 50); };
+    drawQs();
+    var busy = false;
+    p.foot([{ label: 'Post to the chat', run: async function(btn){
+      if (busy) return;
+      var g = function(n){ var e = p.body.querySelector('[name="' + n + '"]'); return e ? e.value : ''; };
+      var title = g('t').trim(); if (!title) { toast('Give it a title'); return; }
+      var clean = [];
+      for (var i = 0; i < qs.length; i++) {
+        var q = qs[i], opts = q.o.map(function(x){ return String(x || '').trim(); });
+        if (!String(q.q || '').trim()) { toast('Question ' + (i + 1) + ' has no text'); return; }
+        var keep = [], ans = null;
+        opts.forEach(function(o, j){ if (o) { if (q.a === j) ans = keep.length; keep.push(o); } });
+        if (keep.length < 2) { toast('Question ' + (i + 1) + ' needs at least two options'); return; }
+        if (ans == null) { toast('Mark the right answer for question ' + (i + 1)); return; }
+        clean.push({ q: String(q.q).trim(), o: keep, a: ans });
+      }
+      var due = g('d') ? new Date(g('d')).toISOString() : null;
+      if (due && Date.parse(due) < Date.now()) { toast('Pick a due date in the future'); return; }
+      var mins = parseInt(g('m'), 10);
+      busy = true; btn.disabled = true;
+      try {
+        var settings = { minutes: mins > 0 ? Math.min(600, mins) : null, show: kind === 'practice' ? 'after_submit' : (g('s') || 'after_close') };
+        if (kind === 'quiz') settings.attempts = parseInt(g('a'), 10) || 1;
+        var row = { collab_id: cid, kind: kind, title: title, instructions: g('i').trim() || null, points: clean.length, due_at: kind === 'practice' ? null : due, mode: 'own', questions: clean.map(function(x){ return { q: x.q, o: x.o }; }), settings: settings, created_by: me().id };
+        var r = await sb().from('collab_work').insert(row).select('*').single();
+        if (r.error) throw r.error;
+        var k = await sb().from('collab_work_keys').insert({ work_id: r.data.id, answers: clean.map(function(x){ return x.a; }) });
+        if (k.error) { await sb().from('collab_work').delete().eq('id', r.data.id); throw k.error; }
+        p.close();
+        await announce(cid, r.data);
+        if (done) done();
+        toast('Posted to the chat');
+      } catch (e) { console.warn(e); toast("That didn't save. Check your connection and try again."); busy = false; btn.disabled = false; }
+    } }]);
+  }
+
+  /* =====================================================================
+     One piece of work
+     ===================================================================== */
+  CW.openWork = async function(workId, onChange){
+    if (!isUuid(workId)) return;
+    var p = page({ title: '' });
+    loading(p);
+    var r = await sb().from('collab_work').select('*').eq('id', workId).maybeSingle();
+    if (!r.data) { p.body.innerHTML = '<div class="cw-empty">This is no longer available.</div>'; return; }
+    var w = r.data, cid = w.collab_id;
+    if (!meta(cid) && typeof loadMyCollaborations === 'function') { try { await loadMyCollaborations(); } catch (e) {} }
+    p.title(KIND[w.kind].label);
+    var ctx = { p: p, w: w, cid: cid, changed: function(){ cardCache[w.id] = null; if (onChange) onChange(); } };
+    if (CW.isAdmin(cid)) adminWork(ctx); else memberWork(ctx);
+  };
+
+  function topHTML(w){
+    var bits = [dueLabel(w)];
+    if (w.kind !== 'practice' && w.points) bits.push(w.points + ' points');
+    if (w.kind !== 'assignment') { bits.push((w.questions || []).length + ' questions'); if (w.settings && w.settings.minutes) bits.push(w.settings.minutes + ' minutes'); }
+    return '<div class="cw-top"><span class="cw-kind">' + (w.mode === 'groups' ? people(14) : ic(w.kind === 'assignment' ? 'doc' : 'check', 14, 2)) + KIND[w.kind].label + (w.mode === 'groups' ? ', in groups' : '') + '</span>' +
+      '<div class="cw-h1">' + esc(w.title) + '</div><div class="cw-meta">' + esc(bits.filter(Boolean).join(', ')) + '</div>' +
+      (w.instructions ? '<div class="cw-ins">' + esc(w.instructions) + '</div>' : '') + '</div>';
+  }
+  function isOpen(w){ return !w.closed && !(w.due_at && Date.parse(w.due_at) + 120000 < Date.now()) && !(w.opens_at && Date.parse(w.opens_at) > Date.now()); }
+
+  /* ---------------- member side ---------------- */
+  async function memberWork(ctx){
+    var p = ctx.p, w = ctx.w, cid = ctx.cid, my = me().id;
+    if (w.kind !== 'assignment') return memberQuiz(ctx);
+    loading(p);
+    var fk = (w.settings && w.settings.fileKind) || 'doc';
+    if (w.mode === 'groups') return memberGroupWork(ctx);
+    var s = await sb().from('collab_submissions').select('*').eq('work_id', w.id).eq('user_id', my).is('group_id', null).order('attempt', { ascending: false }).limit(1);
+    var sub = (s.data || [])[0] || null;
+    var html = topHTML(w), rows = [], foot = [];
+    if (sub && sub.status === 'returned') html += resultHTML(sub, w);
+    else if (sub && sub.status === 'handed_in') html += '<div class="cw-note">You handed this in ' + esc(ago(sub.handed_in_at)) + (sub.late ? ', after the due date' : '') + '. You\'ll get a notice when it\'s marked.</div>';
+    if (w.mode === 'own') {
+      if (sub && sub.file_id) rows.push(rowHTML({ id: 'open', icon: ic('doc'), label: 'Open my document', sub: sub.status === 'working' ? 'Only you and the admins can see it' : 'Locked after you handed in' }));
+      if (!sub && !w.closed) foot.push({ label: 'Start', run: async function(btn){
+        btn.disabled = true;
+        try {
+          await LW.vendor();
+          var seed = fk === 'doc' ? await seedDocUpdate(w.title, w.instructions) : null;
+          var file = await LW.create(cid, fk, w.title + ' - ' + me().name, seed, { restrict_to: [my] });
+          if (!file) throw new Error('no file');
+          var ins = await sb().from('collab_submissions').insert({ work_id: w.id, collab_id: cid, user_id: my, file_id: file.id, status: 'working' }).select('*').single();
+          if (ins.error) throw ins.error;
+          ctx.changed(); memberWork(ctx); LW.openFile(file.id);
+        } catch (e) { console.warn(e); toast("That didn't start. Try again."); btn.disabled = false; }
+      } });
+    }
+    if (w.mode === 'shared' && w.shared_file_id) rows.push(rowHTML({ id: 'shared', icon: ic('doc'), label: 'Open the shared document', sub: 'Everyone works in this one' }));
+    if (sub && sub.upload && sub.upload.url) rows.push(rowHTML({ id: 'up', icon: ic('upload'), label: sub.upload.name || 'Your file', sub: 'What you handed in' }));
+    var canHand = isOpen(w) || (w.due_at && !w.closed);
+    if (canHand && (!sub || sub.status === 'working')) {
+      if (w.mode === 'upload') foot.push({ label: 'Upload your work', run: function(btn){ uploadWork(ctx, btn); } });
+      else if (w.mode === 'own' && sub) foot.push({ label: 'Hand in', run: function(){ handIn(ctx, sub); } });
+      else if (w.mode === 'shared') foot.push({ label: 'Hand in', run: function(){ handIn(ctx, null); } });
+    }
+    if (!sub && !canHand) html += '<div class="cw-note">This is closed, so you can\'t hand it in anymore.</div>';
+    p.body.innerHTML = html + (rows.length ? '<div style="margin-top:6px">' + rows.join('') + '</div>' : '');
+    p.foot(foot);
+    bind(p.body, {
+      open: function(){ LW.openFile(sub.file_id); },
+      shared: function(){ LW.openFile(w.shared_file_id); },
+      up: function(){ window.open(sub.upload.url, '_blank', 'noopener'); }
+    });
+  }
+  function resultHTML(sub, w){
+    return '<div class="cw-score"><b>' + fmtN(sub.score) + '</b><span>out of ' + fmtN(sub.max_score || w.points) + '</span></div>' +
+      (sub.remark ? '<div class="cw-ins" style="margin-top:4px">' + esc(sub.remark) + '</div>' : '') +
+      '<div class="cw-meta" style="margin:6px 0 4px">Returned ' + esc(ago(sub.returned_at || sub.handed_in_at)) + '</div>';
+  }
+  async function handIn(ctx, sub){
+    var ok = await LW.confirm('Hand in?', sub && sub.file_id ? 'Your document locks once you hand in. You can still read it.' : 'The admins will see that you handed this in.', 'Hand in');
+    if (!ok) return;
+    var r;
+    if (sub) r = await sb().from('collab_submissions').update({ status: 'handed_in' }).eq('id', sub.id);
+    else r = await sb().from('collab_submissions').insert({ work_id: ctx.w.id, collab_id: ctx.cid, user_id: me().id, status: 'handed_in' });
+    if (r.error) { toast(/already/i.test(r.error.message || '') ? 'This was already handed in' : "That didn't work. Try again."); return; }
+    toast('Handed in'); ctx.changed(); memberWork(ctx);
+  }
+  async function uploadWork(ctx, btn){
+    var f = await LW.pickFile('*/*'); if (!f) return;
+    if (f.size > 25 * 1024 * 1024) { toast('Files must be under 25 MB'); return; }
+    btn.disabled = true; btn.textContent = 'Uploading...';
+    try {
+      var url = await LW.upload(f, ctx.cid);
+      var r = await sb().from('collab_submissions').insert({ work_id: ctx.w.id, collab_id: ctx.cid, user_id: me().id, upload: { url: url, name: String(f.name || 'File').slice(0, 140), size: f.size, type: f.type || '' }, status: 'handed_in' });
+      if (r.error) throw r.error;
+      toast('Handed in'); ctx.changed(); memberWork(ctx);
+    } catch (e) { console.warn(e); toast("That didn't upload. Try again."); btn.disabled = false; btn.textContent = 'Upload your work'; }
+  }
+
+  /* ---------------- quizzes: member side ---------------- */
+  async function memberQuiz(ctx){
+    var p = ctx.p, w = ctx.w, my = me().id;
+    loading(p);
+    var s = await sb().from('collab_submissions').select('id,score,max_score,attempt,handed_in_at,answers').eq('work_id', w.id).eq('user_id', my).is('group_id', null).order('attempt', { ascending: false });
+    var tries = s.data || [];
+    var maxT = w.kind === 'practice' ? 1000 : w.kind === 'exam' ? 1 : ((w.settings && w.settings.attempts) || 1);
+    var left = Math.max(0, maxT - tries.length);
+    var best = tries.reduce(function(a, b){ return !a || (b.score || 0) > (a.score || 0) ? b : a; }, null);
+    var html = topHTML(w);
+    if (best && w.kind !== 'practice') html += '<div class="cw-score"><b>' + fmtN(best.score) + '</b><span>out of ' + fmtN(best.max_score) + (tries.length > 1 ? ', your best' : '') + '</span></div>';
+    if (w.kind === 'exam' && !tries.length) html += '<div class="cw-note">You get one try. If you leave the app for more than 4 seconds, the exam hands itself in.</div>';
+    if (w.kind === 'quiz' && maxT > 1 && maxT < 99) html += '<div class="cw-note">' + (left ? left + (left === 1 ? ' try' : ' tries') + ' left' : 'No tries left') + '</div>';
+    if (tries.length) html += '<div class="cw-sec">Your tries</div>' + tries.map(function(t){ return rowHTML({ id: 't' + t.id, icon: ic('clock'), label: 'Try ' + t.attempt + ': ' + fmtN(t.score) + '/' + fmtN(t.max_score), sub: ago(t.handed_in_at) }); }).join('');
+    p.body.innerHTML = html;
+    var key = null;
+    if (tries.length) { try { var k = await sb().rpc('collab_quiz_answers', { p_work: w.id }); key = k.data || null; } catch (e) {} }
+    var map = {};
+    tries.forEach(function(t){ map['t' + t.id] = function(){ if (key) review(w, t.answers || [], key, t); else toast(w.settings && w.settings.show === 'never' ? "The answers aren't shown for this one" : 'The answers show after the due date'); }; });
+    bind(p.body, map);
+    var open = w.kind === 'practice' || isOpen(w);
+    p.foot(left && open ? [{ label: w.kind === 'exam' ? 'Start exam' : w.kind === 'practice' ? (tries.length ? 'Practise again' : 'Start practice') : (tries.length ? 'Try again' : 'Start quiz'), run: function(){ runQuiz(ctx); } }] : []);
+    if (!open && !tries.length) p.body.insertAdjacentHTML('beforeend', '<div class="cw-note">This is closed.</div>');
+  }
+
+  function runQuiz(ctx){
+    var w = ctx.w, qs = w.questions || [], n = qs.length;
+    if (!n) { toast('This has no questions'); return; }
+    var ans = new Array(n).fill(null), cur = 0, done = false;
+    var p = page({ title: w.title, onClose: function(){ stop(); } });
+    var mins = w.settings && w.settings.minutes, endAt = mins ? Date.now() + mins * 60000 : 0;
+    if (w.due_at && w.kind !== 'practice') { var dueEnd = Date.parse(w.due_at) + 60000; if (!endAt || dueEnd < endAt) endAt = Math.max(Date.now() + 30000, dueEnd); }
+    var hidden = false, tick = null, awayAt = 0;
+    if (endAt) {
+      p.right.innerHTML = '<span class="cw-timer"><span class="cw-tt" data-tt></span><button class="cw-eye" data-eye aria-label="Hide timer">' + EYE + '</button></span>';
+      var eye = p.right.querySelector('[data-eye]');
+      eye.onclick = function(){ hidden = !hidden; p.right.querySelector('.cw-timer').classList.toggle('off', hidden); eye.innerHTML = hidden ? EYE_OFF : EYE; eye.setAttribute('aria-label', hidden ? 'Show timer' : 'Hide timer'); };
+      var paint = function(){
+        var left = Math.max(0, endAt - Date.now()), s = Math.ceil(left / 1000);
+        var el = p.right.querySelector('[data-tt]'); if (el) { el.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); el.classList.toggle('low', s <= 60); }
+        if (left <= 0 && !done) submit('time');
+      };
+      paint(); tick = setInterval(paint, 500);
+    }
+    function onVis(){
+      if (w.kind !== 'exam' || done) return;
+      if (document.hidden) awayAt = Date.now();
+      else if (awayAt) { var away = Date.now() - awayAt; awayAt = 0; if (away > 4000) submit('away'); }
+    }
+    function onBlur(){ if (w.kind === 'exam' && !done && !awayAt) awayAt = Date.now(); }
+    function onFocus(){ if (w.kind === 'exam' && !done && awayAt && !document.hidden) { var away = Date.now() - awayAt; awayAt = 0; if (away > 4000) submit('away'); } }
+    document.addEventListener('visibilitychange', onVis); window.addEventListener('blur', onBlur); window.addEventListener('focus', onFocus);
+    function stop(){ clearInterval(tick); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('blur', onBlur); window.removeEventListener('focus', onFocus); }
+    // leaving before the end asks first (except practice)
+    var origClose = p.close;
+    p.close = async function(){
+      if (!done && w.kind !== 'practice' && ans.some(function(a){ return a != null; })) {
+        var ok = await LW.confirm('Leave?', w.kind === 'exam' ? 'Leaving hands in your exam with the answers you have so far.' : 'Your answers so far will be handed in and marked.', 'Hand in and leave');
+        if (!ok) return;
+        await submit('leave'); return;
+      }
+      if (!done && w.kind === 'exam') { var ok2 = await LW.confirm('Leave the exam?', 'This uses your one try. Your exam will be handed in with no answers.', 'Leave', true); if (!ok2) return; await submit('leave'); return; }
+      stop(); origClose();
+    };
+    p.el.querySelector('[data-back]').onclick = function(){ p.close(); };
+    function draw(){
+      var q = qs[cur];
+      p.body.innerHTML = '<div class="cw-dots">' + qs.map(function(_, i){ return '<button class="cw-dot' + (ans[i] != null ? ' done' : '') + (i === cur ? ' cur' : '') + '" data-go="' + i + '">' + (i + 1) + '</button>'; }).join('') + '</div>' +
+        '<div class="cw-tq">Question ' + (cur + 1) + ' of ' + n + '</div><div class="cw-tqq">' + esc(q.q) + '</div>' +
+        q.o.map(function(o, j){ return '<button class="cw-ch' + (ans[cur] === j ? ' on' : '') + '" data-c="' + j + '"><span class="cw-l">' + String.fromCharCode(65 + j) + '</span><span style="flex:1">' + esc(o) + '</span></button>'; }).join('');
+      p.body.querySelectorAll('[data-c]').forEach(function(b){ b.onclick = function(){ ans[cur] = +b.dataset.c; draw(); }; });
+      p.body.querySelectorAll('[data-go]').forEach(function(b){ b.onclick = function(){ cur = +b.dataset.go; draw(); }; });
+      var last = cur === n - 1;
+      p.foot([cur > 0 ? { label: 'Previous', ghost: true, run: function(){ cur--; draw(); } } : null,
+        last ? { label: 'Submit', run: function(){ confirmSubmit(); } } : { label: 'Next', run: function(){ cur++; draw(); } }]);
+    }
+    async function confirmSubmit(){
+      var blank = ans.filter(function(a){ return a == null; }).length;
+      var ok = await LW.confirm('Submit?', blank ? blank + (blank === 1 ? ' question has' : ' questions have') + ' no answer. Submit anyway?' : 'You answered every question.', 'Submit');
+      if (ok) submit('done');
+    }
+    var sending = false;
+    async function submit(why){
+      if (sending || done) return; sending = true; done = true; stop();
+      p.foot([]); p.body.innerHTML = '<div class="cw-empty">Marking...</div>';
+      var r = await sb().rpc('submit_collab_quiz', { p_work: w.id, p_answers: ans });
+      var d = r.data || {};
+      if (r.error || d.status !== 'ok') {
+        p.body.innerHTML = '<div class="cw-empty">' + (d.status === 'closed' ? 'This closed before you finished.' : d.status === 'no_attempts' ? 'You have no tries left.' : "That didn't go through. Check your connection.") + '</div>';
+        if (r.error || !d.status) { done = false; sending = false; p.foot([{ label: 'Try again', run: function(){ submit(why); } }]); }
+        else p.foot([{ label: 'Done', run: function(){ origClose(); ctx.changed(); memberQuiz(ctx); } }]);
+        return;
+      }
+      ctx.changed();
+      p.title(KIND[w.kind].label + ' finished');
+      p.body.innerHTML = (why === 'away' ? '<div class="cw-note" style="color:#dc2626">You left the app, so the exam was handed in.</div>' : why === 'time' ? '<div class="cw-note">Time is up, so your answers were handed in.</div>' : '') +
+        '<div class="cw-score"><b>' + fmtN(d.score) + '</b><span>out of ' + fmtN(d.max) + '</span></div>' +
+        '<div class="cw-meta">You got ' + d.right + ' of ' + d.total + ' right' + (w.kind === 'quiz' && d.attemptsLeft && d.attemptsLeft < 90 ? '. ' + d.attemptsLeft + (d.attemptsLeft === 1 ? ' try' : ' tries') + ' left' : '') + '.</div>' +
+        (d.answers ? reviewHTML(w, ans, d.answers) : '<div class="cw-note">' + (w.settings && w.settings.show === 'never' ? '' : 'The answers show after the due date.') + '</div>');
+      p.foot([{ label: 'Done', run: function(){ origClose(); memberQuiz(ctx); } }]);
+      notifyAdminsOnce(ctx, d);
+    }
+    draw();
+  }
+  function notifyAdminsOnce(ctx, d){
+    if (ctx.w.kind === 'practice') return;
+    var ids = adminMembers(ctx.cid).map(function(x){ return x.otherUserId; });
+    notify(ids, { type: 'cw_new', collabId: ctx.cid, workId: ctx.w.id, title: ctx.w.title, pushTitle: first(me().name) + ' finished ' + ctx.w.title, message: first(me().name) + ' scored ' + fmtN(d.score) + '/' + fmtN(d.max) + ' on "' + ctx.w.title + '"' });
+  }
+  function reviewHTML(w, ans, key){
+    return '<div class="cw-sec">Answers</div>' + (w.questions || []).map(function(q, i){
+      return '<div style="padding:12px 0;border-bottom:1px solid var(--c-line)"><div class="cw-tq" style="margin-top:0">Question ' + (i + 1) + '</div><div style="font-size:15px;font-weight:500;margin-bottom:10px;white-space:pre-wrap">' + esc(q.q) + '</div>' +
+        q.o.map(function(o, j){ var cls = j === key[i] ? ' ok' : (ans[i] === j ? ' no' : ''); return '<div class="cw-ch' + cls + '" style="min-height:46px;margin-bottom:7px"><span class="cw-l">' + String.fromCharCode(65 + j) + '</span><span style="flex:1">' + esc(o) + '</span>' + (ans[i] === j ? '<span style="font-size:11.5px;font-weight:600;color:var(--c-sub)">Your answer</span>' : '') + '</div>'; }).join('') + '</div>';
+    }).join('');
+  }
+  function review(w, ans, key, t){
+    var p = page({ title: 'Try ' + t.attempt });
+    p.body.innerHTML = '<div class="cw-score"><b>' + fmtN(t.score) + '</b><span>out of ' + fmtN(t.max_score) + '</span></div>' + reviewHTML(w, ans, key);
+  }
+
+  /* ---------------- admin side ---------------- */
+  async function adminWork(ctx){
+    var p = ctx.p, w = ctx.w, cid = ctx.cid;
+    loading(p);
+    var s = await sb().from('collab_submissions').select('*').eq('work_id', w.id).order('handed_in_at', { ascending: false, nullsFirst: false });
+    var subs = s.data || [];
+    ctx.subs = subs;
+    var members = nonAdminMembers(cid);
+    var tab = ctx.tab || 'all';
+    var actions = [];
+    if (w.mode === 'groups') actions.push(rowHTML({ id: 'groups', icon: people(22), label: 'Groups', sub: 'See each group, its chat and its document' }));
+    if (w.mode === 'shared' && w.shared_file_id) actions.push(rowHTML({ id: 'shared', icon: ic('doc'), label: 'Open the shared document' }));
+    if (w.kind !== 'practice' && w.mode !== 'groups') actions.push(rowHTML({ id: 'remind', icon: ic('bell'), label: 'Remind the missing', sub: 'Sends a notice to everyone who hasn\'t finished' }));
+    actions.push(rowHTML({ id: 'close', icon: ic('lock'), label: w.closed ? 'Reopen' : 'Close', sub: w.closed ? 'Let members hand in again' : 'Stop taking hand-ins' }));
+    actions.push(rowHTML({ id: 'del', icon: ic('trash'), label: 'Delete', danger: true, noArrow: true }));
+    var html = topHTML(w) + '<div style="margin-top:4px">' + actions.join('') + '</div>';
+
+    if (w.mode !== 'groups') {
+      var byUser = {};
+      subs.forEach(function(x){ if (x.group_id) return; var b = byUser[x.user_id]; if (!b || (w.kind !== 'assignment' ? (x.score || 0) > (b.score || 0) : (x.attempt || 1) > (b.attempt || 1))) byUser[x.user_id] = x; });
+      var rows = members.map(function(mm){ return { m: mm, s: byUser[mm.otherUserId] || null }; });
+      Object.keys(byUser).forEach(function(u){ if (!rows.some(function(r){ return r.m.otherUserId === u; })) rows.push({ m: { otherUserId: u, name: memberName(cid, u) }, s: byUser[u] }); });
+      var cnt = { all: rows.length, grade: rows.filter(function(r){ return r.s && r.s.status === 'handed_in'; }).length, missing: rows.filter(function(r){ return !r.s || r.s.status === 'working'; }).length };
+      var tabs = w.kind === 'assignment' ? [['all', 'All ' + cnt.all], ['grade', 'To grade ' + cnt.grade], ['missing', 'Missing ' + cnt.missing]] : [['all', 'All ' + cnt.all], ['missing', 'Missing ' + cnt.missing]];
+      var list = rows.filter(function(r){ return tab === 'all' || (tab === 'grade' && r.s && r.s.status === 'handed_in') || (tab === 'missing' && (!r.s || r.s.status === 'working')); });
+      ctx.queue = rows.filter(function(r){ return r.s && r.s.status === 'handed_in'; }).map(function(r){ return r.s; });
+      html += '<div class="cw-sec">' + (w.kind === 'assignment' ? 'Submissions' : 'Results') + '</div><div class="cw-pills">' + tabs.map(function(t){ return '<button class="cw-pill' + (tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+        (list.length ? list.map(function(r){
+          var st = !r.s ? 'Not started' : r.s.status === 'working' ? 'Working on it' : r.s.status === 'handed_in' ? 'Handed in ' + ago(r.s.handed_in_at) : (w.kind === 'assignment' ? 'Returned, ' : '') + fmtN(r.s.score) + '/' + fmtN(r.s.max_score || w.points);
+          return rowHTML({ id: r.s ? 's' + r.s.id : 'u' + r.m.otherUserId, av: avatar(r.m), label: r.m.name || 'Member', sub: st, tag: r.s && r.s.late ? 'Late' : '' });
+        }).join('') : '<div class="cw-empty">No one here.</div>');
+    }
+    p.body.innerHTML = html;
+    p.body.querySelectorAll('[data-t]').forEach(function(b){ b.onclick = function(){ ctx.tab = b.dataset.t; adminWork(ctx); }; });
+    var map = {
+      groups: function(){ CW.openGroups(cid, w.id); },
+      shared: function(){ LW.openFile(w.shared_file_id); },
+      remind: function(){ remindMissing(ctx); },
+      close: async function(){
+        var r = await sb().from('collab_work').update({ closed: !w.closed }).eq('id', w.id);
+        if (r.error) { toast("That didn't work."); return; }
+        w.closed = !w.closed; ctx.changed();
+        if (w.closed && w.shared_file_id) { try { await sb().from('live_files').update({ locked: true }).eq('id', w.shared_file_id); } catch (e) {} }
+        if (!w.closed && w.shared_file_id) { try { await sb().from('live_files').update({ locked: false }).eq('id', w.shared_file_id); } catch (e) {} }
+        toast(w.closed ? 'Closed' : 'Reopened'); adminWork(ctx);
+      },
+      del: async function(){
+        var ok = await LW.confirm('Delete "' + w.title + '"?', 'This removes it and every hand-in and mark. It can\'t be undone.', 'Delete', true); if (!ok) return;
+        var r = await sb().from('collab_work').delete().eq('id', w.id);
+        if (r.error) { toast("That didn't delete."); return; }
+        ctx.changed(); p.close(); toast('Deleted');
+      }
+    };
+    subs.forEach(function(x){ map['s' + x.id] = function(){ if (w.kind === 'assignment') gradeOne(ctx, x); else quizDetail(ctx, x); }; });
+    members.forEach(function(mm){ map['u' + mm.otherUserId] = function(){ toast((mm.name || 'They') + " hasn't started yet"); }; });
+    bind(p.body, map);
+    p.foot(ctx.queue && ctx.queue.length && w.kind === 'assignment' ? [{ label: 'Grade ' + ctx.queue.length + ' waiting', run: function(){ gradeOne(ctx, ctx.queue[0]); } }] : []);
+  }
+
+  async function remindMissing(ctx){
+    var w = ctx.w, done = {};
+    (ctx.subs || []).forEach(function(x){ if (x.status !== 'working') done[x.user_id] = 1; });
+    var miss = nonAdminMembers(ctx.cid).filter(function(m){ return !done[m.otherUserId]; }).map(function(m){ return m.otherUserId; });
+    if (!miss.length) { toast('Everyone has finished'); return; }
+    var ok = await LW.confirm('Remind ' + miss.length + (miss.length === 1 ? ' person' : ' people') + '?', 'They get a notice about "' + w.title + '".', 'Remind'); if (!ok) return;
+    await notify(miss, { type: 'cw_remind', collabId: ctx.cid, workId: w.id, title: w.title, pushTitle: 'Reminder: ' + w.title, message: first(me().name) + ' reminded you about "' + w.title + '"' + (w.due_at ? ', due ' + fmtWhen(w.due_at) : '') });
+    toast('Reminder sent');
+  }
+
+  async function quizDetail(ctx, sub){
+    var w = ctx.w, p = page({ title: memberName(ctx.cid, sub.user_id) });
+    var k = await sb().from('collab_work_keys').select('answers').eq('work_id', w.id).maybeSingle();
+    p.body.innerHTML = '<div class="cw-score"><b>' + fmtN(sub.score) + '</b><span>out of ' + fmtN(sub.max_score) + ', try ' + (sub.attempt || 1) + '</span></div><div class="cw-meta">Finished ' + esc(ago(sub.handed_in_at)) + '</div>' +
+      (k.data ? reviewHTML(w, sub.answers || [], k.data.answers || []) : '');
+  }
+
+  function gradeOne(ctx, sub){
+    var w = ctx.w, cid = ctx.cid, m = memberObj(cid, sub.user_id);
+    var p = page({ title: m.name || 'Member' });
+    var rows = [];
+    if (sub.file_id) rows.push(rowHTML({ id: 'file', icon: ic('doc'), label: 'Open their document' }));
+    if (sub.upload && sub.upload.url) rows.push(rowHTML({ id: 'up', icon: ic('upload'), label: sub.upload.name || 'Their file', sub: sub.upload.size ? Math.max(1, Math.round(sub.upload.size / 1024)) + ' KB' : '' }));
+    if (w.mode === 'shared' && w.shared_file_id) rows.push(rowHTML({ id: 'shared', icon: ic('doc'), label: 'Open the shared document' }));
+    p.body.innerHTML = '<div class="cw-top" style="display:flex;align-items:center;gap:12px">' + avatar(m) + '<div><div style="font-size:16px;font-weight:600">' + esc(m.name || 'Member') + '</div><div class="cw-meta">' + (sub.status === 'returned' ? 'Returned ' + esc(ago(sub.returned_at)) : 'Handed in ' + esc(ago(sub.handed_in_at))) + (sub.late ? '<span class="cw-tag">Late</span>' : '') + '</div></div></div>' +
+      rows.join('') +
+      '<div class="cw-two" style="align-items:flex-end"><label class="cw-f">Score<input name="sc" type="number" min="0" step="0.5" value="' + (sub.score != null ? sub.score : '') + '" placeholder="0"></label><div class="cw-f" style="padding-bottom:12px;font-size:15px;color:var(--c-sub)">out of ' + (w.points || 0) + '</div></div>' +
+      '<label class="cw-f">Remark<textarea name="rm" maxlength="1500" placeholder="Good work. Next time, show your working.">' + esc(sub.remark || '') + '</textarea></label>';
+    bind(p.body, { file: function(){ LW.openFile(sub.file_id); }, up: function(){ window.open(sub.upload.url, '_blank', 'noopener'); }, shared: function(){ LW.openFile(w.shared_file_id); } });
+    var next = (ctx.queue || []).filter(function(x){ return x.id !== sub.id; })[0];
+    p.foot([next ? { label: 'Next student', ghost: true, run: async function(){ if (await save(true)) { p.close(); gradeOne(ctx, next); } } } : null, { label: sub.status === 'returned' ? 'Update' : 'Return', run: async function(){ if (await save(false)) p.close(); } }]);
+    async function save(quiet){
+      var sc = parseFloat(p.body.querySelector('[name=sc]').value);
+      if (isNaN(sc) || sc < 0) { toast('Enter a score'); return false; }
+      if (w.points && sc > w.points) { toast('The score can\'t be more than ' + w.points); return false; }
+      var rm = p.body.querySelector('[name=rm]').value.trim();
+      var r = await sb().from('collab_submissions').update({ score: sc, max_score: w.points || null, remark: rm || null, status: 'returned' }).eq('id', sub.id);
+      if (r.error) { toast("That didn't save. Try again."); return false; }
+      notify([sub.user_id], { type: 'cw_grade', collabId: cid, workId: w.id, title: w.title, pushTitle: 'Marked: ' + w.title, message: 'Your work on "' + w.title + '" was returned: ' + fmtN(sc) + '/' + fmtN(w.points) });
+      ctx.queue = (ctx.queue || []).filter(function(x){ return x.id !== sub.id; });
+      ctx.changed(); adminWork(ctx);
+      if (!quiet) toast('Returned');
+      return true;
+    }
+  }
+
+  /* =====================================================================
+     Class report
+     ===================================================================== */
+  CW.openReport = async function(cid){
+    var m = meta(cid) || {};
+    var p = page({ title: 'Class report' });
+    loading(p);
+    var r = await sb().rpc('collab_report', { p_collab: cid });
+    var d = r.data || {};
+    if (r.error || d.status !== 'ok') { p.body.innerHTML = '<div class="cw-empty">The report didn\'t load. Check your connection.</div>'; return; }
+    var works = d.works || [], rows = (d.rows || []).slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); });
+    if (!works.length) { p.body.innerHTML = '<div class="cw-empty">Marks show here once work has been set and marked.</div>'; return; }
+    function pct(row){ var got = 0, tot = 0; works.forEach(function(w){ var s = row.scores && row.scores[w.id]; if (s != null) { got += Number(s); } tot += Number(w.points || 0); }); return tot ? Math.round(got / tot * 100) : 0; }
+    var html = '';
+    if (!d.all) {
+      var mine = rows[0] || { scores: {} };
+      html += '<div class="cw-note">Only you can see your marks here.</div><div class="cw-score"><b>' + pct(mine) + '%</b><span>overall</span></div>' +
+        works.map(function(w){ var s = mine.scores && mine.scores[w.id]; return rowHTML({ icon: ic(w.kind === 'assignment' ? 'doc' : 'check'), label: w.title, sub: KIND[w.kind] ? KIND[w.kind].label : '', val: s == null ? 'Not marked' : fmtN(s) + '/' + fmtN(w.points), noArrow: true }); }).join('');
+    } else {
+      var avg = rows.length ? Math.round(rows.reduce(function(a, x){ return a + pct(x); }, 0) / rows.length) : 0;
+      html += '<div class="cw-meta">' + rows.length + ' members, class average ' + avg + '%</div>' +
+        '<div class="cw-tblw"><table class="cw-tbl"><thead><tr><th>Name</th>' + works.map(function(w){ return '<th title="' + esc(w.title) + '">' + esc(w.title.length > 14 ? w.title.slice(0, 13) + '...' : w.title) + '<br><span style="font-weight:400">/' + fmtN(w.points) + '</span></th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' +
+        rows.map(function(x){ return '<tr><td>' + esc(x.name) + '</td>' + works.map(function(w){ var s = x.scores && x.scores[w.id]; return '<td>' + (s == null ? '-' : fmtN(s)) + '</td>'; }).join('') + '<td><b>' + pct(x) + '%</b></td></tr>'; }).join('') +
+        '</tbody></table></div>' + (d.admin ? '<button class="cw-link" data-perm style="margin-top:10px">Members see ' + (permVal(m, 'report') === 'everyone' ? 'everyone' : 'only their own row') + '. Change this</button>' : '');
+    }
+    p.body.innerHTML = html;
+    var pb = p.body.querySelector('[data-perm]'); if (pb) pb.onclick = function(){ CW.openPerms(cid); };
+    p.foot([{ label: 'Download PDF', run: function(){
+      var t = '<h1 style="font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:24px;margin:0 0 4px">' + esc(m.name || 'Class') + ' report</h1><div style="color:#6b7280;font-size:12px;margin-bottom:16px">' + esc(new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })) + '</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr><th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Name</th>' + works.map(function(w){ return '<th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">' + esc(w.title) + ' (/' + fmtN(w.points) + ')</th>'; }).join('') + '<th style="text-align:left;border-bottom:1px solid #ddd;padding:6px">Total</th></tr></thead><tbody>' +
+        rows.map(function(x){ return '<tr><td style="border-bottom:1px solid #eee;padding:6px">' + esc(x.name) + '</td>' + works.map(function(w){ var s = x.scores && x.scores[w.id]; return '<td style="border-bottom:1px solid #eee;padding:6px">' + (s == null ? '-' : fmtN(s)) + '</td>'; }).join('') + '<td style="border-bottom:1px solid #eee;padding:6px"><b>' + pct(x) + '%</b></td></tr>'; }).join('') + '</tbody></table>';
+      LW.printHTML(t, { title: (m.name || 'Class') + ' report', landscape: works.length > 5 });
+    } }]);
+  };
+
+  /* =====================================================================
+     Groups
+     ===================================================================== */
+  function shuffle(a){ a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  function setupGroups(cid, w, done){
+    var mems = nonAdminMembers(cid);
+    var st = { how: 'auto', size: 4, count: Math.max(2, Math.ceil(mems.length / 4)), topics: 'same', leader: true };
+    var p = page({ title: 'Make groups' });
+    function draw(){
+      p.body.innerHTML = '<div class="cw-top"><div class="cw-h1" style="margin-top:0">' + esc(w.title) + '</div><div class="cw-meta">' + mems.length + ' members to put in groups</div></div>' +
+        '<div class="cw-sec">How to make the groups</div>' +
+        [['auto', 'Make them for me', 'Mixed at random by the group size you pick'], ['hand', "I'll pick", 'You choose who goes in each group'], ['choose', 'Members choose', 'Each person joins a group with space']].map(function(x){ return '<button class="cw-opt' + (st.how === x[0] ? ' on' : '') + '" data-h="' + x[0] + '"><span class="cw-rd"></span><span style="flex:1;min-width:0"><b>' + x[1] + '</b><small>' + x[2] + '</small></span></button>'; }).join('') +
+        (st.how === 'auto' ? '<label class="cw-f">People in each group<input name="size" type="number" min="2" max="50" value="' + st.size + '"></label>'
+          : '<div class="cw-two"><label class="cw-f">Number of groups<input name="count" type="number" min="1" max="60" value="' + st.count + '"></label>' + (st.how === 'choose' ? '<label class="cw-f">Most people in a group<input name="size" type="number" min="1" max="50" value="' + st.size + '"></label>' : '') + '</div>') +
+        '<div class="cw-sec">Project</div>' +
+        [['same', 'Same task for every group', 'Every group does "' + w.title + '"'], ['each', 'A topic for each group', 'Type one topic per line, in group order']].map(function(x){ return '<button class="cw-opt' + (st.topics === x[0] ? ' on' : '') + '" data-p="' + x[0] + '"><span class="cw-rd"></span><span style="flex:1;min-width:0"><b>' + x[1] + '</b><small>' + esc(x[2]) + '</small></span></button>'; }).join('') +
+        (st.topics === 'each' ? '<label class="cw-f">Topics<textarea name="tp" placeholder="Group 1: Inflation in Ghana&#10;Group 2: Cocoa prices">' + esc(st.tp || '') + '</textarea></label>' : '') +
+        (st.how !== 'choose' ? '<div class="cw-row" style="cursor:default"><span class="cw-rm"><b>Pick a leader in each group</b><small>' + (st.how === 'auto' ? 'Chosen at random' : 'The first person you put in each group') + '</small></span><button class="cw-tog' + (st.leader ? ' on' : '') + '" data-l aria-label="Pick a leader"></button></div>' : '') +
+        '<div class="cw-note">Each group gets its own chat inside this collaboration and its own live document. Members only see their own group; admins see every group.</div>';
+      p.body.querySelectorAll('[data-h]').forEach(function(b){ b.onclick = function(){ keep(); st.how = b.dataset.h; draw(); }; });
+      p.body.querySelectorAll('[data-p]').forEach(function(b){ b.onclick = function(){ keep(); st.topics = b.dataset.p; draw(); }; });
+      var l = p.body.querySelector('[data-l]'); if (l) l.onclick = function(){ st.leader = !st.leader; l.classList.toggle('on', st.leader); };
+      p.foot([{ label: st.how === 'hand' ? 'Next: put people in groups' : 'Make groups', run: go }]);
+    }
+    function keep(){
+      var g = function(n){ var e = p.body.querySelector('[name="' + n + '"]'); return e ? e.value : null; };
+      if (g('size') != null) st.size = Math.max(1, Math.min(50, parseInt(g('size'), 10) || 4));
+      if (g('count') != null) st.count = Math.max(1, Math.min(60, parseInt(g('count'), 10) || 2));
+      if (g('tp') != null) st.tp = g('tp');
+    }
+    function topicFor(i){
+      if (st.topics !== 'each') return w.title;
+      var lines = String(st.tp || '').split('\n').map(function(x){ return x.replace(/^\s*group\s*\d+\s*[:.\-]\s*/i, '').trim(); }).filter(Boolean);
+      return lines[i] || w.title;
+    }
+    function go(){
+      keep();
+      if (!mems.length && st.how !== 'choose') { toast('There are no members to put in groups yet'); return; }
+      var groups = [];
+      if (st.how === 'auto') {
+        var n = Math.max(1, Math.ceil(mems.length / st.size)); var sh = shuffle(mems);
+        for (var i = 0; i < n; i++) groups.push([]);
+        sh.forEach(function(x, j){ groups[j % n].push(x); });
+        create(groups);
+      } else if (st.how === 'choose') {
+        for (var k = 0; k < st.count; k++) groups.push([]);
+        create(groups);
+      } else handPick();
+    }
+    function handPick(){
+      var pick = {}; mems.forEach(function(x, i){ pick[x.otherUserId] = i % st.count; });
+      var q = page({ title: 'Put people in groups' });
+      q.body.innerHTML = '<div class="cw-note">Choose a group for each person.</div>' + mems.map(function(x){
+        return '<div class="cw-row" style="cursor:default">' + avatar(x) + '<span class="cw-rm"><b>' + esc(x.name || 'Member') + '</b></span><label class="cw-f" style="margin:0"><select data-u="' + x.otherUserId + '" style="height:38px">' +
+          Array.from({ length: st.count }, function(_, i){ return '<option value="' + i + '"' + (pick[x.otherUserId] === i ? ' selected' : '') + '>Group ' + (i + 1) + '</option>'; }).join('') + '</select></label></div>';
+      }).join('');
+      q.body.querySelectorAll('[data-u]').forEach(function(s){ s.onchange = function(){ pick[s.dataset.u] = +s.value; }; });
+      q.foot([{ label: 'Make groups', run: function(){
+        var groups = Array.from({ length: st.count }, function(){ return []; });
+        mems.forEach(function(x){ groups[pick[x.otherUserId] || 0].push(x); });
+        q.close(); create(groups.filter(function(g){ return g.length; }));
+      } }]);
+    }
+    var busy = false;
+    async function create(groups){
+      if (busy) return; busy = true;
+      p.foot([{ label: 'Making groups...', disabled: true }]);
+      try {
+        await LW.vendor();
+        var admins = adminMembers(cid), my = me().id, fk = (w.settings && w.settings.fileKind) || 'doc', base = Date.now();
+        var made = [];
+        for (var i = 0; i < groups.length; i++) {
+          var gid = 'collab-' + (base + i) + Math.floor(Math.random() * 90 + 10);
+          var name = 'Group ' + (i + 1), mem = groups[i];
+          var leader = st.how !== 'choose' && st.leader && mem.length ? (st.how === 'auto' ? mem[Math.floor(Math.random() * mem.length)] : mem[0]).otherUserId : null;
+          var row = { id: gid, name: name, description: topicFor(i), created_by: my, members_can_add: false, visibility: 'private', parent_id: cid, work_id: w.id, project: topicFor(i), leader: leader, perms: st.how === 'choose' ? { choose: true } : {}, group_size: st.how === 'choose' ? st.size : null };
+          var r = await sb().from('collaborations').insert(row);
+          if (r.error) throw r.error;
+          var mrows = admins.map(function(a){ return { collab_id: gid, user_id: a.otherUserId, name: a.otherUserId === my ? me().name : (a.name || 'Admin'), avatar_bg: 'bg-blue-100', icon: 'user', photo: a.otherUserId === my ? (me().photo || null) : (a.photo || null), role: 'admin' }; })
+            .concat(mem.map(function(x){ return { collab_id: gid, user_id: x.otherUserId, name: x.name || 'Member', avatar_bg: x.avatarBg || 'bg-blue-100', icon: 'user', photo: x.photo || null, role: 'member' }; }));
+          var seen = {}; mrows = mrows.filter(function(x){ if (seen[x.user_id]) return false; seen[x.user_id] = 1; return true; });
+          var mr = await sb().from('collaboration_members').insert(mrows);
+          if (mr.error) throw mr.error;
+          var seed = fk === 'doc' ? await seedDocUpdate(name + ': ' + topicFor(i), w.instructions) : null;
+          var file = await LW.create(gid, fk, name + ': ' + w.title, seed);
+          if (file) await sb().from('collab_submissions').insert({ work_id: w.id, collab_id: cid, user_id: my, group_id: gid, file_id: file.id, status: 'working' });
+          made.push({ id: gid, name: name, file: file, members: mem, project: topicFor(i), leader: leader });
+        }
+        if (typeof loadMyCollaborations === 'function') { try { await loadMyCollaborations(); } catch (e) {} }
+        for (var j = 0; j < made.length; j++) {
+          var g = made[j];
+          if (g.file && meta(g.id)) await LW.postCard(g.id, g.file, 'Your group document for ' + w.title + (g.project !== w.title ? '. Your topic: ' + g.project : '') + (g.leader ? '. Leader: ' + memberName(cid, g.leader) : ''));
+          if (g.members.length) notify(g.members.map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: g.id, workId: w.id, title: w.title, pushTitle: "You're in " + g.name, message: "You're in " + g.name + ' for "' + w.title + '"' + (g.project !== w.title ? ': ' + g.project : '') });
+        }
+        p.close();
+        await postCard(cid, w, st.how === 'choose' ? 'Choose your group for this one' : 'Groups are ready. Open it to see yours.');
+        if (st.how === 'choose') notify(mems.map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: cid, workId: w.id, title: w.title, pushTitle: 'Choose your group', message: 'Pick a group for "' + w.title + '"' });
+        groupCache[cid] = null; paintBars(true);
+        if (done) done();
+        toast(made.length + ' groups made');
+      } catch (e) { console.warn(e); toast("Some groups didn't save. Check your connection."); busy = false; draw(); }
+    }
+    draw();
+  }
+
+  var groupCache = {};
+  async function loadGroups(cid, force){
+    var c = groupCache[cid];
+    if (c && !force && Date.now() - c.at < 30000) return c.list;
+    var r = await sb().from('collaborations').select('id,name,work_id,project,leader,parent_id,group_size,created_at').eq('parent_id', cid).order('created_at');
+    var list = r.data || [];
+    groupCache[cid] = { at: Date.now(), list: list };
+    return list;
+  }
+
+  CW.openGroups = async function(cid, workId){
+    var p = page({ title: 'Groups' });
+    loading(p);
+    var groups = (await loadGroups(cid, true)).filter(function(g){ return !workId || g.work_id === workId; });
+    if (!groups.length) { p.body.innerHTML = '<div class="cw-empty">No groups yet.</div>'; return; }
+    var ids = groups.map(function(g){ return g.id; });
+    var mm = await sb().from('collaboration_members').select('collab_id,user_id,name,role').in('collab_id', ids);
+    var ss = await sb().from('collab_submissions').select('*').in('group_id', ids);
+    var subs = ss.data || [];
+    var works = {};
+    if (!workId) { var wr = await sb().from('collab_work').select('id,title').in('id', groups.map(function(g){ return g.work_id; }).filter(Boolean)); (wr.data || []).forEach(function(x){ works[x.id] = x.title; }); }
+    else { var w1 = await sb().from('collab_work').select('id,title,points').eq('id', workId).maybeSingle(); if (w1.data) works[w1.data.id] = w1.data.title; }
+    var html = '';
+    groups.forEach(function(g){
+      var mem = (mm.data || []).filter(function(x){ return x.collab_id === g.id && x.role !== 'admin'; });
+      var s = subs.find(function(x){ return x.group_id === g.id; });
+      var st = !s ? '' : s.status === 'working' ? 'Working' : s.status === 'handed_in' ? 'Handed in' : 'Returned ' + fmtN(s.score) + '/' + fmtN(s.max_score);
+      html += rowHTML({ id: g.id, icon: people(22), label: g.name + (g.project && g.project !== works[g.work_id] ? ': ' + g.project : ''), sub: (mem.length ? mem.map(function(x){ return first(x.name) + (x.user_id === g.leader ? ' (leader)' : ''); }).join(', ') : 'No one yet') + (st ? '. ' + st : ''), tag: s && s.late ? 'Late' : '' });
+    });
+    p.body.innerHTML = (workId && works[workId] ? '<div class="cw-meta" style="margin-bottom:6px">' + esc(works[workId]) + '</div>' : '') + html;
+    var map = {};
+    groups.forEach(function(g){ map[g.id] = function(e, b){
+      var s = subs.find(function(x){ return x.group_id === g.id; });
+      var mem = (mm.data || []).filter(function(x){ return x.collab_id === g.id && x.role !== 'admin'; });
+      var items = [{ label: 'Open group chat', icon: 'users', run: function(){ CW.openGroupChat(g.id); } }];
+      if (s && s.file_id) items.push({ label: 'Open group document', icon: 'doc', run: function(){ LW.openFile(s.file_id); } });
+      if (s && s.status !== 'working') items.push({ label: s.status === 'returned' ? 'Change the grade' : 'Grade this group', icon: 'check', run: function(){ gradeGroup(cid, g, s, mem, function(){ p.close(); CW.openGroups(cid, workId); }); } });
+      b.title = g.name; LW.menu(b, items);
+    }; });
+    bind(p.body, map);
+  };
+
+  async function gradeGroup(cid, g, sub, mem, done){
+    var wr = await sb().from('collab_work').select('id,title,points').eq('id', sub.work_id).maybeSingle();
+    var w = wr.data || { title: '', points: 0 };
+    var weights = {}, tot = 0;
+    if (sub.file_id) {
+      var ch = await sb().from('live_file_changes').select('user_id,weight').eq('file_id', sub.file_id).limit(5000);
+      (ch.data || []).forEach(function(x){ if (!mem.some(function(m){ return m.user_id === x.user_id; })) return; weights[x.user_id] = (weights[x.user_id] || 0) + (Number(x.weight) || 1); tot += Number(x.weight) || 1; });
+    }
+    var n = mem.length || 1;
+    var p = page({ title: g.name });
+    var per = Object.assign({}, sub.per_person || {});
+    p.body.innerHTML = '<div class="cw-top"><div class="cw-h1" style="margin-top:0">' + esc(w.title) + '</div><div class="cw-meta">Handed in ' + esc(ago(sub.handed_in_at)) + (sub.late ? '<span class="cw-tag">Late</span>' : '') + '</div></div>' +
+      (sub.file_id ? rowHTML({ id: 'file', icon: ic('doc'), label: 'Open the group document' }) : '') +
+      '<div class="cw-two" style="align-items:flex-end"><label class="cw-f">Group score<input name="sc" type="number" min="0" step="0.5" value="' + (sub.score != null ? sub.score : '') + '"></label><div class="cw-f" style="padding-bottom:12px;font-size:15px;color:var(--c-sub)">out of ' + (w.points || 0) + '</div></div>' +
+      '<div class="cw-sec">Each person</div><div class="cw-note" style="margin-top:4px">Shares come from the contribution report. Change any mark you want.</div>' +
+      mem.map(function(m){ var sh = tot ? (weights[m.user_id] || 0) / tot : 1 / n; return '<div class="cw-row" style="cursor:default"><span class="cw-rm"><b>' + esc(m.name) + (m.user_id === g.leader ? ' (leader)' : '') + '</b><small>' + Math.round(sh * 100) + '% of the work</small></span><label class="cw-f" style="margin:0;width:90px"><input data-pp="' + m.user_id + '" data-sh="' + sh + '" type="number" min="0" step="0.5" style="height:38px" value="' + (per[m.user_id] != null ? per[m.user_id] : '') + '"></label></div>'; }).join('') +
+      '<label class="cw-f">Remark<textarea name="rm" maxlength="1500">' + esc(sub.remark || '') + '</textarea></label>';
+    bind(p.body, { file: function(){ LW.openFile(sub.file_id); } });
+    var sc = p.body.querySelector('[name=sc]');
+    function suggest(){
+      var v = parseFloat(sc.value); if (isNaN(v)) return;
+      p.body.querySelectorAll('[data-pp]').forEach(function(i){ if (i.dataset.touched) return; var s = Number(i.dataset.sh); var val = Math.min(w.points || v, Math.round(v * s * n * 2) / 2); i.value = val; });
+    }
+    sc.oninput = suggest;
+    p.body.querySelectorAll('[data-pp]').forEach(function(i){ i.oninput = function(){ i.dataset.touched = '1'; }; });
+    if (sub.score == null) {} else if (!Object.keys(per).length) suggest();
+    p.foot([{ label: sub.status === 'returned' ? 'Update' : 'Return', run: async function(){
+      var v = parseFloat(sc.value); if (isNaN(v) || v < 0) { toast('Enter a group score'); return; }
+      if (w.points && v > w.points) { toast("The score can't be more than " + w.points); return; }
+      var pp = {}; p.body.querySelectorAll('[data-pp]').forEach(function(i){ var x = parseFloat(i.value); pp[i.dataset.pp] = isNaN(x) ? v : Math.max(0, x); });
+      var r = await sb().from('collab_submissions').update({ score: v, max_score: w.points || null, per_person: pp, remark: p.body.querySelector('[name=rm]').value.trim() || null, status: 'returned' }).eq('id', sub.id);
+      if (r.error) { toast("That didn't save. Try again."); return; }
+      mem.forEach(function(m){ notify([m.user_id], { type: 'cw_grade', collabId: cid, workId: w.id, title: w.title, pushTitle: 'Marked: ' + w.title, message: g.name + "'s work on \"" + w.title + '" was returned. Your mark: ' + fmtN(pp[m.user_id]) + '/' + fmtN(w.points) }); });
+      toast('Returned'); p.close(); if (done) done();
+    } }]);
+  }
+
+  async function memberGroupWork(ctx){
+    var p = ctx.p, w = ctx.w, cid = ctx.cid;
+    var groups = (await loadGroups(cid, true)).filter(function(g){ return g.work_id === w.id; });
+    // members can only read the groups they are in, so any group returned here is theirs
+    var mine = groups.filter(function(g){ var m = meta(g.id); return m && (m.members || []).some(function(x){ return x.mine; }); })[0] || groups.filter(function(g){ return meta(g.id); })[0] || groups[0] || null;
+    var html = topHTML(w);
+    if (mine) {
+      var s = await sb().from('collab_submissions').select('*').eq('group_id', mine.id).maybeSingle();
+      var sub = s.data;
+      if (sub && sub.status === 'returned') {
+        var myMark = sub.per_person && sub.per_person[me().id] != null ? sub.per_person[me().id] : sub.score;
+        html += resultHTML(Object.assign({}, sub, { score: myMark }), w) + (myMark !== sub.score ? '<div class="cw-meta">Group score ' + fmtN(sub.score) + '/' + fmtN(sub.max_score) + '</div>' : '');
+      } else if (sub && sub.status === 'handed_in') html += '<div class="cw-note">Your group handed this in ' + esc(ago(sub.handed_in_at)) + '.</div>';
+      html += rowHTML({ id: 'chat', icon: people(22), label: 'Your group: ' + mine.name, sub: mine.project && mine.project !== w.title ? mine.project : 'Open your group chat' });
+      if (sub && sub.file_id) html += rowHTML({ id: 'doc', icon: ic('doc'), label: 'Group document' });
+      p.body.innerHTML = html;
+      bind(p.body, { chat: function(){ CW.openGroupChat(mine.id); }, doc: function(){ LW.openFile(sub.file_id); } });
+      p.foot(sub && sub.status === 'working' && !w.closed ? [{ label: 'Hand in for the group', run: function(){ CW.handInGroup(mine.id, function(){ memberWork(ctx); }); } }] : []);
+      return;
+    }
+    var og = await sb().rpc('collab_open_groups', { p_parent: cid, p_work: w.id });
+    var open = og.data || [];
+    var canChoose = open.length && groups.length === 0;
+    if (!canChoose) {
+      p.body.innerHTML = html + '<div class="cw-note">You haven\'t been put in a group yet. You\'ll get a notice when you are.</div>';
+      p.foot([]); return;
+    }
+    p.body.innerHTML = html + '<div class="cw-sec">Choose your group</div>' + open.map(function(g){
+      var full = g.size && g.count >= g.size;
+      return '<div class="cw-row" style="cursor:default"><span class="cw-ri">' + people(22) + '</span><span class="cw-rm"><b>' + esc(g.name) + (g.project && g.project !== w.title ? ': ' + esc(g.project) : '') + '</b><small>' + (g.names && g.names.length ? esc(g.names.map(first).join(', ')) : 'No one yet') + (g.size ? '. ' + g.count + ' of ' + g.size + ' places taken' : '') + '</small></span>' +
+        (full ? '<span class="cw-rv">Full</span>' : '<button class="cw-sm p" data-j="' + esc(g.id) + '">Join</button>') + '</div>';
+    }).join('');
+    p.foot([]);
+    p.body.querySelectorAll('[data-j]').forEach(function(b){ b.onclick = async function(){
+      b.disabled = true;
+      var r = await sb().rpc('join_collab_group', { p_group: b.dataset.j });
+      var st = r.data && r.data.status;
+      if (st !== 'joined') { toast(st === 'full' ? 'That group is full' : st === 'already' ? "You're already in a group" : "That didn't work. Try again."); b.disabled = false; return; }
+      if (typeof loadMyCollaborations === 'function') { try { await loadMyCollaborations(); } catch (e) {} }
+      groupCache[cid] = null; toast('You joined'); memberWork(ctx); paintBars(true);
+    }; });
+  }
+
+  CW.openGroupChat = async function(gid){
+    if (!meta(gid) && typeof loadMyCollaborations === 'function') { try { await loadMyCollaborations(); } catch (e) {} }
+    if (!meta(gid)) { toast("That group isn't available"); return; }
+    try { localStorage.setItem('cw_seen_' + gid, String(Date.now())); } catch (e) {}
+    openChat(gid);
+  };
+  async function groupSub(gid){
+    var r = await sb().from('collab_submissions').select('*').eq('group_id', gid).limit(1);
+    return (r.data || [])[0] || null;
+  }
+  CW.openGroupDoc = async function(gid){
+    var s = await groupSub(gid);
+    if (s && s.file_id) LW.openFile(s.file_id); else LW.openWorkSheet(gid);
+  };
+  CW.showProject = function(gid){ var m = meta(gid) || {}; LW.sheet({ title: 'Project', html: '<div style="font-size:15px;line-height:1.55;white-space:pre-wrap;margin:0 2px 8px">' + esc(m.project || '') + '</div>' + (m.leader ? '<div style="font-size:13px;color:var(--lw-sub)">Leader: ' + esc(memberName(gid, m.leader)) + '</div>' : '') }); };
+  async function groupDocInfo(gid){
+    var s = await groupSub(gid); var el = document.getElementById('cw-gstat'); if (!el) return;
+    el.textContent = !s ? '' : s.status === 'working' ? 'Not yet' : s.status === 'handed_in' ? 'Handed in' : 'Returned';
+  }
+  CW.handInGroup = async function(gid, after){
+    var s = await groupSub(gid);
+    if (!s) { toast('There is nothing to hand in for this group'); return; }
+    if (s.status !== 'working') { toast(s.status === 'returned' ? 'This was already marked' : 'Your group already handed this in'); return; }
+    var w = await sb().from('collab_work').select('title,closed').eq('id', s.work_id).maybeSingle();
+    if (w.data && w.data.closed) { toast('This is closed'); return; }
+    var ok = await LW.confirm('Hand in for the group?', 'This hands in "' + ((w.data && w.data.title) || 'the work') + '" for everyone in the group, and the group document locks.', 'Hand in'); if (!ok) return;
+    var r = await sb().from('collab_submissions').update({ status: 'handed_in' }).eq('id', s.id);
+    if (r.error) { toast("That didn't work. Try again."); return; }
+    toast('Handed in');
+    try { if (typeof sendGroupSystemEvent === 'function') sendGroupSystemEvent(gid, me().name + ' handed in the group\'s work'); } catch (e) {}
+    var m = meta(gid); if (m && m.parentId) notify(adminMembers(m.parentId).map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: m.parentId, workId: s.work_id, title: (w.data && w.data.title) || '', pushTitle: m.name + ' handed in', message: m.name + ' handed in "' + ((w.data && w.data.title) || '') + '"' });
+    groupDocInfo(gid);
+    if (after) after();
+  };
+
+  /* =====================================================================
+     Bars under the chat header, and the composer for admin-only chats
+     ===================================================================== */
+  function unreadIn(gid){
+    var seen = 0; try { seen = +localStorage.getItem('cw_seen_' + gid) || 0; } catch (e) {}
+    var list = (typeof conversationMessages !== 'undefined' && conversationMessages[gid]) || [];
+    return list.filter(function(x){ return x.from !== 'me' && (x.time || 0) > seen; }).length;
+  }
+  var lastPaint = '';
+  async function paintBars(force){
+    var slot = document.getElementById('cw-slot'); if (!slot) return;
+    var cid = typeof activeConvoId !== 'undefined' ? activeConvoId : null;
+    if (!isCollab(cid)) { if (slot.innerHTML) slot.innerHTML = ''; lastPaint = ''; composer(cid); return; }
+    var m = meta(cid); if (!m) return;
+    composer(cid);
+    if (m.parentId) {
+      try { localStorage.setItem('cw_seen_' + cid, String(Date.now())); } catch (e) {}
+      var key = 'g:' + cid;
+      if (!force && slot.dataset.k === key) return;
+      slot.dataset.k = key;
+      var pm = meta(m.parentId);
+      slot.innerHTML = '<button class="cw-bar" data-gdoc><span class="cw-bi">' + ic('doc', 20) + '</span><span class="cw-bm"><b>' + esc(m.name) + ' document</b><small>Only ' + esc(m.name) + ' and the admins can see this' + (pm ? ', inside ' + esc(pm.name || '') : '') + '</small></span><span class="cw-ra">' + ic('arrow', 15, 2.4) + '</span></button>';
+      slot.querySelector('[data-gdoc]').onclick = function(){ CW.openGroupDoc(cid); };
+      return;
+    }
+    var groups;
+    try { groups = await loadGroups(cid, force); } catch (e) { return; }
+    if (typeof activeConvoId === 'undefined' || activeConvoId !== cid) return;
+    var admin = CW.isAdmin(cid), html = '';
+    if (groups.length) {
+      if (admin) {
+        var last = groups[groups.length - 1], same = groups.filter(function(g){ return g.work_id === last.work_id; });
+        var title = cardCache['t' + last.work_id];
+        if (!title) { try { var wr = await sb().from('collab_work').select('title').eq('id', last.work_id).maybeSingle(); title = cardCache['t' + last.work_id] = (wr.data && wr.data.title) || 'Group work'; } catch (e) { title = 'Group work'; } }
+        html = '<button class="cw-bar" data-gall="' + last.work_id + '"><span class="cw-bi">' + people(20) + '</span><span class="cw-bm"><b>Groups: ' + esc(title) + '</b><small>' + same.length + ' groups. Tap to see each one</small></span><span class="cw-ra">' + ic('arrow', 15, 2.4) + '</span></button>';
+      } else {
+        var mine = groups.filter(function(g){ var gm = meta(g.id); return gm && (gm.members || []).some(function(x){ return x.mine; }); });
+        if (!mine.length) mine = groups.filter(function(g){ return meta(g.id); });
+        var g1 = mine[mine.length - 1];
+        if (g1) { var un = unreadIn(g1.id); html = '<button class="cw-bar" data-gone="' + g1.id + '"><span class="cw-bi">' + people(20) + '</span><span class="cw-bm"><b>Your group: ' + esc(g1.name) + '</b><small>' + esc(g1.project || 'Tap to open your group chat') + '</small></span>' + (un ? '<span class="cw-bn">' + (un > 99 ? '99+' : un) + '</span>' : '') + '<span class="cw-ra">' + ic('arrow', 15, 2.4) + '</span></button>'; }
+      }
+    }
+    var sig = cid + '|' + html;
+    if (!force && sig === lastPaint) return;
+    lastPaint = sig; slot.dataset.k = 'p:' + cid;
+    slot.innerHTML = html;
+    var a = slot.querySelector('[data-gall]'); if (a) a.onclick = function(){ CW.openGroups(cid, a.dataset.gall); };
+    var b = slot.querySelector('[data-gone]'); if (b) b.onclick = function(){ CW.openGroupChat(b.dataset.gone); };
+  }
+  CW.paintBars = paintBars;
+  function composer(cid){
+    var input = document.getElementById('convo-input'); if (!input) return;
+    var row = input.closest('.wa-row'); if (!row) return;
+    var host = row.parentElement;
+    var blocked = isCollab(cid) && !CW.allows(cid, 'messages');
+    var note = host.querySelector('.cw-ro');
+    if (blocked) {
+      row.style.display = 'none';
+      if (!note) { note = document.createElement('div'); note.className = 'cw-ro'; note.textContent = 'Only admins can send messages here'; row.insertAdjacentElement('afterend', note); }
+    } else {
+      if (row.style.display === 'none') row.style.display = '';
+      if (note) note.remove();
+    }
+  }
+
+  var obsT = null, lastCid = null;
+  new MutationObserver(function(){
+    if (obsT) return;
+    obsT = setTimeout(function(){
+      obsT = null;
+      var cid = typeof activeConvoId !== 'undefined' ? activeConvoId : null;
+      var slot = document.getElementById('cw-slot');
+      if (!slot) { lastCid = null; return; }
+      var fresh = cid !== lastCid || !slot.dataset.k; lastCid = cid;
+      paintBars(fresh);
+      fillCards();
+    }, 150);
+  }).observe(document.body, { childList: true, subtree: true });
+
+  /* ---------------- ?work= link from a notification ---------------- */
+  try {
+    var q = new URLSearchParams(location.search), wid = q.get('work');
+    if (wid && isUuid(wid)) {
+      var tries = 0, t = setInterval(function(){
+        tries++;
+        if ((me().id && typeof convoMeta !== 'undefined') || tries > 40) {
+          clearInterval(t);
+          try { q.delete('work'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) {}
+          CW.openWork(wid);
+        }
+      }, 400);
+    }
+  } catch (e) {}
+})();

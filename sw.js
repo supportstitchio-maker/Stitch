@@ -1,5 +1,5 @@
 // Only offline.html is cached
-const OFFLINE_CACHE = 'stitch-offline-v799';
+const OFFLINE_CACHE = 'stitch-offline-v800';
 const OFFLINE_URL = '/offline.html';
 
 // Runtime cache for user-uploaded media (profile photos, post/glimpse images & videos,
@@ -244,10 +244,12 @@ self.addEventListener('notificationclick', (event) => {
           if (data.kind === 'call' && data.convoId) { try { client.postMessage({ type: 'call-push', data, click: true }); } catch (e) {} }
           if (data.convoId && data.kind !== 'call') { try { client.postMessage({ type: 'open-chat', convoId: data.convoId }); } catch (e) {} }
           if (data.type === 'connect_request') { try { client.postMessage({ type: 'open-requests' }); } catch (e) {} }
+          if (data.workId) { try { client.postMessage({ type: 'open-collabwork', workId: data.workId, collabId: data.collabId || null }); } catch (e) {} }
           if (data.liveFileId) { try { client.postMessage({ type: 'open-livefile', fileId: data.liveFileId, commentId: data.commentId || null }); } catch (e) {} }
           return client.focus();
         }
       }
+      if (self.clients.openWindow && data.workId) return self.clients.openWindow('/?work=' + encodeURIComponent(data.workId));
       if (self.clients.openWindow && data.liveFileId) return self.clients.openWindow('/?livefile=' + encodeURIComponent(data.liveFileId) + (data.commentId ? '&comment=' + encodeURIComponent(data.commentId) : ''));
       if (self.clients.openWindow) return self.clients.openWindow(meetingCode ? '/?meeting=' + encodeURIComponent(meetingCode) : (postId != null ? '/?post=' + encodeURIComponent(postId) : '/'));
       return undefined;

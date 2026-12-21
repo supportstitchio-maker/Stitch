@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261221h';
+  var V = '20261222cw';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -398,7 +398,7 @@
     var c = sb(); if (!c || !convoId) return [];
     var hit = listCache[convoId];
     if (hit && !force && Date.now() - hit.t < 20000) return hit.rows;
-    var cols = 'id,convo_id,kind,title,created_by,created_at,updated_at,updated_by,updated_by_name';
+    var cols = 'id,convo_id,kind,title,created_by,created_at,updated_at,updated_by,updated_by_name,restrict_to';
     var a = await c.from('live_files').select(cols).eq('convo_id', convoId).eq('trashed', false).order('updated_at', { ascending: false }).limit(60);
     var rows = (a.data || []).slice();
     try {
@@ -406,6 +406,7 @@
       var ids = (s.data || []).map(function(r){ return r.file_id; }).filter(function(id){ return !rows.some(function(x){ return x.id === id; }); });
       if (ids.length) { var b = await c.from('live_files').select(cols).in('id', ids).eq('trashed', false); rows = rows.concat(b.data || []); }
     } catch (e) {}
+    rows = rows.filter(function(r){ return !r.restrict_to; });
     rows.sort(function(x, y){ return Date.parse(y.updated_at) - Date.parse(x.updated_at); });
     listCache[convoId] = { t: Date.now(), rows: rows };
     return rows;
@@ -419,13 +420,14 @@
   }
 
   // New file: the creator builds the starting content so two people never start it twice.
-  LW.create = async function(convoId, kind, title, seed){
+  LW.create = async function(convoId, kind, title, seed, extra){
     var me = await ensureMe(); var c = sb();
     if (!c || !me) { toast('Sign in to make a ' + KIND[kind].noun); return null; }
     var mod = await LW.kindModule(kind);
     var Y = window.LWV.Y, d = new Y.Doc();
     if (seed) Y.applyUpdate(d, seed); else if (mod.init) mod.init(d, Y);
     var row = { convo_id: convoId, kind: kind, title: (title || ('Untitled ' + KIND[kind].noun)).slice(0, 120), state: b64e(Y.encodeStateAsUpdate(d)), created_by: me, updated_by: me, updated_by_name: myName() };
+    if (extra) Object.keys(extra).forEach(function(k){ row[k] = extra[k]; });
     var r = await c.from('live_files').insert(row).select('id,convo_id,kind,title,created_by,created_at,updated_at,updated_by,updated_by_name').single();
     d.destroy();
     if (r.error) { console.warn('live file create', r.error); toast("That didn't work. Check your connection and try again."); return null; }
@@ -434,6 +436,15 @@
     return r.data;
   };
 
+  // The whole current content of a file, as one Yjs update (used to copy a template)
+  LW.fileState = async function(fileId){
+    await LW.vendor(); var c = sb(), Y = window.LWV.Y;
+    var f = await c.from('live_files').select('id,kind,state,state_upto').eq('id', fileId).maybeSingle(); if (!f.data) return null;
+    var d = new Y.Doc(); if (f.data.state) Y.applyUpdate(d, b64d(f.data.state));
+    var ups = await c.from('live_file_updates').select('upd').eq('file_id', fileId).gt('id', f.data.state_upto || 0).order('id').limit(2000);
+    (ups.data || []).forEach(function(u){ try { Y.applyUpdate(d, b64d(u.upd)); } catch (e) {} });
+    var u = Y.encodeStateAsUpdate(d); d.destroy(); return { kind: f.data.kind, seed: u };
+  };
   /* ---------------- chat: share cards ---------------- */
   // Posts the file as a card into a chat, the same way a forwarded message is sent.
   LW.postCard = async function(convoId, file, note){
