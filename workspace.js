@@ -1765,6 +1765,7 @@
         '#ws-focus .ff{display:flex;gap:10px;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 16px)}' +
         '#ws-focus .ff button{flex:1;height:52px;border:0;border-radius:18px;corner-shape:squircle;font-family:Gendy,Montserrat,sans-serif;font-size:16px;background:#1e90ff;color:#fff}' +
         '#ws-focus .ff button.g{background:var(--f-surf);color:var(--f-ink);flex:0 0 34%}' +
+        'body.dark-mode #ws-focus .ff button:not(.g){background:#2f2f32;color:#f2f2f2}' +
         '@media(min-width:1100px){#ws-focus{left:auto;width:520px;box-shadow:-10px 0 30px rgba(15,35,80,.10)}}';
       document.head.appendChild(st);
     }

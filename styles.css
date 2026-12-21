@@ -7434,7 +7434,7 @@ body.dark-mode .cv-live-wave i{ background:#e5e7eb; }
 @media (prefers-reduced-motion: reduce){ .cv-live-dots i, .cv-live-wave i, .cv-live-row{ animation:none; } .cv-live-wave i{ transform:scaleY(.7); } }
 
 /* Sent bubbles share the Stittch Tutor colour: solid dodger blue (deep blue in dark mode, same as the bubble behind the "Your Glimpse" pill), white text */
-:root{ --sent-bubble:#1e90ff; }
+:root{ --sent-bubble:#4b5563; }
 body.dark-mode{ --sent-bubble:#2b3f7c; }
 
 body.dark-mode .cp-float-back{ background:#121212; box-shadow:0 2px 10px rgba(0,0,0,.5); }
@@ -16275,3 +16275,37 @@ html body .cv-wa-head > .cv-wa-back:not(#_):not(#__):not(#___):not(#____):not(#_
 html body.dark-mode .cv-wa-head > .cv-wa-back:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______){
   width:44px !important; min-width:44px !important; padding:0 !important; justify-content:flex-start !important;
 }
+
+/* ===== Sent bubbles: dark grey in light mode, light grey (dark text) in dark mode ===== */
+:root{ --sent-ink:#ffffff; --sent-sub:rgba(255,255,255,.85); --sent-wave:rgba(255,255,255,.4); --sent-soft:rgba(255,255,255,.22); --sent-quote:rgba(255,255,255,.18); }
+body.dark-mode{ --sent-bubble:#d4d4d8 !important; --sent-ink:#111111; --sent-sub:rgba(17,17,17,.6); --sent-wave:rgba(17,17,17,.22); --sent-soft:rgba(17,17,17,.08); --sent-quote:rgba(0,0,0,.07); }
+body.dark-mode [style*="var(--sent-bubble)"]{ color:#111111 !important; }
+body.dark-mode [style*="var(--sent-bubble)"] .text-white,
+body.dark-mode [style*="var(--sent-bubble)"] a{ color:#111111 !important; }
+body.dark-mode .cv-meta-mine{ color:rgba(17,17,17,.6) !important; }
+body.dark-mode .cv-meta-mine > span:not([title="Read"]){ color:#6b7280 !important; }
+body.dark-mode .cv-meta-mine > span[title="Read"]{ color:#1e90ff !important; }
+body.dark-mode [style*="var(--sent-bubble)"] [style*="rgba(255,255,255,.18)"],
+body.dark-mode [style*="var(--sent-bubble)"] [style*="rgba(255, 255, 255, 0.18)"]{ background:rgba(0,0,0,.07) !important; }
+
+/* ===== New collaboration: plain header, app search bar, Gendy buttons ===== */
+.nc-head{ display:flex; align-items:center; gap:6px; padding:0 10px 8px; }
+.nc-back{ width:44px; height:44px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#1e90ff; background:none !important; border:0 !important; box-shadow:none !important; }
+body.dark-mode .nc-back{ color:#f2f2f2; }
+.nc-title{ flex:1; min-width:0; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:19px; color:#1e90ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body.dark-mode .nc-title{ color:#f2f2f2; }
+html body .nc-search2{ border:0 !important; box-shadow:none !important; }
+html body .nc-search2 input{ border:0 !important; box-shadow:none !important; outline:0; height:40px; }
+.nc-hint{ font-size:12.5px; color:#9ca3af; margin:10px 4px 0; }
+.nc-foot{ padding:10px 1.25rem calc(env(safe-area-inset-bottom, 0px) + 16px); }
+.nc-pb{ width:100%; height:50px; border:0; border-radius:18px; corner-shape:squircle; background:#1e90ff; color:#fff; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:16px; }
+.nc-pb:disabled{ background:#e5e7eb; color:#9ca3af; }
+body.dark-mode .nc-pb{ background:#2f2f32; color:#f2f2f2; }
+body.dark-mode .nc-pb:disabled{ background:#1e1e1e; color:#5f5f64; }
+body.dark-mode .nc-ck-on{ background:#f2f2f2 !important; border-color:#f2f2f2 !important; color:#121212 !important; }
+body.dark-mode .nc-ck-on svg{ color:#121212 !important; stroke:#121212; }
+html body .nc-search2 input{ background:transparent !important; padding:0 !important; }
+body.dark-mode .nc-photo-link{ color:#f2f2f2 !important; }
+body.dark-mode .nc-cam{ background:#2f2f32 !important; border-color:#121212 !important; color:#f2f2f2 !important; }
+html body .nc-search2 input:not(#_):not(#__):not(#___){ background:transparent !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; padding:0 !important; height:40px !important; }
+html body .nc-search2:not(#_):not(#__):not(#___){ border:0 !important; box-shadow:none !important; }

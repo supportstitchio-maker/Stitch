@@ -603,7 +603,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           openConversation(id);
         }
 
-        let newCollabStep = 'type';
+        let newCollabStep = 'select';
         let newCollabVisibility = 'private'; 
         let newCollabSelected = new Set();
         let newCollabName = '';
@@ -612,7 +612,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         // ---- New message / new collaboration (group chat) setup ----
         function openNewCollaboration(){
-          newCollabStep = 'type';
+          newCollabStep = 'select';
           newCollabVisibility = 'private';
           newCollabSelected = new Set();
           newCollabName = '';
@@ -658,38 +658,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function newCollaborationHTML(){
-          if (newCollabStep === 'type') return newCollabTypeHTML();
           return newCollabStep === 'name' ? newCollabNameHTML() : newCollabSelectHTML();
         }
 
-        // ---- Step 1: General (public) or Private ----
+        // New collaborations are private: people join when added or through the invite link
         const PRIVATE_COLLAB_MAX_MEMBERS = 500;
-        function chooseNewCollabType(vis){
-          newCollabVisibility = vis === 'general' ? 'general' : 'private';
-          newCollabStep = 'select';
-          openOverlay('newCollaboration');
-        }
-        function newCollabTypeHTML(){
-          const card = (vis, title, desc, bullets, iconName) => `
-            <button onclick="chooseNewCollabType('${vis}')" class="collab-type-card w-full text-left rounded-2xl border border-gray-200 bg-white p-4 mb-3 block" style="box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-              <div class="font-display font-semibold text-[17px] text-gray-900">${title}</div>
-              <div class="text-sm text-gray-500 mt-0.5 leading-snug">${desc}</div>
-              <p class="text-xs text-gray-400 mt-2 leading-relaxed">${bullets.map(b => b.replace(/[.]$/, '') + '.').join(' ')}</p>
-            </button>`;
-          return `
-            <div class="px-5 pb-3 collab-type-head" style="padding-top:var(--top-safe-pad);border-bottom:0 !important;box-shadow:none !important;">
-              <div class="flex items-center gap-3">
-                <button onclick="closeOverlay()" class="flex-shrink-0 collab-pill-back">${IconBold('back','w-5 h-5')}</button>
-                <div class="flex-1 min-w-0 font-semibold text-lg font-display truncate grad-text">New collaboration</div>
-              </div>
-            </div>
-            <div class="flex-1 overflow-y-auto px-5" style="padding-top:20px;">
-              <div class="text-sm text-gray-500 mb-4">What kind of collaboration do you want to create?</div>
-              ${card('general','General','Open to everyone on Stittch.',['Anyone can find it by searching Messages and Collaborations','Shown on the Collaborations page','Anyone can join, no member limit'],'users')}
-              ${card('private','Private','Only for people you invite.',[`Up to ${PRIVATE_COLLAB_MAX_MEMBERS} members`,'Never shown in search or on the Collaborations page','Only people with access can see it'],'lock')}
-            </div>`;
-        }
-
         function newCollabContactSource(){
           return convoArrays().flat().filter(c => c.icon !== 'users').map(c => ({ ...c, otherUserId: (convoMeta[c.id] && convoMeta[c.id].otherUserId) || null }));
         }
@@ -710,11 +683,16 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const count = newCollabSelected.size;
           const picked = contacts.filter(c => newCollabSelected.has(c.id));
           return `
-            <div class="px-4 pb-2 flex-shrink-0" style="padding-top:calc(var(--top-safe-pad) + 4px);">
-              <div class="nc-searchbar">
-                <button onclick="newCollabStep='type';openOverlay('newCollaboration')" class="nc-searchbar-back" aria-label="Back">${IconBold('back','w-5 h-5')}</button>
-                <input type="text" oninput="filterNewCollabContacts(this.value)" placeholder="Search contacts" autocomplete="off" style="outline:none;">
+            <div class="nc-head flex-shrink-0" style="padding-top:calc(var(--top-safe-pad) + 6px);">
+              <button onclick="closeOverlay()" class="nc-back" aria-label="Back">${IconBold('back','w-5 h-5')}</button>
+              <div class="nc-title">New collaboration</div>
+            </div>
+            <div class="px-4 pb-1 flex-shrink-0">
+              <div class="mg-search nc-search2">
+                ${Icon('search','w-4 h-4')}
+                <input type="text" class="bg-transparent" oninput="filterNewCollabContacts(this.value)" placeholder="Search people" autocomplete="off">
               </div>
+              ${count ? '' : '<div class="nc-hint">Pick at least one person to start</div>'}
             </div>
             ${picked.length ? `
               <div class="nc-strip flex flex-nowrap gap-4 overflow-x-auto no-scrollbar flex-shrink-0 px-5">
@@ -736,20 +714,18 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                     <div class="flex-1 min-w-0">
                       <div class="text-[15px] text-gray-900 truncate">${escapeHtml(c.name)}</div>
                     </div>
-                    <div class="w-5 h-5 rounded-full ${newCollabSelected.has(c.id) ? `border-2 bg-[${ROYAL}] border-[${ROYAL}]` : 'border-[3px] border-gray-300'} flex items-center justify-center flex-shrink-0">${newCollabSelected.has(c.id) ? IconBold('check','w-3.5 h-3.5 text-white') : ''}</div>
+                    <div class="nc-ck w-5 h-5 rounded-full ${newCollabSelected.has(c.id) ? `nc-ck-on border-2 bg-[${ROYAL}] border-[${ROYAL}]` : 'border-[3px] border-gray-300'} flex items-center justify-center flex-shrink-0">${newCollabSelected.has(c.id) ? IconBold('check','w-3.5 h-3.5 text-white') : ''}</div>
                   </button>`).join('')}
               </div>
             </div>
-            ${(count || newCollabVisibility === 'general') ? `
-              <div class="flex-shrink-0 flex justify-end" style="padding:0 1.25rem calc(env(safe-area-inset-bottom, 0px) + 16px);">
-                ${count ? `<button onclick="proceedToNewCollabName()" class="nc-fab" aria-label="Next">${Icon('arrowRight', 'w-6 h-6')}</button>`
-                        : `<button onclick="proceedToNewCollabName()" class="collab-pill-cta flex items-center justify-center gap-2 text-white rounded-full px-6 py-3 text-sm font-semibold shadow-lg" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);">Skip</button>`}
-              </div>
-            ` : ''}`;
+            <div class="flex-shrink-0 nc-foot">
+              <button onclick="proceedToNewCollabName()" class="nc-pb"${count ? '' : ' disabled'}>${count ? 'Next (' + count + ')' : 'Next'}</button>
+            </div>`;
         }
 
         function proceedToNewCollabName(){
-          if (!newCollabSelected.size && newCollabVisibility !== 'general') return;
+          if (!newCollabSelected.size) return;
+          newCollabVisibility = 'private';
           if (newCollabVisibility === 'private' && newCollabSelected.size + 1 > PRIVATE_COLLAB_MAX_MEMBERS) {
             openAppAlertModal(`Private collaborations can have up to ${PRIVATE_COLLAB_MAX_MEMBERS} members.`);
             return;
@@ -770,9 +746,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function newCollabNameHTML(){
           const contacts = newCollabContactSource().filter(c => newCollabSelected.has(c.id));
           return `
-            <div class="px-5 pb-3 flex-shrink-0 border-b border-gray-100 flex items-center gap-4" style="padding-top:var(--top-safe-pad);">
-              <button onclick="backToNewCollabSelect()" class="flex-shrink-0 collab-pill-back">${IconBold('back','w-5 h-5')}</button>
-              <div class="flex-1 min-w-0 font-semibold text-lg font-display truncate grad-text">${newCollabVisibility === 'general' ? 'General collaboration' : 'Private collaboration'}</div>
+            <div class="nc-head flex-shrink-0" style="padding-top:calc(var(--top-safe-pad) + 6px);">
+              <button onclick="backToNewCollabSelect()" class="nc-back" aria-label="Back">${IconBold('back','w-5 h-5')}</button>
+              <div class="nc-title">New collaboration</div>
             </div>
             <div class="flex-1 overflow-y-auto px-5 py-5">
               <div style="height:20px;"></div>
@@ -781,14 +757,14 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               <div class="flex items-center gap-4 mb-6">
                 <div class="relative flex-shrink-0" onclick="triggerNewCollabPhotoUpload()">
                   <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 overflow-hidden">${newCollabPhoto ? `<img alt="Profile photo" src="${escapeHtml(safeChatUrl(String(newCollabPhoto)))}" class="w-full h-full object-cover">` : Icon('users','w-6 h-6')}</div>
-                  <div class="absolute" style="bottom:-2px;right:-2px;width:22px;height:22px;border-radius:9999px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;background:${ROYAL};color:#fff;">${Icon('camera','w-3 h-3')}</div>
+                  <div class="absolute nc-cam" style="bottom:-2px;right:-2px;width:22px;height:22px;border-radius:9999px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;background:${ROYAL};color:#fff;">${Icon('camera','w-3 h-3')}</div>
                 </div>
                 <div class="flex-1 min-w-0">
-                  <button onclick="triggerNewCollabPhotoUpload()" class="text-sm font-semibold" style="color:${ROYAL};">${newCollabPhoto ? 'Change photo' : 'Add a profile picture'}</button>
-                  <div class="text-xs text-gray-400 mt-0.5">Optional -- you can skip this and add one later.</div>
+                  <button onclick="triggerNewCollabPhotoUpload()" class="nc-photo-link text-sm font-semibold" style="color:${ROYAL};">${newCollabPhoto ? 'Change photo' : 'Add a profile picture'}</button>
+                  <div class="text-xs text-gray-400 mt-0.5">Optional, you can add one later</div>
                 </div>
               </div>
-              <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide pb-3">Members: ${contacts.length}</div>
+              <div class="text-xs font-semibold text-gray-400 pb-3">Members: ${contacts.length + 1} (with you)</div>
               <div class="flex flex-nowrap gap-4 overflow-x-auto no-scrollbar" style="-webkit-overflow-scrolling:touch;touch-action:pan-x;padding-top:10px;">
                 ${contacts.map(c => `
                   <div class="relative flex flex-col items-center gap-1 w-16 flex-shrink-0">
@@ -800,10 +776,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                   </div>`).join('')}
               </div>
             </div>
-            <div class="flex-shrink-0 flex justify-end" style="padding:0 1.25rem calc(env(safe-area-inset-bottom, 0px) + 16px);">
-              <button onclick="createNewCollaboration()" class="collab-pill-cta flex items-center justify-center gap-2 text-white rounded-full px-6 py-3 text-sm font-semibold shadow-lg" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">
-                Create
-              </button>
+            <div class="flex-shrink-0 nc-foot">
+              <button onclick="createNewCollaboration()" class="nc-pb">Create</button>
             </div>`;
         }
 
@@ -6404,7 +6378,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const timeInBubble = hasBubbleContent && !glimpseReplies.length && !m.voice && !m.unsent
               && !(m.attachments || []).some(f => f && (f.type === 'stitch/post' || f.type === 'stitch/challenge' || f.type === 'stitch/livefile' || f.type === 'stitch/work' || (f.type && (f.type.startsWith('image/') || f.type.startsWith('video/')) && (f.dataUrl || f.url || f.file))));
             const inMeta = timeInBubble
-              ? `<span class="${mine ? 'cv-meta-mine' : ''}" style="float:right;display:inline-flex;align-items:center;gap:3px;margin:7px 0 -3px 12px;font-size:10px;line-height:1;white-space:nowrap;${mine ? 'color:rgba(255,255,255,.85);' : 'color:#9ca3af;'}">${convoMsgFlagsHTML(m)}${timeLabel}${mine ? convoReadTicksHTML(m) : ''}</span>`
+              ? `<span class="${mine ? 'cv-meta-mine' : ''}" style="float:right;display:inline-flex;align-items:center;gap:3px;margin:7px 0 -3px 12px;font-size:10px;line-height:1;white-space:nowrap;${mine ? 'color:var(--sent-sub);' : 'color:#9ca3af;'}">${convoMsgFlagsHTML(m)}${timeLabel}${mine ? convoReadTicksHTML(m) : ''}</span>`
               : '';
             const bubbleHTML = glimpseReplies.length ? convoGlimpseBubbleHTML(glimpseReplies, m, mine, convoFileAttachmentsHTML(files, mine)) : hasBubbleContent ? (
               mine
@@ -7406,11 +7380,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const uid = 'voice-' + Math.random().toString(36).slice(2, 9);
           // Sent notes echo the outgoing text-bubble treatment
           const bubbleBg = mine ? 'var(--sent-bubble)' : '#f3f4f6';
-          const subColor = mine ? 'rgba(255,255,255,0.8)' : '#6b7280';
-          const waveBg = mine ? 'rgba(255,255,255,0.4)' : '#d1d5db';
-          const waveFg = mine ? '#ffffff' : NAVY;
-          const playBtnBg = mine ? 'rgba(255,255,255,0.22)' : '#ffffff';
-          const playBtnColor = mine ? '#ffffff' : NAVY;
+          const subColor = mine ? 'var(--sent-sub)' : '#6b7280';
+          const waveBg = mine ? 'var(--sent-wave)' : '#d1d5db';
+          const waveFg = mine ? 'var(--sent-ink)' : NAVY;
+          const playBtnBg = mine ? 'var(--sent-soft)' : '#ffffff';
+          const playBtnColor = mine ? 'var(--sent-ink)' : NAVY;
           const markPlayedCall = (!mine && m && m.id != null) ? `markVoiceMessageAsPlayed('${activeConvoId}','${m.id}');` : '';
 
           const barCount = 34;
@@ -12362,7 +12336,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
         function meetingChatBodyHTML(m, mine){
           const p = meetingChatParse(m.text);
-          const quote = p.rname ? `<div style="background:${mine ? 'rgba(255,255,255,.18)' : 'rgba(30,144,255,.10)'};border-radius:8px;padding:5px 9px;margin:-2px 0 6px;font-size:12.5px;line-height:1.3;white-space:normal;"><div style="font-weight:700;opacity:.95;">${escapeHtml(p.rname)}</div><div style="opacity:.85;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${previewWithIconHTML(p.rquote)}</div></div>` : '';
+          const quote = p.rname ? `<div style="background:${mine ? 'var(--sent-quote)' : 'rgba(30,144,255,.10)'};border-radius:8px;padding:5px 9px;margin:-2px 0 6px;font-size:12.5px;line-height:1.3;white-space:normal;"><div style="font-weight:700;opacity:.95;">${escapeHtml(p.rname)}</div><div style="opacity:.85;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${previewWithIconHTML(p.rquote)}</div></div>` : '';
           return quote + escapeHtml(p.body);
         }
         let meetingChatReply = null;
@@ -12480,7 +12454,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function convoTextHTML(text, mine){
           const p = meetingChatParse(text);
           if (!p.rname) return convoMentionize(linkifyChatText(p.body), mine);
-          const q = `<div style="background:${mine ? 'rgba(255,255,255,.18)' : 'rgba(30,144,255,.10)'};border-radius:8px;padding:5px 9px;margin:-2px 0 6px;font-size:12.5px;line-height:1.3;"><div style="font-weight:700;opacity:.95;">${escapeHtml(p.rname)}</div><div style="opacity:.85;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${previewWithIconHTML(p.rquote)}</div></div>`;
+          const q = `<div style="background:${mine ? 'var(--sent-quote)' : 'rgba(30,144,255,.10)'};border-radius:8px;padding:5px 9px;margin:-2px 0 6px;font-size:12.5px;line-height:1.3;"><div style="font-weight:700;opacity:.95;">${escapeHtml(p.rname)}</div><div style="opacity:.85;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${previewWithIconHTML(p.rquote)}</div></div>`;
           return q + convoMentionize(linkifyChatText(p.body), mine);
         }
         function convoShowReply(){
