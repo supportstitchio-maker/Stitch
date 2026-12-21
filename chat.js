@@ -332,7 +332,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               const headerAvatar = document.getElementById('chat-header-avatar');
               if (headerAvatar) headerAvatar.innerHTML = avatarInnerHTML(convoMeta[convoId], 'w-5 h-5');
               const headerName = document.getElementById('chat-header-name');
-              if (headerName) headerName.textContent = convoDisplayName(convoMeta[convoId]);
+              if (headerName) { headerName.textContent = convoDisplayName(convoMeta[convoId]); headerName.classList.toggle('cv-long-name', headerName.textContent.length > 20); }
             }
             if (callState.convoId === convoId) {
               const stageWrap = document.getElementById('call-stage-wrap');
@@ -1305,7 +1305,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             queueSaveUserState();
             renderConvoProfile();
             const headerName = document.getElementById('chat-header-name');
-            if (headerName) headerName.textContent = convoDisplayName(meta);
+            if (headerName) { headerName.textContent = convoDisplayName(meta); headerName.classList.toggle('cv-long-name', headerName.textContent.length > 20); }
             if (currentTab === 3) renderInboxTab();
             collabUpdateNameRemote(id, newName);
           }, { placeholder: 'Collaboration name' });
@@ -4640,7 +4640,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             ${row(Icon('phoneOutline','w-5 h-5'), 'Voice call', "closeGroupCallMenu();startCall(activeConvoId,'audio')")}
             ${row(Icon('video','w-5 h-5'), 'Video call', "closeGroupCallMenu();startCall(activeConvoId,'video')")}
             ${isGroup ? row(svg('<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><polyline points=\"16 11 18 13 22 9\"/>'), 'Select people', 'groupCallPickPeople()', true) : ''}
-            ${row(Icon('link','w-5 h-5'), 'Send call link', 'groupSendCallLink()', !isGroup)}
+            ${row(svg('<path d=\"M21 3L10.5 13.5\"/><path d=\"M21 3l-6.5 18-4-7.5L3 9.5z\"/>'), 'Send call link', 'groupSendCallLink()', !isGroup)}
             ${isGroup ? row(Icon('calendar','w-5 h-5'), 'Schedule call', 'groupScheduleCall()') : ''}
           </div>`;
           document.body.appendChild(wrap);
@@ -5751,13 +5751,12 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               <div class="cv-wa-main flex-1 min-w-0 cursor-pointer" onclick="openConvoProfile()">
                 <div id="chat-header-avatar" class="cv-wa-avatar mg-av">${avatarInnerHTML(meta, 'w-5 h-5')}</div>
                 <div class="flex-1 min-w-0">
-                  <div id="chat-header-name" class="truncate grad-text mg-cname" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:15px;line-height:1.25;">${escapeHtml(convoDisplayName(meta))}</div>
+                  <div id="chat-header-name" class="truncate grad-text mg-cname${convoDisplayName(meta).length > 20 ? ' cv-long-name' : ''}" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:15px;line-height:1.25;">${escapeHtml(convoDisplayName(meta))}</div>
                   <div id="chat-header-status" class="text-gray-400 chat-status-scroll" style="font-size:11px;line-height:1.25;">${convoLastSeenText(meta)}</div>
                 </div>
               </div>
               <div class="cv-wa-acts flex items-center flex-shrink-0" style="position:relative;">
-                <button onclick="startCall(activeConvoId,'video')" title="Video call" aria-label="Video call" class="cv-act">${gradIcon(Icon('video','w-5 h-5'))}</button>
-                <button onclick="startCall(activeConvoId,'audio')" title="Voice call" aria-label="Voice call" class="cv-act">${gradIcon(Icon('phoneOutline','w-5 h-5'))}</button>
+                <button onclick="toggleGroupCallMenu(event)" title="Call" aria-label="Call" class="cv-act cv-act-callgrp cv-call-dd">${gradIcon(Icon('video','w-5 h-5'))}<svg class="cv-call-caret" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M6 9l6 6 6-6z"/></svg></button>
                 <button onclick="toggleConvoOptionsMenu()" title="More" aria-label="More" class="cv-act">${gradIcon('<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>')}</button>
               </div>
             </div>
@@ -7306,8 +7305,18 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
           const text = msg.text || '';
           const attachments = Array.isArray(msg.attachments)
-            ? msg.attachments.map(a => ({ name: a.name, type: a.type, url: a.url, dataUrl: a.dataUrl, size: a.size || 0 }))
+            ? msg.attachments.map(a => a && a.type === 'stitch/livefile'
+                ? ({ type: 'stitch/livefile', name: a.name, fileId: a.fileId, kind: a.kind })
+                : ({ name: a.name, type: a.type, url: a.url, dataUrl: a.dataUrl, size: a.size || 0 }))
             : [];
+          // A forwarded live file stays live: the chat it goes to gets access to the same file
+          const liveAtts = attachments.filter(a => a.type === 'stitch/livefile' && a.fileId);
+          if (liveAtts.length && window.LW && LW.shareTo) {
+            for (const a of liveAtts) {
+              const ok = await LW.shareTo(a.fileId, targetConvoId);
+              if (!ok) { openAppAlertModal("Only people who can edit this file can share it to another chat. Ask whoever made it to share it, or to let you edit."); return; }
+            }
+          }
           // A voice note's local echo can still be sitting on a "data:" URI while it's uploading
           const voice = (msg.voice && msg.voice.src && !String(msg.voice.src).startsWith('data:')) ? msg.voice : null;
           if (!text && !attachments.length && !voice) {
@@ -7320,7 +7329,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           conversationMessages[targetConvoId].push(newMessage);
           queueSaveUserState();
           refreshConvoLogIfOpen(targetConvoId);
-          const plainPreview = text ? text : (voice ? '🎤 Voice message' : (attachments.length ? (attachments[0].type && attachments[0].type.startsWith('image/') ? '📷 Photo' : `📎 ${attachments[0].name || 'Attachment'}`) : 'Message'));
+          const plainPreview = text ? text : (voice ? '🎤 Voice message' : (attachments.length ? (attachments[0].type === 'stitch/livefile' && window.LW ? LW.previewText(attachments[0]) : attachments[0].type && attachments[0].type.startsWith('image/') ? '📷 Photo' : `📎 ${attachments[0].name || 'Attachment'}`) : 'Message'));
           updateConvoPreview(targetConvoId, plainPreview);
           renderInboxTab();
 
@@ -8131,7 +8140,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                       <span class="text-xs block w-full" style="${nameStyle}">${escapeHtml(f.name)}</span>
                       <div id="${id}-caption" data-name="${escapeHtml(f.name || '')}" data-size="${fsize}" class="text-[10px] ${mine ? 'text-white/60' : 'text-gray-400'} mt-0.5 truncate w-full">${escapeHtml(convoDocCaptionText(f.url, state, f.name || '', fsize))}</div>
                     </button>
-                  </div>`;
+                  </div>${/\.(docx|xlsx|xlsm|xls|csv|ods|pptx)$/i.test(f.name || '') && window.LW ? `
+                  <button type="button" class="cv-editlive${mine ? ' mine' : ''}" onclick="event.stopPropagation();LW.importChatFile('${encUriArg(f.url)}','${encUriArg(f.name || '')}')"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h4"/><path d="M14 3v5h5M19 8v2"/><path d="M13.5 20.5l.8-2.7 5.4-5.4a1.4 1.4 0 012 2l-5.4 5.4z"/></svg>Edit together live</button>` : ''}`;
               }).join('')}
             </div>`;
         }
@@ -8693,6 +8703,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               <div class="flex items-center gap-2.5 px-4 py-3 border-b border-gray-100 flex-shrink-0" style="padding-top:calc(env(safe-area-inset-top, 0px) + 12px);">
                 <button onclick="closeConvoDocViewer()" aria-label="Back to chat" class="w-10 h-10 flex items-center justify-center flex-shrink-0 -ml-2">${IconBold ? IconBold('back','w-6 h-6') : Icon('back','w-5 h-5')}</button>
                 <span class="flex-1 min-w-0 font-semibold text-[14px] truncate">${escapeHtml(s.name)}</span>
+                ${/\.(docx|xlsx|xlsm|xls|csv|ods|pptx)$/i.test(s.name || '') && window.LW ? `<button onclick="LW.importChatFile('${encUriArg(s.url)}','${encUriArg(s.name)}')" class="cv-editlive-h">Edit live</button>` : ''}
                 <button onclick="convoDownloadDocument('${encUriArg(s.url)}','${encUriArg(s.name)}')" class="hdr-circ w-10 h-10 flex items-center justify-center flex-shrink-0" aria-label="Download">${Icon('download','w-6 h-6')}</button>
               </div>
               ${body}
@@ -12760,6 +12771,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           navigator.serviceWorker.addEventListener('message', (e) => {
             const d = e && e.data;
             if (d && d.type === 'open-meeting' && d.code) openMeetingByCode(d.code);
+            if (d && d.type === 'open-livefile' && d.fileId && window.LW) LW.openFile(d.fileId, null, { comment: d.commentId || null });
             // Tapping a "wants to connect" push opens Messages > Requests.
             // A call push while the app is in the background rings like a normal call.
             if (d && d.type === 'call-push' && d.data && d.data.convoId) {

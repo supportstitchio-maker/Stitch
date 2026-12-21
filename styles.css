@@ -16236,3 +16236,42 @@ body.dark-mode .req-hist-head{color:#f2f2f2}
 @supports (corner-shape:squircle){ .req-hist-pill{corner-shape:squircle;border-radius:16px} }
 body.dark-mode .req-hist-pill{background:#2f2f32;color:#d1d5db}
 .req-hist-row:active{opacity:.7}
+
+/* ===== Chat header: long names end in dots and step down a size; one call button with a menu ===== */
+html body #chat-header-name:not(#_):not(#__){ display:block; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; max-width:100%; }
+html body #app-shell #chat-header-name.cv-long-name:not(#_):not(#__):not(#___), html body #overlay #chat-header-name.cv-long-name:not(#_):not(#__):not(#___){ font-size:13px !important; }
+.cv-call-dd{ display:inline-flex; align-items:center; gap:1px; width:auto !important; padding:0 8px !important; }
+.cv-call-caret{ width:12px; height:12px; opacity:.85; }
+.cv-cm{ corner-shape:squircle; }
+body.dark-mode .cv-cm{ background:#1e1e1e; color:#f2f2f2; box-shadow:0 10px 32px rgba(0,0,0,.55), 0 0 0 1px #2f2f32; }
+body.dark-mode .cv-cm-sep{ border-top-color:#2f2f32; }
+/* chat header: Work live icon gets breathing room; the call button fits the video icon plus its small arrow */
+html body .cv-wa-acts > .cv-act.lw-hd:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ margin-right:6px !important; }
+html body .cv-wa-acts > .cv-act.cv-call-dd:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ width:50px !important; padding:0 !important; gap:2px; }
+html body .cv-wa-acts > .cv-act.cv-call-dd svg.cv-call-caret:not(#_):not(#__){ width:11px !important; height:11px !important; }
+html body .cv-wa-acts > .cv-act.cv-call-dd svg.cv-call-caret *{ stroke-width:0 !important; }
+/* attach sheet tiles: squircles; dark mode uses the app's dark greys and dark cut-outs inside the icons so they read clearly */
+html body #convo-attach-sheet:not(.dsk-menu) .cv-attach-tile:not(#_){ corner-shape:squircle; border-radius:24px; }
+html body.dark-mode #convo-attach-sheet:not(.dsk-menu) .cv-attach-tile:not(#_){ background:#1e1e1e !important; border-color:#2f2f32 !important; color:#e5e7eb !important; }
+html body.dark-mode #convo-attach-sheet .cv-attach-tile svg [stroke="#fff"]{ stroke:#1e1e1e !important; stroke-opacity:1 !important; }
+html body.dark-mode #convo-attach-sheet.dsk-menu .cv-attach-tile:not(#_){ color:#e5e7eb !important; }
+html body.dark-mode #convo-attach-sheet.dsk-menu .cv-attach-tile svg [stroke="#fff"]{ stroke:#1e1e1e !important; }
+html body.dark-mode #convo-attach-sheet .cv-attach-label:not(#_){ color:#d1d5db; }
+/* chat: open a received Word, Excel or PowerPoint file as a live file */
+.cv-editlive{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 11px;border-radius:12px;corner-shape:squircle;background:rgba(30,144,255,.10);color:#1e90ff;font:600 12px Inter,sans-serif;border:0;cursor:pointer;align-self:flex-start}
+.cv-editlive.mine{background:rgba(255,255,255,.2);color:#fff}
+body.dark-mode .cv-editlive{background:#2f2f32;color:#f2f2f2}
+.cv-editlive-h{flex-shrink:0;padding:7px 12px;border-radius:12px;corner-shape:squircle;background:#1e90ff;color:#fff;font:600 12.5px Inter,sans-serif;border:0}
+body.dark-mode .cv-editlive-h{background:#f2f2f2;color:#121212}
+/* Messages (phones): like WhatsApp, the search bar and the pills scroll away under the header
+   and only come back at the very top. While a search is being typed, the box stays put. */
+@media (max-width:1099px){
+  html body #screen #inbox-searchbar:not(:has(input)):not(#_), html body #screen #inbox-filterbar:not(#_){ position:relative !important; top:auto !important; z-index:1 !important; }
+  html body #screen #inbox-titlebar:not(#_){ z-index:30 !important; }
+}
+/* Chat header: the back button keeps the same size in light and dark mode, so the picture never
+   slides into the arrow (a dark-mode-only rule was shrinking it to the arrow's width) */
+html body .cv-wa-head > .cv-wa-back:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______),
+html body.dark-mode .cv-wa-head > .cv-wa-back:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______){
+  width:44px !important; min-width:44px !important; padding:0 !important; justify-content:flex-start !important;
+}

@@ -18,7 +18,7 @@
   function raw(r, c, sid){ var x = cell(r, c, sid); return x ? x.v : undefined; }
   function sheetName(sid){ return sm(sid).get('name') || 'Sheet'; }
   function sheetIds(){ return order.toArray(); }
-  function tx(fn){ ydoc.transact(fn, LOCAL); }
+  function tx(fn, lvl){ if (!LW.can(lvl || 'edit')) { LW.noEdit(); return; } ydoc.transact(fn, LOCAL); }
   function rect(){ return { r1: Math.min(sel.r, sel.r2), c1: Math.min(sel.c, sel.c2), r2: Math.max(sel.r, sel.r2), c2: Math.max(sel.c, sel.c2) }; }
   function rectA1(g){ return SX.rangeA1(g || rect()); }
   var usedCache = {};
@@ -146,6 +146,7 @@
       var st = '';
       if (s.b) st += 'font-weight:700;'; if (s.i) st += 'font-style:italic;'; if (s.u) st += 'text-decoration:underline;';
       if (s.fs) st += 'font-size:' + s.fs + 'px;';
+      if (s.ff) { st += 'font-family:' + s.ff + ';'; LW.loadFont(s.ff); }
       var col = hit && hit.col ? hit.col : s.col, bg = hit && hit.bg ? hit.bg : s.bg;
       if (col) st += 'color:' + (dk && /^#(111|000)/i.test(col) ? '#f2f2f2' : col) + ';';
       if (bg) st += 'background:' + (dk && !hit ? mixDark(bg) : bg) + ';' + (hit && dk ? 'color:#111;' : '');
@@ -210,6 +211,7 @@
     else if (td.offsetLeft + td.offsetWidth > g.scrollLeft + g.clientWidth) g.scrollLeft = td.offsetLeft + td.offsetWidth - g.clientWidth + 4;
   }
   function startEdit(initial, viaBar){
+    if (!LW.can('edit')) { LW.noEdit(); return; }
     if (editing) return;
     var td = tdAt(sel.r, sel.c); if (!td) return;
     var x = cell(sel.r, sel.c), cur0 = x && x.v != null ? String(x.v) : '';
@@ -816,7 +818,7 @@
     LW.toast('Reading ' + f.name);
     try {
       await LW.exportLib('xlsx'); var X = window.LWX.XLSX;
-      var wb = X.read(await f.arrayBuffer(), { type: 'array', cellFormula: true, cellDates: false });
+      var wb = X.read(await f.arrayBuffer(), { type: 'array', cellFormula: true, cellDates: false, sheetStubs: true });
       wb.SheetNames.slice(0, 12).forEach(function(nm){
         var ws = wb.Sheets[nm]; if (!ws['!ref']) return;
         var rg = X.utils.decode_range(ws['!ref']); var n = 0;
@@ -832,11 +834,12 @@
 
   /* ---------- comments on cells ---------- */
   async function cellComment(){
+    if (!LW.can('comment')) { LW.noEdit(); return; }
     var x = cell(sel.r, sel.c) || {};
     var v = await LW.form('Comment on ' + SX.a1(sel.r, sel.c), [{ name: 't', label: x.cm ? x.cm.name + ' wrote' : 'Your comment', type: 'textarea', value: x.cm ? x.cm.text : '' }], x.cm ? 'Save' : 'Comment');
     if (!v) return;
     var k = key(sel.r, sel.c), cmv = v.t.trim() ? { name: ctx.me.name, uid: ctx.me.uid, text: v.t.trim().slice(0, 1000), at: Date.now() } : null;
-    tx(function(){ var cur2 = cm(cur).get(k) || {}; var y = Object.assign({}, cur2); if (cmv) y.cm = cmv; else delete y.cm; if (y.v == null && !y.s && !y.cm) cm(cur).delete(k); else cm(cur).set(k, y); });
+    tx(function(){ var cur2 = cm(cur).get(k) || {}; var y = Object.assign({}, cur2); if (cmv) y.cm = cmv; else delete y.cm; if (y.v == null && !y.s && !y.cm) cm(cur).delete(k); else cm(cur).set(k, y); }, 'comment');
     LW.logChange('cm:' + k, cmv ? 'commented on ' + SX.a1(sel.r, sel.c) : 'removed a comment', cmv ? cmv.text : null, 1);
   }
   function allComments(){ var out = []; sheetIds().forEach(function(sid){ cm(sid).forEach(function(v, k){ if (v && v.cm) { var p = k.split(':'); out.push({ sid: sid, r: +p[0], c: +p[1], cm: v.cm }); } }); }); return out; }
@@ -893,7 +896,7 @@
   async function printSheet(){
     var u = used(); if (u.r < 0) { LW.toast('This sheet is empty'); return; }
     var h = '<h2 style="font-family:Arial;font-weight:400;font-size:15pt;margin:0 0 8px">' + esc(ctx.file.title) + (sheetIds().length > 1 ? ' — ' + esc(sheetName(cur)) : '') + '</h2><table>';
-    for (var r = 0; r <= u.r; r++) { h += '<tr>'; for (var c = 0; c <= u.c; c++) { var x = cell(r, c), s = (x && x.s) || {}, v = value(r, c); var st = (s.b ? 'font-weight:bold;' : '') + (s.i ? 'font-style:italic;' : '') + (s.bg ? 'background:' + s.bg + ';' : '') + (s.col ? 'color:' + s.col + ';' : '') + (s.al ? 'text-align:' + s.al + ';' : typeof v === 'number' ? 'text-align:right;' : ''); h += '<td style="' + st + '">' + esc(SX.formatValue(v, s)) + '</td>'; } h += '</tr>'; }
+    for (var r = 0; r <= u.r; r++) { h += '<tr>'; for (var c = 0; c <= u.c; c++) { var x = cell(r, c), s = (x && x.s) || {}, v = value(r, c); var st = (s.ff ? 'font-family:' + s.ff + ';' : '') + (s.b ? 'font-weight:bold;' : '') + (s.i ? 'font-style:italic;' : '') + (s.bg ? 'background:' + s.bg + ';' : '') + (s.col ? 'color:' + s.col + ';' : '') + (s.al ? 'text-align:' + s.al + ';' : typeof v === 'number' ? 'text-align:right;' : ''); h += '<td style="' + st + '">' + esc(SX.formatValue(v, s)) + '</td>'; } h += '</tr>'; }
     h += '</table>';
     var charts = []; chm(cur).forEach(function(spec){ charts.push('<div style="width:520px;height:300px;margin:14px 0;page-break-inside:avoid">' + LW.chartSVG(Object.assign(chartData(spec), { title: spec.title }), 520, 300, false) + '</div>'); });
     LW.printHTML(h + charts.join(''), { title: ctx.file.title, landscape: u.c > 6, margin: '12mm', css: 'table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:9.5pt}td{border:1px solid #bbb;padding:3px 6px;white-space:nowrap}' });
@@ -902,7 +905,8 @@
   /* ---------- tools ---------- */
   function T(id, icon, label, run, on, extra){ return Object.assign({ id: id, icon: icon, label: label, run: run, on: on }, extra || {}); }
   var nfSel = { id: 's-nf', kind: 'select', label: 'Number format', w: 118, options: [['', 'General'], ['number', 'Number'], ['currency', 'Cedis ₵'], ['percent', 'Percent'], ['date', 'Date'], ['sci', 'Scientific']], value: function(){ return curStyle().nf || ''; }, set: function(v){ setStyle('nf', v); } };
-  var fsSel = { id: 's-fs', kind: 'select', label: 'Size', w: 62, options: [['', '12'], ['10', '10'], ['11', '11'], ['13', '13'], ['14', '14'], ['16', '16'], ['18', '18'], ['22', '22']], value: function(){ return String(curStyle().fs || ''); }, set: function(v){ setStyle('fs', v ? +v : null); } };
+  var fontSel = { id: 's-font', kind: 'select', font: true, label: 'Font', w: 132, options: [], value: function(){ return curStyle().ff || ''; }, set: function(v){ setStyle('ff', v || null); } };
+  var fsSel = { id: 's-fs', kind: 'select', label: 'Size', w: 62, options: [['', '12'], ['8', '8'], ['9', '9'], ['10', '10'], ['11', '11'], ['13', '13'], ['14', '14'], ['16', '16'], ['18', '18'], ['20', '20'], ['22', '22'], ['26', '26'], ['28', '28'], ['36', '36']], value: function(){ return String(curStyle().fs || ''); }, set: function(v){ setStyle('fs', v ? +v : null); } };
   var items = {
     undo: T('s-undo', 'undo', 'Undo', function(){ um.undo(); }), redo: T('s-redo', 'redo', 'Redo', function(){ um.redo(); }, null, { small: true }),
     copy: T('s-copy', 'copy', 'Copy', function(){ copyRange(null, false); }, null, { small: true }), cut: T('s-cut', 'x', 'Cut', function(){ copyRange(null, true); }, null, { small: true }), paste: T('s-paste', 'notes', 'Paste', pasteFromClipboard),
@@ -982,7 +986,7 @@
       return [
         { name: 'Home', groups: [
           { name: 'Clipboard', items: [items.undo, items.redo, items.cut, items.copy, items.paste] },
-          { name: 'Font', rows: [[fsSel], [items.b, items.i, items.u, items.col, items.fill, items.bd]] },
+          { name: 'Font', rows: [[fontSel, fsSel], [items.b, items.i, items.u, items.col, items.fill, items.bd]] },
           { name: 'Alignment', rows: [[items.al, items.ac, items.ar], [items.wrap, items.merge]] },
           { name: 'Number', rows: [[nfSel], [items.cur, items.pct, items.comma, items.decp, items.decm]] },
           { name: 'Cells', items: [items.insR, items.del, items.freeze] },
@@ -1024,6 +1028,7 @@
       { id: 'csv', icon: 'file', label: 'CSV of this sheet (.csv)', run: function(){ return toCsv(); } },
       { id: 'pdf', icon: 'pdf', label: 'PDF of this sheet', sub: 'Opens print, then choose Save as PDF', printOnly: true, run: function(){ printSheet(); return null; } }
     ]; },
+    addComment: function(){ cellComment(); },
     toJSON: function(){ var out = { order: sheetIds(), sheets: {} }; sheetIds().forEach(function(id){ out.sheets[id] = { meta: sm(id).toJSON(), cells: cm(id).toJSON(), charts: chm(id).toJSON() }; }); return out; },
     fromJSON: function(j){
       tx(function(){

@@ -2047,6 +2047,10 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             cancel_reason: 'flag',
             meeting_admin: 'video',
             meeting_reminder: 'calendar',
+            livefile_mention: 'comment',
+            livefile_task: 'check',
+            livefile_due: 'calendar',
+            livefile_poll: 'comment',
             class_join_approved: 'check',
             account_verified: 'check',
           };
@@ -2096,6 +2100,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
             jobId: row.job_id || null,
             meetingCode: (row.metadata && row.metadata.code) || null,
+            ...(/^livefile_/.test(row.type || '') ? { source: 'app', liveFileId: (row.metadata && row.metadata.fileId) || null, commentId: (row.metadata && row.metadata.commentId) || null } : {}),
             ...(row.type === 'class_join_approved' ? { type: 'classroom', source: 'classroom', classId: (row.metadata && row.metadata.classId) || null } : {}),
           });
         }

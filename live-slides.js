@@ -20,7 +20,7 @@
   function sl(id){ return ydoc.getMap('sl:' + (id || cur)); }
   function em(id){ return ydoc.getMap('el:' + (id || cur)); }
   function ids(){ return slides.toArray(); }
-  function tx(fn){ ydoc.transact(fn, LOCAL); }
+  function tx(fn, lvl){ if (!LW.can(lvl || 'edit')) { LW.noEdit(); return; } ydoc.transact(fn, LOCAL); }
   function theme(){ return THEMES[meta.get('theme') || 'stittch'] || THEMES.stittch; }
   function nid(){ return LW.uid8() + LW.uid8().slice(0, 4); }
   function idx(id){ return ids().indexOf(id || cur) + 1; }
@@ -84,6 +84,7 @@
     var attrs = ' data-id="' + esc(e.id) + '"' + (e.anim ? ' data-anim="' + esc(e.anim) + '"' : '');
     if (e.type === 'text') {
       var title = e.role === 'title', fs = s.fs || (title ? (e.big ? 54 : 36) : 22);
+      if (s.font) LW.loadFont(s.font);
       var st = 'font-size:' + fs + 'px;color:' + (s.col || (title ? th.ink : (e.role === 'sub' ? th.sub : th.ink))) + ';font-family:' + (s.font || (title ? th.head : th.font)) + ';text-align:' + (s.al || 'left') + ';' + (s.b ? 'font-weight:700;' : '') + (s.i ? 'font-style:italic;' : '') + (s.u ? 'text-decoration:underline;' : '') + (s.bg ? 'background:' + s.bg + ';padding:10px 14px;border-radius:10px;' : '') + (s.va ? 'display:flex;flex-direction:column;justify-content:' + s.va + ';' : '');
       var ph = e.ph ? ' data-ph="' + esc(e.ph) + '"' : '';
       return '<div class="' + cls + (e.ph ? ' sd-ph' : '') + '"' + attrs + ' style="' + pos + '"><div class="sd-tx"' + ph + ' style="' + st + '">' + clean(e.html) + '</div></div>';
@@ -196,6 +197,7 @@
     };
     var move = function(e){
       if (!drag) return;
+      if (!LW.can('edit')) { drag = null; return; }
       var p = pt(e), dx = p.x - drag.p0.x, dy = p.y - drag.p0.y, n = st.querySelector('.sd-el[data-id="' + drag.id + '"]'); if (!n) return;
       if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
       drag.moved = true; if (e.cancelable) e.preventDefault();
@@ -251,6 +253,7 @@
 
   /* ---------- editing text inside a box ---------- */
   function startEdit(id){
+    if (!LW.can('edit')) { LW.noEdit(); return; }
     var st = ctx.body.querySelector('.sd-stage'), n = st.querySelector('.sd-el[data-id="' + id + '"]'); if (!n) return;
     var tx2 = n.querySelector('.sd-tx');
     var e0 = getEl(id);
@@ -452,7 +455,7 @@
     if (editingEl) stopEdit();
     var list = ids(), i = fromStart ? 0 : Math.max(0, list.indexOf(cur)), step = 0, t0 = Date.now(), timerT = null;
     var root = document.createElement('div'); root.className = 'sd-pres';
-    root.innerHTML = '<div class="sd-pstage"><div class="sd-pin"></div></div><div class="sd-pnotes"></div><div class="sd-pbar"><button data-prev>' + I('chevL', 16, 2) + '</button><span data-n></span><button data-next>' + I('chevR', 16, 2) + '</button><span data-t style="margin-left:8px;font-variant-numeric:tabular-nums"></span><span style="flex:1"></span><button data-notes>' + I('notes', 15) + ' Notes</button><button data-exit>' + I('x', 15, 2) + ' End</button></div>';
+    root.innerHTML = '<div class="sd-pstage"><div class="sd-pin"></div></div><div class="sd-pnotes"></div><div class="sd-pbar"><button data-prev>' + I('chevL', 16, 2) + '</button><span data-n></span><button data-next>' + I('chevR', 16, 2) + '</button><span data-t style="margin-left:8px;font-variant-numeric:tabular-nums"></span><span style="flex:1"></span><button data-poll>' + I('poll', 15) + ' Poll</button><button data-notes>' + I('notes', 15) + ' Notes</button><button data-exit>' + I('x', 15, 2) + ' End</button></div>';
     document.body.appendChild(root); presenting = root;
     var stage = root.querySelector('.sd-pstage'), inner = root.querySelector('.sd-pin');
     var size = function(){ var s = Math.min(window.innerWidth / W, (window.innerHeight - (root.classList.contains('sd-presenter') ? window.innerHeight * 0.32 : 0)) / H); stage.style.width = W * s + 'px'; stage.style.height = H * s + 'px'; inner.style.transform = 'scale(' + s + ')'; };
@@ -474,6 +477,8 @@
     root.querySelector('[data-prev]').onclick = function(e){ e.stopPropagation(); prev(); };
     root.querySelector('[data-exit]').onclick = function(e){ e.stopPropagation(); end(); };
     root.querySelector('[data-notes]').onclick = function(e){ e.stopPropagation(); root.classList.toggle('sd-presenter'); size(); };
+    root.querySelector('[data-poll]').onclick = function(e){ e.stopPropagation(); if (!LW.can('edit')) { LW.noEdit(); return; } LW.more().then(function(){ LW.pollStart(root); }); };
+    LW.more().then(function(){ LW.pollPresent && LW.pollPresent(root); });
     stage.onclick = function(e){ if (e.target.closest('video')) return; var r = stage.getBoundingClientRect(); if (e.clientX - r.left < r.width * 0.25) prev(); else next(); };
     var sx = null; root.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; root.classList.add('sd-tap'); clearTimeout(root._tt); root._tt = setTimeout(function(){ root.classList.remove('sd-tap'); }, 2500); }, { passive: true });
     root.addEventListener('touchend', function(e){ if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) { dx < 0 ? next() : prev(); } });
@@ -510,7 +515,7 @@
     var P = window.LWX.PptxGenJS, pp = new P(), th = theme(), inch = function(px){ return px / 96; };
     pp.layout = 'LAYOUT_16x9'; pp.title = ctx.file.title;
     var hex = function(c, d){ c = String(c || d || '#000000'); if (/^#[0-9a-f]{3}$/i.test(c)) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; return /^#[0-9a-f]{6}$/i.test(c) ? c.slice(1).toUpperCase() : String(d || '#000000').slice(1); };
-    var fontName = function(f){ return /Georgia/.test(f) ? 'Georgia' : /Gendy/.test(f) ? 'Century Gothic' : 'Calibri'; };
+    var fontName = function(f){ var n = LW.fontName(f); return /Gendy/.test(n) ? 'Century Gothic' : /Inter/.test(n) && /Arial/.test(f) ? 'Calibri' : (n || 'Calibri'); };
     for (var si = 0; si < ids().length; si++) {
       var id = ids()[si], s = pp.addSlide(), smap = sl(id);
       if (smap.get('bgImg')) { var bd = await toDataUrl(smap.get('bgImg')); if (bd) s.background = { data: bd }; } else s.background = { color: hex(smap.get('bg') || th.bg) };
@@ -559,7 +564,7 @@
   /* ---------- tools ---------- */
   function T(id, icon, label, run, on, extra){ return Object.assign({ id: id, icon: icon, label: label, run: run, on: on }, extra || {}); }
   var fsSel = { id: 'p-fs', kind: 'select', label: 'Size', w: 64, options: [['', 'Size'], ['14', '14'], ['18', '18'], ['22', '22'], ['28', '28'], ['36', '36'], ['44', '44'], ['54', '54'], ['72', '72'], ['96', '96']], value: function(){ return String(styleOf().fs || ''); }, set: function(v){ setStyle('fs', v ? +v : null); } };
-  var fontSel = { id: 'p-font', kind: 'select', label: 'Font', w: 120, options: [['', 'Theme font'], ['Gendy, Montserrat, sans-serif', 'Gendy'], ['Inter, Arial, sans-serif', 'Inter'], ['Georgia, serif', 'Georgia'], ['"Times New Roman", serif', 'Times New Roman'], ['Arial, sans-serif', 'Arial'], ['"Courier New", monospace', 'Courier New']], value: function(){ return styleOf().font || ''; }, set: function(v){ setStyle('font', v); } };
+  var fontSel = { id: 'p-font', kind: 'select', font: true, themeLabel: 'Theme font', label: 'Font', w: 140, options: [], value: function(){ return styleOf().font || ''; }, set: function(v){ setStyle('font', v); } };
   var items = {
     newsl: T('p-new', 'newsl', 'New slide', function(b){ addSlideMenu(b); }), layout: T('p-layout', 'layout', 'Layout', function(b){ layoutMenu(b); }),
     undo: T('p-undo', 'undo', 'Undo', function(){ um.undo(); }, null, { small: true }), redo: T('p-redo', 'redo', 'Redo', function(){ um.redo(); }, null, { small: true }),
@@ -575,6 +580,7 @@
     aL: T('p-al2', 'alL', 'Align to the left', function(){ arrange('left'); }, null, { small: true }), aC: T('p-ac2', 'alC', 'Centre on the slide', function(){ arrange('center'); arrange('middle'); }, null, { small: true }), aR: T('p-ar2', 'alR', 'Align to the right', function(){ arrange('right'); }, null, { small: true }),
     dup: T('p-dup', 'dup', 'Duplicate', dupEl, null, { small: true }), del: T('p-del', 'trash', 'Delete box', delEl, null, { small: true }),
     fit: T('p-fit', 'crop', 'Fit picture', function(){ var e = selected(); if (!e || e.type !== 'image') { LW.toast('Tap a picture first'); return; } setStyle('fit', styleOf().fit === 'contain' ? null : 'contain'); }, null, { small: true }),
+    poll: T('p-poll', 'poll', 'Live poll', function(){ if (!LW.can('edit')) { LW.noEdit(); return; } LW.more().then(function(){ LW.pollStart(null); }); }),
     notes: T('p-notes', 'notes', 'Speaker notes', notesSheet), pres: T('p-pres', 'users', 'Who presents', presenterDialog),
     play: T('p-play', 'play', 'From the start', function(){ present(true); }), playHere: T('p-playh', 'present', 'From this slide', function(){ present(false); }),
     rehearse: T('p-reh', 'timer', 'Rehearse', function(){ present(true); setTimeout(function(){ var r = document.querySelector('.sd-pres'); if (r) { r.classList.add('sd-presenter'); window.dispatchEvent(new Event('resize')); } }, 60); }),
@@ -589,7 +595,10 @@
     mount: function(c){
       ctx = c; ydoc = c.ydoc; Y = c.Y; addCss();
       slides = ydoc.getArray('slides'); meta = ydoc.getMap('meta');
-      if (!slides.length) ydoc.transact(function(){ mod.init(ydoc); }, LOCAL);
+      if (!slides.length && LW.can('edit')) ydoc.transact(function(){ mod.init(ydoc); }, LOCAL);
+      // an open poll brings up a vote card for everyone following along
+      var polls = ydoc.getMap('polls'), checkPolls = function(){ var open = false; polls.forEach(function(p){ if (p && p.open) open = true; }); if (open) LW.more().then(function(){ LW.pollWatch(); }); };
+      polls.observe(checkPolls); setTimeout(checkPolls, 600);
       cur = ids()[0]; selEl = null; editingEl = null;
       var scope = [slides, meta]; ids().forEach(function(id){ scope.push(sl(id), em(id)); });
       um = new Y.UndoManager(scope, { trackedOrigins: new Set([LOCAL]), captureTimeout: 500 });
@@ -621,6 +630,7 @@
         { name: 'Transitions', groups: [{ name: 'Motion', items: [items.trans, items.anim] }] },
         { name: 'Slide show', groups: [
           { name: 'Present', items: [items.play, items.playHere, items.rehearse] },
+          { name: 'Audience', items: [items.poll] },
           { name: 'Group', items: [items.pres, items.notes] }
         ] },
         { name: 'Review', groups: [{ name: 'History', items: [items.hist, items.notes] }] }

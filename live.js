@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261221a';
+  var V = '20261221h';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -28,6 +28,9 @@
     sub:'<path d="M4 5l7 9M11 5l-7 9M15 15.5a2 2 0 114 0c0 1.5-4 3-4 4.5h4"/>', sup:'<path d="M4 9l7 9M11 9l-7 9M15 4.5a2 2 0 114 0c0 1.5-4 3-4 4.5h4"/>',
     color:'<path d="M6 16L12 3l6 13M8.3 11h7.4"/>', hl:'<path d="M14.5 4l5.5 5.5-8 8-5.5-5.5zM7 12l-3 6.5h5l1.5-1.5"/>',
     clear:'<path d="M6 4.5h12M12 4.5L9 19.5M14 14l6 6M20 14l-6 6"/>',
+    chevD:'<path d="M6 9l6 6 6-6"/>',
+    mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>', user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+    poll:'<path d="M5 20V11M12 20V4M19 20v-6"/>', cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', tmpl:'<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     al:'<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>', ac:'<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>', ar:'<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>', aj:'<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>',
     bul:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.4"/>', num:'<path d="M10 6h10M10 12h10M10 18h10M4 4.5h1.5v4M3.5 14.5a1.3 1.3 0 012.5.4c0 1-2.5 1.6-2.5 3h2.6"/>',
     check:'<rect x="3.5" y="4.5" width="6" height="6" rx="1.5"/><path d="M5 7.5l1.3 1.3L8.5 6M13 7.5h7.5M3.5 14.5h6v6h-6zM13 17.5h7.5"/>',
@@ -109,7 +112,8 @@
   function colorFor(id){ var h = 0; id = String(id || ''); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return PAL[h % PAL.length]; }
   LW.colorFor = colorFor;
   function initials(n){ n = String(n || '?').trim(); var p = n.split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
-  function avHTML(p, extra){ var c = p.color || colorFor(p.uid || p.id || p.name); return '<span class="lw-av" title="' + esc(p.name || '') + '" style="background:' + c + ';' + (extra || '') + '">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : esc(p.me ? (initials(p.name)[0] || 'Y') : initials(p.name)[0])) + '</span>'; }
+  // People without a profile picture get a plain grey circle with their initial (colour is kept for cursors and selections only)
+  function avHTML(p, extra){ return '<span class="lw-av' + (p.photo ? '' : ' lw-av-np') + '" title="' + esc(p.name || '') + '" style="' + (extra || '') + '">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : esc(p.me ? (initials(p.name)[0] || 'Y') : initials(p.name)[0])) + '</span>'; }
   LW.avHTML = avHTML;
   function ago(ts){
     var t = typeof ts === 'number' ? ts : Date.parse(ts); if (!t) return '';
@@ -158,6 +162,120 @@
     return LW.kinds[kind];
   };
   LW.exportLib = function(name){ return loadScript('/live-' + name + '.js?v=' + V); };
+  // The extra tools (imports, templates, tasks, reports, polls, voice typing) load the first time they are used
+  LW.more = function(){ return LW.vendor().then(function(){ return loadScript('/live-more.js?v=' + V); }); };
+  var RANK = { view: 1, comment: 2, edit: 3 };
+  LW.ROLE_LABEL = { edit: 'Can edit', comment: 'Can comment', view: 'Can view' };
+  LW.can = function(lvl){ var s = S; if (!s || !s.role) return true; return (RANK[s.role] || 0) >= (RANK[lvl || 'edit'] || 3); };
+  LW.noEdit = function(){ toast(S && S.role === 'comment' ? 'You can comment on this file, but not change it' : 'You can view this file, but not change it'); };
+
+  /* ---------------- fonts (Office-style picker) ----------------
+     Office fonts use free look-alikes with the same letter widths when the device lacks them,
+     so a file exported to Word or PowerPoint keeps its layout. Google fonts load only when used. */
+  var FONT_LIST = [
+    { n: 'Calibri', v: 'Calibri, Carlito, sans-serif', g: 'Carlito', office: 1 },
+    { n: 'Cambria', v: 'Cambria, Caladea, serif', g: 'Caladea', office: 1 },
+    { n: 'Arial', v: 'Arial, Arimo, sans-serif', g: 'Arimo', office: 1 },
+    { n: 'Times New Roman', v: '"Times New Roman", Tinos, serif', g: 'Tinos', office: 1 },
+    { n: 'Georgia', v: 'Georgia, Gelasio, serif', g: 'Gelasio', office: 1 },
+    { n: 'Courier New', v: '"Courier New", Cousine, monospace', g: 'Cousine', office: 1 },
+    { n: 'Garamond', v: 'Garamond, "EB Garamond", serif', g: 'EB Garamond', office: 1 },
+    { n: 'Comic Sans MS', v: '"Comic Sans MS", "Comic Neue", cursive', g: 'Comic Neue', office: 1 },
+    { n: 'Gendy', v: 'Gendy, Montserrat, sans-serif' },
+    { n: 'Inter', v: 'Inter, sans-serif', g: 'Inter' },
+    { n: 'Roboto', v: 'Roboto, sans-serif', g: 'Roboto' },
+    { n: 'Open Sans', v: '"Open Sans", sans-serif', g: 'Open Sans' },
+    { n: 'Lato', v: 'Lato, sans-serif', g: 'Lato' },
+    { n: 'Montserrat', v: 'Montserrat, sans-serif', g: 'Montserrat' },
+    { n: 'Poppins', v: 'Poppins, sans-serif', g: 'Poppins' },
+    { n: 'Nunito', v: 'Nunito, sans-serif', g: 'Nunito' },
+    { n: 'Raleway', v: 'Raleway, sans-serif', g: 'Raleway' },
+    { n: 'Source Sans 3', v: '"Source Sans 3", sans-serif', g: 'Source Sans 3' },
+    { n: 'Noto Sans', v: '"Noto Sans", sans-serif', g: 'Noto Sans' },
+    { n: 'Ubuntu', v: 'Ubuntu, sans-serif', g: 'Ubuntu' },
+    { n: 'Oswald', v: 'Oswald, sans-serif', g: 'Oswald' },
+    { n: 'Merriweather', v: 'Merriweather, serif', g: 'Merriweather' },
+    { n: 'Lora', v: 'Lora, serif', g: 'Lora' },
+    { n: 'Playfair Display', v: '"Playfair Display", serif', g: 'Playfair Display' },
+    { n: 'PT Serif', v: '"PT Serif", serif', g: 'PT Serif' },
+    { n: 'Libre Baskerville', v: '"Libre Baskerville", serif', g: 'Libre Baskerville' },
+    { n: 'Roboto Mono', v: '"Roboto Mono", monospace', g: 'Roboto Mono' }
+  ];
+  LW.FONTS = FONT_LIST;
+  function fontFirst(v){ return String(v || '').split(',')[0].replace(/["']/g, '').trim(); }
+  LW.fontName = function(v){ return fontFirst(v); };
+  function fontEntry(v){ var f = fontFirst(v).toLowerCase(); if (!f) return null; return FONT_LIST.find(function(x){ return x.n.toLowerCase() === f || (x.g && x.g.toLowerCase() === f); }) || null; }
+  var fontLoaded = {};
+  // Loads the real font file (only for fonts that are not on the device)
+  LW.loadFont = function(v){
+    var e = fontEntry(v); if (!e || !e.g || fontLoaded[e.g]) return;
+    fontLoaded[e.g] = 1;
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.lwfont = '1';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(e.g).replace(/%20/g, '+') + ':ital,wght@0,400;0,700;1,400;1,700&display=swap';
+    document.head.appendChild(l);
+  };
+  // Loads every font used inside a piece of HTML or a list of values
+  LW.loadFontsIn = function(list){ (list || []).forEach(function(v){ LW.loadFont(v); }); };
+  LW.fontLinks = function(){ return Array.prototype.map.call(document.querySelectorAll('link[data-lwfont]'), function(l){ return '<link rel="stylesheet" href="' + esc(l.href) + '">'; }).join(''); };
+  var fontPreviewLoaded = false;
+  function loadFontPreviews(){
+    if (fontPreviewLoaded) return; fontPreviewLoaded = true;
+    // just the letters of each name, so the list shows every font for a few kilobytes
+    var fams = FONT_LIST.filter(function(f){ return f.g; }).map(function(f){ return 'family=' + encodeURIComponent(f.g).replace(/%20/g, '+'); }).join('&');
+    var text = Array.from(new Set(FONT_LIST.map(function(f){ return f.n; }).join('') + 'Aa')).join('');
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?' + fams + '&text=' + encodeURIComponent(text) + '&display=swap'; document.head.appendChild(l);
+  }
+  function recentFonts(){ try { return JSON.parse(localStorage.getItem('lw-fonts-recent') || '[]').slice(0, 5); } catch (e) { return []; } }
+  function addRecent(v){ try { var r = recentFonts().filter(function(x){ return x !== v; }); r.unshift(v); localStorage.setItem('lw-fonts-recent', JSON.stringify(r.slice(0, 5))); } catch (e) {} }
+  // The picker: every font is shown in its own typeface, with search and recently used, like Office
+  LW.fontPicker = function(anchor, current, onPick, themeLabel){
+    loadCss(); loadFontPreviews();
+    var curName = fontFirst(current).toLowerCase();
+    var row = function(f){ var on = curName && (f.n.toLowerCase() === curName || (f.g && f.g.toLowerCase() === curName)); return '<button type="button" class="lw-fp-r' + (on ? ' on' : '') + '" data-v="' + esc(f.v) + '" style="font-family:' + esc(f.v) + '"><span>' + esc(f.n) + '</span>' + (on ? I('ok', 16, 2.2) : '') + '</button>'; };
+    var paint = function(q){
+      q = (q || '').toLowerCase();
+      var match = function(f){ return !q || f.n.toLowerCase().indexOf(q) >= 0; };
+      var rec = recentFonts().map(function(v){ return FONT_LIST.find(function(f){ return f.v === v; }); }).filter(Boolean).filter(match);
+      var h = '';
+      if (!q) h += '<div class="lw-fp-h">' + esc(themeLabel || 'Default') + '</div><button type="button" class="lw-fp-r' + (!curName ? ' on' : '') + '" data-v=""><span>' + esc(themeLabel ? themeLabel : 'Default font') + '</span>' + (!curName ? I('ok', 16, 2.2) : '') + '</button>';
+      if (rec.length) h += '<div class="lw-fp-h">Recently used</div>' + rec.map(row).join('');
+      var off = FONT_LIST.filter(function(f){ return f.office && match(f); }), rest = FONT_LIST.filter(function(f){ return !f.office && match(f); });
+      if (off.length) h += '<div class="lw-fp-h">Office fonts</div>' + off.map(row).join('');
+      if (rest.length) h += '<div class="lw-fp-h">More fonts</div>' + rest.map(row).join('');
+      if (!h) h = '<div class="lw-empty">No fonts match</div>';
+      box.innerHTML = h;
+      box.querySelectorAll('[data-v]').forEach(function(b){ b.onclick = function(){ var v = b.dataset.v; close(); if (v) { LW.loadFont(v); addRecent(v); } onPick(v); }; });
+    };
+    var box, close;
+    if (isDesk() && anchor && anchor.getBoundingClientRect) {
+      var r = anchor.getBoundingClientRect();
+      var m = document.createElement('div'); m.className = 'lw-menu lw-fp';
+      m.innerHTML = '<input class="lw-fp-q" placeholder="Search fonts"><div class="lw-fp-l"></div>';
+      m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 270)) + 'px'; m.style.top = Math.min(r.bottom + 4, window.innerHeight - 420) + 'px';
+      document.body.appendChild(m); box = m.querySelector('.lw-fp-l');
+      var away = function(e){ if (!m.contains(e.target) && e.target !== anchor) close(); };
+      close = function(){ m.remove(); document.removeEventListener('mousedown', away, true); };
+      setTimeout(function(){ document.addEventListener('mousedown', away, true); m.querySelector('input').focus(); }, 0);
+      m.querySelector('input').oninput = function(e){ paint(e.target.value); };
+    } else {
+      var sh = sheet({ title: 'Font', html: '<label class="lw-field" style="margin-bottom:6px"><input class="lw-fp-q" placeholder="Search fonts"></label><div class="lw-fp-l"></div>' });
+      box = sh.body.querySelector('.lw-fp-l'); close = sh.close;
+      sh.body.querySelector('input').oninput = function(e){ paint(e.target.value); };
+    }
+    paint('');
+  };
+  // Toolbar button for a font item ({ font: true, value(), set(v) })
+  function fontBtnHTML(it){
+    var v = it.value ? it.value() : '', e = fontEntry(v), name = v ? (e ? e.n : fontFirst(v)) : (it.themeLabel || 'Default');
+    if (v) LW.loadFont(v);
+    return '<button type="button" class="lw-dd lw-fontbtn" data-lw-font="' + it.id + '" title="Font" style="' + (it.w ? 'width:' + it.w + 'px;' : '') + (v ? 'font-family:' + esc(v) + ';' : '') + '"><span>' + esc(name) + '</span>' + I('chevD', 14, 2) + '</button>';
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-lw-font]'); if (!b || !S) return;
+    var it = S.items[b.dataset.lwFont]; if (!it) return;
+    e.preventDefault();
+    LW.fontPicker(b, it.value ? it.value() : '', function(v){ if (it.set) it.set(v); setTimeout(function(){ refreshToolbar(S); }, 30); }, it.themeLabel);
+  });
 
   /* ---------------- sheets, prompts and menus ---------------- */
   function sheet(o){
@@ -249,7 +367,7 @@
     document.body.appendChild(fr);
     var d = fr.contentWindow.document;
     d.open();
-    d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(opts.title || 'Stittch') + '</title><style>@page{size:' + (opts.landscape ? 'A4 landscape' : 'A4') + ';margin:' + (opts.margin || '18mm') + '}body{font-family:Georgia,"Times New Roman",serif;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}' + (opts.css || '') + '</style></head><body>' + html + '</body></html>');
+    d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(opts.title || 'Stittch') + '</title>' + LW.fontLinks() + '<style>@page{size:' + (opts.landscape ? 'A4 landscape' : 'A4') + ';margin:' + (opts.margin || '18mm') + '}body{font-family:Georgia,"Times New Roman",serif;color:#111;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}' + (opts.css || '') + '</style></head><body>' + html + '</body></html>');
     d.close();
     var go = function(){ try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Printing is blocked here'); } setTimeout(function(){ fr.remove(); }, 60000); };
     var imgs = d.images, left = imgs.length; if (!left) setTimeout(go, 250); else { var t = setTimeout(go, 2500); Array.prototype.forEach.call(imgs, function(im){ if (im.complete) { if (--left === 0) { clearTimeout(t); setTimeout(go, 150); } } else im.onload = im.onerror = function(){ if (--left === 0) { clearTimeout(t); setTimeout(go, 150); } }; }); }
@@ -350,10 +468,26 @@
       if (!/^[0-9a-f-]{36}$/i.test(String(a.fileId || ''))) return '';
       var k = KIND[a.kind] ? a.kind : 'doc';
       return '<button type="button" class="lw-mcard" onclick="event.stopPropagation();LW.openFile(\'' + a.fileId + '\')">' + ftIcon(k, 24) +
-        '<span style="min-width:0;flex:1"><b>' + esc(a.name || ('Untitled ' + KIND[k].noun)) + '</b><small>' + KIND[k].label + ', edit it together</small></span><span class="lw-open">Open</span></button>';
+        '<span style="min-width:0;flex:1"><b>' + esc(a.name || ('Untitled ' + KIND[k].noun)) + '</b><small data-lwcard="' + a.fileId + '">' + KIND[k].label + ', edit it together</small></span>' +
+        '<span class="lw-cshare" role="button" aria-label="Share to another chat" onclick="event.stopPropagation();LW.shareFromCard(\'' + a.fileId + '\')">' + I('share', 18) + '</span><span class="lw-open">Open</span><span class="lw-cardx" data-lwcardx="' + a.fileId + '"></span></button>';
     }).join('');
   };
   LW.previewText = function(a){ var k = KIND[a && a.kind] ? a.kind : 'doc'; return 'Shared a ' + KIND[k].noun + (a && a.name ? ': ' + a.name : ''); };
+
+  // Ask for a name, make the file, post its card in the chat and open it
+  LW.newFile = async function(convoId, k, btn, before){
+    try { await LW.more(); } catch (e) { toast("That didn't load. Check your connection and try again."); return; }
+    return LW.templatePicker(convoId, k, before);
+  };
+  // Open a Word, Excel or PowerPoint file from the phone as a live file in this chat
+  LW.importPick = async function(convoId){
+    try { await LW.more(); } catch (e) { toast("That didn't load. Check your connection and try again."); return; }
+    return LW.importFromDevice(convoId);
+  };
+  LW.importChatFile = async function(encUrl, encName){
+    try { await LW.more(); } catch (e) { toast("That didn't load. Check your connection and try again."); return; }
+    return LW.importFromChat(decodeURIComponent(encUrl), decodeURIComponent(encName || ''));
+  };
 
   /* ---------------- chat: "Work together, live" sheet ---------------- */
   LW.openWorkSheet = async function(convoId){
@@ -364,21 +498,12 @@
       '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px">Everyone in this chat can open it, edit it and watch it change as you type.</div>' +
       '<div class="lw-sec">Start something new</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">' +
       ['doc','sheet','slides'].map(function(k){ return '<button class="lw-t" data-new="' + k + '" style="min-height:84px;font-size:12.5px">' + I(k === 'doc' ? 'doc' : k === 'sheet' ? 'sheetI' : 'slide', 26) + KIND[k].label + '</button>'; }).join('') + '</div>' +
+      '<button class="lw-imp" data-imp>' + I('download', 20) + '<span><b>Open a Word, Excel or PowerPoint file</b><small>It becomes a live file everyone here can edit</small></span></button>' +
       '<div class="lw-sec">In this chat</div><div class="lw-list" data-list><div class="lw-load" style="padding:18px"><span class="lw-spin"></span></div></div>' });
     s.body.querySelectorAll('[data-new]').forEach(function(b){
-      b.onclick = async function(){
-        var k = b.dataset.new;
-        var v = await LW.form('New ' + KIND[k].noun, [{ name: 't', label: 'Name', value: '', placeholder: k === 'doc' ? 'Group report' : k === 'sheet' ? 'Survey data' : 'Presentation' }], 'Create');
-        if (!v) return;
-        b.disabled = true;
-        var f = await LW.create(convoId, k, v.t.trim() || null);
-        b.disabled = false;
-        if (!f) return;
-        s.close();
-        LW.postCard(convoId, f);
-        LW.openFile(f.id, f);
-      };
+      b.onclick = function(){ LW.newFile(convoId, b.dataset.new, b, function(){ s.close(); }); };
     });
+    s.body.querySelector('[data-imp]').onclick = function(){ s.close(); LW.importPick(convoId); };
     var rows = await LW.listFiles(convoId, true);
     var box = s.body.querySelector('[data-list]'); if (!box) return;
     if (!rows.length) { box.innerHTML = '<div class="lw-empty">Nothing yet. Start a document, spreadsheet or slides above.</div>'; return; }
@@ -439,17 +564,113 @@
       loadCss();
       fillSlot(slot, cid);
     });
-    document.querySelectorAll('.cv-attach-grid').forEach(function(g){
-      if (g.querySelector('.lw-attach')) return;
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'cv-attach-item lw-attach';
-      b.innerHTML = '<span class="cv-attach-tile" style="color:#6b7280;"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 016.5 3H14l5 5v11.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 015 19.5z" fill="currentColor"/><path d="M8.5 16.2l1.2-3.2 5.2-5.2a1.1 1.1 0 011.6 1.6L11.3 14.6z" fill="#fff"/></svg></span><span class="cv-attach-label">Work live</span>';
-      b.onclick = function(){ try { closeConvoAttachSheet(); } catch (e) {} setTimeout(function(){ LW.openWorkSheet(); }, 60); };
-      g.appendChild(b);
+    var cid = (typeof activeConvoId !== 'undefined') ? activeConvoId : null;
+    if (!cid) return;
+    var WL_IC = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h4"/><path d="M14 3v5h5M19 8v2"/><path d="M13.5 20.5l.8-2.7 5.4-5.4a1.4 1.4 0 012 2l-5.4 5.4z"/></svg>';
+    // A: "Work live" icon in the chat header, with a green dot while someone is working in a file
+    document.querySelectorAll('.cv-wa-acts').forEach(function(acts){
+      var btn = acts.querySelector('.lw-hd');
+      if (!btn) {
+        loadCss();
+        btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cv-act lw-hd'; btn.title = 'Work live'; btn.setAttribute('aria-label', 'Work live');
+        btn.innerHTML = WL_IC + '<i class="lw-hd-dot"></i>';
+        btn.onclick = function(){ LW.openWorkSheet(); };
+        acts.insertBefore(btn, acts.firstChild);
+      }
+      if (btn.dataset.cid === String(cid)) return;
+      btn.dataset.cid = String(cid);
+      var st = watchConvo(cid);
+      var paint = function(){
+        if (btn.dataset.cid !== String(cid)) return;
+        var here = st ? st.byFile() : {};
+        var live = Object.keys(here).some(function(k){ return here[k].length; });
+        btn.classList.toggle('lw-hd-on', live);
+        btn.title = live ? 'Work live, someone is editing now' : 'Work live';
+      };
+      paint();
+      if (st) st.listeners.push(function(){ if (document.body.contains(btn)) paint(); });
+    });
+    // C: "Work together, live" section in the attach sheet
+    document.querySelectorAll('#convo-attach-sheet').forEach(function(sh){
+      var sec = sh.querySelector('.lw-att');
+      if (!sec) {
+        loadCss();
+        sec = document.createElement('div'); sec.className = 'lw-att';
+        sec.innerHTML = '<div class="lw-att-h">Work together, live</div><div class="lw-att-tiles">' +
+          ['doc','sheet','slides'].map(function(k){ return '<button type="button" class="lw-att-t" data-new="' + k + '"><span>' + I(k === 'doc' ? 'doc' : k === 'sheet' ? 'sheetI' : 'slide', 24) + '</span>' + KIND[k].label + '</button>'; }).join('') +
+          '</div><button type="button" class="lw-att-imp" data-imp>' + I('download', 18) + '<span>Open a Word, Excel or PowerPoint file</span></button><div class="lw-att-list"></div>';
+        var grid = sh.querySelector('.cv-attach-grid'); if (grid && grid.nextSibling) sh.insertBefore(sec, grid.nextSibling); else sh.appendChild(sec);
+        var shut = function(){ try { closeConvoAttachSheet(); } catch (e) {} };
+        sec.querySelectorAll('[data-new]').forEach(function(b){ b.onclick = function(){ var c = activeConvoId; shut(); LW.newFile(c, b.dataset.new, null); }; });
+        sec.querySelector('[data-imp]').onclick = function(){ var c = activeConvoId; shut(); LW.importPick(c); };
+      }
+      if (sec.dataset.cid === String(cid)) return;
+      sec.dataset.cid = String(cid);
+      var st = watchConvo(cid);
+      var paint = function(){
+        if (sec.dataset.cid !== String(cid)) return;
+        LW.listFiles(cid).then(function(rows){
+          if (sec.dataset.cid !== String(cid)) return;
+          var here = st ? st.byFile() : {};
+          var box = sec.querySelector('.lw-att-list');
+          box.innerHTML = rows.slice(0, 2).map(function(f){
+            var ppl = here[f.id] || [];
+            var line = ppl.length ? (ppl.length === 1 ? ppl[0].name.split(' ')[0] + ' is editing now' : ppl.length + ' people editing now') : editedLine(f);
+            return '<div class="lw-att-row">' + ftIcon(f.kind, 22) + '<span><b>' + esc(f.title) + '</b><small>' + esc(line) + '</small></span><button type="button" class="lw-att-open" data-open="' + f.id + '">Open</button></div>';
+          }).join('') + (rows.length > 2 ? '<button type="button" class="lw-att-all">See all ' + rows.length + ' files</button>' : '');
+          box.querySelectorAll('[data-open]').forEach(function(b){ b.onclick = function(){ try { closeConvoAttachSheet(); } catch (e) {} LW.openFile(b.dataset.open); }; });
+          var all = box.querySelector('.lw-att-all'); if (all) all.onclick = function(){ try { closeConvoAttachSheet(); } catch (e) {} LW.openWorkSheet(); };
+        });
+      };
+      paint();
+      if (st) st.listeners.push(function(){ if (document.body.contains(sec)) paint(); });
     });
   }
+  // Live cards in chat bubbles show the deadline and how many tasks are done
+  var cardInfo = {}, cardAsk = {};
+  function dueText(iso){
+    var d = new Date(iso), now = new Date(), ms = d - now;
+    if (ms < 0) return { t: 'Past due', c: 'late' };
+    var day = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var days = Math.round((day(d) - day(now)) / 86400000);
+    var wd = d.toLocaleDateString(undefined, { weekday: 'long' });
+    if (days === 0) return { t: ms < 3 * 3600000 ? 'Due in ' + Math.max(1, Math.round(ms / 3600000)) + (Math.round(ms / 3600000) === 1 ? ' hour' : ' hours') : 'Due today', c: 'soon' };
+    if (days === 1) return { t: 'Due tomorrow', c: 'soon' };
+    if (days < 7) return { t: 'Due ' + wd + ', ' + days + ' days left', c: days <= 3 ? 'soon' : '' };
+    return { t: 'Due ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), c: '' };
+  }
+  LW.dueText = dueText;
+  function paintCard(el, f){
+    if (!f) { el.innerHTML = ''; return; }
+    var h = '';
+    if (f.due_at) { var d = dueText(f.due_at); h += '<span class="lw-duepill ' + d.c + '">' + esc(d.t) + '</span>'; }
+    if (f.tasks_total) h += '<span class="lw-prog"><i style="width:' + Math.round(100 * f.tasks_done / f.tasks_total) + '%"></i></span><span class="lw-progt">' + f.tasks_done + ' of ' + f.tasks_total + ' tasks</span>';
+    el.innerHTML = h; el.style.display = h ? '' : 'none';
+  }
+  function fillCards(){
+    var els = Array.prototype.slice.call(document.querySelectorAll('[data-lwcardx]'));
+    if (!els.length) return;
+    var need = [];
+    els.forEach(function(el){ var id = el.dataset.lwcardx; var hit = cardInfo[id]; if (hit && Date.now() - hit.t < 60000) { if (el.dataset.done !== String(hit.t)) { el.dataset.done = String(hit.t); paintCard(el, hit.f); } } else if (!cardAsk[id]) need.push(id); });
+    if (!need.length || !sb()) return;
+    need = need.slice(0, 40); need.forEach(function(id){ cardAsk[id] = 1; });
+    sb().from('live_files').select('id,due_at,tasks_done,tasks_total').in('id', need).then(function(r){
+      var t = Date.now();
+      need.forEach(function(id){ delete cardAsk[id]; cardInfo[id] = { t: t, f: null }; });
+      (r.data || []).forEach(function(f){ cardInfo[f.id] = { t: t, f: f }; });
+      fillCards();
+    }, function(){ need.forEach(function(id){ delete cardAsk[id]; }); });
+  }
+  LW.forgetCard = function(id){ delete cardInfo[id]; fillCards(); };
+  // Opened from a push notification while the app was closed: /?livefile=<id>
+  (function(){
+    try {
+      var q = new URLSearchParams(location.search), id = q.get('livefile'), cm = q.get('comment'); if (!id) return;
+      var tries = 0, t = setInterval(function(){ if (myId() && typeof convoMeta !== 'undefined') { clearInterval(t); try { history.replaceState(history.state, '', location.pathname); } catch (e) {} LW.openFile(id, null, { comment: cm }); } else if (++tries > 40) clearInterval(t); }, 500);
+    } catch (e) {}
+  })();
   var scanT = null;
-  new MutationObserver(function(){ if (scanT) return; scanT = setTimeout(function(){ scanT = null; scanChat(); }, 120); }).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver(function(){ if (scanT) return; scanT = setTimeout(function(){ scanT = null; scanChat(); try { fillCards(); } catch (e) {} }, 120); }).observe(document.documentElement, { childList: true, subtree: true });
 
   /* =====================================================================================
      The editor session
@@ -465,7 +686,7 @@
     if (S && !S.closed) { e.stopImmediatePropagation(); LW.closeFile(true); }
   }, true);
 
-  LW.openFile = async function(fileId, row){
+  LW.openFile = async function(fileId, row, opts){
     if (!/^[0-9a-f-]{36}$/i.test(String(fileId || ''))) return;
     if (S && S.file && S.file.id === fileId) return;
     if (S) await LW.closeFile();
@@ -484,6 +705,7 @@
       if (fr.error || !fr.data || fr.data.trashed) throw new Error(fr.error ? fr.error.message : 'gone');
       if (sess.closed) return;
       var file = fr.data; sess.file = file;
+      try { var rr = await c.rpc('live_file_role', { fid: file.id }); sess.role = (rr && !rr.error && rr.data) ? rr.data : 'edit'; } catch (e) { sess.role = 'edit'; }
       var mod = await LW.kindModule(file.kind);
       var Y = window.LWV.Y;
       var ydoc = new Y.Doc();
@@ -500,7 +722,15 @@
       sess.aw.setLocalStateField('user', sess.me);
       buildShell(sess);
       mod.mount(ctxFor(sess));
+      try { if (mod.setMode) mod.setMode(sess.role); } catch (e) {}
       sess.opening = false;
+      if (sess.role !== 'edit') { var rb = root.querySelector('[data-role]'); if (rb) { rb.textContent = sess.role === 'comment' ? 'You can comment' : 'View only'; rb.style.display = ''; } }
+      if (sess.role !== 'edit') {
+        root.classList.add('lw-ro');
+        if (sess.role === 'comment' && mod.addComment) { var cb = document.createElement('div'); cb.className = 'lw-cbar'; cb.innerHTML = '<button type="button">' + I('cmt', 18) + (sess.kind === 'sheet' ? 'Comment on this cell' : 'Select text, then tap to comment') + '</button>'; cb.querySelector('button').onclick = function(){ mod.addComment(); }; var qk = root.querySelector('[data-quick]'); if (qk) qk.parentNode.insertBefore(cb, qk); }
+      }
+      if (opts && opts.comment && mod.showComment) setTimeout(function(){ try { mod.showComment(opts.comment); } catch (e) {} }, 400);
+      if (file.due_at) LW.more().then(function(){ LW.paintDue(sess); }).catch(function(){});
       renderToolbar(sess);
       connect(sess);
       ydoc.on('update', function(u, origin){ onLocalUpdate(sess, u, origin); });
@@ -596,6 +826,7 @@
   }
   function onLocalUpdate(sess, u, origin){
     if (origin === 'remote' || origin === 'load' || sess.closed) return;
+    if (sess.role === 'view') return;
     if (u.length < 150000) send(sess, 'up', { u: b64e(u) }); else sess.needPoke = true;
     sess.pend.push(u);
     sess.dirtyAt = Date.now();
@@ -628,7 +859,7 @@
   }
   // Folds the saved updates into one starting state now and then, so files open quickly.
   async function compact(sess){
-    if (sess.closed || sess.compacting || sess.pend.length) return;
+    if (sess.closed || sess.compacting || sess.pend.length || sess.role === 'view') return;
     sess.compacting = true;
     try {
       var c = sb();
@@ -709,7 +940,7 @@
           '<button class="lw-ib lw-mob" data-share aria-label="Share">' + I('share', 21) + '</button>' +
           '<button class="lw-ib lw-mob" data-more aria-label="More">' + I('more', 22) + '</button>' +
         '</div></div>' +
-      '<div class="lw-topic"><div class="lw-tt"><span class="lw-title" data-title spellcheck="false">' + esc(sess.file.title) + '</span><span class="lw-st" data-status></span></div><span class="lw-avs lw-mob" data-people></span></div>' +
+      '<div class="lw-topic"><div class="lw-tt"><span class="lw-title" data-title spellcheck="false">' + esc(sess.file.title) + '</span><span class="lw-st" data-status></span><span class="lw-role" data-role style="display:none"></span><span class="lw-due" data-due style="display:none"></span></div><span class="lw-avs lw-mob" data-people></span></div>' +
       '<div class="lw-tabs lw-desk" data-tabs></div><div class="lw-rib lw-desk" data-rib></div>' +
       '<div class="lw-qt lw-mob" data-quick></div>' +
       '<div class="lw-main">' + (mod.side ? '<div class="lw-side lw-desk" id="lw-side"></div>' : '') + '<div class="lw-body" id="lw-body"></div>' + (mod.right ? '<div class="lw-rp lw-desk" id="lw-rp"></div>' : '') + '</div>' +
@@ -720,7 +951,7 @@
     root.querySelector('[data-export]').onclick = function(e){ exportMenu(sess, e.currentTarget); };
     root.querySelector('[data-more]').onclick = function(e){ moreMenu(sess, e.currentTarget); };
     var t = root.querySelector('[data-title]');
-    t.onclick = function(){ if (isDesk()) { t.contentEditable = 'true'; t.focus(); document.execCommand && document.execCommand('selectAll', false, null); } else renameFile(sess); };
+    t.onclick = function(){ if (!LW.can('edit')) { LW.noEdit(); return; } if (isDesk()) { t.contentEditable = 'true'; t.focus(); document.execCommand && document.execCommand('selectAll', false, null); } else renameFile(sess); };
     t.onkeydown = function(e){ if (e.key === 'Enter') { e.preventDefault(); t.blur(); } if (e.key === 'Escape') { t.textContent = sess.file.title; t.blur(); } };
     t.onblur = function(){ if (t.contentEditable !== 'true') return; t.contentEditable = 'false'; var v = t.textContent.trim(); if (v && v !== sess.file.title) setTitle(sess, v); else t.textContent = sess.file.title; };
     // generic clicks on tool buttons
@@ -750,12 +981,15 @@
         { id: 'f-rename', icon: 'pen', label: 'Rename', run: function(){ renameFile(sess); } },
         { id: 'f-copy', icon: 'copy', label: 'Make a copy', run: function(){ copyFile(sess); } },
         { id: 'f-ver', icon: 'save', label: 'Save a version', run: async function(){ var v = await LW.form('Save a version', [{ name: 'l', label: 'Name this version', placeholder: 'First draft' }], 'Save'); if (!v) return; var ok = await saveVersion(sess, v.l.trim() || 'Saved version'); toast(ok ? 'Version saved' : "That didn't save. Try again."); } },
-        { id: 'f-hist', icon: 'hist', label: 'Changes', run: function(){ openChanges(sess); } }
+        { id: 'f-hist', icon: 'hist', label: 'Changes', run: function(){ openChanges(sess); } },
+        { id: 'f-due', icon: 'timer', label: 'Due date', run: function(){ LW.more().then(function(){ LW.dueSheet(sess); }); } },
+        { id: 'f-report', icon: 'stats', label: 'Contribution report', run: function(){ LW.more().then(function(){ LW.openReport(sess); }); } }
       ] },
       { name: 'Export', items: (sess.mod.exports ? sess.mod.exports() : []).map(function(x){ return { id: 'f-x-' + x.id, icon: x.icon || 'download', label: x.label, run: function(){ runExport(sess, x); } }; }).concat([{ id: 'f-send', icon: 'send', label: 'Send a copy to the chat', run: function(){ sendCopyToChat(sess); } }]) },
       { name: 'Share', items: [
         { id: 'f-share', icon: 'share', label: 'Share in chat', run: function(){ LW.postCard(sess.file.convo_id, sess.file).then(function(ok){ toast(ok ? 'Shared in the chat' : 'Saved. It will send when you are back online'); }); } },
-        { id: 'f-share2', icon: 'users', label: 'Share to another chat', run: function(){ shareElsewhere(sess); } }
+        { id: 'f-share2', icon: 'users', label: 'Share to another chat', run: function(){ shareElsewhere(sess); } },
+        { id: 'f-access', icon: 'lock', label: 'Who has access', run: function(){ LW.openAccess(sess.file); } }
       ].concat(del ? [{ id: 'f-del', icon: 'trash', label: 'Delete', run: function(){ deleteFile(sess); } }] : []) }
     ] };
   }
@@ -770,6 +1004,7 @@
     if (it.children) it.children().forEach(function(c){ sess.items[c.id] = c; });
     var on = it.on && safeOn(it) ? ' on' : '';
     var title = esc(it.title || it.label || '');
+    if (it.kind === 'select' && it.font) return fontBtnHTML(it);
     if (it.kind === 'select') {
       var cur = it.value ? it.value() : '';
       return '<select class="lw-dd" data-lw-set="' + it.id + '" title="' + title + '" style="' + (it.w ? 'width:' + it.w + 'px;' : '') + '">' + it.options.map(function(o){ var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>';
@@ -814,6 +1049,7 @@
     if (!sess || sess.closed) return;
     document.querySelectorAll('[data-lw-run]').forEach(function(b){ var it = sess.items[b.dataset.lwRun]; if (it && it.on) b.classList.toggle('on', safeOn(it)); });
     document.querySelectorAll('[data-lw-set]').forEach(function(s){ var it = sess.items[s.dataset.lwSet]; if (it && it.value && document.activeElement !== s) { var v = it.value(); if (v != null && s.value !== String(v)) s.value = String(v); } });
+    document.querySelectorAll('[data-lw-font]').forEach(function(b){ var it = sess.items[b.dataset.lwFont]; if (!it) return; var v = it.value ? it.value() : '', e = fontEntry(v); var nm = v ? (e ? e.n : fontFirst(v)) : (it.themeLabel || 'Default'); var sp = b.querySelector('span'); if (sp && sp.textContent !== nm) sp.textContent = nm; b.style.fontFamily = v || ''; if (v) LW.loadFont(v); });
     if (sess.mod.refreshExtra) sess.mod.refreshExtra();
   }
   LW.refresh = function(){ if (S) refreshToolbar(S); };
@@ -909,7 +1145,7 @@
     LW.logChange('rename', 'renamed it to "' + v + '"', null, 1);
     delete listCache[sess.file.convo_id];
   }
-  async function renameFile(sess){ var v = await LW.form('Rename', [{ name: 't', label: 'Name', value: sess.file.title }], 'Save'); if (v && v.t.trim()) setTitle(sess, v.t); }
+  async function renameFile(sess){ if (!LW.can('edit')) { LW.noEdit(); return; } var v = await LW.form('Rename', [{ name: 't', label: 'Name', value: sess.file.title }], 'Save'); if (v && v.t.trim()) setTitle(sess, v.t); }
   async function copyFile(sess){
     var f = await LW.create(sess.file.convo_id, sess.file.kind, ('Copy of ' + sess.file.title).slice(0, 120), sess.Y.encodeStateAsUpdate(sess.ydoc));
     if (f) { toast('Copy made'); LW.openFile(f.id, f); }
@@ -921,23 +1157,96 @@
     if (r.error) { toast("It couldn't be deleted"); return; }
     toast('Deleted'); LW.closeFile();
   }
-  async function shareElsewhere(sess){
+  function chatList(skip){
     var list = [];
-    try { Object.keys(convoMeta).forEach(function(id){ var m = convoMeta[id]; if (!m || id === sess.file.convo_id || m.isMeeting) return; list.push({ id: id, name: (typeof convoDisplayName === 'function' ? convoDisplayName(m) : m.name) || 'Chat', group: m.icon === 'users' }); }); } catch (e) {}
-    if (!list.length) { toast('No other chats yet'); return; }
-    var s = sheet({ title: 'Share to another chat', html: '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 8px">Everyone in the chat you pick can open and edit it too.</div><div class="lw-list">' + list.slice(0, 80).map(function(c, i){ return '<button class="lw-li" data-i="' + i + '"><span class="lw-li-ic">' + I(c.group ? 'users' : 'send', 20) + '</span><span style="flex:1">' + esc(c.name) + '</span></button>'; }).join('') + '</div>' });
-    s.body.querySelectorAll('[data-i]').forEach(function(b){ b.onclick = async function(){
-      var c = list[+b.dataset.i]; s.close();
-      var r = await sb().from('live_file_shares').insert({ file_id: sess.file.id, convo_id: c.id, shared_by: sess.me.uid });
-      if (r.error && !/duplicate/i.test(r.error.message || '')) { toast("It couldn't be shared to that chat"); return; }
-      var ok = await LW.postCard(c.id, sess.file);
-      toast(ok ? 'Shared to ' + c.name : 'Shared. The message will send when you are back online');
-    }; });
+    try { Object.keys(convoMeta).forEach(function(id){ var m = convoMeta[id]; if (!m || (skip && skip.indexOf(id) >= 0) || m.isMeeting) return; list.push({ id: id, name: (typeof convoDisplayName === 'function' ? convoDisplayName(m) : m.name) || 'Chat', group: m.icon === 'users', t: m.lastTime || m.time || 0 }); }); } catch (e) {}
+    list.sort(function(a, b){ return (b.t || 0) - (a.t || 0); });
+    return list;
   }
+  LW.chatName = function(id){ try { var m = convoMeta[id]; return m ? ((typeof convoDisplayName === 'function' ? convoDisplayName(m) : m.name) || 'Chat') : 'Another chat'; } catch (e) { return 'Another chat'; } };
+  // Gives another chat access to the same live file (not a copy). Quiet when it is already shared there.
+  LW.shareTo = async function(fileId, convoId, role){
+    var me = await ensureMe(); if (!me || !fileId || !convoId) return false;
+    var c = sb();
+    var f = await c.from('live_files').select('convo_id').eq('id', fileId).maybeSingle();
+    if (f.data && f.data.convo_id === convoId) return true;
+    var r = await c.from('live_file_shares').upsert({ file_id: fileId, convo_id: convoId, shared_by: me, role: role || 'edit' }, { onConflict: 'file_id,convo_id', ignoreDuplicates: !role });
+    if (r.error && !/duplicate/i.test(r.error.message || '')) { console.warn('share', r.error); return false; }
+    delete listCache[convoId];
+    return true;
+  };
+  // Pick a chat and an access level, then the card goes into that chat
+  LW.shareSheet = async function(file){
+    var list = chatList([file.convo_id]);
+    if (!list.length) { toast('No other chats yet'); return; }
+    var role = 'edit';
+    var s = sheet({ title: 'Share to another chat', html:
+      '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 10px">They get the same live file, not a copy. Changes show for everyone.</div>' +
+      '<div class="lw-sec" style="margin-top:0">People in that chat</div><div class="lw-rolepick">' + ['edit', 'comment', 'view'].map(function(r){ return '<button type="button" data-r="' + r + '"' + (r === role ? ' class="on"' : '') + '>' + LW.ROLE_LABEL[r] + '</button>'; }).join('') + '</div>' +
+      '<label class="lw-field" style="margin-top:12px"><input data-q placeholder="Search chats"></label>' +
+      '<div class="lw-list" data-l></div>' });
+    var paint = function(q){
+      q = (q || '').toLowerCase();
+      var rows = list.filter(function(c){ return !q || c.name.toLowerCase().indexOf(q) >= 0; }).slice(0, 80);
+      s.body.querySelector('[data-l]').innerHTML = rows.map(function(c){ return '<button class="lw-li" data-id="' + esc(c.id) + '"><span class="lw-li-ic">' + I(c.group ? 'users' : 'user', 20) + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.name) + '</span></button>'; }).join('') || '<div class="lw-empty">No chats match</div>';
+      s.body.querySelectorAll('[data-id]').forEach(function(b){ b.onclick = async function(){
+        var c = list.find(function(x){ return x.id === b.dataset.id; }); s.close();
+        var ok = await LW.shareTo(file.id, c.id, role);
+        if (!ok) { toast("It couldn't be shared to that chat"); return; }
+        var sent = await LW.postCard(c.id, file);
+        toast(sent ? 'Shared to ' + c.name : 'Shared. The message will send when you are back online');
+      }; });
+    };
+    s.body.querySelectorAll('[data-r]').forEach(function(b){ b.onclick = function(){ role = b.dataset.r; s.body.querySelectorAll('[data-r]').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
+    s.body.querySelector('[data-q]').oninput = function(e){ paint(e.target.value); };
+    paint('');
+  };
+  async function shareElsewhere(sess){ if (!LW.can('edit')) { toast('Only people who can edit can share this file'); return; } LW.shareSheet(sess.file); }
+  // Share straight from the card in a chat, without opening the file
+  LW.shareFromCard = async function(fileId){
+    var c = sb(); if (!c) return;
+    var r = await c.from('live_files').select('id,convo_id,kind,title').eq('id', fileId).maybeSingle();
+    if (!r.data) { toast("This file can't be shared"); return; }
+    var role = await c.rpc('live_file_role', { fid: fileId });
+    if (role && role.data && role.data !== 'edit') { toast('Only people who can edit can share this file'); return; }
+    LW.shareSheet(r.data);
+  };
+  // Who has access: the chat it was made in, plus every chat it was shared to
+  LW.openAccess = async function(file){
+    var c = sb(); var me = await ensureMe();
+    var s = sheet({ title: 'Who has access', html: '<div class="lw-load" style="padding:20px"><span class="lw-spin"></span></div>' });
+    var paint = async function(){
+      var f = await c.from('live_files').select('id,convo_id,base_role,created_by').eq('id', file.id).maybeSingle();
+      var sh = await c.from('live_file_shares').select('convo_id,role,shared_by').eq('file_id', file.id);
+      if (!f.data) { s.body.innerHTML = '<div class="lw-empty">This file is gone</div>'; return; }
+      var owner = f.data.created_by === me;
+      var row = function(name, sub, role, key, canChange, canRemove){
+        return '<div class="lw-acc"><span class="lw-li-ic">' + I('users', 20) + '</span><span style="flex:1;min-width:0"><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></span>' +
+          (canChange ? '<select data-k="' + esc(key) + '">' + ['edit', 'comment', 'view'].map(function(r){ return '<option value="' + r + '"' + (r === role ? ' selected' : '') + '>' + LW.ROLE_LABEL[r] + '</option>'; }).join('') + '</select>' : '<span class="lw-acc-r">' + LW.ROLE_LABEL[role] + '</span>') +
+          (canRemove ? '<button class="lw-acc-x" data-x="' + esc(key) + '" aria-label="Remove access">' + I('x', 18) + '</button>' : '') + '</div>';
+      };
+      s.body.innerHTML = '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 10px">Whoever made the file can always edit it.</div>' +
+        row(LW.chatName(f.data.convo_id), 'Where it was made', f.data.base_role, 'base', owner, false) +
+        (sh.data || []).map(function(x){ var mine = owner || x.shared_by === me; return row(LW.chatName(x.convo_id), 'Shared to this chat', x.role, x.convo_id, mine, mine); }).join('');
+      s.body.querySelectorAll('select[data-k]').forEach(function(sel){ sel.onchange = async function(){
+        var k = sel.dataset.k, r;
+        if (k === 'base') r = await c.from('live_files').update({ base_role: sel.value }).eq('id', file.id);
+        else r = await c.from('live_file_shares').update({ role: sel.value }).eq('file_id', file.id).eq('convo_id', k);
+        toast(r.error ? "That couldn't be changed" : 'Updated');
+      }; });
+      s.body.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = async function(){
+        if (!(await LW.confirm('Remove access?', 'People in ' + LW.chatName(b.dataset.x) + ' will no longer be able to open this file.', 'Remove'))) return;
+        var r = await c.from('live_file_shares').delete().eq('file_id', file.id).eq('convo_id', b.dataset.x);
+        if (r.error) toast("That couldn't be removed"); else { delete listCache[b.dataset.x]; paint(); }
+      }; });
+    };
+    paint();
+  };
   function shareMenu(sess, anchor){
     LW.menu(Object.assign(anchor, { title: 'Share' }), [
       { icon: 'share', label: 'Share in this chat', run: function(){ LW.postCard(sess.file.convo_id, sess.file).then(function(ok){ toast(ok ? 'Shared in the chat' : 'It will send when you are back online'); }); } },
       { icon: 'users', label: 'Share to another chat', run: function(){ shareElsewhere(sess); } },
+      { icon: 'lock', label: 'Who has access', run: function(){ LW.openAccess(sess.file); } },
       { icon: 'send', label: 'Send a copy to the chat as a file', run: function(){ sendCopyToChat(sess); } },
       { icon: 'download', label: 'Download', run: function(){ exportMenu(sess, anchor); } }
     ].concat(navigator.share ? [{ icon: 'share', label: 'Share to another app', run: function(){ shareOut(sess); } }] : []));
@@ -951,6 +1260,9 @@
     var items = [
       { icon: 'download', label: 'Export and download', run: function(){ exportMenu(sess, anchor); } },
       { icon: 'hist', label: 'Changes and who did what', run: function(){ openChanges(sess); } },
+      { icon: 'stats', label: 'Contribution report', run: function(){ LW.more().then(function(){ LW.openReport(sess); }); } },
+      { icon: 'timer', label: 'Due date and reminders', run: function(){ LW.more().then(function(){ LW.dueSheet(sess); }); } },
+      { icon: 'lock', label: 'Who has access', run: function(){ LW.openAccess(sess.file); } },
       { icon: 'restore', label: 'Earlier versions', run: function(){ openVersions(sess); } },
       { icon: 'save', label: 'Save a version', run: function(){ sess.items['f-ver'] && sess.items['f-ver'].run(); } }
     ];
