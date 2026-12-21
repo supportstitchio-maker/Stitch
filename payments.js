@@ -528,18 +528,17 @@
     s = s.replace(/[_-]+/g, ' ');
     return s && s === s.toLowerCase() ? s.replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); }) : s;
   }
-  // What the QR opens: the person's own profile, the same link the profile "share / scan" QR uses (/u/<username>),
-  // so scanning a receipt shows their profile. Only the public username goes in the link, never a coupon code or any
-  // private detail. If the username isn't known yet, it falls back to the receipt check page (receipt.html, via /r/<id>).
+  // What the QR opens: the public receipt check page (receipt.html, via /r/<id>). Only the receipt id goes in the link,
+  // never a coupon code or any private detail.
   function myUsername(){
     try { var u = (typeof profileData !== 'undefined' && profileData && profileData.username) ? String(profileData.username).replace(/^@/, '').trim() : ''; return u; } catch (e) { return ''; }
   }
   function receiptLink(rec){
-    var u = myUsername();
-    return u ? 'https://stittch.com/u/' + encodeURIComponent(u) + '?s=r' : 'https://stittch.com/r/' + encodeURIComponent(rec.id); // ?s=r = scanned from a receipt (plays the flip animation)
+    // Always the receipt check page (receipt.html, via /r/<id>): scanning opens the receipt with its verify animation.
+    return 'https://stittch.com/r/' + encodeURIComponent(rec.id);
   }
   // Small caption under the QR: the @username when the QR opens a profile, otherwise the receipt reference.
-  function qrCaption(rec, fallback){ var u = myUsername(); return u ? '@' + u : fallback; }
+  function qrCaption(rec, fallback){ return fallback; }
   function receiptModel(rec){
     var d = new Date(rec.at), no = receiptNo(rec);
     var dateStr = dayShort(d) + ' ' + d.getFullYear(), timeStr = timeOf(d);
@@ -588,7 +587,8 @@
     var el = document.createElement('div');
     el.id = 'pay-receipt-modal'; el.className = 'tk-modal'; el.__t0 = Date.now(); el.__pending = !model;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Receipt');
-    el.innerHTML = '<div class="tk-scrim" onclick="payCloseReceipt()"></div>' +
+    el.innerHTML = '<style>#pay-receipt-modal .tk-btns .tk-b{border-radius:18px}@supports (corner-shape:squircle){#pay-receipt-modal .tk-btns .tk-b{border-radius:24px;corner-shape:squircle}}</style>' +
+      '<div class="tk-scrim" onclick="payCloseReceipt()"></div>' +
       '<div class="tk-sheet" id="tk-sheet">' +
         '<div class="tk-grab" id="tk-grab"><i></i><h2>Receipt</h2></div>' +
         '<div class="tk-scroll"><div class="tk-stage">' +
