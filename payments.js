@@ -549,7 +549,7 @@
       return { no: no, status: 'Free',
         left: { big: '+' + num(rec.tokens), a: 'Tokens added', b: dateStr },
         right: { big: 'Coupon', a: 'Reward', b: timeStr },
-        rows: compact([['Coupon code', rec.couponCode || ''], ['Note', rec.detail || ''], ['New balance', bal]]),
+        rows: compact([['Coupon code', rec.couponCode || ''], ['New balance', bal]]),
         foot: ['Reward coupon', num(rec.tokens) + ' tokens'], ref: qrCaption(rec, rec.couponCode || rec.id),
         qr: receiptLink(rec), file: 'stitch-coupon-' + no };
     }
@@ -558,7 +558,7 @@
     return { no: no, status: 'Paid',
       left: { big: '+' + num(rec.tokens), a: 'Tokens added', b: dateStr },
       right: { big: prettyMethod(rec.method) || 'Paid', a: 'Payment', b: timeStr },
-      rows: compact([['Reference', rec.reference || ''], ['Plan', 'None \u00b7 pay once'], ['New balance', bal]]),
+      rows: compact([['Reference', rec.reference || ''], ['New balance', bal]]),
       foot: [name + ' pack', 'GH' + CEDI + Number(rec.amount || 0).toFixed(2)], ref: qrCaption(rec, rec.reference || rec.id),
       qr: receiptLink(rec), file: 'stitch-receipt-' + no };
   }
