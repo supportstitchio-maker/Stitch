@@ -2009,6 +2009,7 @@
       '.ws-st-clip{width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--ws-sub);flex-shrink:0}',
       '.ws-st-send{width:40px;height:40px;border-radius:14px;background:#1e90ff;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}',
       '.ws-st-send:active{transform:scale(.95)}',
+      'body.dark-mode .ws-st-send{background:#3a3a3a;color:#fff}',
       '.ws-st-card{border:1px solid var(--ws-line);border-radius:22px;padding:14px 16px;margin-bottom:12px;background:var(--ws-bg)}',
       '.ws-st-card.new{background:rgba(30,144,255,.06);border-color:rgba(30,144,255,.2)}',
       'body.dark-mode .ws-st-card.new{background:rgba(30,144,255,.12)}',
@@ -2709,7 +2710,7 @@
   window.wsMenuClose = function(){ var a = $('ws-menu'), b = $('ws-menu-bg'); if (a) a.remove(); if (b) b.remove(); };
   /* Workspace home: three-dots menu in place of the bell. Notice Board first (with its unread count), then quick actions. */
   /*MENU-CONFIG-START*/
-  /* Every page's menu has its own set of actions. The Notice Board (bell icon, last) is only in the menus of Workspace, Spaces and Courses;
+  /* Every page's menu has its own set of actions. The Notice Board (bell icon, last) is only in the menu of Courses (not Spaces);
      Stittch Tutor keeps its bell. Library, Flashcards, Quiz, Summary, Saved and Diagrams do not list it. */
   var WS_ITEMS = {
     notice:   ['bell', 'Notice Board', "openClassroomNavOverlay('classAnnouncements')"],
@@ -2735,7 +2736,7 @@
   };
   var WS_MENUS = {
     'Workspace': [['create', 'join'], ['messages']],
-    'Spaces':    [['create', 'join'], ['notice']],
+    'Spaces':    [['create', 'join']],
     'Courses':   [['newcourse', 'spaces'], ['notice']],
     'Library':   [['upload', 'paste']],
     'Flashcards':[['quiz', 'summary']],

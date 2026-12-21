@@ -12976,7 +12976,7 @@ try {
           const cls = myClasses.find(c => c.id === currentClassId);
           const canPost = announcementDraft.trim().length > 0;
           return `
-            <div class="flex-1 overflow-y-auto px-5 ann-page" style="padding-top:var(--top-safe-pad);">
+            <div class="flex-1 overflow-y-auto px-5 ann-page" style="padding-top:0;">
               <div class="ws-hdr ws-hdr-s ws-st-hdr ann-hdr" style="position:relative;">
                 <button type="button" class="ws-circ ws-back" onclick="discardAnnouncementDraft()" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4" stroke="#1e90ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                 <div class="ws-st-ht"><b>Stream</b><small>${cls ? escapeHtml(cls.name || '') : ''}</small></div>
