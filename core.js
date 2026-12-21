@@ -3557,11 +3557,7 @@
               </div>
             </div>
             ${b('36%', 18, 'margin:22px 0 10px;border-radius:8px;')}
-            <div class="ws-tools">${tool}${tool}${tool}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px;">${b('34%', 18, 'border-radius:8px;')}${b('44px', 13)}</div>
-            <div class="ws-hs" style="overflow:hidden;">
-              <div class="ws-sp" style="pointer-events:none;">${b('46%', 18)}${b('84%', 11, 'margin-top:10px;')}</div>
-            </div>
+            <div class="ws-tools">${tool}${tool}${tool}${tool}${tool}${tool}</div>
           </div>`;
         }
         function classroomLoadingMarkup(){
@@ -3573,14 +3569,13 @@
                 <button type="button" tabindex="-1" disabled>${b('24px', 24, 'border-radius:8px;')}</button>
                 <button type="button" tabindex="-1" disabled>${b('24px', 24, 'border-radius:8px;')}</button>
                 <button type="button" tabindex="-1" disabled>${b('24px', 24, 'border-radius:8px;')}</button>
-                <div class="sk sk-ws-fab"></div>
               </div>
             </div>`;
         }
         // Desktop: the skeleton covers the whole app (top strip with profile, labelled left menu, page), not just the page.
         // Shell pieces come from stitchDeskSkel (index.html); the page below is built from the same classes and
-        // order as the real Workspace home (homeDesk in workspace.js): greeting + Create space, four stat cards,
-        // your spaces beside the continue card, "What would you like to do?" actions, recent files and past chats.
+        // order as the real Workspace home (homeDesk in workspace.js): greeting + Challenge Arena / Practice tests, four stat cards,
+        // the continue card, Practice and focus beside Recently added, "What would you like to do?" actions, recent files and past chats.
         function classroomDeskCoverHTML(){
           const { b } = classroomSkelHelpers();
           const D = window.stitchDeskSkel;
@@ -3597,17 +3592,17 @@
           const main = `<div class="skd-main"><div class="ws-page sk-ws-page" style="padding-bottom:0;overflow:hidden;height:100%;box-sizing:border-box;">
             ${hdr}
             <div class="ws-dsk-only wd">
-            <div class="wd-top"><div style="flex:1;">${b('36%', 44, 'border-radius:12px;')}${b('30%', 15, 'margin-top:10px;')}</div>${b('172px', 50, 'border-radius:16px;')}</div>
+            <div class="wd-top"><div style="flex:1;">${b('36%', 44, 'border-radius:12px;')}${b('30%', 15, 'margin-top:10px;')}</div><div style="display:flex;gap:10px;">${b('172px', 50, 'border-radius:16px;')}${b('160px', 50, 'border-radius:16px;')}</div></div>
             <div class="wd-stats">${stat}${stat}${stat}${stat}</div>
             <div class="wd-two wd-one">
               <div class="wd-card wd-cont wd-flowcard wd-fcard" style="${np}">
                 <div class="wd-cont-r"><div style="flex:1;">${b('38%', 32, 'border-radius:10px;')}${b('34%', 14, 'margin-top:8px;')}</div>${b('118px', 44, 'border-radius:16px;flex-shrink:0;')}</div>
                 ${b('34%', 15, 'margin:26px 0 12px;')}
-                <div class="wd-pills">${pill.repeat(12)}</div>
+                <div class="wd-pills">${pill.repeat(15)}</div>
               </div>
             </div>
             <div class="wd-two wd-two-eq wd-pair">
-              <div class="wd-card wd-fcard" style="${np}">${cardH('48%', '62%', '34px')}${row}${row}${row}${row}</div>
+              <div class="wd-card wd-fcard" style="${np}">${cardH('48%', '62%', '0px')}${row}${row}${row}</div>
               <div class="wd-card wd-fcard" style="${np}">${cardH('48%', '62%', '62px')}${row}${row}${row}${row}</div>
             </div>
             <div class="wd-two wd-one wd-chats">
@@ -6362,4 +6357,28 @@ function coverPickerHTML(o){
     queue();
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
+
+/* Bottom nav: the tapped tab gives a small bounce, so switching Feed / Jobs / Workspace / Messages / Profile feels alive */
+(function(){
+  if (window.__navBounce) return; window.__navBounce = true;
+  try {
+    var st = document.createElement('style');
+    st.textContent = '@keyframes navBounce{0%{transform:scale(1)}30%{transform:scale(.82)}55%{transform:scale(1.14)}75%{transform:scale(.96)}100%{transform:scale(1)}}' +
+      '#bottom-nav .nav-flat-item.nav-bounce > svg,#bottom-nav .nav-flat-item.nav-bounce > span:first-child{animation:navBounce .5s cubic-bezier(.3,1.5,.5,1) both;transform-origin:50% 70%}' +
+      '@media (prefers-reduced-motion:reduce){#bottom-nav .nav-flat-item.nav-bounce > *{animation:none !important}}';
+    document.head.appendChild(st);
+  } catch (e) {}
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('#bottom-nav .nav-flat-item') : null;
+    if (!b || !b.id) return;
+    var id = b.id;
+    // leaving the Workspace ends its reading focus mode, so the Exit focus pill never floats over other tabs
+    if (id !== 'nav-2' && document.body.classList.contains('ws-focus')) { document.body.classList.remove('ws-focus'); var fx = document.getElementById('ws-focus-x'); if (fx) fx.remove(); }
+    setTimeout(function(){
+      var el = document.getElementById(id); if (!el) return;
+      el.classList.remove('nav-bounce'); void el.offsetWidth; el.classList.add('nav-bounce');
+      setTimeout(function(){ var x = document.getElementById(id); if (x) x.classList.remove('nav-bounce'); }, 600);
+    }, 20);
+  }, true);
 })();

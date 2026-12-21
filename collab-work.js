@@ -421,7 +421,7 @@
     return '<div class="mg-sec"><span>Admin</span></div><div class="flat-list cp-list mg-rows">' +
       infoRow(ic('shield'), 'Member permissions', '', "CW.openPerms('" + cid + "')") +
       infoRow(ic('person'), 'Join requests', { id: 'cw-jr-count', text: (m.perms && m.perms.approve) ? '' : 'Off' }, "CW.openRequests('" + cid + "')") +
-      infoRow(ic('link'), 'Invite link', '', "CW.openInvite('" + cid + "')") +
+      infoRow(ic('link'), 'Group link', '', "CW.openInvite('" + cid + "')") +
       '</div>';
   };
   async function countRequests(cid){
@@ -519,17 +519,86 @@
     load();
   };
 
-  /* ---------------- invite link ---------------- */
+  /* ---------------- group link (invite) ---------------- */
+  function inviteLink(cid){
+    if (typeof buildCollabInviteLink === 'function') return buildCollabInviteLink(cid);
+    var m = meta(cid) || {}; return location.origin + '/?joinCollab=' + encodeURIComponent(cid) + (m.inviteKey ? '&k=' + encodeURIComponent(m.inviteKey) : '');
+  }
+  function copyText(t, done){
+    try { navigator.clipboard.writeText(t).then(function(){ toast(done || 'Copied'); }, function(){ toast(t); }); } catch (e) { toast(t); }
+  }
+  function loadQR(){ return new Promise(function(res, rej){ if (typeof QRCode !== 'undefined') return res(); var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; sc.onload = function(){ res(); }; sc.onerror = rej; document.head.appendChild(sc); }); }
   CW.openInvite = function(cid){
-    var link = typeof buildCollabInviteLink === 'function' ? buildCollabInviteLink(cid) : (location.origin + '/?joinCollab=' + encodeURIComponent(cid));
-    var m = meta(cid) || {};
-    var s = LW.sheet({ title: 'Invite link', html:
-      '<div style="font-size:13.5px;color:var(--lw-sub);line-height:1.5;margin:0 2px 12px">Anyone with this link can ' + ((m.perms && m.perms.approve) ? 'ask to join' : 'join') + ' "' + esc(m.name || 'this collaboration') + '". Joining is free.</div>' +
-      '<div style="padding:12px 14px;border-radius:14px;corner-shape:squircle;background:var(--lw-surf);font-size:13.5px;word-break:break-all;margin-bottom:12px">' + esc(link) + '</div>' +
-      '<div class="lw-actions"><button class="lw-btn g" data-copy>' + ic('copy', 16) + ' Copy</button><button class="lw-btn p" data-share>' + ic('share', 16) + ' Share</button></div>' });
-    s.body.querySelector('[data-copy]').onclick = function(){ try { navigator.clipboard.writeText(link); toast('Link copied'); } catch (e) { toast(link); } };
-    s.body.querySelector('[data-share]').onclick = function(){ if (navigator.share) navigator.share({ title: m.name || 'Stittch', text: 'Join "' + (m.name || 'our collaboration') + '" on Stittch', url: link }).catch(function(){}); else { try { navigator.clipboard.writeText(link); toast('Link copied'); } catch (e) {} } };
+    var m = meta(cid); if (!m) return;
+    var admin = CW.isAdmin(cid);
+    var p = page({ title: 'Group link' });
+    function draw(){
+      var link = inviteLink(cid), approve = !!(m.perms && m.perms.approve);
+      var av = m.photo && /^(https:|data:image)/.test(m.photo) ? '<img src="' + esc(m.photo) + '" style="width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none">' : '<span class="cw-av" style="width:64px;height:64px;color:var(--c-sub)">' + people(28) + '</span>';
+      p.body.innerHTML = '<div style="display:flex;align-items:center;gap:14px;padding:10px 0 16px;border-bottom:1px solid var(--c-line)">' + av +
+        '<div style="min-width:0"><div style="font-size:16.5px;font-weight:600;color:var(--c-ink);margin-bottom:4px">' + esc(m.name || 'Collaboration') + '</div><div style="font-size:13px;color:#1e90ff;word-break:break-all;line-height:1.45" data-link>' + esc(link) + '</div></div></div>' +
+        rowHTML({ id: 'copy', icon: ic('copy'), label: 'Copy link', noArrow: true }) +
+        rowHTML({ id: 'send', icon: ic('share'), label: 'Send in a Stittch chat', noArrow: true }) +
+        rowHTML({ id: 'share', icon: ic('link'), label: 'Share link', sub: 'WhatsApp, SMS, email and more', noArrow: true }) +
+        rowHTML({ id: 'qr', icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.2"/><rect x="14" y="4" width="6" height="6" rx="1.2"/><rect x="4" y="14" width="6" height="6" rx="1.2"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>', label: 'QR code', noArrow: true }) +
+        (admin ? rowHTML({ id: 'reset', icon: '<span style="color:#dc2626;display:flex">' + ic('x') + '</span>', label: 'Reset link', sub: 'The old link stops working', danger: true, noArrow: true }) : '') +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin:22px 0 6px"><div style="font-size:15px;font-weight:600;color:var(--c-ink)">Who can join</div>' + (admin ? '<button class="cw-sm" data-edit>Edit</button>' : '') + '</div>' +
+        '<div style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--c-sub)">' + ic('shield', 20) + '<span style="font-size:13.5px;line-height:1.5">' + (approve ? 'An admin approves people before they join.' : 'People do not need admin approval to join. Joining is free.') + '</span></div>' +
+        '<div style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--c-sub)">' + people(20) + '<span style="font-size:13.5px;line-height:1.5">' + (CW.allowsAll(cid, 'add') ? 'Everyone in the group can share this link.' : 'Only admins can add people, but anyone with the link can ' + (approve ? 'ask to join.' : 'join.')) + '</span></div>';
+      var ed = p.body.querySelector('[data-edit]'); if (ed) ed.onclick = function(){ CW.openPerms(cid); };
+      bind(p.body, {
+        copy: function(){ copyText(inviteLink(cid), 'Link copied'); },
+        share: function(){ var l = inviteLink(cid); if (navigator.share) navigator.share({ title: m.name || 'Stittch', text: 'Join "' + (m.name || 'our collaboration') + '" on Stittch', url: l }).catch(function(){}); else copyText(l, 'Link copied'); },
+        send: function(){ sendInChat(cid); },
+        qr: function(){ showQR(cid); },
+        reset: async function(){
+          var ok = await LW.confirm('Reset the link?', 'The current link stops working straight away. Anyone who has it will need the new one.', 'Reset link', true); if (!ok) return;
+          var r = await sb().rpc('reset_collab_invite', { p_collab_id: cid });
+          if (r.error || !r.data || r.data.status !== 'ok') { toast("That didn't work. Try again."); return; }
+          m.inviteKey = r.data.key; try { queueSaveUserState(); } catch (e) {}
+          toast('New link made'); draw();
+        }
+      });
+    }
+    draw();
   };
+  CW.allowsAll = function(cid, k){ var m = meta(cid); return permVal(m, k) === 'everyone'; };
+  function sendInChat(cid){
+    var m = meta(cid) || {}, link = inviteLink(cid);
+    var list = [];
+    try { convoArrays().forEach(function(arr){ arr.forEach(function(c){ if (c.id !== cid && list.every(function(x){ return x.id !== c.id; })) list.push(c); }); }); } catch (e) {}
+    var s = LW.sheet({ title: 'Send in a chat', html: '<label class="lw-field" style="margin-bottom:6px"><input data-q placeholder="Search chats"></label><div class="lw-list" data-l style="max-height:52vh;overflow:auto"></div>' });
+    function paint(q){
+      q = String(q || '').toLowerCase();
+      s.body.querySelector('[data-l]').innerHTML = list.filter(function(c){ return !q || String(c.name || '').toLowerCase().indexOf(q) >= 0; }).slice(0, 60).map(function(c){
+        return '<button class="lw-li" data-c="' + esc(c.id) + '"><span class="lw-li-ic">' + (c.icon === 'users' ? people(20) : ic('person', 20)) + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.name || 'Chat') + '</span></button>';
+      }).join('') || '<div style="padding:16px;color:var(--lw-sub);font-size:13.5px">No chats found</div>';
+      s.body.querySelectorAll('[data-c]').forEach(function(b){ b.onclick = function(){
+        try { postTextToConvo(b.dataset.c, 'Join "' + (m.name || 'our collaboration') + '" on Stittch: ' + link); toast('Link sent'); } catch (e) { toast("That didn't send"); }
+        s.close();
+      }; });
+    }
+    s.body.querySelector('[data-q]').oninput = function(){ paint(this.value); };
+    paint('');
+  }
+  async function showQR(cid){
+    var m = meta(cid) || {}, link = inviteLink(cid);
+    var s = LW.sheet({ title: 'QR code', html: '<div style="text-align:center"><div data-qr style="width:240px;height:240px;margin:6px auto 12px;border-radius:22px;corner-shape:squircle;overflow:hidden;background:var(--lw-surf)"></div>' +
+      '<div style="font-size:15px;font-weight:600;color:var(--lw-ink)">' + esc(m.name || 'Collaboration') + '</div><div style="font-size:12.5px;color:var(--lw-sub);margin:4px 0 14px">Scan with a phone camera to join on Stittch</div>' +
+      '<div class="lw-actions"><button class="lw-btn g" data-save>' + ic('upload', 16) + ' Save image</button><button class="lw-btn p" data-share>' + ic('share', 16) + ' Share</button></div></div>' });
+    var cv = null;
+    try {
+      await loadQR();
+      var dark = document.body.classList.contains('dark-mode');
+      if (typeof makeStyledQRCanvas === 'function') cv = makeStyledQRCanvas(link, cid, 720, dark);
+      else { var h = document.createElement('div'); new QRCode(h, { text: link, width: 720, height: 720 }); cv = h.querySelector('canvas'); }
+      cv.style.cssText = 'width:100%;height:100%;display:block';
+      s.body.querySelector('[data-qr]').appendChild(cv);
+    } catch (e) { s.body.querySelector('[data-qr]').innerHTML = '<div style="padding:90px 10px;font-size:13px;color:var(--lw-sub)">The QR code needs a connection</div>'; }
+    function blob(cb){ if (!cv) return; cv.toBlob(function(b){ cb(b); }, 'image/png'); }
+    s.body.querySelector('[data-save]').onclick = function(){ blob(function(b){ LW.download(b, LW.safeName((m.name || 'Collaboration') + ' QR', 'png')); }); };
+    s.body.querySelector('[data-share]').onclick = function(){ blob(function(b){ var f = new File([b], 'stittch-group-qr.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: m.name || 'Stittch', text: 'Scan to join "' + (m.name || 'our collaboration') + '" on Stittch' }).catch(function(){}); else LW.download(b, 'stittch-group-qr.png'); }); };
+  }
 
   /* ---------------- scheduled calls ---------------- */
   CW.openCalls = function(cid){

@@ -2120,7 +2120,7 @@ let userPoints = 0;
               if (p.post && !(window.__linkDone && window.__linkDone.post) && typeof openPostById === 'function') {
                 (window.__linkDone = window.__linkDone || {}).post = true;
                 openPostById(isNaN(Number(p.post)) ? p.post : Number(p.post));
-              } else if (p.joinCollab && !window.location.search) history.replaceState(null, '', window.location.pathname + '?joinCollab=' + encodeURIComponent(p.joinCollab));
+              } else if (p.joinCollab && !window.location.search) history.replaceState(null, '', window.location.pathname + '?joinCollab=' + encodeURIComponent(p.joinCollab) + (p.k ? '&k=' + encodeURIComponent(p.k) : ''));
               else if (p.joinLecture && !window.location.search) history.replaceState(null, '', window.location.pathname + '?joinLecture=' + encodeURIComponent(p.joinLecture));
               else if (p.glimpse && !window.location.search) history.replaceState(null, '', window.location.pathname + '?glimpse=' + encodeURIComponent(p.glimpse));
               else if (p.u && !window.location.search) history.replaceState(null, '', window.location.pathname + '?u=' + encodeURIComponent(p.u));

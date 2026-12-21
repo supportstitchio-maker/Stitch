@@ -1033,7 +1033,7 @@
     if (view === 'courses' || view === 'tutor') return { k: view };
     return { k: view === 'spaces' ? 'space' : 'all' };
   };
-  window.wsGo = function(k){ if (wsLayerBase) layerClose(false); view = k; if (k === 'tutor') T.sub = 'chat'; render(); var s = $('screen'); if (s) s.scrollTop = 0; railMark(); };
+  window.wsGo = function(k){ if (document.body.classList.contains('ws-focus')) { document.body.classList.remove('ws-focus'); var fx = document.getElementById('ws-focus-x'); if (fx) fx.remove(); } if (wsLayerBase) layerClose(false); view = k; if (k === 'tutor') T.sub = 'chat'; render(); var s = $('screen'); if (s) s.scrollTop = 0; railMark(); };
   /* Desktop rail: highlight the Workspace page that is showing (Home, Tutor or Courses) */
   function wsCredits(){
     try {
@@ -1740,74 +1740,127 @@
   /* ---------- Practice tests, Challenge Arena and the Focus timer ---------- */
   window.wsPractice = function(){ if (typeof openPracticeTestsOverlay === 'function') { try { syncQuizBank(); } catch (e) {} openPracticeTestsOverlay(); } };
   window.wsArena = function(){ try { syncQuizBank(); } catch (e) {} if (typeof openChallengeSetupModal === 'function') openChallengeSetupModal(); };
-  function focusLog(){ var d = lget('ws-focus-log', {}); var k = new Date().toDateString(); return { all: d, key: k, today: d[k] || 0 }; }
-  window.wsFocusToday = function(){ try { return Math.round(focusLog().today); } catch (e) { return 0; } };
-  function focusAdd(mins){ var f = focusLog(); f.all[f.key] = (f.all[f.key] || 0) + mins; var keys = Object.keys(f.all); if (keys.length > 40) keys.slice(0, keys.length - 40).forEach(function(k){ delete f.all[k]; }); try { localStorage.setItem('ws-focus-log', JSON.stringify(f.all)); } catch (e) {} }
-  var FT = { mins: 25, endAt: 0, left: 25 * 60000, run: false, t: null, startedLeft: 25 * 60000 };
+  function focusLog(){ var d = lget('ws-focus-log', {}); var k = new Date().toDateString(); var v = d[k]; if (typeof v === 'number') v = { m: v, s: 0 }; return { all: d, key: k, today: v || { m: 0, s: 0 } }; }
+  window.wsFocusToday = function(){ try { return Math.round(focusLog().today.m); } catch (e) { return 0; } };
+  function focusAdd(mins, session){
+    var f = focusLog(), t = f.today; t.m = (t.m || 0) + mins; if (session) t.s = (t.s || 0) + 1; f.all[f.key] = t;
+    var keys = Object.keys(f.all); if (keys.length > 40) keys.slice(0, keys.length - 40).forEach(function(k){ delete f.all[k]; });
+    try { localStorage.setItem('ws-focus-log', JSON.stringify(f.all)); } catch (e) {}
+  }
+  /* One timer for the whole app: it keeps running when the page is closed and even after a reload */
+  var FT = (function(){ var s = lget('ws-ftimer-state', null); var d = { mode: 'focus', mins: 25, endAt: 0, left: 25 * 60000, run: false, startedLeft: 25 * 60000 };
+    if (s && typeof s === 'object') { d = Object.assign(d, s); if (d.run && d.endAt < Date.now()) { d.run = false; d.left = 0; d.pendingDone = true; } } return d; })();
+  var ftTick = null, ftLock = null;
+  function ftSave(){ try { localStorage.setItem('ws-ftimer-state', JSON.stringify({ mode: FT.mode, mins: FT.mins, endAt: FT.endAt, left: FT.left, run: FT.run, startedLeft: FT.startedLeft })); } catch (e) {} }
+  function ftLeft(){ return FT.run ? Math.max(0, FT.endAt - Date.now()) : FT.left; }
+  function ftWake(on){
+    try {
+      if (on && navigator.wakeLock && !ftLock) navigator.wakeLock.request('screen').then(function(l){ ftLock = l; l.addEventListener && l.addEventListener('release', function(){ ftLock = null; }); }).catch(function(){});
+      if (!on && ftLock) { ftLock.release(); ftLock = null; }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && FT.run) ftWake(true); });
+  function ftStartTick(){ clearInterval(ftTick); ftTick = setInterval(function(){ if (document.getElementById('ws-ftimer')) ftPaint(); else if (FT.run && Date.now() >= FT.endAt) ftFinish(); }, 500); }
+  function ftBank(){ if (FT.mode !== 'focus') { FT.startedLeft = ftLeft(); return; } var used = (FT.startedLeft - ftLeft()) / 60000; if (used > 0.2) focusAdd(used, false); FT.startedLeft = ftLeft(); }
+  function ftChime(){
+    try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) {}
+    try { var a = new (window.AudioContext || window.webkitAudioContext)(); [0, .28].forEach(function(t, i){ var o = a.createOscillator(), g = a.createGain(); o.frequency.value = i ? 1046 : 784; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.14, a.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + t + .9); o.start(a.currentTime + t); o.stop(a.currentTime + t + 1); }); } catch (e) {}
+  }
+  function ftFinish(){
+    var wasFocus = FT.mode === 'focus';
+    ftBank(); if (wasFocus) focusAdd(0, true);
+    FT.run = false; FT.left = 0; clearInterval(ftTick); ftWake(false); ftSave(); ftChime();
+    var msg = wasFocus ? 'Focus session done. Take a short break.' : 'Break over. Ready for the next session?';
+    try { if (document.hidden && window.Notification && Notification.permission === 'granted') new Notification('Stittch', { body: msg, icon: '/assets/icon-192.png' }); } catch (e) {}
+    try { if (typeof showToast === 'function') showToast(msg); } catch (e) {}
+    ftPaint();
+  }
+  function ftSet(mode, mins){ FT.mode = mode; FT.mins = mins; FT.left = FT.startedLeft = mins * 60000; FT.run = false; FT.pendingDone = false; ftSave(); }
+  var ftPaint = function(){};
   window.wsFocusTimer = function(){
     if (!document.getElementById('ws-focus-css')) {
       var st = document.createElement('style'); st.id = 'ws-focus-css';
-      st.textContent = '#ws-ftimer{--f-bg:#fff;--f-ink:#111;--f-sub:#6b7280;--f-surf:#f4f5f7;--f-head:#1e90ff;position:fixed;inset:0;z-index:8800;background:var(--f-bg);color:var(--f-ink);display:flex;flex-direction:column;font-family:Inter,Montserrat,system-ui,sans-serif}' +
-        'body.dark-mode #ws-ftimer{--f-bg:#121212;--f-ink:#f2f2f2;--f-sub:#9aa3b2;--f-surf:#1e1e1e;--f-head:#f2f2f2}' +
-        '#ws-ftimer .fh{display:flex;align-items:center;gap:6px;padding:calc(var(--top-safe-pad,0px) + 8px) 8px 8px}' +
+      st.textContent = '#ws-ftimer{--f-bg:#fff;--f-ink:#111;--f-sub:#6b7280;--f-surf:#f4f5f7;--f-line:#eceef1;--f-head:#1e90ff;--f-acc:#1e90ff;position:fixed;inset:0;z-index:8800;background:var(--f-bg);color:var(--f-ink);display:flex;flex-direction:column;font-family:Inter,Montserrat,system-ui,sans-serif;animation:ftIn .22s ease}' +
+        'body.dark-mode #ws-ftimer{--f-bg:#121212;--f-ink:#f2f2f2;--f-sub:#9aa3b2;--f-surf:#1e1e1e;--f-line:#262626;--f-head:#f2f2f2;--f-acc:#f2f2f2}' +
+        '#ws-ftimer.brk{--f-acc:#10b981}' +
+        '@keyframes ftIn{from{opacity:.4;transform:translateY(14px)}to{opacity:1;transform:none}}' +
+        '#ws-ftimer .fh{display:flex;align-items:center;gap:6px;padding:calc(var(--top-safe-pad,0px) + 8px) 8px 4px}' +
         '#ws-ftimer .fh button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--f-head)}' +
         '#ws-ftimer .fh b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:19px;color:var(--f-head)}' +
-        '#ws-ftimer .fm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px;gap:18px}' +
-        '#ws-ftimer .ft-ring{position:relative;width:250px;height:250px}#ws-ftimer .ft-ring svg{transform:rotate(-90deg)}' +
+        '#ws-ftimer .fmode{display:flex;justify-content:center;gap:8px;padding:8px 18px 0}' +
+        '#ws-ftimer .fmode button,#ws-ftimer .fpr button{height:36px;padding:0 15px;border:0;border-radius:13px;corner-shape:squircle;background:var(--f-surf);color:var(--f-sub);font-family:Gendy,Montserrat,sans-serif;font-size:14px}' +
+        '#ws-ftimer .fmode button.on{background:#1e90ff;color:#fff}body.dark-mode #ws-ftimer .fmode button.on{background:#f2f2f2;color:#121212}' +
+        '#ws-ftimer .fm{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px;gap:20px}' +
+        '#ws-ftimer .ft-ring{position:relative;width:260px;height:260px}#ws-ftimer .ft-ring svg{transform:rotate(-90deg);display:block}' +
         '#ws-ftimer .tt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}' +
-        '#ws-ftimer .tt b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:52px;font-variant-numeric:tabular-nums;letter-spacing:.02em}' +
+        '#ws-ftimer .tt b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:56px;font-variant-numeric:tabular-nums;letter-spacing:.02em}' +
         '#ws-ftimer .tt small{font-size:13px;color:var(--f-sub);margin-top:4px}' +
-        '#ws-ftimer .pr{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}' +
-        '#ws-ftimer .pr button{height:36px;padding:0 16px;border:0;border-radius:13px;corner-shape:squircle;background:var(--f-surf);color:var(--f-sub);font-family:Gendy,Montserrat,sans-serif;font-size:14px}' +
-        '#ws-ftimer .pr button.on{background:#1e90ff;color:#fff}body.dark-mode #ws-ftimer .pr button.on{background:#f2f2f2;color:#121212}' +
-        '#ws-ftimer .pr button:disabled{opacity:.45}' +
-        '#ws-ftimer .st{font-size:13px;color:var(--f-sub);text-align:center}' +
+        '#ws-ftimer .fpr{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}' +
+        '#ws-ftimer .fpr button.on{background:rgba(30,144,255,.12);color:#1e90ff;outline:1.5px solid #1e90ff;outline-offset:-1.5px}' +
+        'body.dark-mode #ws-ftimer .fpr button.on{background:#2f2f32;color:#f2f2f2;outline-color:#f2f2f2}' +
+        '#ws-ftimer .fpr button:disabled{opacity:.4}' +
+        '#ws-ftimer .fst{display:flex;gap:28px;justify-content:center}' +
+        '#ws-ftimer .fst div{text-align:center}#ws-ftimer .fst b{display:block;font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:24px;color:var(--f-ink)}#ws-ftimer .fst span{font-size:12px;color:var(--f-sub)}' +
+        '#ws-ftimer .fnote{font-size:12.5px;color:var(--f-sub);text-align:center;max-width:280px;line-height:1.5}' +
         '#ws-ftimer .ff{display:flex;gap:10px;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 16px)}' +
         '#ws-ftimer .ff button{flex:1;height:52px;border:0;border-radius:18px;corner-shape:squircle;font-family:Gendy,Montserrat,sans-serif;font-size:16px;background:#1e90ff;color:#fff}' +
-        '#ws-ftimer .ff button.g{background:var(--f-surf);color:var(--f-ink);flex:0 0 34%}' +
         'body.dark-mode #ws-ftimer .ff button:not(.g){background:#2f2f32;color:#f2f2f2}' +
+        '#ws-ftimer .ff button.g{background:var(--f-surf);color:var(--f-ink);flex:0 0 34%}' +
         '@media(min-width:1100px){#ws-ftimer{left:auto;width:520px;box-shadow:-10px 0 30px rgba(15,35,80,.10)}}';
       document.head.appendChild(st);
     }
     var el = document.getElementById('ws-ftimer');
-    if (!el) { el = document.createElement('div'); el.id = 'ws-ftimer'; el.setAttribute('role', 'dialog'); document.body.appendChild(el); }
-    var R = 112, C = 2 * Math.PI * R;
+    if (!el) { el = document.createElement('div'); el.id = 'ws-ftimer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Focus timer'); document.body.appendChild(el); }
+    var R = 116, C = 2 * Math.PI * R;
+    var FOCUS = [15, 25, 45, 60, 90], BREAK = [5, 10, 15];
     el.innerHTML = '<div class="fh"><button data-x aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Focus timer</b></div>' +
-      '<div class="fm"><div class="ft-ring"><svg width="250" height="250" viewBox="0 0 250 250"><circle cx="125" cy="125" r="' + R + '" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="6"/><circle data-arc cx="125" cy="125" r="' + R + '" fill="none" stroke="#1e90ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>' +
+      '<div class="fmode"><button data-mode="focus">Focus</button><button data-mode="break">Break</button></div>' +
+      '<div class="fm"><div class="ft-ring"><svg width="260" height="260" viewBox="0 0 260 260"><circle cx="130" cy="130" r="' + R + '" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="7"/><circle data-arc cx="130" cy="130" r="' + R + '" fill="none" stroke="var(--f-acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="0" style="transition:stroke-dashoffset .5s linear"/></svg>' +
       '<div class="tt"><b data-t>25:00</b><small data-s>Ready</small></div></div>' +
-      '<div class="pr">' + [15, 25, 45, 60, 90].map(function(m){ return '<button data-m="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
-      '<div class="st" data-today></div></div>' +
+      '<div class="fpr" data-pr></div>' +
+      '<div class="fst"><div><b data-min>0</b><span>Minutes today</span></div><div><b data-ses>0</b><span>Sessions today</span></div></div>' +
+      '<div class="fnote" data-note>Your screen stays on while the timer runs. Put your phone face down and start.</div></div>' +
       '<div class="ff"><button class="g" data-r>Reset</button><button data-go>Start</button></div>';
     var arc = el.querySelector('[data-arc]');
-    if (document.body.classList.contains('dark-mode')) arc.setAttribute('stroke', '#f2f2f2');
-    function paint(){
-      var left = FT.run ? Math.max(0, FT.endAt - Date.now()) : FT.left, s = Math.ceil(left / 1000);
+    function presets(){
+      var list = FT.mode === 'focus' ? FOCUS : BREAK;
+      el.querySelector('[data-pr]').innerHTML = list.map(function(m){ return '<button data-m="' + m + '">' + m + ' min</button>'; }).join('');
+      el.querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(){ if (FT.run) return; ftSet(FT.mode, +b.dataset.m); ftPaint(); }; });
+    }
+    ftPaint = function(){
+      if (!document.getElementById('ws-ftimer')) return;
+      var left = ftLeft(), s = Math.ceil(left / 1000), full = FT.mins * 60000;
+      el.classList.toggle('brk', FT.mode === 'break');
       el.querySelector('[data-t]').textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
-      el.querySelector('[data-s]').textContent = FT.run ? 'Focusing' : (left < FT.mins * 60000 && left > 0 ? 'Paused' : left === 0 ? 'Done' : 'Ready');
-      arc.setAttribute('stroke-dashoffset', String(C * (1 - left / (FT.mins * 60000))));
-      el.querySelector('[data-go]').textContent = FT.run ? 'Pause' : (left < FT.mins * 60000 && left > 0 ? 'Keep going' : 'Start');
+      var paused = !FT.run && left > 0 && left < full;
+      el.querySelector('[data-s]').textContent = FT.run ? (FT.mode === 'focus' ? 'Focusing' : 'On a break') : paused ? 'Paused' : left === 0 ? (FT.mode === 'focus' ? 'Session done' : 'Break over') : 'Ready';
+      arc.setAttribute('stroke-dashoffset', String(C * (1 - left / full)));
+      var go = el.querySelector('[data-go]');
+      go.textContent = FT.run ? 'Pause' : paused ? 'Keep going' : left === 0 ? (FT.mode === 'focus' ? 'Take a 5 min break' : 'Start focusing') : (FT.mode === 'focus' ? 'Start' : 'Start break');
+      el.querySelectorAll('[data-mode]').forEach(function(b){ b.classList.toggle('on', b.dataset.mode === FT.mode); b.disabled = FT.run; });
       el.querySelectorAll('[data-m]').forEach(function(b){ b.classList.toggle('on', +b.dataset.m === FT.mins); b.disabled = FT.run; });
-      el.querySelector('[data-today]').textContent = wsFocusToday() + ' minutes focused today';
-      if (FT.run && left <= 0) finish();
-    }
-    function bank(){ var used = (FT.startedLeft - (FT.run ? Math.max(0, FT.endAt - Date.now()) : FT.left)) / 60000; if (used > 0.2) focusAdd(used); FT.startedLeft = FT.run ? Math.max(0, FT.endAt - Date.now()) : FT.left; }
-    function finish(){
-      bank(); FT.run = false; FT.left = 0; clearInterval(FT.t);
-      try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) {}
-      try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + 1.2); o.start(); o.stop(a.currentTime + 1.2); } catch (e) {}
-      try { if (typeof showToast === 'function') showToast('Focus session done. Take a short break.'); } catch (e) {}
-      paint();
-    }
-    el.querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(){ if (FT.run) return; FT.mins = +b.dataset.m; FT.left = FT.startedLeft = FT.mins * 60000; paint(); }; });
-    el.querySelector('[data-go]').onclick = function(){
-      if (FT.run) { FT.left = Math.max(0, FT.endAt - Date.now()); bank(); FT.run = false; clearInterval(FT.t); }
-      else { if (FT.left <= 0) FT.left = FT.mins * 60000; FT.startedLeft = FT.left; FT.endAt = Date.now() + FT.left; FT.run = true; clearInterval(FT.t); FT.t = setInterval(function(){ if (document.getElementById('ws-ftimer')) paint(); else if (FT.run && Date.now() >= FT.endAt) finish(); }, 500); }
-      paint();
+      var t = focusLog().today;
+      el.querySelector('[data-min]').textContent = Math.round(t.m || 0);
+      el.querySelector('[data-ses]').textContent = t.s || 0;
+      el.querySelector('[data-note]').textContent = FT.mode === 'break' ? 'Stand up, drink some water, rest your eyes.' : FT.run ? 'Stay with it. You can leave this page and the timer keeps going.' : 'Your screen stays on while the timer runs. Put your phone face down and start.';
+      if (FT.run && left <= 0) ftFinish();
     };
-    el.querySelector('[data-r]').onclick = function(){ if (FT.run) { FT.left = Math.max(0, FT.endAt - Date.now()); bank(); } FT.run = false; clearInterval(FT.t); FT.left = FT.startedLeft = FT.mins * 60000; paint(); };
+    el.querySelectorAll('[data-mode]').forEach(function(b){ b.onclick = function(){ if (FT.run) return; ftSet(b.dataset.mode, b.dataset.mode === 'focus' ? 25 : 5); presets(); ftPaint(); }; });
+    el.querySelector('[data-go]').onclick = function(){
+      var left = ftLeft();
+      if (FT.run) { FT.left = left; ftBank(); FT.run = false; clearInterval(ftTick); ftWake(false); ftSave(); ftPaint(); return; }
+      if (left <= 0) { if (FT.mode === 'focus') ftSet('break', 5); else ftSet('focus', 25); presets(); }
+      try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+      FT.startedLeft = FT.left; FT.endAt = Date.now() + FT.left; FT.run = true; ftSave(); ftWake(true); ftStartTick(); ftPaint();
+    };
+    el.querySelector('[data-r]').onclick = function(){ if (FT.run) { FT.left = ftLeft(); ftBank(); } clearInterval(ftTick); ftWake(false); ftSet(FT.mode, FT.mins); ftPaint(); };
     el.querySelector('[data-x]').onclick = function(){ el.remove(); };
-    paint();
+    if (FT.pendingDone) { FT.pendingDone = false; }
+    presets(); ftPaint();
+    if (FT.run) ftStartTick();
   };
+  // a timer left running in an earlier visit keeps counting in the background
+  if (FT.run) ftStartTick();
 
   /* ---------- Spaces list ---------- */
   var cFilter = 'all', cQuery = '';
@@ -3935,7 +3988,9 @@
   body.ws-focus .ws-page{padding-top:58px}
   body.ws-focus .ws-hlzone{max-width:40rem;margin:0 auto;font-size:17px;line-height:1.8}
   body.ws-focus .ws-hlzone .ws-blk{background:transparent;padding-left:0;padding-right:0}
-  .ws-focus-x{position:fixed;top:calc(var(--top-safe-pad,16px) + 6px);right:16px;z-index:1300;padding:9px 16px;border-radius:20px;border:1px solid var(--ws-line);background:var(--ws-card);color:var(--ws-ink);font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .ws-focus-x{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);z-index:1300;display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:17px;corner-shape:squircle;border:1px solid var(--ws-line);background:var(--ws-card);color:var(--ws-ink);font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:15px;box-shadow:0 8px 22px rgba(15,35,80,.16)}
+  body.dark-mode .ws-focus-x{background:#2f2f32;border-color:#3a3a3d;color:#f2f2f2;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+  body.ws-focus .ws-page{padding-bottom:90px}
   .ws-talk{position:fixed;inset:0;z-index:1500;background:var(--ws-bg);color:var(--ws-ink);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--top-safe-pad,20px) + 10px) 24px 28px}
   .ws-talk-x{align-self:flex-end;padding:9px 18px;border-radius:20px;border:1px solid var(--ws-line);background:var(--ws-card);color:var(--ws-ink);font-weight:700;font-size:14px}
   .ws-talk-mid{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;max-width:30rem}
@@ -4042,7 +4097,7 @@
   function wsFocusOff(){ document.body.classList.remove('ws-focus'); var b = $('ws-focus-x'); if (b) b.remove(); }
   window.wsFocus = function(){
     var on = document.body.classList.toggle('ws-focus');
-    if (on) { if (!$('ws-focus-x')) { var b = document.createElement('button'); b.id = 'ws-focus-x'; b.className = 'ws-focus-x'; b.textContent = 'Exit focus'; b.onclick = window.wsFocus; document.body.appendChild(b); } }
+    if (on) { if (!$('ws-focus-x')) { var b = document.createElement('button'); b.id = 'ws-focus-x'; b.className = 'ws-focus-x'; b.setAttribute('aria-label', 'Exit focus mode'); b.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg>Exit focus'; b.onclick = window.wsFocus; document.body.appendChild(b); } }
     else wsFocusOff();
     if (T.sub === 'summary') render();
   };

@@ -2383,10 +2383,56 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
                 ${stgRow('file','Terms of Service', '', "openOverlay('termsOfService')")}
               `)}
               <button onclick="authSignOut()" class="w-full text-center" style="margin-top:22px;padding:10px 0;font-weight:600;font-size:15px;color:#ef4444;">Sign out</button>
-              <button class="hold-btn hold-danger w-full text-center" data-hold-label="Keep holding\u2026" data-hold-done="Deleting\u2026" aria-label="Delete account. Press and hold to confirm" onpointerdown="stitchHoldStart(event,this,1200,function(){authDeleteAccountNow()})" onpointerup="stitchHoldEnd(this)" onpointerleave="stitchHoldEnd(this)" onpointercancel="stitchHoldEnd(this)" onkeydown="stitchHoldKey(event,this,1200,function(){authDeleteAccountNow()})" onkeyup="stitchHoldEnd(this)" oncontextmenu="return false"><span>Hold to delete account</span></button>
-              <div class="hold-hint">Press and hold. This can\u2019t be undone.</div>
+              <button onclick="openDeleteAccountSheet()" class="w-full text-center" style="margin-top:4px;padding:10px 0 18px;font-weight:600;font-size:15px;color:#ef4444;">Delete account</button>
               </div>
             </div>`;
+        }
+
+        // ---- Delete account: a pull-up sheet holds the press-and-hold button ----
+        function openDeleteAccountSheet(){
+          closeDeleteAccountSheet(true);
+          if (!document.getElementById('del-acct-css')) {
+            const st = document.createElement('style'); st.id = 'del-acct-css';
+            st.textContent = '#del-acct-scrim{position:fixed;inset:0;background:rgba(10,14,22,.42);z-index:9600;opacity:0;transition:opacity .2s}' +
+              '#del-acct-scrim.on{opacity:1}' +
+              '#del-acct{position:fixed;left:0;right:0;bottom:0;z-index:9610;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);max-width:640px;margin:0 auto}' +
+              '#del-acct.on{transform:none}' +
+              '#del-acct .da-grab{width:40px;height:5px;border-radius:3px;background:#d1d5db;margin:0 auto 14px}' +
+              '#del-acct .da-t{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:21px;color:#111;margin-bottom:8px}' +
+              '#del-acct .da-p{font-size:14px;line-height:1.55;color:#4b5563;margin-bottom:10px}' +
+              '#del-acct ul{margin:0 0 18px;padding:0;list-style:none}#del-acct li{font-size:13.5px;color:#4b5563;padding:6px 0 6px 18px;position:relative}' +
+              '#del-acct li:before{content:"";position:absolute;left:3px;top:13px;width:6px;height:6px;border-radius:50%;background:#ef4444}' +
+              '#del-acct .da-cancel{width:100%;margin-top:10px;height:48px;border:0;border-radius:16px;corner-shape:squircle;background:#f2f3f5;color:#111;font-size:15px;font-weight:600}' +
+              'body.dark-mode #del-acct{background:#1e1e1e}body.dark-mode #del-acct .da-t{color:#f2f2f2}body.dark-mode #del-acct .da-p,body.dark-mode #del-acct li{color:#9aa3b2}' +
+              'body.dark-mode #del-acct .da-grab{background:#5f5f64}body.dark-mode #del-acct .da-cancel{background:#2f2f32;color:#f2f2f2}' +
+              '@media(min-width:1100px){#del-acct{left:50%;right:auto;bottom:auto;top:50%;width:460px;border-radius:26px;transform:translate(-50%,-40%);opacity:0;transition:transform .22s,opacity .22s}#del-acct.on{transform:translate(-50%,-50%);opacity:1}#del-acct .da-grab{display:none}}';
+            document.head.appendChild(st);
+          }
+          const scrim = document.createElement('div'); scrim.id = 'del-acct-scrim';
+          const el = document.createElement('div'); el.id = 'del-acct'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Delete account');
+          el.innerHTML = '<div class="da-grab"></div><div class="da-t">Delete account</div>' +
+            '<div class="da-p">This permanently deletes your Stittch account. You will lose:</div>' +
+            '<ul><li>Your profile, posts and glimpses</li><li>Your messages and collaborations</li><li>Your courses, certificates and saved work</li></ul>' +
+            '<button class="hold-btn hold-danger w-full text-center" data-hold-label="Keep holding\u2026" data-hold-done="Deleting\u2026" aria-label="Delete account. Press and hold to confirm" onpointerdown="stitchHoldStart(event,this,1200,function(){authDeleteAccountNow()})" onpointerup="stitchHoldEnd(this)" onpointerleave="stitchHoldEnd(this)" onpointercancel="stitchHoldEnd(this)" onkeydown="stitchHoldKey(event,this,1200,function(){authDeleteAccountNow()})" onkeyup="stitchHoldEnd(this)" oncontextmenu="return false"><span>Hold to delete account</span></button>' +
+            '<div class="hold-hint">Press and hold. This can\u2019t be undone.</div>' +
+            '<button class="da-cancel" type="button">Cancel</button>';
+          document.body.appendChild(scrim); document.body.appendChild(el);
+          scrim.onclick = function(){ closeDeleteAccountSheet(); };
+          el.querySelector('.da-cancel').onclick = function(){ closeDeleteAccountSheet(); };
+          // drag the sheet down to close it (phones)
+          let sy = 0, dy = 0, drag = false;
+          el.addEventListener('touchstart', function(e){ if (e.target.closest('.hold-btn')) return; sy = e.touches[0].clientY; dy = 0; drag = true; el.style.transition = 'none'; }, { passive: true });
+          el.addEventListener('touchmove', function(e){ if (!drag) return; dy = Math.max(0, e.touches[0].clientY - sy); el.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+          el.addEventListener('touchend', function(){ if (!drag) return; drag = false; el.style.transition = ''; if (dy > 90) closeDeleteAccountSheet(); else el.style.transform = ''; });
+          requestAnimationFrame(function(){ scrim.classList.add('on'); el.classList.add('on'); });
+        }
+        function closeDeleteAccountSheet(now){
+          const el = document.getElementById('del-acct'), scrim = document.getElementById('del-acct-scrim');
+          if (!el && !scrim) return;
+          if (now) { if (el) el.remove(); if (scrim) scrim.remove(); return; }
+          if (el) { el.style.transform = ''; el.classList.remove('on'); }
+          if (scrim) scrim.classList.remove('on');
+          setTimeout(function(){ if (el) el.remove(); if (scrim) scrim.remove(); }, 340);
         }
 
         // ---- Edit Profile: the page is NOT scrollable. It only moves by itself, up above the keyboard

@@ -16267,7 +16267,7 @@ body.dark-mode .cv-editlive-h{background:#f2f2f2;color:#121212}
    and only come back at the very top. While a search is being typed, the box stays put. */
 @media (max-width:1099px){
   html body #screen #inbox-searchbar:not(:has(input)):not(#_), html body #screen #inbox-filterbar:not(#_){ position:relative !important; top:auto !important; z-index:1 !important; }
-  html body #screen #inbox-titlebar:not(#_){ z-index:30 !important; }
+  html body #screen #inbox-titlebar:not(#_){ z-index:15 !important; }  /* below the chat overlay (z 20) */
 }
 /* Chat header: the back button keeps the same size in light and dark mode, so the picture never
    slides into the arrow (a dark-mode-only rule was shrinking it to the arrow's width) */
@@ -16294,7 +16294,6 @@ body.dark-mode [style*="var(--sent-bubble)"] [style*="rgba(255, 255, 255, 0.18)"
 body.dark-mode .nc-back{ color:#f2f2f2; }
 .nc-title{ flex:1; min-width:0; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:19px; color:#1e90ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 body.dark-mode .nc-title{ color:#f2f2f2; }
-html body .nc-search2{ border:0 !important; box-shadow:none !important; }
 html body .nc-search2 input{ border:0 !important; box-shadow:none !important; outline:0; height:40px; }
 .nc-hint{ font-size:12.5px; color:#9ca3af; margin:10px 4px 0; }
 .nc-foot{ padding:10px 1.25rem calc(env(safe-area-inset-bottom, 0px) + 16px); }
@@ -16308,4 +16307,8 @@ html body .nc-search2 input{ background:transparent !important; padding:0 !impor
 body.dark-mode .nc-photo-link{ color:#f2f2f2 !important; }
 body.dark-mode .nc-cam{ background:#2f2f32 !important; border-color:#121212 !important; color:#f2f2f2 !important; }
 html body .nc-search2 input:not(#_):not(#__):not(#___){ background:transparent !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; padding:0 !important; height:40px !important; }
-html body .nc-search2:not(#_):not(#__):not(#___){ border:0 !important; box-shadow:none !important; }
+html body .nc-search2:not(#_):not(#__):not(#___){ border:1px solid #d9dee7 !important; box-shadow:none !important; }
+html body.dark-mode .nc-search2:not(#_):not(#__):not(#___){ border-color:#3a3a3a !important; }
+/* picked people: dodger blue tick in light mode */
+html body:not(.dark-mode) .nc-ck-on:not(#_){ background:#1e90ff !important; border-color:#1e90ff !important; }
+html body:not(.dark-mode) .nc-ck-on svg{ color:#fff !important; }

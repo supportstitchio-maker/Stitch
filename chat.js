@@ -941,7 +941,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                     <div class="flex-1 min-w-0">
                       <div class="text-[15px] text-gray-900 truncate">${escapeHtml(c.name)}</div>
                     </div>
-                    <div class="w-5 h-5 rounded-full border-2 ${addCollabSelected.has(c.id) ? `bg-[${ROYAL}] border-[${ROYAL}]` : 'border-gray-300'} flex items-center justify-center flex-shrink-0">${addCollabSelected.has(c.id) ? IconBold('check','w-3.5 h-3.5 text-white') : ''}</div>
+                    <div class="w-5 h-5 rounded-full border-2 ${addCollabSelected.has(c.id) ? `nc-ck-on bg-[${ROYAL}] border-[${ROYAL}]` : 'border-gray-300'} flex items-center justify-center flex-shrink-0">${addCollabSelected.has(c.id) ? IconBold('check','w-3.5 h-3.5 text-white') : ''}</div>
                   </button>`).join('') : `<div class="text-center text-gray-400 text-sm py-8">Everyone in your contacts is already a member.</div>`}
               </div>
             </div>
@@ -1026,9 +1026,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         // ---- Collaboration invite link (tap to join) ----
         function buildCollabInviteLink(collabId){
-          return window.location.origin + window.location.pathname + '?joinCollab=' + encodeURIComponent(collabId);
+          const key = convoMeta[collabId] && convoMeta[collabId].inviteKey;
+          return window.location.origin + window.location.pathname + '?joinCollab=' + encodeURIComponent(collabId) + (key ? '&k=' + encodeURIComponent(key) : '');
         }
         function shareCollabInviteLink(){
+          if (window.CW && CW.openInvite) { CW.openInvite(activeConvoId); return; }
           const meta = convoMeta[activeConvoId];
           const link = buildCollabInviteLink(activeConvoId);
           if (navigator.share) {
@@ -1043,10 +1045,12 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         // Whoever opens this link gets asked to join or cancel (see guestCollabJoinHTML) rather
         // than being added silently
         let pendingCollabJoinId = null;
+        let pendingCollabJoinKey = null;
         function checkPendingCollabLinkJoin(){
-          let collabId;
+          let collabId, key = null;
           try {
-            collabId = new URLSearchParams(window.location.search || '').get('joinCollab');
+            const qs = new URLSearchParams(window.location.search || '');
+            collabId = qs.get('joinCollab'); key = qs.get('k');
           } catch (err) { return; }
           if (!collabId) return;
           history.replaceState(null, '', window.location.pathname);
@@ -1056,6 +1060,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             return;
           }
           pendingCollabJoinId = collabId;
+          pendingCollabJoinKey = key || null;
           openOverlay('guestCollabJoin');
         }
 
@@ -1063,7 +1068,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const sb = getSupabaseClient();
           if (!sb) return null;
           try {
-            const { data, error } = await sb.rpc('get_collaboration_preview', { p_collab_id: collabId });
+            const { data, error } = await sb.rpc('get_collaboration_preview', { p_collab_id: collabId, p_key: pendingCollabJoinKey || null });
             if (error || !data || data.status !== 'ok') return null;
             return data;
           } catch (e) { return null; }
@@ -1093,12 +1098,12 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const collabId = pendingCollabJoinId;
           const sb = getSupabaseClient();
           if (!sb) { openAppAlertModal("Couldn't join right now. Please try again."); return; }
-          const { data, error } = await sb.rpc('join_collaboration_by_id', { p_collab_id: collabId });
+          const { data, error } = await sb.rpc('join_collaboration_by_id', { p_collab_id: collabId, p_key: pendingCollabJoinKey || null });
           if (error || !data || data.status !== 'joined') {
             openAppAlertModal(data && data.status === 'pending' ? 'Request sent. An admin will let you in.' : data && data.status === 'not_found' ? "That invite link isn't valid anymore." : "Couldn't join that collaboration. Please try again.");
             return;
           }
-          pendingCollabJoinId = null;
+          pendingCollabJoinId = null; pendingCollabJoinKey = null;
           closeOverlay();
           if (typeof loadMyCollaborations === 'function') await loadMyCollaborations();
           if (typeof openConversation === 'function') openConversation(collabId);
@@ -3743,7 +3748,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const ids = [...new Set(myRows.map(r => r.collab_id))];
             const [{ data: collabs, error: collabsErr }, { data: allMembers }] = await Promise.all([
               (async () => {
-                let res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility,perms,parent_id,work_id,project,leader').in('id', ids);
+                let res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility,perms,parent_id,work_id,project,leader,invite_key').in('id', ids);
+                if (res.error) res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility,perms,parent_id,work_id,project,leader').in('id', ids);
                 if (res.error) res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility').in('id', ids);
                 if (res.error) {
                   res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add').in('id', ids);
@@ -3767,7 +3773,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 icon: 'users', avatarBg: (existing && existing.avatarBg) || 'bg-emerald-100', name: displayName, photo: row.photo || null,
                 preview: (existing && existing.preview) || 'Collaboration', members, createdBy: row.created_by, membersCanAdd: !!row.members_can_add,
                 description: row.description || (existing && existing.description) || '', visibility: row.visibility || 'private',
-                perms: row.perms || {}, parentId: row.parent_id || null, workId: row.work_id || null, project: row.project || '', leader: row.leader || null,
+                perms: row.perms || {}, inviteKey: row.invite_key || null, parentId: row.parent_id || null, workId: row.work_id || null, project: row.project || '', leader: row.leader || null,
               };
               // a group inside a collaboration has its own chat, but it is reached from the collaboration, not listed in Messages
               if (row.parent_id) { if (!conversationMessages[id]) conversationMessages[id] = []; return; }
@@ -12444,7 +12450,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             else if (challenge && typeof joinChallengeByCode === 'function') { joinChallengeByCode(String(challenge).trim().toUpperCase()); }
             else if (post) (typeof openPostInFeed === 'function' ? openPostInFeed : openPostById)(isNaN(Number(post)) ? post : Number(post));
             else if (meeting) openMeetingByCode(meeting);
-            else if (collab) { history.replaceState(null, '', window.location.pathname + '?joinCollab=' + encodeURIComponent(collab)); checkPendingCollabLinkJoin(); }
+            else if (collab) { history.replaceState(null, '', window.location.pathname + '?joinCollab=' + encodeURIComponent(collab) + (q.get('k') ? '&k=' + encodeURIComponent(q.get('k')) : '')); checkPendingCollabLinkJoin(); }
             else if (lecture) { history.replaceState(null, '', window.location.pathname + '?joinLecture=' + encodeURIComponent(lecture)); if (typeof checkPendingLectureLinkJoin === 'function') checkPendingLectureLinkJoin(); }
             else if (glimpse && typeof openGlimpseById === 'function') openGlimpseById(glimpse);
             return false;
