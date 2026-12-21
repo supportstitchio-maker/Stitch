@@ -2374,6 +2374,11 @@ let userPoints = 0;
         let appConfirmModalAction = null; 
         function openAppConfirmModal(title, message, confirmLabel, action, iconType, cancelLabel){
           appConfirmModalAction = typeof action === 'function' ? action : null;
+          // clear any hold button left from delete account
+          document.getElementById('appConfirmHoldBtn')?.remove();
+          const yesBtn = document.getElementById('appConfirmModalConfirmBtn');
+          if (yesBtn) yesBtn.style.display = '';
+          document.getElementById('appConfirmModalCancelBtn')?.style.removeProperty('display');
           // Icon in the red circle: sign-out gets the logout icon, everything else the trash can.
           const iconEl = document.getElementById('appConfirmModalIcon');
           if (iconEl) {
@@ -2807,7 +2812,13 @@ let userPoints = 0;
         function authDeleteAccount(){
           closeDeleteAccountSheet();
           // Same sheet as "Sign out": same title style, position and pill buttons
-          openAppConfirmModal('Delete account?', 'Your profile, posts, chats and course progress will be permanently removed. This can\u2019t be undone.', 'Delete', function(){ authDeleteAccountNow(); }, 'trash');
+          (window.__stitchSheetConfirm || openAppConfirmModal)('Delete account?', 'Your profile, posts, chats and course progress will be permanently removed. This can\u2019t be undone.', 'Delete', function(){ authDeleteAccountNow(); }, 'trash');
+          // swap the normal red button for hold to delete
+          const yes = document.getElementById('appConfirmModalConfirmBtn');
+          if (!yes) return;
+          yes.style.display = 'none';
+          document.getElementById("appConfirmModalCancelBtn")?.style.setProperty("display","none");
+          yes.insertAdjacentHTML('beforebegin', String.raw`<button id="appConfirmHoldBtn" class="hold-btn hold-danger text-center" style="flex:1;min-width:0;align-self:stretch" data-hold-label="Keep holding…" data-hold-done="Deleting…" aria-label="Delete account. Press and hold to confirm" onpointerdown="stitchHoldStart(event,this,1200,function(){closeAppConfirmModal();authDeleteAccountNow()})" onpointerup="stitchHoldEnd(this)" onpointerleave="stitchHoldEnd(this)" onpointercancel="stitchHoldEnd(this)" onkeydown="stitchHoldKey(event,this,1200,function(){closeAppConfirmModal();authDeleteAccountNow()})" onkeyup="stitchHoldEnd(this)" oncontextmenu="return false"><span>Hold to delete account</span></button>`);
         }
         function deleteAccountSheetInput(v){
           const ok = String(v || '').trim().toUpperCase() === 'DELETE';
