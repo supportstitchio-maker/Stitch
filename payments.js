@@ -528,17 +528,18 @@
     s = s.replace(/[_-]+/g, ' ');
     return s && s === s.toLowerCase() ? s.replace(/\b[a-z]/g, function(c){ return c.toUpperCase(); }) : s;
   }
-  // What the QR opens: the public receipt check page (receipt.html, via /r/<id>). Only the receipt id goes in the link,
-  // never a coupon code or any private detail.
+  // What the QR opens: the person's own profile, the same link the profile "share / scan" QR uses (/u/<username>),
+  // so scanning a receipt shows their profile. Only the public username goes in the link, never a coupon code or any
+  // private detail. If the username isn't known yet, it falls back to the receipt check page (receipt.html, via /r/<id>).
   function myUsername(){
     try { var u = (typeof profileData !== 'undefined' && profileData && profileData.username) ? String(profileData.username).replace(/^@/, '').trim() : ''; return u; } catch (e) { return ''; }
   }
   function receiptLink(rec){
-    // Always the receipt check page (receipt.html, via /r/<id>): scanning opens the receipt with its verify animation.
-    return 'https://stittch.com/r/' + encodeURIComponent(rec.id);
+    var u = myUsername();
+    return u ? 'https://stittch.com/u/' + encodeURIComponent(u) + '?s=r' : 'https://stittch.com/r/' + encodeURIComponent(rec.id); // ?s=r = scanned from a receipt (plays the flip animation)
   }
   // Small caption under the QR: the @username when the QR opens a profile, otherwise the receipt reference.
-  function qrCaption(rec, fallback){ return fallback; }
+  function qrCaption(rec, fallback){ var u = myUsername(); return u ? '@' + u : fallback; }
   function receiptModel(rec){
     var d = new Date(rec.at), no = receiptNo(rec);
     var dateStr = dayShort(d) + ' ' + d.getFullYear(), timeStr = timeOf(d);
@@ -587,12 +588,12 @@
     var el = document.createElement('div');
     el.id = 'pay-receipt-modal'; el.className = 'tk-modal'; el.__t0 = Date.now(); el.__pending = !model;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Receipt');
-    el.innerHTML = '<style>#pay-receipt-modal .tk-btns .tk-b{border-radius:18px}@supports (corner-shape:squircle){#pay-receipt-modal .tk-btns .tk-b{border-radius:24px;corner-shape:squircle}}</style>' +
+    el.innerHTML = '<style>#pay-receipt-modal .tk-btns .tk-b{border-radius:18px}@supports (corner-shape:squircle){#pay-receipt-modal .tk-btns .tk-b{border-radius:24px;corner-shape:squircle}}#pay-receipt-modal .tk-slot{height:4px;border-radius:3px;background:#000;margin:2px 2px 0}#pay-receipt-modal .tk-wrap,#pay-receipt-modal .tk-sheet.ready .tk-wrap{opacity:1;transform:none;animation:none;clip-path:inset(0 -30px)}#pay-receipt-modal .tk-wrap .tk{transform:translateY(-104%)}#pay-receipt-modal .tk-sheet.ready .tk-wrap .tk{animation:tkPrint 1.2s cubic-bezier(.22,.8,.25,1) forwards}@keyframes tkPrint{from{transform:translateY(-104%)}to{transform:none}}@media (prefers-reduced-motion:reduce){#pay-receipt-modal .tk-wrap .tk,#pay-receipt-modal .tk-sheet.ready .tk-wrap .tk{animation:none;transform:none}}</style>' +
       '<div class="tk-scrim" onclick="payCloseReceipt()"></div>' +
       '<div class="tk-sheet" id="tk-sheet">' +
         '<div class="tk-grab" id="tk-grab"><i></i><h2>Receipt</h2></div>' +
         '<div class="tk-scroll"><div class="tk-stage">' +
-          '<div class="tk-prep" aria-live="polite"><div class="tk-badge"><u></u><u></u><s></s>' + ico('receipt', 34, 1.7) + '</div><b>Preparing your receipt</b><span>Please wait a little bit</span></div>' +
+          '<div class="tk-slot"></div>' +
           '<div class="tk-wrap">' + (model ? ticketHTML(model) : '') + '</div>' +
         '</div></div>' +
         '<div class="tk-btns"><div class="tk-row2">' +
@@ -618,7 +619,7 @@
       el.__pending = false;
       el.querySelector('.tk-wrap').innerHTML = ticketHTML(currentModel);
       var sheet = el.querySelector('#tk-sheet'); clearTimeout(prepTimer);
-      var wait = reduceMotion() ? 0 : Math.max(700, 1600 - (Date.now() - el.__t0));
+      var wait = reduceMotion() ? 0 : Math.max(400, 650 - (Date.now() - el.__t0));
       prepTimer = setTimeout(function(){ sheet.classList.add('ready'); }, wait);
       return;
     }
@@ -647,7 +648,7 @@
     if (!sheet) return;
     clearTimeout(prepTimer);
     sheet.classList.remove('ready'); void sheet.offsetWidth;
-    prepTimer = setTimeout(function(){ sheet.classList.add('ready'); }, reduceMotion() ? 0 : 1600);
+    prepTimer = setTimeout(function(){ sheet.classList.add('ready'); }, reduceMotion() ? 0 : 650);
   };
 
   // The PNG print out is drawn on a canvas from the same model and the same layout as the ticket on screen
