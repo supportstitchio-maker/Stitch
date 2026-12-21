@@ -203,6 +203,13 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               out.push({ type: 'stitch/glimpse', name: '', authorName: String(a.authorName || '').slice(0, 80), caption: String(a.caption || '').slice(0, 200), thumbnail: safeChatUrl(a.thumbnail) || undefined, mediaUrl: safeChatUrl(a.mediaUrl) || undefined, mediaType: a.mediaType === 'video' ? 'video' : (a.mediaUrl ? 'image' : undefined), bg });
               return;
             }
+            if (c.type === 'stitch/livefile') {
+              // A live document, spreadsheet or slides shared in the chat (opened by live.js)
+              const fid = String(a.fileId || '');
+              if (!/^[0-9a-f-]{36}$/i.test(fid)) return;
+              out.push({ type: 'stitch/livefile', name: String(a.name || '').slice(0, 120), fileId: fid, kind: ['doc','sheet','slides'].includes(a.kind) ? a.kind : 'doc' });
+              return;
+            }
             if (c.type === 'stitch/challenge') {
               const code = String(a.code || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
               if (!code) return;
@@ -2869,7 +2876,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             } : {
               title: (typeof profileData !== 'undefined' && profileData.name) || 'New message',
               body: text ? (text.length > 120 ? text.slice(0, 117) + '...' : text)
-                : (attachments && attachments.length && (attachments[0].type === 'stitch/post' || attachments[0].type === 'stitch/challenge')) ? (typeof convoAttachmentPreviewText === 'function' ? convoAttachmentPreviewText(attachments) : 'Shared a post')
+                : (attachments && attachments.length && (attachments[0].type === 'stitch/post' || attachments[0].type === 'stitch/challenge' || attachments[0].type === 'stitch/livefile')) ? (typeof convoAttachmentPreviewText === 'function' ? convoAttachmentPreviewText(attachments) : 'Shared a post')
                 : (attachments && attachments.length ? 'Sent a photo' : 'Sent a voice message'),
               tag: 'msg-' + convoId,
               data: { kind: 'message', convoId },
@@ -3143,6 +3150,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             }
             return first.caption ? `Shared a post: "${first.caption.slice(0,60)}"` : 'Shared a post';
           }
+          if (first && first.type === 'stitch/livefile') return (window.LW && LW.previewText) ? LW.previewText(first) : 'Shared a document';
           if (first && first.type === 'stitch/challenge') return mine ? 'You sent a challenge invite' : (first.fromName ? `${first.fromName} challenged you` : 'Challenge invite');
           if (first && first.type && first.type.startsWith('image/')) return '📷 Photo';
           if (first && first.type && first.type.startsWith('video/')) return '🎥 Video';
@@ -5705,6 +5713,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 </div>
             ${convoConnectBannerHTML()}
             <div id="convo-pinned-bar" class="flex-shrink-0">${convoPinnedBarHTML()}</div>
+            <div id="lw-live-slot" class="flex-shrink-0"></div>
             <div id="convo-log-wrap" class="flex-1 relative" style="min-height:0;">
               <div id="convo-log" class="overflow-y-auto p-5 flex flex-col gap-3" style="height:100%;overflow-x:hidden;">
                 ${convoLogHTML()}
@@ -6295,16 +6304,17 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const sharedPosts = (m.attachments || []).filter(f => f.type === 'stitch/post');
             const sharedChallenges = (m.attachments || []).filter(f => f.type === 'stitch/challenge');
             const glimpseReplies = (m.attachments || []).filter(f => f.type === 'stitch/glimpse');
+            const liveFiles = (m.attachments || []).filter(f => f.type === 'stitch/livefile');
             const images = (m.attachments || []).filter(f => f.type && f.type.startsWith('image/') && (f.dataUrl || f.url));
             const videos = (m.attachments || []).filter(f => f.type && f.type.startsWith('video/') && (f.url || f.file));
-            const files = (m.attachments || []).filter(f => !images.includes(f) && !videos.includes(f) && !sharedPosts.includes(f) && !sharedChallenges.includes(f) && !glimpseReplies.includes(f));
+            const files = (m.attachments || []).filter(f => !images.includes(f) && !videos.includes(f) && !sharedPosts.includes(f) && !sharedChallenges.includes(f) && !glimpseReplies.includes(f) && !liveFiles.includes(f));
             const hasBubbleContent = !!m.text || files.length > 0;
             const mine = m.from === 'me';
             const voiceHTML = m.voice ? convoVoiceNoteHTML(m.voice, mine, m) : '';
             // Time (and read ticks on your own messages) sit inside the bubble, bottom right, when the
             // message is just a bubble; messages with photos, videos, voice or shared items keep the line below
             const timeInBubble = hasBubbleContent && !glimpseReplies.length && !m.voice && !m.unsent
-              && !(m.attachments || []).some(f => f && (f.type === 'stitch/post' || f.type === 'stitch/challenge' || (f.type && (f.type.startsWith('image/') || f.type.startsWith('video/')) && (f.dataUrl || f.url || f.file))));
+              && !(m.attachments || []).some(f => f && (f.type === 'stitch/post' || f.type === 'stitch/challenge' || f.type === 'stitch/livefile' || (f.type && (f.type.startsWith('image/') || f.type.startsWith('video/')) && (f.dataUrl || f.url || f.file))));
             const inMeta = timeInBubble
               ? `<span class="${mine ? 'cv-meta-mine' : ''}" style="float:right;display:inline-flex;align-items:center;gap:3px;margin:7px 0 -3px 12px;font-size:10px;line-height:1;white-space:nowrap;${mine ? 'color:rgba(255,255,255,.85);' : 'color:#9ca3af;'}">${convoMsgFlagsHTML(m)}${timeLabel}${mine ? convoReadTicksHTML(m) : ''}</span>`
               : '';
@@ -6313,7 +6323,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 ? `<div class="cv-bub text-white text-sm" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
                 : `<div class="cv-bub bg-gray-100 text-sm text-gray-700" style="border-radius:20px 20px 20px 0;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
             ) : '';
-            const sharedPostsHTML = convoSharedPostAttachmentsHTML(sharedPosts, mine) + convoSharedChallengeAttachmentsHTML(sharedChallenges, mine) ;
+            const sharedPostsHTML = convoSharedPostAttachmentsHTML(sharedPosts, mine) + convoSharedChallengeAttachmentsHTML(sharedChallenges, mine) + ((liveFiles.length && window.LW && LW.chatCardHTML) ? LW.chatCardHTML(liveFiles, mine) : '');
             const imagesHTML = convoImageAttachmentsHTML(images);
             const videosHTML = convoVideoAttachmentsHTML(videos);
             const footer = timeInBubble ? '' : mine
