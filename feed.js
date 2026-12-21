@@ -35,12 +35,21 @@
         // already-warm Supabase session) doesn't make it flash by too quickly to register as a
         const FEED_SKELETON_MIN_VISIBLE_MS = 450;
 
+        // The old refresh spinner is gone: while the feed reloads, the news list shows the same shimmer
+        // skeleton as the first load (see feedRefreshSkeletonInner). The empty element stays so older calls still find it.
         function pullToRefreshIndicatorHTML(){
-          const active = homeFeedRefreshing;
-          return `
-            <div id="ptr-indicator" class="w-full flex items-center justify-center flex-shrink-0" style="height:${active ? '64px' : '0px'};overflow:hidden;transition:height .18s ease;">
-              <div style="width:32px;height:32px;border-radius:50%;border:1.5px solid rgba(156,163,175,0.25);border-top-color:#9ca3af;${active ? 'animation:classroom-spin .7s linear infinite;' : ''}"></div>
-            </div>`;
+          return `<div id="ptr-indicator" class="w-full flex-shrink-0" style="height:0;overflow:hidden;"></div>`;
+        }
+        // The inside of the news-list skeleton (filter pills, Top story, Latest rows), for #feed-list itself
+        function feedRefreshSkeletonInner(){
+          try { const t = document.createElement('div'); t.innerHTML = window.stitchSkel.feed(); return t.firstElementChild ? t.firstElementChild.innerHTML : ''; } catch (e) { return ''; }
+        }
+        let feedRefreshSkelAt = 0;
+        function showFeedRefreshSkeleton(){
+          const fl = document.getElementById('feed-list'); if (!fl) return;
+          fl.setAttribute('data-sig', ''); fl.classList.add('sn'); fl.setAttribute('aria-busy', 'true');
+          fl.innerHTML = feedRefreshSkeletonInner();
+          feedRefreshSkelAt = Date.now();
         }
 
         // Single source of truth for "does this post belong in the home feed right now"
@@ -132,9 +141,9 @@
                 </div>
               </div>
 
-              <div class="fn-feed" id="feed-list" data-sig="${feedNewsSig(feedVisiblePosts())}">
-                ${feedNewsBodyHTML(feedVisiblePosts())}
-              </div>
+              ${homeFeedRefreshing
+                ? `<div class="fn-feed sn" id="feed-list" data-sig="" aria-busy="true">${feedRefreshSkeletonInner()}</div>`
+                : `<div class="fn-feed" id="feed-list" data-sig="${feedNewsSig(feedVisiblePosts())}">${feedNewsBodyHTML(feedVisiblePosts())}</div>`}
             </div>`;
           if (screenEl) {
             screenEl.scrollTop = prevScrollTop;
@@ -180,6 +189,7 @@
             const scrollEl = document.getElementById('screen');
             const keepTop = scrollEl ? scrollEl.scrollTop : 0;
             list.setAttribute('data-sig', sig);
+            list.classList.remove('sn'); list.removeAttribute('aria-busy');
             list.innerHTML = feedNewsBodyHTML(posts);
             newsFeedApplyFilters();
             if (scrollEl) scrollEl.scrollTop = keepTop;
@@ -222,13 +232,7 @@
         async function startHomeFeedRefresh(){
           if (homeFeedRefreshing) return;
           homeFeedRefreshing = true;
-          const el = document.getElementById('ptr-indicator');
-          if (el) {
-            el.style.transition = 'height .18s ease';
-            el.style.height = '64px';
-            const spinner = el.firstElementChild;
-            if (spinner) spinner.style.animation = 'classroom-spin .7s linear infinite';
-          }
+          showFeedRefreshSkeleton();
           resetFeedShuffle();
           try {
             await loadRemotePosts();
@@ -236,15 +240,16 @@
           } catch (e) {  }
           homeFeedRefreshing = false;
           if (typeof currentTab === 'undefined' || currentTab !== 0) return;
-          setPullIndicatorHeight(0, true);
+          // Keep the skeleton up long enough to read as a reload rather than a flicker
+          const wait = Math.max(60, FEED_SKELETON_MIN_VISIBLE_MS - (Date.now() - feedRefreshSkelAt));
           setTimeout(() => {
             if (typeof currentTab !== 'undefined' && currentTab === 0) {
-              // Pull-to-refresh rebuilds Top story and Latest from the fresh data, even if the set of stories looks the same
-              try { const nl = document.getElementById('feed-list'); if (nl) nl.setAttribute('data-sig', ''); } catch (e) {}
+              // Rebuild Top story and Latest from the fresh data, even if the set of stories looks the same
+              try { const nl = document.getElementById('feed-list'); if (nl) { nl.setAttribute('data-sig', ''); nl.classList.remove('sn'); nl.removeAttribute('aria-busy'); } } catch (e) {}
               if (typeof patchFeedInPlace === 'function') patchFeedInPlace();
               else renderFeed();
             }
-          }, 180);
+          }, wait);
         }
 
         let stories = [

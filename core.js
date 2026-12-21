@@ -5708,13 +5708,21 @@ function coverPickerHTML(o){
     anims.forEach(function(a, i){ if (i === 0) a.onfinish = fin; });
     setTimeout(fin, ms + 450);   // safety net if the browser never reports the end
   }
+  // Springy return: swings a little past the start, then settles
   function snapBack(d){
     busy = true;
     if (typeof scr.animate !== 'function') { reset(); return; }
     scr.style.transform = '';
-    var a = scr.animate([{ transform: tx(d, scr) }, { transform: tx(0, scr) }], { duration: 260, easing: EASE });
-    run([a], 260, reset);
+    var a = scr.animate([
+      { transform: tx(d, scr), easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)' },
+      { transform: tx(-d * 0.12, scr), offset: 0.58, easing: 'ease-in-out' },
+      { transform: tx(d * 0.035, scr), offset: 0.84, easing: 'ease-out' },
+      { transform: tx(0, scr) }
+    ], { duration: 460 });
+    run([a], 460, reset);
   }
+  // Pulling past the first or last page: the page stretches a little and gets harder to pull (rubber band)
+  function rubber(d){ var r = Math.abs(d), w = W || window.innerWidth; return (d < 0 ? -1 : 1) * (r * 0.38) / (1 + r / w); }
   function commit(target, d){
     busy = true;
     var sgn = d < 0 ? -1 : 1;
@@ -5729,9 +5737,16 @@ function coverPickerHTML(o){
     var w = rect.width || W || window.innerWidth;
     var remaining = Math.max(w - Math.abs(d), 40);
     var dur = Math.round(Math.max(210, Math.min(380, remaining / Math.max(Math.abs(vx), 1.0))));
-    var aOld = ghost.animate([{ transform: tx(d) }, { transform: tx(sgn * w) }], { duration: dur, easing: EASE, fill: 'forwards' });
-    var aNew = ns.animate([{ transform: tx(d - sgn * w, ns) }, { transform: tx(0, ns) }], { duration: dur, easing: EASE });
-    run([aNew, aOld], dur, function(){ if (ghost.parentNode) ghost.parentNode.removeChild(ghost); scr = ns; reset(); });
+    // Bouncy landing: the new page slides in, runs a touch past its spot and springs back
+    var bounce = Math.min(16, 6 + Math.abs(vx) * 6), total = dur + 190, land = dur / total;
+    var aOld = ghost.animate([{ transform: tx(d), easing: EASE }, { transform: tx(sgn * w), offset: land }, { transform: tx(sgn * w) }], { duration: total, fill: 'forwards' });
+    var aNew = ns.animate([
+      { transform: tx(d - sgn * w, ns), easing: 'cubic-bezier(0.25, 0.8, 0.35, 1)' },
+      { transform: tx(sgn * bounce, ns), offset: land, easing: 'ease-in-out' },
+      { transform: tx(-sgn * bounce * 0.3, ns), offset: land + (1 - land) * 0.6, easing: 'ease-out' },
+      { transform: tx(0, ns) }
+    ], { duration: total });
+    run([aNew, aOld], total, function(){ if (ghost.parentNode) ghost.parentNode.removeChild(ghost); scr = ns; reset(); });
   }
   document.addEventListener('touchstart', function(e){
     ok = false; drag = false; lock = null;
@@ -5760,7 +5775,7 @@ function coverPickerHTML(o){
     while (pts.length > 2 && lt - pts[0].t > 100) pts.shift();
     var span = lt - pts[0].t; vx = span > 0 ? (t.clientX - pts[0].x) / span : 0;
     var d = dx - ox;
-    if (neighbour(d < 0 ? 1 : -1) === null) d = 0;     // nothing that way (Feed's left, Notifications' right): the page doesn't move at all
+    if (neighbour(d < 0 ? 1 : -1) === null) d = rubber(d);   // nothing that way (Feed's left, Profile's right): it stretches and springs back
     setX(scr, d);
   }, { passive: false });
   function onEnd(e){

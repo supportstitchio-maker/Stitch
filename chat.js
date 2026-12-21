@@ -1944,13 +1944,15 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (inboxFilter === 'requests') {
             const incoming = applyView(requestConvos);
             const sent = applyView(sentRequestConvos);
-            if (!incoming.length && !sent.length) {
+            loadRequestHistory();
+            const history = inboxViewFilter === 'all' ? (requestHistory || []) : [];
+            if (!incoming.length && !sent.length && !history.length) {
               return emptyState('No requests yet', 'Message requests you send and receive will appear here.', 'No requests.');
             }
             const incomingHTML = incoming.length ? incoming.map(c => requestRow(c)).join('') : '';
             const sentHTML = sent.length ? `
               ${sent.map(c => sentRequestRow(c)).join('')}` : '';
-            return incomingHTML + sentHTML;
+            return incomingHTML + sentHTML + requestHistoryHTML(history, !!(incoming.length || sent.length));
           }
           if (inboxFilter === 'collaborations') {
             if (!generalCollabsLoaded && !generalCollabsLoading) loadGeneralCollabs();
@@ -2097,6 +2099,66 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             </div>`;
         }
 
+        // ---- Request history: requests you sent or received that were answered (accepted or declined) ----
+        // Read straight from connection_requests (sender or recipient can read their own rows), newest first.
+        // Withdrawn requests are deleted, so they don't show here.
+        let requestHistory = null, requestHistoryLoading = false, requestHistoryAt = 0;
+        async function loadRequestHistory(force){
+          if (requestHistoryLoading) return;
+          if (!force && requestHistory && Date.now() - requestHistoryAt < 60000) return;
+          const sb = getSupabaseClient(); if (!sb) return;
+          requestHistoryLoading = true;
+          let changed = false;
+          try {
+            const me = await getCachedAuthUser(); if (!me) return;
+            const { data, error } = await sb.from(CONNECTION_REQUESTS_TABLE)
+              .select('id,from_user,to_user,status,created_at,accepted_at')
+              .or(`from_user.eq.${me.id},to_user.eq.${me.id}`)
+              .in('status', ['accepted', 'rejected'])
+              .order('created_at', { ascending: false })
+              .limit(60);
+            if (error) return;
+            const rows = Array.isArray(data) ? data : [];
+            const others = Array.from(new Set(rows.map(r => r.from_user === me.id ? r.to_user : r.from_user).filter(Boolean)));
+            const profs = {};
+            if (others.length) {
+              const { data: pr } = await sb.from(PUBLIC_PROFILES_TABLE).select('user_id,name,username,photo').in('user_id', others);
+              (pr || []).forEach(x => { profs[x.user_id] = x; });
+            }
+            const seen = new Set();
+            const next = rows.map(r => {
+              const mine = r.from_user === me.id, other = mine ? r.to_user : r.from_user, p = profs[other] || {};
+              return { id: r.id, mine, other, status: r.status, at: r.accepted_at || r.created_at, name: p.name || p.username || 'Stittch member', photo: p.photo || null };
+            }).filter(x => { const k = x.other + '|' + x.mine; if (seen.has(k)) return false; seen.add(k); return true; });
+            changed = JSON.stringify(next) !== JSON.stringify(requestHistory);
+            requestHistory = next;
+            requestHistoryAt = Date.now();
+          } catch (e) {} finally { requestHistoryLoading = false; }
+          if (changed && typeof inboxFilter !== 'undefined' && inboxFilter === 'requests' && typeof currentTab !== 'undefined' && currentTab === 3) {
+            if (typeof rerenderInboxList === 'function') rerenderInboxList(); else renderInboxTab();
+          }
+        }
+        function requestHistoryHTML(list, hasAbove){
+          if (!list || !list.length) return '';
+          const when = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const now = new Date(); return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' }); };
+          const line = (h) => h.mine
+            ? (h.status === 'accepted' ? 'Accepted your request' : 'Your request was not accepted')
+            : (h.status === 'accepted' ? 'You accepted their request' : 'You declined their request');
+          const pill = (h) => h.status === 'accepted' ? 'Connected' : (h.mine ? 'Not accepted' : 'Declined');
+          return `
+            <div class="req-hist-head px-5 ${hasAbove ? 'pt-6' : 'pt-2'} pb-1" style="font-family:'Gendy','Montserrat',sans-serif;font-size:15px;">Request history</div>
+            ${list.map(h => `
+            <div class="req-hist-row flex items-center gap-5 px-5 py-4 bg-white cursor-pointer" onclick="openPersonProfile('${escapeForJsAttr(h.other)}')">
+              <div class="mg-av flex-shrink-0 rounded-full flex items-center justify-center overflow-hidden" style="width:52px;height:52px;">${avatarMediaHTML(h.photo, 'user', 'w-6 h-6')}</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(h.name)}</div>
+                <div class="text-xs text-gray-500 mt-0.5 truncate">${line(h)}</div>
+                <div class="text-[11px] text-gray-400 mt-0.5">${when(h.at)}</div>
+              </div>
+              <span class="req-hist-pill text-xs font-semibold px-3 py-1 flex-shrink-0">${pill(h)}</span>
+            </div>`).join('')}`;
+        }
+
         // ---- Requests I've sent (pending, cancellable) ----
         function sentRequestRow(c){
           const { id, icon, avatarBg, name, preview, time, photo } = c;
@@ -2152,6 +2214,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (typeof removeFromDiscover === 'function') removeFromDiscover(c.otherUserId); 
           setConnectionRequestStatus(c.connectionRequestId, 'accepted').then(() => {
             if (typeof refreshNetworkCount === 'function') refreshNetworkCount();
+            loadRequestHistory(true);
           });
         }
         function rejectRequest(id){
@@ -2161,7 +2224,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (typeof syncConnectNotif === 'function') syncConnectNotif({ requestId: c.connectionRequestId || c.id }, 'declined');
           queueSaveUserState();
           renderInboxTab();
-          setConnectionRequestStatus(c.connectionRequestId, 'rejected');
+          setConnectionRequestStatus(c.connectionRequestId, 'rejected').then(() => loadRequestHistory(true));
         }
         async function setConnectionRequestStatus(connectionRequestId, status){
           if (!connectionRequestId) return;
