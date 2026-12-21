@@ -5088,12 +5088,12 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function nbMarkAllRead(){
           noticeBoardMenuOpen = false;
           let ch = false;
-          notifData.forEach(n => { if (n.source === 'classroom' && !n.read) { n.read = true; ch = true; } });
+          notifData.forEach(n => { if (nbInScope(n) && !n.read) { n.read = true; ch = true; } });
           if (ch) { queueSaveUserState(); refreshNotifBadge(); }
           renderClassAnnouncementsTab();
         }
         function nbSelectAll(){
-          const all = notifData.filter(n => n.source === 'classroom' && (window.__nbFilter !== 'pinned' || n.pinned));
+          const all = notifData.filter(n => nbInScope(n) && (window.__nbFilter !== 'pinned' || n.pinned));
           const seen = new Set();
           all.forEach(n => {
             if (!n.pinned) { const k = n.name + '|' + n.message; if (seen.has(k)) return; seen.add(k); }
@@ -5126,13 +5126,29 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           return lab('Pinned') + notifCards(pinned, base) + (reps.length ? `<div style="height:10px;"></div>` + lab('Earlier') + notifCards(reps, restOpts) : '');
         }
 
+        // board only shows stuff from the page you opened it on
+        function nbInScope(n){
+          const sc = window.__nbScope || { k: 'all' };
+          if (n.source !== 'classroom' || sc.k === 'courses' || sc.k === 'tutor') return false;
+          return !sc.id || n.classId === sc.id;
+        }
+        function nbCourseListHTML(){
+          const rows = [];
+          allCourses.filter(c => (enrolledCourseIds.includes(c.id) || canManageCourse(c)) && (!(window.__nbScope || {}).id || c.id === window.__nbScope.id))
+            .forEach(c => (c.announcements || []).forEach(a => rows.push({ name: c.title, text: a.text, at: a.timestamp || a.createdAt || 0 })));
+          rows.sort((x, y) => y.at - x.at);
+          return '<div class="nb-list">' + (rows.length ? rows.map(r => `<div style="padding:12px 0;border-bottom:1px solid #e8ecf3;"><div class="font-bold text-sm text-gray-800">${escapeHtml(r.name || 'Course')}</div><div class="text-sm text-gray-500" style="white-space:pre-wrap;">${escapeHtml(r.text || '')}</div></div>`).join('') : '<div class="op-empty">No course announcements yet.</div>') + '</div>';
+        }
+
         function noticeBoardBodyHTML(){
-          const allNotices = notifData.filter(n => n.source === 'classroom');
+          const sc = window.__nbScope || { k: 'all' };
+          if (sc.k === 'courses') return nbCourseListHTML();
+          const allNotices = notifData.filter(n => nbInScope(n));
           const hasPinned = allNotices.some(n => n.pinned);
           if (!hasPinned) window.__nbFilter = 'all';
           const classroomNotifs = window.__nbFilter === 'pinned' ? allNotices.filter(n => n.pinned) : allNotices;
           const nbPills = hasPinned ? `<div class="op-pills" style="margin:0 0 6px;"><button class="op-pill op-tab${window.__nbFilter !== 'pinned' ? ' on' : ''}" onclick="window.__nbFilter='all';renderClassAnnouncementsTab()">All</button><button class="op-pill op-tab${window.__nbFilter === 'pinned' ? ' on' : ''}" onclick="window.__nbFilter='pinned';renderClassAnnouncementsTab()">Pinned</button></div>` : '';
-          const stitchCard = (typeof latestAppNotice !== 'undefined' && latestAppNotice && latestAppNotice.message) ? `
+          const stitchCard = (sc.k === 'all' && typeof latestAppNotice !== 'undefined' && latestAppNotice && latestAppNotice.message) ? `
             <div class="nstitch mb-4" onclick="openAppNoticeDetail()">
               <div class="flex items-center justify-center flex-shrink-0" style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#1e90ff,#4169e1);color:#fff;">${NotifIcon('bell','w-5 h-5')}</div>
               <div class="flex-1 min-w-0">
@@ -5144,7 +5160,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             </div>` : '';
           return `${nbPills}
                 ${stitchCard}
-                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">No space announcements yet.</div>'}</div>`;
+                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">' + (sc.k === 'tutor' ? 'No Stittch Tutor notifications yet.' : 'No space announcements yet.') + '</div>'}</div>
+                ${sc.k === 'all' && window.__nbFilter !== 'pinned' && !nbCourseListHTML().includes('op-empty') ? '<div class="op-sec nb-lab">Courses</div>' + nbCourseListHTML() : ''}`;
         }
 
         // Phones: the Notice Board is a sheet that pulls up from the bottom, not a page of its own
@@ -5177,7 +5194,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const sel = noticeSelected.size, selecting = nbSelecting();
           const first = wrap.getAttribute('data-shown') !== '1';
           wrap.setAttribute('data-shown', '1');
-          const notices = notifData.filter(n => n.source === 'classroom');
+          const notices = notifData.filter(n => nbInScope(n));
           const unreadN = notices.filter(n => !n.read).length;
           const allPinned = sel > 0 && Array.from(noticeSelected).every(id => { const n = notifData.find(x => x.id === id); return n && n.pinned; });
           const headRight = selecting

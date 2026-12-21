@@ -801,12 +801,12 @@
       (last ? '<button type="button" onclick="' + (nameFn || 'wsCTab(\'dashboard\')') + '">' + nm + '</button>' + sep + '<b>' + E(last) + '</b>' : '<b>' + nm + '</b>') + '</div>';
   }
   window.wsSpaceCrumb = spaceCrumb;
-  var WS_TRIG = { 'Workspace':'menu', 'Spaces':'gridm', 'Courses':'dots', 'Library':'dotsh', 'Flashcards':'sliders', 'Quiz':'target', 'Summary':'ringdots', 'Saved':'menur', 'Diagrams':'dotgrid' };
+  var WS_TRIG = { 'Workspace':'menu', 'Spaces':'plus', 'Courses':'dots', 'Library':'dotsh', 'Flashcards':'sliders', 'Quiz':'target', 'Summary':'ringdots', 'Saved':'menur', 'Diagrams':'dotgrid' };
   function dotsBtn(n, key){
     /* the unread dot only shows on pages whose menu actually has the Notice Board in it */
     var hasNotice = (WS_MENUS[key] || [['home', 'tutor'], ['notice']]).some(function(g){ return g.indexOf('notice') >= 0; });
-    if (!hasNotice) n = 0;
-    return '<button class="ws-circ ws-hdr-dots" onclick="wsHomeMenu(event,\'' + String(key || '').replace(/[^\w ]/g, '') + '\')" aria-label="More options" aria-haspopup="menu">' + I(WS_TRIG[key] || 'menu', 22) + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
+    if (!hasNotice || key === 'Courses' || key === 'Stittch Tutor') n = 0;
+    return '<button class="ws-circ ws-hdr-dots" onclick="wsHomeMenu(event,\'' + String(key || '').replace(/[^\w ]/g, '') + '\')" aria-label="' + (key === 'Spaces' ? 'Create or join a space' : 'More options') + '" aria-haspopup="menu">' + I(WS_TRIG[key] || 'menu', 22) + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
   }
   function header(title, sub, backFn, extraCls, moreBtn){
     var n = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0;
@@ -987,6 +987,14 @@
     nav.length = 0;
     if (wsPushed > 0) { var n = wsPushed; wsPushed = 0; swallowPop(1); try { history.go(-n); } catch(e){} }
     switchTab(0);
+  };
+  // tells the notice board which page you're on
+  window.wsNoticeScope = function(){
+    var k = typeof currentOverlayKind !== 'undefined' ? currentOverlayKind : '';
+    if (k === 'classDetail') return { k: 'space', id: currentClassId };
+    if (k === 'courseDetail') return { k: 'courses', id: currentCourseId };
+    if (view === 'courses' || view === 'tutor') return { k: view };
+    return { k: view === 'spaces' ? 'space' : 'all' };
   };
   window.wsGo = function(k){ if (wsLayerBase) layerClose(false); view = k; if (k === 'tutor') T.sub = 'chat'; render(); var s = $('screen'); if (s) s.scrollTop = 0; railMark(); };
   /* Desktop rail: highlight the Workspace page that is showing (Home, Tutor or Courses) */
@@ -1228,7 +1236,7 @@
     var p = pal(c);
     return '<div class="ws-cc" style="background:linear-gradient(135deg,' + p.a + ',' + p.b + ')" onclick="wsOpenCourse(\'' + c.id + '\')">' +
       motif(c, ix, 'md') + '<span class="bd">' + badge(c) + '</span>' +
-      '<h3>' + E(String(c.name || '').toUpperCase()) + '</h3><p>' + E(teacher(c)) + (teacher(c) ? ' \u00b7 ' : '') + materials(c).length + ' resources</p></div>';
+      '<h3>' + E(String(c.name || '').toUpperCase()) + '</h3><p>' + E(teacher(c)) + (teacher(c) ? '<br>' : '') + materials(c).length + ' resources</p></div>';
   }
   /* Moderator removes a member from the space (asks first) */
   window.wsRemoveMember = function(id){
@@ -1726,7 +1734,7 @@
     return allCrs().filter(function(c){
       var arch = !!c.archived;
       if (kFilter === 'archived') { if (!arch) return false; }
-      else if (arch) return false;
+      else if (arch && (crsIsCreator() || !crsEnrolled(c))) return false;
       if (kFilter === 'enrolled' && !crsEnrolled(c)) return false;
       if (kFilter === 'teaching') { var own = false; try { own = !!(c.createdBy && c.createdBy === myId()); } catch(e){} if (!own) return false; }
       return !q || String(c.title || '').toLowerCase().indexOf(q) > -1 || String(c.description || '').toLowerCase().indexOf(q) > -1;
@@ -1741,7 +1749,7 @@
     try { org = stitchOrgName(c.org); } catch(e){}
     var bd = c.deliveryType === 'live' ? 'Live now' : (enr ? (pct === 100 ? 'Completed' : 'Enrolled') : (c.createdBy && c.createdBy === myId() ? 'Teaching' : 'New'));
     var nxt = null; try { nxt = enr && pct < 100 ? courseNextItem(c) : null; } catch(e){}
-    var meta = [org, nxt ? 'Next: ' + (nxt.title || 'next lesson') : (function(){ var nm = (c.modules || []).length; return nm ? nm + (nm === 1 ? ' module' : ' modules') : (total ? total + (total === 1 ? ' lesson' : ' lessons') : ''); })(), price].filter(Boolean).map(E).join(' \u00b7 ');
+    var meta = [org, nxt ? 'Next: ' + (nxt.title || 'next lesson') : (function(){ var nm = (c.modules || []).length; return nm ? nm + (nm === 1 ? ' module' : ' modules') : (total ? total + (total === 1 ? ' lesson' : ' lessons') : ''); })(), price].filter(Boolean).map(E).join('<br>');
     var grad = 'linear-gradient(135deg,#1e90ff,#1673cc)'; try { grad = courseFallbackGrad(c); } catch(e){}
     return '<div class="ws-cc ws-crs" style="background:' + (cover ? grad : '#fff') + '" onclick="openCourseDetail(\'' + c.id + '\')">' +
       (cover ? '<img src="' + E(cover) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.4),rgba(0,0,0,0) 70%)"></div>' : '') +
@@ -2727,7 +2735,7 @@
   };
   var WS_MENUS = {
     'Workspace': [['create', 'join'], ['messages']],
-    'Spaces':    [['create', 'join'], ['messages', 'notice']],
+    'Spaces':    [['create', 'join'], ['notice']],
     'Courses':   [['newcourse', 'spaces'], ['notice']],
     'Library':   [['upload', 'paste']],
     'Flashcards':[['quiz', 'summary']],

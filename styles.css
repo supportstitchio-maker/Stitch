@@ -12356,9 +12356,7 @@ html body.dark-mode .slide-confirm.slide-confirm.slide-confirm,
 html body.dark-mode .slide-confirm .sc-fill.sc-fill.sc-fill,
 html body.dark-mode .slide-confirm .sc-thumb.sc-thumb.sc-thumb{ corner-shape:round !important; border-radius:9999px !important; }
 /* Single-line message / comment bars */
-html body .ws-st-comp.ws-st-comp.ws-st-comp,
 html body #meeting-chat-bar > div:first-of-type,
-html body.dark-mode .ws-st-comp.ws-st-comp.ws-st-comp,
 html body.dark-mode #meeting-chat-bar > div:first-of-type{ corner-shape:round !important; border-radius:9999px !important; }
 
 /* Tabs and filter chips (ids in :not(#_) lift specificity above the #overlay / #ws-sheet / #career-tabs-scroller squircle rules) */
@@ -16189,3 +16187,12 @@ html body.dark-mode .un-name{ color:#f2f2f2; }
 html body.dark-mode .un-prev{ color:#9ca3af; }
 html body.dark-mode .un-time{ color:#f2f2f2; }
 html body.dark-mode .un-sheet .bg-blue-500{ background:#f2f2f2 !important; color:#121212 !important; }
+
+/* announce box is a squircle */
+html body .ws-st-comp.ws-st-comp.ws-st-comp{ corner-shape:squircle !important; border-radius:22px !important; }
+html body .ws-st-comp.ws-st-comp input:not(#_):not(#__):not(#___){ border-width:0 !important; border-radius:0 !important; border:0 !important; box-shadow:none !important; background:transparent !important; outline:0 !important; }
+
+/* stream title is blue (white at night), space name sits a bit lower */
+html body .ws-st-hdr .ws-st-ht b:not(#_){ color:#1e90ff !important; -webkit-text-fill-color:#1e90ff !important; }
+html body.dark-mode .ws-st-hdr .ws-st-ht b:not(#_){ color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; }
+html body .ws-st-hdr .ws-st-ht small:not(#_){ margin-top:9px !important; }

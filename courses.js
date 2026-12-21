@@ -69,6 +69,7 @@ try {
         }
 
         function openClassroomNavOverlay(kind){
+          if (kind === 'classAnnouncements' && currentOverlayKind !== kind) window.__nbScope = window.wsNoticeScope ? window.wsNoticeScope() : { k: 'all' };
           if (kind === 'classAnnouncements' && window.innerWidth < 1100 && typeof openNoticeBoardSheet === 'function') { openNoticeBoardSheet(); return; }
           if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind && currentOverlayKind !== kind) {
             openOverlayFrom(currentOverlayKind, kind);
@@ -1899,6 +1900,7 @@ try {
               <button onclick="courseCardMenuOpenId=null; openEditCourse('${courseId}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('edit','w-4 h-4')} Edit Course</button>
               <button onclick="courseCardMenuOpenId=null; openCourseEnrolledPeople('${courseId}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('personPlus','w-4 h-4')} People</button>
               <button onclick="courseCardMenuOpenId=null; openCourseAnalytics('${courseId}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('chartOutline','w-4 h-4')} Course analytics</button>
+              <button onclick="courseCardMenuOpenId=null; toggleCourseArchive('${courseId}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm menu-item-pill">${Icon('folder','w-4 h-4')} ${(allCourses.find(x => x.id === courseId) || {}).archived ? 'Restore' : 'Archive'}</button>
               <button onclick="courseCardMenuOpenId=null; deleteCourse('${courseId}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-500 menu-item-pill">${Icon('trash','w-4 h-4')} Delete</button>
             </div>`;
         }
@@ -2386,6 +2388,7 @@ try {
             { onclick: `courseDetailMenuOpen=false; openCourseEnrolledPeople('${courseId}')`, icon: 'personPlus', label: 'People' },
             { onclick: `courseDetailMenuOpen=false; openCourseAnalytics('${courseId}')`, icon: 'chart', label: 'Course analytics' },
             { onclick: `toggleCourseDetailMenu(); openCourseCertMarkSheet('${courseId}')`, icon: 'medal', label: 'Certificate pass mark' },
+            { onclick: `courseDetailMenuOpen=false; toggleCourseArchive('${courseId}')`, icon: 'folder', label: (allCourses.find(x => x.id === courseId) || {}).archived ? 'Restore course' : 'Archive course' },
             { onclick: `courseDetailMenuOpen=false; deleteCourse('${courseId}')`, icon: 'trash', label: 'Delete course', red: true }
           ]);
         }
@@ -5876,6 +5879,26 @@ try {
           if (!c) return;
           c.archived = true;
           postCourseInsertRemote(c);
+        }
+
+        // archive or bring back a course, owners only
+        function toggleCourseArchive(courseId){
+          const c = allCourses.find(x => x.id === courseId);
+          if (!c || !canManageCourse(courseId)) return;
+          const back = !!c.archived;
+          openAppConfirmModal(
+            `${back ? 'Restore' : 'Archive'} "${c.title}"?`,
+            back ? 'People will be able to find and join it again.' : 'No one new can join. People already enrolled keep their access.',
+            back ? 'Restore' : 'Archive',
+            function(){
+              c.archived = !back;
+              postCourseInsertRemote(c);
+              if (currentCourseId === courseId) closeOverlay();
+              renderStudy();
+              refreshCourseSurfaces(courseId);
+              queueSaveUserState();
+            }
+          );
         }
 
         function deleteCourse(courseId){
