@@ -247,6 +247,40 @@
   .ws-chip.bad{color:#d33}.ws-chip button{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ws-sub);flex-shrink:0}
   .ws-comp textarea{grid-area:ta;width:100%;min-height:44px;max-height:160px;resize:none;border:0;outline:0;background:transparent;color:var(--ws-ink);font:inherit;font-size:16px;line-height:22px;padding:11px 6px;overflow-y:auto}
   .ws-comp.ws-exp textarea{padding:12px 14px 6px}
+  .ws-cl{grid-area:clip;display:flex;align-items:center;gap:2px}
+  .ws-cl .ws-ci{grid-area:auto}
+  .ws-deep{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--ws-line);background:var(--ws-bg);color:var(--ws-ink);display:flex;align-items:center;gap:6px;font-family:'Gendy','Montserrat',sans-serif;font-size:13px;font-weight:700;flex-shrink:0;cursor:pointer;transition:transform .15s ease}
+  .ws-deep:active{transform:scale(.95)}
+  .ws-deep.on{background:#eef6ff;border-color:#1e90ff;color:#1e90ff;box-shadow:0 3px 12px rgba(30,144,255,.22)}
+  body.dark-mode .ws-deep{background:#1e1e1e;border-color:#3a3a3e;color:#f2f2f2}
+  body.dark-mode .ws-deep.on{background:rgba(30,144,255,.16);border-color:#1e90ff;color:#60a5fa;box-shadow:none}
+  .ws-deepnote{position:absolute;left:8px;right:8px;bottom:100%;margin-bottom:8px;display:none;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#1e90ff;pointer-events:none;background:#eef6ff;border:1px solid rgba(30,144,255,.35);border-radius:16px;padding:8px 12px}
+  body.dark-mode .ws-deepnote{background:#1a2738;border-color:rgba(30,144,255,.4)}
+  .ws-deepnote svg{flex-shrink:0;margin-top:1px}
+  .ws-deepnote.on{display:flex}
+  body.dark-mode .ws-deepnote{color:#60a5fa}
+  .ws-cost{display:inline-flex;align-items:center;flex-shrink:0;margin-left:auto;font-family:'Gendy','Montserrat',sans-serif;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;color:#1e90ff;background:#eef6ff;border-radius:999px;padding:6px 11px}
+  .ws-cost.free{color:#14804a;background:#e9f8ef}
+  body.dark-mode .ws-cost{color:#60a5fa;background:rgba(30,144,255,.16)}
+  body.dark-mode .ws-cost.free{color:#4ade80;background:rgba(34,197,94,.14)}
+  .ws-st{position:relative}
+  .ws-st .ws-cost{position:absolute;top:12px;right:12px;font-size:11px;padding:5px 9px}
+  .ws-ptitle{font-family:'Gendy','Montserrat',sans-serif;font-size:22px;color:var(--ws-ink);margin:0 4px 6px}
+  .ws-prow{display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid var(--ws-line)}
+  .ws-prow:last-of-type{border-bottom:0}
+  .ws-prow .tx{flex:1;min-width:0}
+  .ws-prow b{display:block;font-family:'Gendy','Montserrat',sans-serif;font-size:15.5px;font-weight:700;color:var(--ws-ink)}
+  .ws-prow small{display:block;font-size:12.5px;color:var(--ws-sub);margin-top:2px}
+  .ws-pnote{font-size:12px;color:var(--ws-sub);margin:10px 4px 0;line-height:1.4}
+  #ws-menu .ws-cost{font-size:11px;padding:4px 8px;margin-left:10px}
+  /* Phone: Deep sits just above the chat box on the left, so the typing row keeps its full width.
+     When it is on, the short price note sits beside it on the same line. */
+  @media (max-width:1099px){
+    .ws-deep{position:absolute;left:4px;bottom:100%;margin-bottom:8px;height:32px;box-shadow:0 4px 14px rgba(11,31,63,.12)}
+    .ws-deep.on{box-shadow:0 4px 14px rgba(30,144,255,.25)}
+    .ws-deepnote{left:94px;right:4px;margin-bottom:8px;min-height:32px;align-items:center;padding:6px 10px;font-size:11.5px;border-radius:14px}
+  }
+  @supports (corner-shape:squircle){.ws-deep,.ws-cost{corner-shape:squircle;border-radius:22px}.ws-st .ws-cost{border-radius:18px}}
   .ws-ci{border:0;grid-area:clip;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ws-sub);background:transparent}
   .ws-main{border:0;grid-area:main;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1e90ff;color:#fff;flex-shrink:0}
   body.dark-mode .ws-main[data-mode="send"]{background:#f2f2f2;color:#111}
@@ -2556,10 +2590,58 @@
   }
   function composerHTML(){
     return '<div class="ws-comp" id="ws-comp"><div class="ws-chips" id="ws-chips">' + chipsHTML() + '</div>' +
-      '<button class="ws-ci" onclick="document.getElementById(\'ws-file\').click()" aria-label="Attach files">' + I('clip', 22) + '</button>' +
+      '<div class="ws-cl"><button class="ws-ci" onclick="document.getElementById(\'ws-file\').click()" aria-label="Attach files">' + I('clip', 22) + '</button>' +
+      '<button type="button" class="ws-deep' + (T.deep ? ' on' : '') + '" id="ws-deep" onclick="wsDeep()" aria-pressed="' + (T.deep ? 'true' : 'false') + '" aria-label="Deep answer">' + IC_DEEP + '<span>Deep</span></button></div>' +
+      '<div class="ws-deepnote' + (T.deep ? ' on' : '') + '" id="ws-deepnote">' + IC_INFO + '<span>Deep answer: stronger for hard maths and proofs \u00b7 about ' + costOf('chat_deep') + '\u2013' + (costOf('chat_deep') + 1) + ' tokens</span></div>' +
       '<textarea id="ws-in" rows="1" placeholder="Ask Stittch Tutor anything..." oninput="wsGrow()" onkeydown="wsKey(event)"></textarea>' +
       '<button class="ws-main" id="ws-main" data-mode="mic" onclick="wsMain()" aria-label="Voice">' + I('mic', 22) + '</button></div>';
   }
+  /* ----- Deep answer: one reply from the stronger model (priced on the server from token_costs.chat_deep).
+     It switches itself off after that answer so nobody spends extra tokens by accident. ----- */
+  var IC_DEEP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>';
+  var IC_INFO = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
+  function updateDeep(){
+    var b = $('ws-deep'), n = $('ws-deepnote');
+    if (b) { b.classList.toggle('on', !!T.deep); b.setAttribute('aria-pressed', T.deep ? 'true' : 'false'); }
+    if (n) n.classList.toggle('on', !!T.deep);
+  }
+  window.wsDeep = function(){ T.deep = !T.deep; updateDeep(); };
+
+  /* ----- Token prices: read from token_costs (the same table the server charges from), with the current prices as a fallback ----- */
+  var COSTS = { chat: 1, chat_deep: 3, chat_image: 1, ai_generate: 2, ai_grade: 1, audio_overview: 3, video_overview: 4, talk: 1 };
+  var costsLoaded = false;
+  function costOf(k){ return COSTS[k] != null ? COSTS[k] : 1; }
+  function loadCosts(){
+    if (costsLoaded) return; costsLoaded = true;
+    try {
+      var sb = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null; if (!sb) { costsLoaded = false; return; }
+      sb.from('token_costs').select('action,cost').then(function(r){
+        if (!r || r.error || !Array.isArray(r.data)) { costsLoaded = false; return; }
+        var changed = false;
+        r.data.forEach(function(x){ if (x && x.action && COSTS[x.action] !== x.cost) { COSTS[x.action] = x.cost; changed = true; } });
+        if (changed) { try { if (!$('ws-in') || !$('ws-in').value) render(); } catch(e){} }
+      });
+    } catch(e){ costsLoaded = false; }
+  }
+  function tk(n){ return n + (n === 1 ? ' token' : ' tokens'); }
+  function costPill(txt, free){ return '<span class="ws-cost' + (free ? ' free' : '') + '">' + txt + '</span>'; }
+  window.wsPrices = function(){
+    loadCosts();
+    var row = function(a, b, c, free){ return '<div class="ws-prow"><div class="tx"><b>' + a + '</b><small>' + b + '</small></div>' + costPill(c, free) + '</div>'; };
+    sheet('<div class="ws-ptitle">What things cost</div>' +
+      row('Ask a question', 'Normal answer', tk(costOf('chat'))) +
+      row('Deep answer', 'Stronger for hard maths and proofs', 'from ' + costOf('chat_deep')) +
+      row('Question with a photo', 'Snap a page or a problem', tk(costOf('chat_image'))) +
+      row('Talk to Stittch Tutor', 'Hands-free voice', costOf('talk') + ' per reply') +
+      row('Audio overview', 'Two hosts explain your notes', tk(costOf('audio_overview'))) +
+      row('Video lesson', 'Narrated slides to watch', tk(costOf('video_overview'))) +
+      row('Quiz and flashcards', 'Made from each source', costOf('ai_generate') + ' per source') +
+      row('Summary or diagram', 'From your sources', tk(costOf('chat'))) +
+      row('AI marking', 'Written answers in a quiz', tk(costOf('ai_grade'))) +
+      row('Saved overviews', 'Replay any time', 'Free', true) +
+      '<p class="ws-pnote">Very long chats or very big uploads can use a little more. Your 10 free tokens refresh every day.</p>');
+  };
+
   window.wsDropChip = function(id){ T.chips = T.chips.filter(function(k){ return k !== id; }); updateChips(); };
   function updateChips(){ var c = $('ws-chips'); if (c) c.innerHTML = chipsHTML(); }
   window.wsGrow = function(){
@@ -2616,6 +2698,7 @@
       }
     } catch(e){}
     i.value = ''; T.draft = ''; wsGrow(); T.busy = true; if (!T.msgs.length) { T.title = q.slice(0, 42); lset('ws-tutor-last', { title: T.title }); }
+    var wasDeep = !!T.deep; T.deep = false; updateDeep();
     T.msgs.push({ r: 'u', t: q }); var m = { r: 'a', busy: true, t: '' }; T.msgs.push(m); chatLog();
     var list = readable();
     /* Earlier turns go as real chat messages (last 16), not pasted into the question */
@@ -2625,7 +2708,7 @@
       '\n\nSOURCES:\n' + chatCtx(list);
     var raf = 0;
     try {
-      var out = await callClaudeChat(system, q, { messages: prior, onDelta: function(txt){
+      var out = await callClaudeChat(system, q, { messages: prior, deep: wasDeep, onDelta: function(txt){
         m.t = stripDiag(txt); m.busy = false; m.streaming = true;
         if (!raf) raf = requestAnimationFrame(function(){ raf = 0; chatLog(); });
       } });
@@ -2774,7 +2857,8 @@
     var m = document.createElement('div'); m.id = 'ws-menu'; m.className = 'ws-menu';
     m.style.top = (r.bottom + 4) + 'px'; m.style.right = Math.max(10, window.innerWidth - r.right) + 'px';
     m.innerHTML = '<button onclick="wsMenuClose();wsTab(\'studio\')">' + I('studio', 20) + 'Studio</button>' +
-      '<button onclick="wsMenuClose();wsOpenSub(\'audio\')">' + I('wave', 20) + 'Audio overview</button><hr>' +
+      '<button onclick="wsMenuClose();wsOpenSub(\'audio\')">' + I('wave', 20) + 'Audio overview' + costPill(tk(costOf('audio_overview'))) + '</button>' +
+      '<button onclick="wsMenuClose();wsPrices()">' + I('card', 20) + 'Token prices</button><hr>' +
       '<button onclick="wsDrawer()">' + IC_HIST + 'History</button>' +
       '<button onclick="wsDrawer(true)">' + I('search', 20) + 'Search</button>' +
       '<button onclick="wsExportChat()">' + I('dl', 20) + 'Export chat</button>' +
@@ -2909,7 +2993,9 @@
   /* ----- Studio ----- */
   function studioHTML(){
     var cc = counts(), cards = cc.cards, decks = matList().filter(function(x){ return matsOf(x); }).length;
-    var t = function(k, ic, c, bg, a, b){ return '<button class="ws-st" style="--tc:' + c + '" onclick="wsOpenSub(\'' + k + '\')"><span class="ic">' + I(ic, 22) + '</span><span><b>' + a + '</b><small>' + b + '</small></span></button>'; };
+    loadCosts();
+    var PR = { summary: tk(costOf('chat')), diagrams: tk(costOf('chat')), cheat: tk(costOf('chat')), flashcards: costOf('ai_generate') + ' / source', practice: costOf('ai_generate') + ' / source', talk: costOf('talk') + ' / reply', video: tk(costOf('video_overview')), saved: 'Free' };
+    var t = function(k, ic, c, bg, a, b){ return '<button class="ws-st" style="--tc:' + c + '" onclick="wsOpenSub(\'' + k + '\')"><span class="ic">' + I(ic, 22) + '</span>' + (PR[k] ? costPill(PR[k], k === 'saved') : '') + '<span><b>' + a + '</b><small>' + b + '</small></span></button>'; };
     return '<div class="ws-h2" style="margin-top:6px">Studio</div><div class="ws-stu">' +
       t('summary', 'lines', '#14804a', 'rgba(31,164,99,.14)', 'Summary', 'Key points in 1 min') + t('diagrams', 'tree', '#1673cc', 'rgba(30,144,255,.13)', 'Diagrams', 'Illustrated concepts') +
       t('saved', 'folder', '#6a4fd8', 'rgba(139,108,240,.15)', 'Saved', (function(){ ovSavedLoad(false); var n = (T.ovs || []).length, a = savedSums().length + T.diagrams.length; var bits = [], ps = function(k, w){ if (k) bits.push(k + ' ' + w + (k === 1 ? '' : 's')); }; ps(savedSums().length, 'summary'.replace(/y$/, '')); ps(T.diagrams.length, 'illustration'); ps(n, 'overview'); bits = bits.map(function(b){ return b.replace(/^(\d+) summar(s?)$/, function(m, k, pl){ return k + (pl ? ' summaries' : ' summary'); }); }); return (a + n) ? bits.slice(0, 2).join(' \u00b7 ') + (bits.length > 2 ? ' +' : '') : 'Summaries, illustrations, overviews'; })()) + t('flashcards', 'card', '#c4481f', 'rgba(247,119,74,.16)', 'Flashcards', cards ? cards + ' cards \u00b7 ' + decks + ' decks' : 'Made from your sources') + t('practice', 'pen', '#a0690a', 'rgba(245,158,11,.17)', 'Quiz', (cc.q ? cc.q + ' questions' : 'Mock tests from sources')) + t('cheat', 'book', '#b4286f', 'rgba(224,72,140,.14)', 'Quick revision', 'Everything on one page') +

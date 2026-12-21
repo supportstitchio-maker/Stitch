@@ -16196,3 +16196,52 @@ html body .ws-st-comp.ws-st-comp input:not(#_):not(#__):not(#___){ border-width:
 html body .ws-st-hdr .ws-st-ht b:not(#_){ color:#1e90ff !important; -webkit-text-fill-color:#1e90ff !important; }
 html body.dark-mode .ws-st-hdr .ws-st-ht b:not(#_){ color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; }
 html body .ws-st-hdr .ws-st-ht small:not(#_){ margin-top:9px !important; }
+
+/* ---- Phone Settings as pull-up sheets (overlays.js stitchSettingsSheets) ---- */
+@media (max-width:1099px){
+  .stg-backdrop{position:fixed;inset:0;background:rgba(10,14,22,.45);z-index:18;opacity:0;transition:opacity .25s ease}
+  .stg-backdrop.in{opacity:1}
+  #overlay.stg-sheet{position:fixed !important;left:0 !important;right:0 !important;transform:none;translate:none;width:100% !important;max-width:none !important;
+    top:calc(env(safe-area-inset-top,0px) + 44px) !important;bottom:0 !important;height:auto !important;border-radius:26px 26px 0 0;overflow:hidden;
+    background:#ffffff !important;box-shadow:0 -10px 34px rgba(0,0,0,.18);z-index:20}
+  #overlay.stg-sheet.stg-stacked{top:calc(env(safe-area-inset-top,0px) + 60px) !important}
+  #overlay.stg-sheet.stg-enter{animation:stgUp .34s cubic-bezier(.2,.8,.2,1) both}
+  #overlay.stg-sheet.stg-leaving{animation:stgDown .23s ease-in both}
+  @keyframes stgUp{from{transform:translateY(100%)}to{transform:none}}
+  @keyframes stgDown{from{transform:none}to{transform:translateY(100%)}}
+  #overlay.stg-sheet::before{content:'';position:absolute;top:8px;left:50%;margin-left:-20px;width:40px;height:5px;border-radius:3px;background:#d9dce1;z-index:60;pointer-events:none}
+  .stg-under{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 44px);bottom:0;border-radius:26px 26px 0 0;overflow:hidden;background:#ffffff;z-index:19;
+    pointer-events:none;transform:scale(.94);transform-origin:top center;filter:brightness(.78);transition:transform .25s ease,filter .25s ease,opacity .25s ease;display:flex;flex-direction:column}
+  .stg-under.out{transform:none;filter:none;opacity:0}
+  /* Header: Gendy title like the main pages, round grey buttons */
+  #overlay.stg-sheet .ov-sticky-head{padding-top:22px !important;background:transparent !important}
+  #overlay.stg-sheet .ov-sticky-head .grad-text, .stg-under .ov-sticky-head .grad-text{font-family:'Gendy','Montserrat',sans-serif !important;
+    background:none !important;-webkit-text-fill-color:currentColor !important;color:#111 !important}
+  /* Header buttons: flat round pills (no float), icons and title dodger blue in light mode */
+  /* Header buttons: plain icons, no circles; dodger blue in light mode */
+  html body #overlay.stg-sheet:not(#_):not(#__) .ov-sticky-head .stg-hbtn{width:32px !important;height:32px !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;border:0 !important;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#1e90ff !important;padding:0 !important}
+  #overlay.stg-sheet .stg-x{margin-left:auto}
+  html body #overlay.stg-sheet .ov-sticky-head .grad-text{font-size:22px !important;line-height:1.2 !important}
+  html body #overlay.stg-sheet:not(#_):not(#__) .ov-sticky-head .stg-x{width:36px !important;height:36px !important;margin-right:-6px}
+  html body #overlay.stg-sheet .ov-sticky-head .stg-hbtn svg, html body #overlay.stg-sheet .ov-sticky-head .stg-hbtn svg *{stroke:#1e90ff !important;fill:none !important}
+  html body #overlay.stg-sheet .ov-sticky-head .grad-text, html body .stg-under .ov-sticky-head .grad-text{color:#1e90ff !important}
+  html body.dark-mode #overlay.stg-sheet:not(#_):not(#__) .ov-sticky-head .stg-hbtn{background:transparent !important;color:#f2f2f2 !important}
+  html body.dark-mode #overlay.stg-sheet .ov-sticky-head .stg-hbtn svg, html body.dark-mode #overlay.stg-sheet .ov-sticky-head .stg-hbtn svg *{stroke:#f2f2f2 !important}
+  body.dark-mode .stg-under{background:#1e1e1e !important;filter:brightness(.9)}
+  /* Section names in Gendy; each group is a soft squircle card */
+  #overlay.stg-sheet .stg-k, .stg-under .stg-k{font-family:'Gendy','Montserrat',sans-serif !important;font-weight:400 !important;font-size:15px !important;color:#111 !important;margin:0 6px 8px !important}
+  html body #overlay.stg-sheet .stg-card.stg-plain, html body .stg-under .stg-card.stg-plain{background:#f6f7f9 !important;border-radius:22px !important;padding:2px 16px !important}
+  @supports (corner-shape:squircle){html body #overlay.stg-sheet .stg-card.stg-plain, html body .stg-under .stg-card.stg-plain{corner-shape:squircle;border-radius:34px !important}}
+  /* Dark */
+  body.dark-mode #overlay.stg-sheet{background:#121212 !important}
+  body.dark-mode #overlay.stg-sheet::before{background:#5c5c60}
+  html body.dark-mode #overlay.stg-sheet .ov-sticky-head .grad-text, body.dark-mode .stg-under .ov-sticky-head .grad-text,
+  body.dark-mode #overlay.stg-sheet .stg-k, body.dark-mode .stg-under .stg-k{color:#f2f2f2 !important}
+  body.dark-mode .stg-under{background:#1e1e1e !important;filter:brightness(.9)}
+  html body.dark-mode #overlay.stg-sheet .stg-card.stg-plain, html body.dark-mode .stg-under .stg-card.stg-plain{background:#1e1e1e !important}
+  body.dark-mode .stg-backdrop{background:rgba(0,0,0,.6)}
+}
+
+/* Grab bars on every pull-up sheet stay visible in dark mode */
+body.dark-mode .ws-grab, body.dark-mode .convo-sheet-grabber, body.dark-mode .gc-grab, body.dark-mode .pro3-grab,
+body.dark-mode .cc-sheet .grab, body.dark-mode .share-sheet-panel .share-sheet-grabber, body.dark-mode .cu-bsheet-grab{background:#5c5c60 !important}

@@ -646,6 +646,7 @@ let studyFabMenuOpen = false;
             if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
             const body = { systemPrompt, userPrompt, task: 'chat', stream: true };
             if (Array.isArray(opts.messages) && opts.messages.length) body.messages = opts.messages;
+            if (opts.deep) body.deep = true;   // Deep answer: the stronger model, priced from token_costs.chat_deep
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
