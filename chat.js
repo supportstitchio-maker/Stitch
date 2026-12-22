@@ -947,7 +947,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             </div>
             ${count ? `
               <div class="flex-shrink-0 flex justify-end" style="padding:0 1.25rem calc(env(safe-area-inset-bottom, 0px) + 16px);">
-                <button onclick="confirmAddCollabMembers()" class="flex items-center justify-center gap-2 text-white rounded-full px-6 py-3 text-sm font-semibold shadow-lg" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">
+                <button onclick="confirmAddCollabMembers()" class="flex items-center justify-center gap-2 text-white rounded-full px-6 py-3 text-sm font-semibold shadow-lg" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">
                   Add
                 </button>
               </div>
@@ -1088,7 +1088,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               <div class="w-16 h-16 rounded-full flex items-center justify-center mb-5 overflow-hidden" style="background:rgba(30,144,255,0.1);color:${NAVY};">${guestCollabPreview && guestCollabPreview.photo ? `<img alt="Profile photo" src="${escapeHtml(safeChatUrl(String(guestCollabPreview.photo)))}" class="w-full h-full object-cover">` : Icon('users','w-7 h-7')}</div>
               <div class="text-xl font-bold font-display mb-2">You're invited to join</div>
               <div class="text-sm text-gray-500 mb-6 leading-relaxed">"${escapeHtml(name)}" wants you to join this collaboration on Stittch.</div>
-              <button onclick="submitGuestCollabJoin()" class="w-full max-w-xs font-semibold py-3 rounded-full text-white mb-3" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Join</button>
+              <button onclick="submitGuestCollabJoin()" class="w-full max-w-xs font-semibold py-3 rounded-full text-white mb-3" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Join</button>
               <button onclick="cancelGuestCollabJoin()" class="text-sm font-semibold text-gray-400">Cancel</button>
             </div>`;
         }
@@ -5837,7 +5837,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             <div id="convo-options-menu-backdrop" class="hidden convo-sheet-scrim" onclick="closeConvoOptionsMenuThen()" style="position:fixed;inset:0;z-index:25;"></div>
             <div id="convo-options-menu" class="hidden bg-white convo-sheet" style="position:fixed;left:0;right:0;bottom:0;z-index:30;">
                   <div class="convo-sheet-grabber"></div>
-                  <button onclick="closeConvoOptionsMenuThen(() => openConvoProfile())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${(meta && meta.icon === 'users' && !meta.isMeeting) ? Icon('users','w-4 h-4') : Icon('user','w-4 h-4')} <span>${(meta && meta.icon === 'users' && !meta.isMeeting) ? 'Collaboration details' : 'Contact details'}</span></button>
+                  <button onclick="closeConvoOptionsMenuThen(() => openConvoProfile())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${(meta && meta.icon === 'users' && !meta.isMeeting) ? Icon('users','w-4 h-4') : Icon('user','w-4 h-4')} <span>${(meta && meta.icon === 'users' && !meta.isMeeting) ? 'Collaboration info' : 'Contact details'}</span></button>
                   ${(meta && meta.icon === 'users' && !meta.isMeeting) ? `<button onclick="closeConvoOptionsMenuThen(() => groupCallPickPeople())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('users','w-4 h-4')} <span>Call select people</span></button>
                   <button onclick="closeConvoOptionsMenuThen(() => groupScheduleCall())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('calendar','w-4 h-4')} <span>Schedule meeting</span></button>` : ''}
                   <button onclick="closeConvoOptionsMenuThen(() => openConvoSearch())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('search','w-4 h-4')} <span>Search in chat</span></button>
@@ -10324,7 +10324,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             @keyframes cuRing{0%{transform:scale(.86);opacity:.9;}100%{transform:scale(1.65);opacity:0;}}
             .cu-voice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;width:100%;}
             .cu-voice-avatar-wrap{position:relative;width:clamp(150px,46vw,200px);aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
-            .cu-voice-avatar{color:#6b7280;position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 14px rgba(30,144,255,.1),0 0 0 30px rgba(30,144,255,.05);}
+            .cu-voice-avatar{color:#6b7280;position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:none;}
             .cu-voice-name{font-size:22px;font-weight:700;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
             .cu-voice-sub{font-size:13px;color:var(--cu-sub);display:inline-flex;align-items:center;gap:6px;}
             .cu-pip{position:absolute;top:14px;right:14px;width:27%;max-width:130px;aspect-ratio:3/4;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.2);border:1px solid var(--cu-line);background:var(--cu-tile);display:flex;align-items:center;justify-content:center;}
@@ -10897,6 +10897,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           return callState.type === 'video' ? '' : 'Calling\u2026';
         }
 
+        const CALL_FLIP_ICON = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M8.6 12.6a3.4 3.4 0 0 1 6-1.8"/><path d="M15.4 13.4a3.4 3.4 0 0 1-6 1.8"/><path d="M14.9 8.9l-.3 1.9-1.9-.3"/><path d="M9.1 17.1l.3-1.9 1.9.3"/></svg>';
         function callStageHTML(){
           const meta = convoMeta[callState.convoId] || { icon: 'user', avatarBg: 'bg-gray-100', name: 'Unknown' };
           const isVideo = callState.type === 'video';
@@ -10916,7 +10917,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             if (isVideo) {
               const pip = `
                 <div class="cu-pip" data-speak="local" onclick="toggleCallVideoSwap(true)">
-                  ${showLocalVideo ? `<span class="cu-flip" title="Flip camera" style="right:6px;bottom:6px;width:28px;height:28px;" onclick="event.stopPropagation();flipCallCamera()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>` : ''}
+                  ${showLocalVideo ? `<span class="cu-flip" title="Flip camera" style="right:6px;bottom:6px;width:28px;height:28px;" onclick="event.stopPropagation();flipCallCamera()">${CALL_FLIP_ICON}</span>` : ''}
                   <video id="call-local-video" autoplay playsinline muted class="${showLocalVideo ? '' : 'hidden'}" style="transform:scaleX(-1);"></video>
                   ${!showLocalVideo ? (callState.mediaError ? `<span class="text-white/70 text-[10px] font-semibold text-center px-2">${escapeHtml(callState.mediaError)}</span>` : `<span class="cu-avatar ${'bg-blue-100'}" style="width:56%;">${myCallAvatarHTML('w-12 h-12')}</span>`) : ''}
                   ${callState.muted ? `<span class="cu-corner cu-mute" style="top:6px;right:6px;width:22px;height:22px;">${Icon('micOff', 'w-3 h-3')}</span>` : ''}
@@ -11037,6 +11038,41 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             }));
           }
 
+          // Phone video calls (full screen): everyone fills the screen edge to edge
+          if (isVideo && window.innerWidth < 1100) {
+            const sinks = '';
+            const selfPip = () => {
+              const L = localSpec();
+              return `<div class="cu-pip cu-gpip" data-speak="local" onclick="openGroupCallFullscreen('local')">
+                ${showLocalVideo ? `<span class="cu-flip" title="Flip camera" onclick="event.stopPropagation();flipCallCamera()">${CALL_FLIP_ICON}</span>` : ''}
+                ${L.media || ''}${!L.hasVideo ? `<span class="cu-avatar ${L.bg}" style="width:56%;">${L.avatar}</span>` : ''}
+                ${callState.muted ? `<span class="cu-corner cu-mute">${Icon('micOff', 'w-3 h-3')}</span>` : ''}
+              </div>`;
+            };
+            const tileOf = (e, extraCls) => cuTileHTML(Object.assign(remoteSpec(e), { onclick: `openGroupCallFullscreen('${e.peerId}')`, style: 'width:100%;height:100%;border-radius:0;' })).replace('class="cu-tile"', 'class="cu-tile' + (extraCls || '') + '"');
+            const n = connected.length;
+            if (n <= 4) {
+              // a few people: big tiles, your own picture in the corner
+              const cols = n <= 2 ? 1 : 2, rows = n <= 2 ? n : 2;
+              return `<div class="cu-fgrid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);">${connected.map(e => `<div class="cu-fcell${n === 3 && e === connected[2] ? ' cu-fwide' : ''}">${tileOf(e)}</div>`).join('')}</div>${selfPip()}`;
+            }
+            // many people: whoever is talking on top, everyone else in a grid of three that scrolls
+            if (!groupCallSpotlightId || groupCallSpotlightId === 'local' || !connected.some(e => e.peerId === groupCallSpotlightId)) groupCallSpotlightId = connected[0].peerId;
+            const main = connected.find(e => e.peerId === groupCallSpotlightId);
+            const rest = connected.filter(e => e !== main);
+            const SHOW = 10;
+            const L = localSpec();
+            const me = cuTileHTML(Object.assign(L, { onclick: "openGroupCallFullscreen('local')", style: 'width:100%;height:100%;border-radius:0;', extra: showLocalVideo ? `<span class="cu-flip cu-flip-s" title="Flip camera" onclick="event.stopPropagation();flipCallCamera()">${CALL_FLIP_ICON}</span>` : '' }));
+            const cells = [me].concat(rest.slice(0, SHOW).map(e => cuTileHTML(Object.assign(remoteSpec(e), { onclick: `setGroupCallSpotlight('${e.peerId}')`, style: 'width:100%;height:100%;border-radius:0;' }))));
+            const more = rest.length - SHOW;
+            const hidden = rest.slice(SHOW).map(e => `<audio id="call-remote-audio-${e.peerId}" autoplay playsinline class="hidden"></audio>`).join('');
+            return `<div class="cu-many">
+                <div class="cu-many-top">${tileOf(main, ' cu-spk-on')}</div>
+                <div class="cu-many-grid">${cells.map(t => `<div class="cu-fcell">${t}</div>`).join('')}${more > 0 ? `<button type="button" class="cu-fcell cu-fmore" onclick="${window.CT ? 'CT.people()' : ''}"><b>+${more}</b><span>more ${more === 1 ? 'person' : 'people'}</span></button>` : ''}</div>
+                <div class="hidden">${hidden}</div>
+              </div>`;
+          }
+
           // Three or more people: one big speaker view with everyone else in a strip underneath.
           // Tap a small tile to bring that person up; tap the big one to fill the screen.
           if (tileCount >= 3) {
@@ -11142,9 +11178,19 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const isDeskCall = window.innerWidth >= 1100;
           const callKindLabel = isMeetingCall ? 'Meeting' : ((isGroup ? 'Group ' : '') + (isVideo ? 'video call' : 'voice call')).replace(/^./, ch => ch.toUpperCase());
           const deskHeader = isDeskCall ? `<div id="call-header" class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="if(!(window.CT&&CT.back&&CT.back()))minimizeCall()"><span id="call-display-name">${escapeHtml(callDisplayName(meta))}</span></button><i>|</i><b>${callKindLabel}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;gap:10px;">${callStatusInMiddle() ? '' : statusHTML}${isMeetingCall ? headRight : ''}</div></div>` : '';
+          // Phone video calls fill the whole screen: two round buttons float on the video (shrink the call, people)
+          const vFull = isVideo && !isDeskCall;
+          const vMinIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4l-6 6M14 5v5h5"/><path d="M4 20l6-6M10 19v-5H5"/></svg>';
+          const vPplIcon = typeof membersOutlineIcon === 'function' ? String(membersOutlineIcon('')).replace('<svg', '<svg width="24" height="24" style="width:24px;height:24px"') : Icon('users', 'w-6 h-6');
+          const vPplAct = (isGroup && window.CT) ? 'CT.people()' : (isMeetingCall ? 'shareActiveMeetingLink()' : 'openAddToCall()');
+          const vFullHeader = `<div id="call-header" class="cu-vtop">
+                <button onclick="if(!(window.CT&&CT.back&&CT.back()))minimizeCall()" title="Shrink the call" aria-label="Shrink the call" class="cu-vc"><span class="cu-ic-min">${vMinIcon}</span><span class="cu-ic-back">${IconBold('back', 'w-6 h-6')}</span></button>
+                <div class="cu-vtt"></div>
+                <button onclick="${vPplAct}" title="People on the call" aria-label="People on the call" class="cu-vc cu-vppl">${vPplIcon}</button>
+              </div>`;
           return `
-            <div id="call-screen" class="cu-screen${isDeskCall ? ' lc-desk' : ''}" style="padding-top:var(--top-safe-pad);">
-              ${isDeskCall ? deskHeader : `
+            <div id="call-screen" class="cu-screen${isDeskCall ? ' lc-desk' : ''}${vFull ? ' cu-vfull' : ''}" style="padding-top:${vFull ? '0' : 'var(--top-safe-pad)'};">
+              ${isDeskCall ? deskHeader : vFull ? vFullHeader : `
               <div id="call-header" class="cu-top cu-top2">
                 <div class="cu-top-row">
                   <button onclick="if(!(window.CT&&CT.back&&CT.back()))minimizeCall()" title="Back" class="cu-glass">${IconBold('back', 'w-5 h-5')}</button>
@@ -12253,7 +12299,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const shell = inner => `<div class="flex-1 flex flex-col items-center justify-center px-8 text-center relative" style="padding-top:var(--top-safe-pad);"><button onclick="closeOverlay()" title="Back" class="absolute w-10 h-10 rounded-full flex items-center justify-center" style="top:calc(var(--top-safe-pad) + 12px);left:16px;background:rgba(127,127,127,0.14);">${IconBold('back','w-5 h-5')}</button>${inner}</div>`;
           const iconBubble = name => `<div class="w-16 h-16 rounded-full flex items-center justify-center mb-5" style="background:rgba(30,144,255,0.1);color:${NAVY};">${Icon(name, 'w-7 h-7')}</div>`;
           const closeBtn = label => '';
-          const primary = (label, action) => `<button onclick="${action}" class="w-full max-w-xs font-semibold py-3 rounded-full text-white mb-3" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">${label}</button>`;
+          const primary = (label, action) => `<button onclick="${action}" class="w-full max-w-xs font-semibold py-3 rounded-full text-white mb-3" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">${label}</button>`;
 
           if (pendingMeetingError === 'not_found') {
             return shell(`${iconBubble('link')}<div class="text-xl font-bold font-display mb-2">Meeting not found</div><div class="text-sm text-gray-500 mb-6 leading-relaxed">This link isn't valid. Ask the host to send it again.</div>${closeBtn('Close')}`);

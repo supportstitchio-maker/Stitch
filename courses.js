@@ -2641,7 +2641,7 @@ try {
                   <div class="bg-gray-50 border border-dashed border-gray-300 rounded-3xl p-8 text-center text-gray-500 text-sm">
                     <div class="flex justify-center mb-2 text-gray-400">${Icon('bookOutline','w-6 h-6')}</div>
                     No modules have been added to this course yet.
-                    ${canManageCourse(c) ? `<button onclick="openEditCourse('${c.id}')" class="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-semibold text-xs text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">${Icon('plus','w-3.5 h-3.5')} Add the first module</button>` : ''}
+                    ${canManageCourse(c) ? `<button onclick="openEditCourse('${c.id}')" class="mt-3 inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-semibold text-xs text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">${Icon('plus','w-3.5 h-3.5')} Add the first module</button>` : ''}
                   </div>` : `
                   <div class="pill-bleed flex items-center gap-2 overflow-x-auto no-scrollbar mb-4 pb-1">
                     ${c.modules.map((m, i) => {
@@ -2654,7 +2654,7 @@ try {
                     }).join('')}
                   </div>
                   ${!enrolled ? `
-                    <button onclick="openCourseEnrollForm('${c.id}')" class="w-full flex items-center justify-center gap-2 rounded-full font-bold text-sm text-white mb-5" style="padding:14px 0;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 6px 18px rgba(65,105,225,0.35);">
+                    <button onclick="openCourseEnrollForm('${c.id}')" class="w-full flex items-center justify-center gap-2 rounded-full font-bold text-sm text-white mb-5" style="padding:14px 0;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">
                       ${Icon('plus','w-4 h-4')} Enroll${courseIsPaid(c) ? ' for ' + coursePriceLabel(c) : ' for free'}
                     </button>` : `
                     <div class="mb-5">
@@ -2669,7 +2669,7 @@ try {
                         </div>
                       </div>
                       ${pct === 100 ? `
-                      <button onclick="openCourseCertificate('${c.id}')" class="w-full mt-3 flex items-center justify-center gap-2 rounded-full font-bold text-sm text-white" style="padding:13px 0;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 6px 18px rgba(65,105,225,0.3);">${Icon('trophy','w-4 h-4')} Get your certificate</button>
+                      <button onclick="openCourseCertificate('${c.id}')" class="w-full mt-3 flex items-center justify-center gap-2 rounded-full font-bold text-sm text-white" style="padding:13px 0;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">${Icon('trophy','w-4 h-4')} Get your certificate</button>
                       ` : ''}
                       <button onclick="leaveCourse('${c.id}')" class="w-full mt-3 flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm" style="background:transparent;color:#DC2626;">
                         ${Icon('logout','w-4 h-4')} End Enrollment
@@ -3451,7 +3451,7 @@ try {
           return `
             <div class="flex-shrink-0 w-full px-5 cx-edfoot" style="padding-top:10px;padding-bottom:max(22px, env(safe-area-inset-bottom));">
               <div class="max-w-2xl mx-auto">
-                <button onclick="${onclick}" class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;">${iconHtml || ''}${label}</button>
+                <button onclick="${onclick}" class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;">${iconHtml || ''}${label}</button>
               </div>
             </div>`;
         }
@@ -6177,7 +6177,7 @@ try {
                 </div>`}
               <div class="flex gap-2">
                 <button onclick="cancelAddCourseItem()" class="flex-1 rounded-xl py-2 font-semibold text-xs text-gray-500 bg-white">Cancel</button>
-                <button onclick="confirmAddCourseItem()" class="flex-1 rounded-full py-2 font-semibold text-xs text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">${d.mediaUploading ? 'Uploading...' : (isEditing ? 'Save Changes' : 'Add')}</button>
+                <button onclick="confirmAddCourseItem()" class="flex-1 rounded-full py-2 font-semibold text-xs text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">${d.mediaUploading ? 'Uploading...' : (isEditing ? 'Save Changes' : 'Add')}</button>
               </div>
             </div>`;
         }
@@ -6649,7 +6649,7 @@ try {
               <label class="text-xs font-semibold text-gray-500 mb-1 block">Space Code</label>
               <input type="text" id="join-code-input" placeholder="e.g. ECN4821" class="border border-gray-200 w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-2 tracking-widest uppercase">
               <div class="text-xs text-gray-400 mb-5 leading-relaxed">Use a space code with 6-8 letters or numbers, and no spaces or symbols.</div>
-              <button id="join-class-btn" onclick="submitJoinClassroom()" ${joinClassBtnBusy ? 'disabled' : ''} class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;color:#ffffff;${joinClassBtnBusy ? 'opacity:0.7;' : ''}">${joinClassBtnBusy ? classActionBtnSpinnerHTML('#ffffff', 'Joining...') : 'Join Space'}</button>
+              <button id="join-class-btn" onclick="submitJoinClassroom()" ${joinClassBtnBusy ? 'disabled' : ''} class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;color:#ffffff;${joinClassBtnBusy ? 'opacity:0.7;' : ''}">${joinClassBtnBusy ? classActionBtnSpinnerHTML('#ffffff', 'Joining...') : 'Join Space'}</button>
             </div>`;
         }
 
@@ -6674,7 +6674,7 @@ try {
               <label class="text-xs font-semibold text-gray-500 mb-1 block">Description (optional)</label>
               <textarea id="create-description-input" rows="3" placeholder="What's this space about?" class="border border-gray-200 w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-5 resize-none"></textarea>
               ${newClassEntranceHTML()}
-              <button onclick="submitCreateClassroom()" class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;color:#ffffff;">Create Space</button>
+              <button onclick="submitCreateClassroom()" class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;color:#ffffff;">Create Space</button>
             </div>
            </div>`;
         }
@@ -8679,7 +8679,7 @@ try {
           return `
             ${classLecturesListHTML(cls)}
             ${cls.announcements.length ? '' : `<div class="flex gap-2 mb-6">
-              <button onclick="openNewAnnouncementOverlay()" class="flex-1 flex items-center justify-center gap-2 rounded-full py-3 font-semibold text-sm text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">New announcement</button>
+              <button onclick="openNewAnnouncementOverlay()" class="flex-1 flex items-center justify-center gap-2 rounded-full py-3 font-semibold text-sm text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">New announcement</button>
             </div>`}
             ${cls.announcements.length ? cls.announcements.map(a => `
               <div class="flat-post bg-white rounded-3xl p-4 mb-3 shadow-sm">
@@ -8710,7 +8710,7 @@ try {
                 </div>
                 ${streamAnnouncementCommentsHTML(a)}
               </div>`).join('') + `<div style="height:60px;"></div>
-            <button onclick="openNewAnnouncementOverlay()" title="New announcement" class="fixed flex items-center justify-center text-white rounded-2xl z-30" style="right:1.25rem;bottom:calc(1.25rem + env(safe-area-inset-bottom, 0px));width:2.5rem;height:2.5rem;background:rgba(30,144,255,0.85);box-shadow:0 8px 18px rgba(30,144,255,0.38),0 3px 8px rgba(0,0,0,0.22);">${IconBold('plus','w-5 h-5')}</button>` : ''}`;
+            <button onclick="openNewAnnouncementOverlay()" title="New announcement" class="fixed flex items-center justify-center text-white rounded-2xl z-30" style="right:1.25rem;bottom:calc(1.25rem + env(safe-area-inset-bottom, 0px));width:2.5rem;height:2.5rem;background:rgba(30,144,255,0.85);box-shadow:0 3px 8px rgba(0,0,0,0.22);">${IconBold('plus','w-5 h-5')}</button>` : ''}`;
         }
 
         function announcementAttachmentsDisplayHTML(a){
@@ -9749,7 +9749,7 @@ try {
               <div class="w-16 h-16 rounded-full flex items-center justify-center mb-5" style="background:rgba(30,144,255,0.1);color:${NAVY};">${Icon('video','w-7 h-7')}</div>
               <div class="text-xl font-bold font-display mb-2">You're invited to a live session</div>
               <div class="text-sm text-gray-500 mb-6 leading-relaxed">Join as ${escapeHtml(name)}. You'll only join this session -- not the rest of the space, its roster, or its tasks.</div>
-              <button onclick="submitGuestLectureJoin()" class="w-full max-w-xs font-semibold py-3 rounded-full text-white mb-3" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Join session</button>
+              <button onclick="submitGuestLectureJoin()" class="w-full max-w-xs font-semibold py-3 rounded-full text-white mb-3" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Join session</button>
             </div>`;
         }
 
@@ -11019,6 +11019,38 @@ try {
 
           const mediaErr = liveLectureState.mediaError ? (/denied/i.test(liveLectureState.mediaError) ? `<button type="button" class="cu-grant" onclick="grantCameraMicAccess('lecture')">Tap to grant camera/mic access</button>` : `<div class="cu-grant cu-grant-text">${escapeHtml(liveLectureState.mediaError)}</div>`) : '';
 
+          // Phones: full screen layouts
+          if (window.innerWidth < 1100) {
+            const flipBtn = (!liveLectureState.camOff && !localSharing) ? `<span class="cu-flip lc-flip" title="Flip camera" onclick="event.stopPropagation();typeof flipLectureCamera==='function'?flipLectureCamera():(typeof flipCallCamera==='function'&&flipCallCamera())">${typeof CALL_FLIP_ICON !== 'undefined' ? CALL_FLIP_ICON : ''}</span>` : '';
+            const localT = localTile.replace('<span class="cu-chip">', flipBtn + '<span class="cu-chip">');
+            const cell = (t) => `<div class="lc-fcell">${t}</div>`;
+            const SHOW = 10;
+            if (spotlightId) {
+              const others = spotlightId === 'local' ? sortedPeerIds : ['local', ...sortedPeerIds.filter(id => id !== spotlightId)];
+              const row = others.slice(0, 3).map(id => cell(id === 'local' ? localT : otherTileHTML[id])).join('');
+              const presenter = spotlightId === 'local'
+                ? `<div class="ct-mecard lc-mecard"><span class="ct-mecard-i"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M12 7v6M9.5 9.5L12 7l2.5 2.5"/></svg></span><b>You are presenting your screen</b><span>Everyone in the session can see it</span><button class="ct-stop-share" onclick="toggleLectureScreenShare()">Stop presenting</button><div class="hidden">${localTile}</div></div>`
+                : `<span class="ct-who">${escapeHtml(String((lecturePresence[spotlightId] || {}).name || 'Someone').split(' ')[0])} is presenting</span>${otherTileHTML[spotlightId]}`;
+              // people past the first three keep playing their sound, out of sight
+              const offRow = others.slice(3).filter(id => id !== 'local').map(id => otherTileHTML[id]).join('');
+              return `${mediaErr}${lectureAdminBarHTML()}<div class="lc-share"><div class="lc-share-main">${presenter}</div>${row ? `<div class="lc-share-row">${row}</div>` : ''}<div class="lc-off">${offRow}</div></div>`;
+            }
+            const all = (iAmTeacher ? ['local'] : []).concat(sortedPeerIds).concat(iAmTeacher ? [] : ['local']);
+            if (all.length <= 5) {
+              return `${mediaErr}${lectureAdminBarHTML()}<div class="lc-fill">${cuGridHTML(all.map(id => id === 'local' ? localT : otherTileHTML[id]))}</div>`;
+            }
+            // many people: the teacher (or first person) on top, everyone else in a grid of three that scrolls, you first
+            const topId = all[0] === 'local' ? 'local' : all[0];
+            const rest = all.filter(id => id !== topId);
+            const ordered = rest.indexOf('local') > -1 ? ['local'].concat(rest.filter(id => id !== 'local')) : rest;
+            const more = ordered.length - SHOW;
+            return `${mediaErr}${lectureAdminBarHTML()}<div class="lc-many">
+                <div class="lc-many-top">${topId === 'local' ? localT : otherTileHTML[topId]}</div>
+                <div class="lc-many-grid">${ordered.slice(0, SHOW).map(id => cell(id === 'local' ? localT : otherTileHTML[id])).join('')}${more > 0 ? `<button type="button" class="lc-fcell lc-fmore" onclick="openLecturePeopleSheet()"><b>+${more}</b><span>more ${more === 1 ? 'person' : 'people'}</span></button>` : ''}</div>
+                <div class="lc-off">${ordered.slice(SHOW).filter(id => id !== 'local').map(id => otherTileHTML[id]).join('')}</div>
+              </div>`;
+          }
+
           if (spotlightId) {
             const spotlightTile = spotlightId === 'local' ? localTile : otherTileHTML[spotlightId];
             const stripIds = spotlightId === 'local' ? sortedPeerIds : ['local', ...sortedPeerIds.filter(id => id !== spotlightId)];
@@ -12057,7 +12089,7 @@ try {
           const isDesktopLecture = window.innerWidth >= 1100;
           const peerCountTop = Object.keys(lecturePresence || {}).length + 1;
           return `
-            <div id="lecture-call-screen" class="cu-screen${isDesktopLecture ? ' lc-desk' : ''}" style="padding-top:var(--top-safe-pad);">
+            <div id="lecture-call-screen" class="cu-screen${isDesktopLecture ? ' lc-desk' : ' lc-full'}${isWhiteboard ? ' lc-wb' : ''}" style="padding-top:${isDesktopLecture ? 'var(--top-safe-pad)' : '0'};">
               <span class="cw-page" aria-hidden="true" style="display:none;"></span>
               <input type="file" id="lecture-slide-input" accept=".pdf,.pptx" class="hidden" onchange="handleLectureSlideFile(event)">
               <input type="file" id="lecture-doc-input" accept=".pdf" class="hidden" onchange="handleLectureDocAttach(event)">
@@ -12068,16 +12100,10 @@ try {
                 const clsName = escapeHtml(String((cls && cls.name) || 'Space'));
                 const pageName = view === 'whiteboard' ? 'Whiteboard' : (view === 'slides' ? escapeHtml(String(lectureSlides ? lectureSlides.fileName : 'Present')) : 'Live session');
                 return `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="${backFn}">${clsName}</button><i>|</i><b>${pageName}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;"><span id="lecture-call-timer">${formatCallTime(liveLectureState.seconds)}</span> Live</div></div>`;
-              })() : `<div class="cu-top">
-                <button onclick="${(isWhiteboard && isTeacher) ? 'toggleLectureWhiteboard()' : 'minimizeLecture()'}" title="Back" class="cu-glass">${IconBold('back','w-5 h-5')}</button>
-                <div class="cu-title">
-                  <div class="cu-title-name">${escapeHtml(headerLabel)}</div>
-                  <div class="cu-status"><span id="lecture-call-timer">${formatCallTime(liveLectureState.seconds)}</span> Live</div>
-                </div>
-                <button onclick="openLecturePeopleSheet()" title="People" aria-label="People" class="cu-glass">
-                  ${Icon('users','w-5 h-5')}
-                  <span class="cu-count">${peerCountTop}</span>
-                </button>
+              })() : `<div class="cu-vtop lc-vtop">
+                <button onclick="${(isWhiteboard && isTeacher) ? 'toggleLectureWhiteboard()' : 'minimizeLecture()'}" title="Shrink the session" aria-label="Shrink the session" class="cu-vc">${(view === 'whiteboard' || view === 'slides' || liveLectureState.screenSharing || Object.keys(lecturePresence || {}).some(id => lecturePresence[id].sharingScreen)) ? IconBold('back','w-6 h-6') : '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4l-6 6M14 5v5h5"/><path d="M4 20l6-6M10 19v-5H5"/></svg>'}</button>
+                <span id="lecture-call-timer" style="display:none;">${formatCallTime(liveLectureState.seconds)}</span>
+                <button onclick="openLecturePeopleSheet()" title="People" aria-label="People" class="cu-vc">${typeof membersOutlineIcon === 'function' ? String(membersOutlineIcon('')).replace('<svg', '<svg width="24" height="24" style="width:24px;height:24px"') : Icon('users','w-6 h-6')}</button>
               </div>`}
               <div class="flex-1 flex flex-col min-h-0 relative">
                 <div id="lecture-stage-content" class="flex-1 flex flex-col min-h-0 w-full">${stageHTML}</div>
@@ -12562,7 +12588,7 @@ try {
               </div>
             </div>
             <div class="flex-shrink-0 w-full" style="padding:0 1.25rem calc(env(safe-area-inset-bottom, 0px) + 16px);">
-              <button onclick="submitScheduleLecture()" class="w-full font-semibold py-3 rounded-full text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Schedule Session</button>
+              <button onclick="submitScheduleLecture()" class="w-full font-semibold py-3 rounded-full text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Schedule Session</button>
             </div>`;
         }
 
@@ -12789,7 +12815,7 @@ try {
           const work = cls.classwork.filter(w => w.type !== 'material');
           // Same static plus button as the main Classroom page.
           const createFab = isTeacher ? `
-            <button onclick="openClassworkCreateMenu()" title="Create" class="fixed flex items-center justify-center text-white rounded-2xl z-30" style="right:1.25rem;bottom:calc(1.25rem + env(safe-area-inset-bottom, 0px));width:2.5rem;height:2.5rem;background:rgba(30,144,255,0.85);box-shadow:0 8px 18px rgba(30,144,255,0.38),0 3px 8px rgba(0,0,0,0.22);">${IconBold('plus','w-5 h-5')}</button>` : '';
+            <button onclick="openClassworkCreateMenu()" title="Create" class="fixed flex items-center justify-center text-white rounded-2xl z-30" style="right:1.25rem;bottom:calc(1.25rem + env(safe-area-inset-bottom, 0px));width:2.5rem;height:2.5rem;background:rgba(30,144,255,0.85);box-shadow:0 3px 8px rgba(0,0,0,0.22);">${IconBold('plus','w-5 h-5')}</button>` : '';
           if (isTeacher && !cls.classwork.length) {
             return `
               <div class="tk-first">
@@ -12987,7 +13013,7 @@ try {
               <div id="announcement-attach-strip" class="mt-3">${announcementAttachStripHTML()}</div>
             </div>
             <div class="flex-shrink-0 w-full" style="padding:0 1.25rem calc(env(safe-area-inset-bottom, 0px) + 16px);">
-              <button onclick="submitNewAnnouncement()" ${canPost ? '' : 'disabled'} data-why="Write something first, then you can post it." id="announcement-create-btn" class="w-full font-semibold py-3 rounded-full ${canPost ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canPost ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);` : ''}">Create</button>
+              <button onclick="submitNewAnnouncement()" ${canPost ? '' : 'disabled'} data-why="Write something first, then you can post it." id="announcement-create-btn" class="w-full font-semibold py-3 rounded-full ${canPost ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canPost ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;` : ''}">Create</button>
             </div>`;
         }
 
@@ -13935,7 +13961,7 @@ try {
               <div class="text-xs text-gray-400 leading-relaxed mb-4">They'll be added as a co-moderator for this space once invited.</div>
             </div>
             <div class="flex-shrink-0 px-5" style="padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);">
-              <button id="coteacher-submit-btn" onclick="submitInviteCoTeacher()" ${canInvite ? '' : 'disabled'} data-why="Enter their email to send the invite." class="font-display w-full font-semibold text-sm py-3 rounded-2xl ${canInvite ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canInvite ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);` : ''}">Invite</button>
+              <button id="coteacher-submit-btn" onclick="submitInviteCoTeacher()" ${canInvite ? '' : 'disabled'} data-why="Enter their email to send the invite." class="font-display w-full font-semibold text-sm py-3 rounded-2xl ${canInvite ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canInvite ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;` : ''}">Invite</button>
             </div>
           </div>`;
         }
@@ -14072,7 +14098,7 @@ try {
               <input type="text" id="edit-class-subject" value="${escapeHtml(d.subject)}" oninput="editClassDraft.subject=this.value" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-4">
               <label class="text-xs font-semibold text-gray-500 mb-1 block">Description</label>
               <textarea id="edit-class-description" rows="4" oninput="editClassDraft.description=this.value" placeholder="What's this space about?" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-5 resize-none">${escapeHtml(d.description)}</textarea>
-              <button id="edit-class-save-btn" onclick="saveEditedClass()" class="w-full font-semibold text-sm py-3 rounded-2xl text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Save changes</button>
+              <button id="edit-class-save-btn" onclick="saveEditedClass()" class="w-full font-semibold text-sm py-3 rounded-2xl text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Save changes</button>
             </div>
             </div>`;
         }
@@ -14238,7 +14264,7 @@ try {
               <div class="text-xs text-gray-400 leading-relaxed mt-3">${cls && cls.code ? 'Type a username and tap the person to select them, or just share the space code above so members can join themselves.' : 'Type a username and tap the person to select them.'}</div>
             </div>
             <div class="flex-shrink-0 px-5" style="padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);">
-              <button id="invite-submit-btn" onclick="submitInviteStudents()" ${canInvite ? '' : 'disabled'} data-why="Pick at least one person to invite." class="font-display w-full font-semibold text-sm py-3 rounded-2xl ${canInvite ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canInvite ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);` : ''}">Invite</button>
+              <button id="invite-submit-btn" onclick="submitInviteStudents()" ${canInvite ? '' : 'disabled'} data-why="Pick at least one person to invite." class="font-display w-full font-semibold text-sm py-3 rounded-2xl ${canInvite ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canInvite ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;` : ''}">Invite</button>
             </div>
           </div>`;
         }
@@ -14536,7 +14562,7 @@ try {
             </div>
             </div>
             <div class="flex-shrink-0 px-4 pt-3 border-t" style="padding-bottom:max(16px, env(safe-area-inset-bottom, 0px));">
-              <button onclick="openAddClassSheet()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">+ Add a class</button>
+              <button onclick="openAddClassSheet()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">+ Add a class</button>
             </div>`;
         }
 
@@ -14558,7 +14584,7 @@ try {
             <input type="text" id="class-room-input" placeholder="Room or location (optional)" style="${plannerFieldStyle()}margin-top:10px;">
             <div class="k stg-k" style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#9ca3af;text-transform:uppercase;margin:16px 4px 8px;">Remind me</div>
             ${plannerChipsHTML('class-lead-input', [{value:0,label:'At the time'},{value:10,label:'10 min'},{value:15,label:'15 min'},{value:30,label:'30 min'},{value:60,label:'1 hour'}], 10)}
-            <button type="button" onclick="submitClassSchedule()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="margin-top:20px;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Save class</button>
+            <button type="button" onclick="submitClassSchedule()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="margin-top:20px;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Save class</button>
           `);
         }
 
@@ -14634,7 +14660,7 @@ try {
             </div>
             </div>
             <div class="flex-shrink-0 px-4 pt-3 border-t" style="padding-bottom:max(16px, env(safe-area-inset-bottom, 0px));">
-              <button onclick="openNewReminderSheet()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">+ New reminder</button>
+              <button onclick="openNewReminderSheet()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">+ New reminder</button>
             </div>`;
         }
 
@@ -14677,7 +14703,7 @@ try {
             </div>
             <div class="k stg-k" style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#9ca3af;text-transform:uppercase;margin:16px 4px 8px;">Remind me</div>
             ${plannerChipsHTML('reminder-lead-input', [{value:0,label:'At the time'},{value:15,label:'15 min'},{value:60,label:'1 hour'},{value:180,label:'3 hours'},{value:1440,label:'1 day'}], 60)}
-            <button type="button" onclick="submitReminder()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="margin-top:20px;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Save reminder</button>
+            <button type="button" onclick="submitReminder()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="margin-top:20px;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Save reminder</button>
           `);
         }
 

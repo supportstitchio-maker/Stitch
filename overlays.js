@@ -1455,7 +1455,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         // Post stays grey until there is a photo or video, since the feed only shows posts with media
         function postButtonStyle(hasMedia){
           return hasMedia
-            ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);`
+            ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;`
             : 'background:#d1d5db;box-shadow:none;';
         }
 
@@ -1865,7 +1865,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             </div>
             <div id="tag-picker-list" class="px-5 pb-5 flex-1 overflow-y-auto no-scrollbar">${tagPickerListHTML()}</div>
             <div class="p-4 border-t flex-shrink-0">
-              <button id="tag-picker-done" onclick="closeTagPeoplePicker()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">${tagPickerDoneLabel()}</button>
+              <button id="tag-picker-done" onclick="closeTagPeoplePicker()" class="pill-cta w-full py-3 rounded-full font-semibold text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">${tagPickerDoneLabel()}</button>
             </div>`;
         }
 

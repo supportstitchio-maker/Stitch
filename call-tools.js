@@ -229,10 +229,14 @@
       '<button class="ct-wb-b" onclick="CT.undo()" title="Undo" aria-label="Undo">' + (typeof Icon === 'function' ? Icon('undo', 'w-4 h-4') : ic('undo', 17)) + '</button>' +
       '<button class="ct-wb-b' + (st.tool === 'del' ? ' on' : '') + '" data-tool="del" onclick="CT.tool(\'del\')" title="Select an area to delete" aria-label="Select an area to delete">' + (typeof Icon === 'function' ? Icon('trash', 'w-4 h-4') : ic('trash', 17)) + '</button>' +
       ((mineView() || isAdminHere()) ? '<button class="ct-wb-b" onclick="CT.clearBoard()" title="Clear for everyone" aria-label="Clear for everyone"><span style="font-size:11.5px;font-weight:700">Clear</span></button>' : '') +
-      '</div>' : '<div class="ct-wb-bar"><span class="ct-wb-note">' + esc(firstName(st.ownerName || 'The presenter')) + ' is presenting the whiteboard</span></div>';
+      '</div>' : '<div class="ct-wb-bar ct-wb-view"><span class="ct-wb-note">' + esc(firstName(st.ownerName || 'The presenter')) + ' is presenting the whiteboard</span></div>';
+    // the presenter's camera, small, at the bottom left of the board
+    var ownerPeer = st.owner && st.owner !== 'me' ? st.owner : 'me';
+    var ownerNm = ownerPeer === 'me' ? myName() : (st.ownerName || '');
+    var pcam = '<div class="ct-mini ct-pcam" data-peer="' + esc(ownerPeer) + '"><video autoplay playsinline muted></video><span class="ct-mini-i">' + esc(initials(ownerNm)) + '</span></div>';
     return topHTML(null) +
       '<div class="ct-main ct-wb" id="ct-board-box">' + tb +
-        '<div class="ct-wb-stage" id="ct-board"><canvas id="ct-board-canvas"></canvas><div id="ct-tags"></div>' +
+        '<div class="ct-wb-stage" id="ct-board"><canvas id="ct-board-canvas"></canvas><div id="ct-tags"></div>' + pcam +
           '<div class="ct-wb-zoom"><button onclick="CT.zoom(1/1.25)" title="Zoom out" aria-label="Zoom out">&minus;</button><button onclick="CT.fit()" title="Fit everything" id="ct-wb-pct">' + Math.round((st.bv ? st.bv.k : 1) * 100) + '%</button><button onclick="CT.zoom(1.25)" title="Zoom in" aria-label="Zoom in">+</button></div>' +
         '</div>' +
       '</div>';
@@ -242,8 +246,11 @@
   function screenHTML(){
     var mine = !!st.screenStream && st.screenPeer === 'me';
     var who = mine ? 'You are sharing your screen' : (firstName(st.ownerName) + ' is sharing their screen');
-    return topHTML('Screen', who) + '<div class="ct-main ct-center"><video id="ct-screen-video" class="ct-screen" autoplay playsinline muted></video>' +
-      (mine ? '<button class="ct-stop-share" onclick="CT.shareScreen()">Stop sharing</button>' : '') + '</div>';
+    // The presenter sees a card, not their own screen (it would repeat itself inside the call)
+    if (mine) return topHTML('Screen', who) + '<div class="ct-main ct-center ct-mine"><video id="ct-screen-video" class="ct-screen hidden" autoplay playsinline muted></video>' +
+      '<div class="ct-mecard"><span class="ct-mecard-i"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M12 7v6M9.5 9.5L12 7l2.5 2.5"/></svg></span>' +
+      '<b>You are presenting your screen</b><span>Everyone on the call can see it</span><button class="ct-stop-share" onclick="CT.shareScreen()">Stop presenting</button></div></div>';
+    return topHTML('Screen', who) + '<div class="ct-main ct-center"><span class="ct-who">' + esc(firstName(st.ownerName || 'Someone')) + ' is presenting</span><video id="ct-screen-video" class="ct-screen" autoplay playsinline muted></video></div>';
   }
 
   function floatsHTML(){
@@ -1049,7 +1056,7 @@
       '.ct-wb{display:flex;flex-direction:column;background:#fff;border-radius:0 !important;corner-shape:initial;overflow:hidden;color:#1f2937;border:1px solid #e5e7eb}body.dark-mode .ct-wb{border-color:transparent}' +
       '.ct-wb-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid #e5e7eb;overflow-x:auto;flex-shrink:0;scrollbar-width:none;touch-action:pan-x}.ct-wb-bar::-webkit-scrollbar{display:none}' +
       '.ct-wb-b{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#f3f4f6;color:#4b5563;border:0}' +
-      '.ct-wb-b.on{background:#1e90ff;color:#fff;box-shadow:0 0 0 2px rgba(30,144,255,.33)}body.dark-mode .ct-wb-b.on{background:#2f2f32;color:#fff;box-shadow:0 0 0 2px rgba(47,47,50,.3)}' +
+      '.ct-wb-b.on{background:#1e90ff;color:#fff;box-shadow:none}body.dark-mode .ct-wb-b.on{background:#2f2f32;color:#fff;box-shadow:0 0 0 2px rgba(47,47,50,.3)}' +
       '.ct-wb-c{width:24px;height:24px;border-radius:50%;flex-shrink:0;border:0}.ct-wb-c.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #1e90ff}body.dark-mode .ct-wb-c.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #2f2f32}' +
       '.ct-wb-sep{width:1px;height:24px;background:#e5e7eb;flex-shrink:0;margin:0 4px}' +
       '.ct-wb-note{font-size:12px;font-weight:600;color:#9ca3af;white-space:nowrap}' +

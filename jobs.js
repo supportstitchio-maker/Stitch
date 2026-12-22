@@ -3130,7 +3130,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
             </div>
             <div class="flex-shrink-0 w-full px-5" style="padding-top:10px;padding-bottom:max(22px, env(safe-area-inset-bottom));">
               <div class="max-w-2xl mx-auto">
-                <button id="report-opp-submit-btn" onclick="submitOpportunityReport()" class="pill-cta w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;">Submit report</button>
+                <button id="report-opp-submit-btn" onclick="submitOpportunityReport()" class="pill-cta w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;">Submit report</button>
               </div>
             </div>`;
         }
@@ -4519,12 +4519,12 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
                 ${(canManage && !isCourse) ? `<button onclick="openJobDashboard('${job.id}')" class="pill-cta w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg,${NAVY},${ROYAL});padding:14px 0;">See applicants (${(job.applicants || []).length})</button>`
                   : (!isCourse && isOpportunityDeadlinePassed(job) && !isJobApplied(job)) ? `<div class="w-full inline-flex items-center justify-center rounded-full font-semibold text-sm" style="background:#eef0f3;color:#6b7280;padding:14px 0;">Applications closed</div>`
                   : isWebsiteJob
-                  ? `<button onclick="openJobApply('${job.id}')" class="pill-cta w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;">${applyLabel}</button>`
+                  ? `<button onclick="openJobApply('${job.id}')" class="pill-cta w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;">${applyLabel}</button>`
                   : (isJobApplied(job)
                   ? (isCourse
-                      ? `<button onclick="goToJobCourse('${job.id}')" class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;">${Icon('book','w-4 h-4')} Go to Course</button>`
-                      : (myJobApplicantStatus(job) === 'offer' ? '' : `<div class="w-full inline-flex items-center justify-center rounded-full font-bold text-sm text-white jb-pill" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;">${escapeHtml(jobStatusMeta(job).label)}</div>`))
-                  : `<button onclick="openJobApply('${job.id}')" class="pill-cta w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;">${applyLabel}</button>`)}
+                      ? `<button onclick="goToJobCourse('${job.id}')" class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;">${Icon('book','w-4 h-4')} Go to Course</button>`
+                      : (myJobApplicantStatus(job) === 'offer' ? '' : `<div class="w-full inline-flex items-center justify-center rounded-full font-bold text-sm text-white jb-pill" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;">${escapeHtml(jobStatusMeta(job).label)}</div>`))
+                  : `<button onclick="openJobApply('${job.id}')" class="pill-cta w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;">${applyLabel}</button>`)}
                 </div>
                 </div>
               </div>
@@ -5599,7 +5599,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             @keyframes ciRing{from{stroke-dashoffset:100}to{stroke-dashoffset:var(--ci-off,0)}}
             @keyframes ciFill{to{width:var(--ci-fill)}}
             @keyframes ciPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
-            @keyframes ciPulse{0%{box-shadow:0 0 0 0 rgba(30,144,255,.45)}100%{box-shadow:0 0 0 10px rgba(30,144,255,0)}}
+            @keyframes ciPulse{0%{box-shadow:none}100%{box-shadow:none}}
             .ci-hero{position:relative;height:236px;border-radius:28px;overflow:hidden;background:linear-gradient(160deg,rgba(30,144,255,.12),rgba(65,105,225,.10));box-shadow:inset 0 0 0 1px rgba(65,105,225,.14);}
             .ci-card{position:absolute;background:var(--pill-fill,#fff);color:var(--pill-text,#1f2937);border-radius:18px;box-shadow:0 8px 22px rgba(30,80,200,.16);animation:ciRise .5s ease-out both;}
             .ci-line{height:6px;border-radius:9999px;background:rgba(128,128,128,.28);}
@@ -5761,7 +5761,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               .ci2-dots{display:flex;justify-content:center;gap:8px;margin:24px 0 22px;}
               .ci2-dot{height:6px;width:6px;border-radius:9999px;background:rgba(128,128,128,0.35);}
               .ci2-dot.on{width:22px;background:#1e90ff !important;}
-              .ci2-btn{width:100%;height:56px;border:0;border-radius:9999px;background:linear-gradient(135deg,#1e90ff,#4169e1);color:#fff;font-family:'Montserrat',system-ui,sans-serif;font-weight:700;font-size:17px;cursor:pointer;box-shadow:0 8px 20px rgba(65,105,225,.35);}
+              .ci2-btn{width:100%;height:56px;border:0;border-radius:9999px;background:linear-gradient(135deg,#1e90ff,#4169e1);color:#fff;font-family:'Montserrat',system-ui,sans-serif;font-weight:700;font-size:17px;cursor:pointer;box-shadow:none;}
             </style>
             <div class="ci2-wrap">
               <div class="ci2-top">
@@ -5975,7 +5975,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             <div id="career-subscribe-pill-wrap" class="flex-shrink-0 w-full px-5" style="padding-top:10px;padding-bottom:max(18px, env(safe-area-inset-bottom));background:linear-gradient(to top, rgba(255,255,255,0.96) 70%, rgba(255,255,255,0));">
               <div class="max-w-2xl mx-auto">
                 <div class="text-xs text-gray-400 text-center" style="margin-bottom:6px;">${escapeHtml(note)}</div>
-                <button id="career-subscribe-pill" onclick="careerSubscribeAgain()" class="pill-cta font-display w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;">${label}</button>
+                <button id="career-subscribe-pill" onclick="careerSubscribeAgain()" class="pill-cta font-display w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;">${label}</button>
               </div>
             </div>`;
         }
@@ -6786,7 +6786,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               </div>
             </div>
             <div class="flex-shrink-0 w-full px-5" style="padding-top:10px;padding-bottom:max(18px, env(safe-area-inset-bottom));">
-              <button onclick="careerCancelSubmit()" class="pill-cta w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);padding:0.85rem 1.1rem;">Submit</button>
+              <button onclick="careerCancelSubmit()" class="pill-cta w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;">Submit</button>
             </div>`;
         }
         function careerCancelSubmit(){
@@ -8013,7 +8013,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               ${overlayHeader('Match with CV', '20px', 'closeOverlay()', null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Match with CV']] })}
               <div class="flex-1 overflow-y-auto px-5 pb-6">
                 <div class="bg-white rounded-3xl p-8 text-center text-gray-500 text-sm">No Career Profile yet -- fill out the quick quiz to get matched with opportunities.</div>
-                <button onclick="startCareerStartQuiz('careerMatches')" class="w-full font-semibold text-sm py-3 rounded-full text-white mt-4 jb-pill" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Get Started</button>
+                <button onclick="startCareerStartQuiz('careerMatches')" class="w-full font-semibold text-sm py-3 rounded-full text-white mt-4 jb-pill" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Get Started</button>
               </div>`;
           }
           const { interestLabels, levelLabel, eduLabel, styleLabel, genderLabel } = careerProfileFiltersSummary(p);

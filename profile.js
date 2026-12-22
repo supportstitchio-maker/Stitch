@@ -1013,7 +1013,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         function classPadBodyHTML(prefix){
           return `
             <textarea id="${prefix}-notebook-draft-input" oninput="notebookDraft=this.value" placeholder="Jot a quick note for this space..." class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-3 resize-none" rows="3">${escapeHtml(notebookDraft)}</textarea>
-            <button onclick="addNotebookNote()" class="w-full py-2.5 rounded-full font-medium text-sm text-white mb-5" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Add note</button>
+            <button onclick="addNotebookNote()" class="w-full py-2.5 rounded-full font-medium text-sm text-white mb-5" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Add note</button>
             <div class="flex items-center justify-between mb-3"><div class="font-semibold text-sm text-gray-700">${inLectureCall ? 'Space Pad' : (inExamAnnotate ? 'Annotate' : 'Notebook')}</div><div id="${prefix}-notebook-select-bar">${notebookSelectBarHTML()}</div></div>
             <div id="${prefix}-notebook-notes-list">${notebookNotesHTML()}</div>
             ${inLectureCall ? `
@@ -1109,7 +1109,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           return `
             <div class="p-5">
               <textarea id="jobplan-draft-input" oninput="jobPlanDraft=this.value" placeholder="Jot a tip or note on a job or application..." class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-3 resize-none" rows="3">${escapeHtml(jobPlanDraft)}</textarea>
-              <button onclick="addJobPlanNote()" class="w-full py-2.5 rounded-full font-medium text-sm text-white mb-5" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Add note</button>
+              <button onclick="addJobPlanNote()" class="w-full py-2.5 rounded-full font-medium text-sm text-white mb-5" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Add note</button>
               <div id="jobplan-notes-list">${jobPlanNotesHTML()}</div>
             </div>`;
         }
@@ -1287,7 +1287,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           return `
             <div class="flex items-center gap-2 mb-3">
               <input id="new-profile-link-input" type="text" value="${escapeHtml(newProfileLinkValue)}" oninput="newProfileLinkValue=this.value" placeholder="yourwebsite.com/yourname" class="flex-1 min-w-0 text-[15px] border ${newProfileLinkError ? 'border-red-400' : 'border-gray-200'} bg-gray-50 rounded-2xl px-3 py-2.5" style="outline:none;">
-              <button type="button" onclick="addProfileLink()" class="flex-shrink-0 px-3 py-2.5 rounded-full font-semibold text-sm text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">Add</button>
+              <button type="button" onclick="addProfileLink()" class="flex-shrink-0 px-3 py-2.5 rounded-full font-semibold text-sm text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Add</button>
             </div>
             ${newProfileLinkError ? `<div class="text-xs font-medium text-red-500 -mt-2 mb-3 px-1">${newProfileLinkError}</div>` : ''}`;
         }

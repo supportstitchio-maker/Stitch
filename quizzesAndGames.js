@@ -1688,7 +1688,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           .ar-g4{grid-template-columns:1fr 1fr}
           @media(min-width:1100px){.ar-foot{padding-left:32px;padding-right:32px}.ar-g4{grid-template-columns:repeat(4,1fr)}.ar-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.ar-in{padding:0 32px 36px}}
           .ar-btn{border-radius:999px;font-weight:700;font-size:.85rem;padding:.7rem 1.2rem;text-align:center;border:1px solid var(--line);background:var(--card);color:var(--tx)}
-          .ar-btn.p{background:linear-gradient(135deg,var(--pri2),var(--pri));color:#fff;border:0;box-shadow:0 4px 14px rgba(65,105,225,.35)}
+          .ar-btn.p{background:linear-gradient(135deg,var(--pri2),var(--pri));color:#fff;border:0;box-shadow:none}
           .ar-btn[disabled]{opacity:.4;pointer-events:none}
           .ar-chip{border-radius:999px;padding:.45rem .9rem;font-size:.8rem;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--sub);white-space:nowrap}
           .ar-chip.on{border-color:var(--pri);background:var(--soft);color:var(--pri)}
@@ -1698,7 +1698,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           .ar-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
           .ar-strip::-webkit-scrollbar{display:none}
           .ar-n{flex:0 0 auto;width:34px;height:34px;border-radius:10px;font-weight:700;font-size:.8rem;display:flex;align-items:center;justify-content:center;background:rgba(148,163,184,.18);color:var(--sub);border:0}
-          .ar-n.ans{background:var(--ok);color:#fff}.ar-n.mark{background:var(--bad);color:#fff}.ar-n.cur{background:var(--pri);color:#fff;box-shadow:0 0 0 3px rgba(30,144,255,.28)}
+          .ar-n.ans{background:var(--ok);color:#fff}.ar-n.mark{background:var(--bad);color:#fff}.ar-n.cur{background:var(--pri);color:#fff;box-shadow:none}
           .ar-pal{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.ar-pal .ar-n{width:auto;aspect-ratio:1}
           .ar-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--tx);margin-bottom:10px;transition:border-color .15s,background .15s}
           .ar-opt .l{flex:0 0 28px;height:28px;border-radius:9px;background:rgba(148,163,184,.18);font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center}
