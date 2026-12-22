@@ -8821,7 +8821,6 @@
           return `
             <div class="shx-top">
               <label class="shx-search">${Icon('search','w-5 h-5')}<input id="shx-q-${id}" class="bg-transparent" oninput="filterShareContacts(${id})" placeholder="Search" autocomplete="off"/></label>
-              <button type="button" class="shx-addgrp" onclick="shareStartGroupFromSheet(${id})" aria-label="New group chat">${SHARE_ADD_GROUP_SVG}</button>
             </div>
             <div class="shx-scroll">
               <div id="share-grid-${id}" class="shx-grid">${contacts.map(c => shareContactCell(id, c)).join('')}</div>
@@ -8872,10 +8871,9 @@
           const picked = shareSelectedContacts();
           const n = picked.length;
           if (!n) return '';
-          const send = `<button type="button" class="shx-btn shx-primary" onclick="sendPostToSelectedContacts(${postId})">${n > 1 ? 'Send separately' : 'Send'}</button>`;
-          if (n < 2) return send;
-          const stack = picked.slice(0, 2).map((c, i) => `<span class="shx-mini ph-av" style="margin-left:${i ? '-10px' : '0'};z-index:${2 - i};">${avatarInnerHTML(c,'w-3 h-3')}</span>`).join('');
-          return send + `<button type="button" class="shx-btn shx-ghost" onclick="sendPostToNewGroup(${postId})"><span class="shx-stack">${stack}</span><span>Send to new group chat (${n})</span></button>`;
+          // one button: each person gets it in their own chat
+          const label = n === 1 ? `Send to ${escapeHtml(String(picked[0].name || '').split(' ')[0] || 'them')}` : `Send to ${n} people`;
+          return `<button type="button" class="shx-btn shx-primary" onclick="sendPostToSelectedContacts(${postId})">${label}</button>`;
         }
 
         // The add-group icon next to the search box does the same as the group button once 2+ people are picked
