@@ -1035,7 +1035,7 @@
     var sub = (s.data || [])[0] || null;
     var html = topHTML(w), rows = [], foot = [];
     if (sub && sub.status === 'returned') html += resultHTML(sub, w);
-    else if (sub && sub.status === 'handed_in') html += '<div class="cw-note">You handed this in ' + esc(ago(sub.handed_in_at)) + (sub.late ? ', after the due date' : '') + '. You\'ll get a notice when it\'s marked.</div>';
+    else if (sub && sub.status === 'handed_in') html += '<div class="cw-note">You submitted this ' + esc(ago(sub.handed_in_at)) + (sub.late ? ', after the due date' : '') + '. You\'ll get a notice when it\'s marked.</div>';
     if (w.mode === 'own') {
       if (sub && sub.file_id) rows.push(rowHTML({ id: 'open', icon: ic('doc'), label: 'Open my document', sub: sub.status === 'working' ? 'Only you and the admins can see it' : 'Locked after you submitted' }));
       if (!sub && !w.closed) foot.push({ label: 'Start', run: async function(btn){
@@ -1074,7 +1074,7 @@
       '<div class="cw-meta" style="margin:6px 0 4px">Returned ' + esc(ago(sub.returned_at || sub.handed_in_at)) + '</div>';
   }
   async function handIn(ctx, sub){
-    var ok = await LW.confirm('Submit work?', sub && sub.file_id ? 'Your document locks once you submit. You can still read it.' : 'The admins will see that you handed this in.', 'Submit');
+    var ok = await LW.confirm('Submit work?', sub && sub.file_id ? 'Your document locks once you submit. You can still read it.' : 'The admins will see that you submitted this.', 'Submit');
     if (!ok) return;
     var r;
     if (sub) r = await sb().from('collab_submissions').update({ status: 'handed_in' }).eq('id', sub.id);
@@ -1699,7 +1699,7 @@
       if (sub && sub.status === 'returned') {
         var myMark = sub.per_person && sub.per_person[me().id] != null ? sub.per_person[me().id] : sub.score;
         html += resultHTML(Object.assign({}, sub, { score: myMark }), w) + (myMark !== sub.score ? '<div class="cw-meta">Group score ' + fmtN(sub.score) + '/' + fmtN(sub.max_score) + '</div>' : '');
-      } else if (sub && sub.status === 'handed_in') html += '<div class="cw-note">Your group handed this in ' + esc(ago(sub.handed_in_at)) + '.</div>';
+      } else if (sub && sub.status === 'handed_in') html += '<div class="cw-note">Your group submitted this ' + esc(ago(sub.handed_in_at)) + '.</div>';
       html += rowHTML({ id: 'chat', icon: people(22), label: 'Your group: ' + mine.name, sub: mine.project && mine.project !== w.title ? mine.project : 'Open your group chat' });
       if (sub && sub.file_id) html += rowHTML({ id: 'doc', icon: ic('doc'), label: 'Group document' });
       p.body.innerHTML = html;
@@ -1769,7 +1769,7 @@
   CW.handInGroup = async function(gid, after){
     var s = await groupSub(gid);
     if (!s) { toast('Your admin needs to open Groups once before work can be submitted here'); return; }
-    if (s.status !== 'working') { toast(s.status === 'returned' ? 'This was already marked' : 'Your group already handed this in'); return; }
+    if (s.status !== 'working') { toast(s.status === 'returned' ? 'This was already marked' : 'Your group already submitted this'); return; }
     var w = await sb().from('collab_work').select('title,closed').eq('id', s.work_id).maybeSingle();
     if (w.data && w.data.closed) { toast('This is closed'); return; }
     var ok = await LW.confirm('Submit work for the group?', 'This hands in "' + ((w.data && w.data.title) || 'the work') + '" for everyone in the group, and the group document locks.', 'Submit'); if (!ok) return;
