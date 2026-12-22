@@ -199,8 +199,10 @@
       'body.dark-mode .cw-card{background:#1e1e1e;border-color:#2f2f32;color:#e6e6e6}',
       '.cw-card .cw-ci{width:40px;height:40px;border-radius:13px;corner-shape:squircle;background:rgba(30,144,255,.1);color:#1e90ff;display:flex;align-items:center;justify-content:center;flex-shrink:0}',
       'body.dark-mode .cw-card .cw-ci{background:#2f2f32;color:#f2f2f2}',
-      '.cw-card small{display:block;font-size:11.5px;color:#6b7280;font-weight:600}',
-      '.cw-card b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      /* the kind (Quiz, Assignment...) is the bold line; the title you typed is plain and smaller */
+      '.cw-card small{display:block;font-size:14.5px;color:inherit;font-weight:700}',
+      '.cw-card b{display:block;font-size:12.5px;font-weight:400;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}',
+      'body.dark-mode .cw-card b{color:#d1d5db}',
       '.cw-card em{display:block;font-style:normal;font-size:12px;color:#6b7280;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.cw-card .cw-co{font-family:Gendy,Montserrat,sans-serif;font-size:13px;color:#1e90ff;flex-shrink:0}',
       'body.dark-mode .cw-card .cw-co{color:#f2f2f2}',
@@ -244,21 +246,26 @@
     el.querySelector('[data-back]').onclick = api.close;
     // Phones: the header slides away while you scroll down and comes back when you scroll up
     (function(){
-      var bd = api.body, hd = el.querySelector('.cw-hd'), last = 0, acc = 0;
+      var bd = api.body, hd = el.querySelector('.cw-hd'), last = 0, acc = 0, quietUntil = 0;
       bd.addEventListener('scroll', function(){
         if (isDesk()) return;
         var y = Math.max(0, bd.scrollTop), dy = y - last; last = y;
+        // the page's own jump when the header slides is not the finger: ignore scroll for a moment after a change
+        if (Date.now() < quietUntil) { acc = 0; return; }
+        var hh = hd.getBoundingClientRect().height || 60;
+        // a page that is only a little taller than the screen keeps its header (hiding it would make it bounce)
+        if (bd.scrollHeight - bd.clientHeight < hh * 2 + 40) { show(); acc = 0; return; }
         if (y <= 8) { show(); acc = 0; return; }
         acc = (dy > 0) === (acc > 0) ? acc + dy : dy;
-        if (acc > 14 && y > 60) hide(); else if (acc < -10) show();
+        if (acc > 24 && y > 80) { hide(); acc = 0; } else if (acc < -24) { show(); acc = 0; }
       }, { passive: true });
       function hide(){
         if (el.classList.contains('hd-hide')) return;
         var safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-safe-pad')) || 0;
         hd.style.marginTop = -(hd.getBoundingClientRect().height - safe) + 'px';
-        el.classList.add('hd-hide');
+        el.classList.add('hd-hide'); quietUntil = Date.now() + 380;
       }
-      function show(){ if (!el.classList.contains('hd-hide')) return; hd.style.marginTop = ''; el.classList.remove('hd-hide'); }
+      function show(){ if (!el.classList.contains('hd-hide')) return; hd.style.marginTop = ''; el.classList.remove('hd-hide'); quietUntil = Date.now() + 380; }
     })();
     pages.push(api);
     // Desktop: the same breadcrumb header as every other desktop page (Parent | Page, thin line under it)

@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261222q5';
+  var V = '20261222r1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -498,7 +498,7 @@
     convoId = convoId || (typeof activeConvoId !== 'undefined' ? activeConvoId : null);
     if (!convoId) return;
     loadCss();
-    var s = sheet({ title: 'Work together, live', html:
+    var s = sheet({ title: 'Collaborate', html:
       '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px">Everyone in this chat can open it, edit it and watch it change as you type.</div>' +
       '<div class="lw-sec">Start something new</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">' +
       ['doc','sheet','slides'].map(function(k){ return '<button class="lw-t" data-new="' + k + '" style="min-height:84px;font-size:12.5px">' + I(k === 'doc' ? 'doc' : k === 'sheet' ? 'sheetI' : 'slide', 26) + KIND[k].label + '</button>'; }).join('') + '</div>' +
@@ -600,7 +600,7 @@
       if (!sec) {
         loadCss();
         sec = document.createElement('div'); sec.className = 'lw-att';
-        sec.innerHTML = '<div class="lw-att-h">Work together, live</div><div class="lw-att-tiles">' +
+        sec.innerHTML = '<div class="lw-att-h">Collaborate</div><div class="lw-att-tiles">' +
           ['doc','sheet','slides'].map(function(k){ return '<button type="button" class="lw-att-t" data-new="' + k + '"><span>' + I(k === 'doc' ? 'doc' : k === 'sheet' ? 'sheetI' : 'slide', 24) + '</span>' + KIND[k].label + '</button>'; }).join('') +
           '</div><button type="button" class="lw-att-imp" data-imp>' + I('download', 18) + '<span>Open a Word, Excel or PowerPoint file</span></button><div class="lw-att-list"></div>';
         var grid = sh.querySelector('.cv-attach-grid'); if (grid && grid.nextSibling) sh.insertBefore(sec, grid.nextSibling); else sh.appendChild(sec);

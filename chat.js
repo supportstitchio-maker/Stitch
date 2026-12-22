@@ -2120,7 +2120,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const seen = new Set();
             const next = rows.map(r => {
               const mine = r.from_user === me.id, other = mine ? r.to_user : r.from_user, p = profs[other] || {};
-              return { id: r.id, mine, other, status: r.status, at: r.accepted_at || r.created_at, name: p.name || p.username || 'Stittch member', photo: p.photo || null };
+              return { id: r.id, mine, other, status: r.status, at: r.accepted_at || r.created_at, name: p.name || p.username || 'Stittch member', photo: p.photo || null, bio: String(p.bio || '').trim(), username: p.username || '' };
             }).filter(x => { const k = x.other + '|' + x.mine; if (seen.has(k)) return false; seen.add(k); return true; });
             changed = JSON.stringify(next) !== JSON.stringify(requestHistory);
             requestHistory = next;
@@ -2138,13 +2138,13 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             : (h.status === 'accepted' ? 'You accepted their request' : 'You declined their request');
           const pill = (h) => h.status === 'accepted' ? 'Connected' : (h.mine ? 'Not accepted' : 'Declined');
           return `
-            <div class="req-hist-head px-5 ${hasAbove ? 'pt-6' : 'pt-2'} pb-1" style="font-family:'Gendy','Montserrat',sans-serif;font-size:15px;">Request history</div>
+            ${hasAbove ? '<div class="pt-4"></div>' : ''}
             ${list.map(h => `
             <div class="req-hist-row flex items-center gap-5 px-5 py-4 bg-white cursor-pointer" onclick="openPersonProfile('${escapeForJsAttr(h.other)}')">
               <div class="mg-av flex-shrink-0 rounded-full flex items-center justify-center overflow-hidden" style="width:52px;height:52px;">${avatarMediaHTML(h.photo, 'user', 'w-6 h-6')}</div>
               <div class="flex-1 min-w-0">
                 <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(h.name)}</div>
-                <div class="text-xs text-gray-500 mt-0.5 truncate">${line(h)}</div>
+                ${(h.bio || h.username) ? `<div class="text-xs text-gray-500 mt-0.5 truncate">${escapeHtml(h.bio || ('@' + h.username))}</div>` : ''}
                 <div class="text-[11px] text-gray-400 mt-0.5">${when(h.at)}</div>
               </div>
               <span class="req-hist-pill text-xs font-semibold px-3 py-1 flex-shrink-0">${pill(h)}</span>
@@ -4498,6 +4498,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         let convoOpenedOutsideMessaging = false;
 
         function closeConversationOverlay(fromPopState){
+          try { if (typeof msgSelCleanup === 'function') msgSelCleanup(); } catch (e) {}
           if (convoRecording) stopConvoVoiceNote(false);
           if (activeConvoId) { markGroupConvoMessagesRead(activeConvoId); saveUserStateNow(); }
           if (activeConvoId && window.__convoNewAnchor) delete window.__convoNewAnchor[activeConvoId];
@@ -4511,6 +4512,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
 
         function openConversation(id){
+          try { if (typeof msgSelCleanup === 'function') msgSelCleanup(); } catch (e) {}
           convoOpenedOutsideMessaging = currentTab !== 3;
           activeConvoId = id;
           if (!conversationMessages[id]) {
@@ -5321,7 +5323,6 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 ${isGroup && window.CW ? CW.adminRowsHTML(activeConvoId) : ''}
                 <div class="mg-sec"><span>Chat</span></div>
                 <div class="flat-list cp-list mg-rows">
-                  ${cpRow('star','Starred messages', '', 'cpOpenStarred()')}
                   ${!isGroup && pd && pd.username ? cpRow('share','Share contact', '', 'cpShareContact()') : ''}
                   ${isGroup ? cpRow('shareNet','Share invite link', '', 'shareCollabInviteLink()') : ''}
                   ${cpToggleRow('bell','Notifications', notifOn, 'toggleConvoNotifPref()')}
@@ -5828,7 +5829,6 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                   ${(meta && meta.icon === 'users' && !meta.isMeeting) ? `<button onclick="closeConvoOptionsMenuThen(() => groupCallPickPeople())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('users','w-4 h-4')} <span>Call select people</span></button>
                   <button onclick="closeConvoOptionsMenuThen(() => groupScheduleCall())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('calendar','w-4 h-4')} <span>Schedule meeting</span></button>` : ''}
                   <button onclick="closeConvoOptionsMenuThen(() => openConvoSearch())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('search','w-4 h-4')} <span>Search in chat</span></button>
-                  <button onclick="closeConvoOptionsMenuThen(() => openStarredMessages())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${msgExtraIcon('star',16)} <span>Starred messages</span></button>
                   <button onclick="closeConvoOptionsMenuThen(() => clearConvoChat())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('trash','w-4 h-4')} <span>Clear chat</span></button>
                   <button onclick="${reported ? '' : `closeConvoOptionsMenuThen(() => reportConvo())`}" ${reported ? 'disabled' : ''} class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium border-b border-gray-100 ${reported ? 'text-gray-400' : 'text-red-500'}">${Icon('flag','w-4 h-4')} <span>${reported ? 'Reported' : 'Report'}</span></button>
                   <button onclick="closeConvoOptionsMenuThen(() => toggleBlockConvoContact())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-red-500">${Icon('block','w-4 h-4')} <span>${blocked ? 'Unblock' : 'Block'}</span></button>
@@ -7142,9 +7142,24 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const sep = key.lastIndexOf('|');
           return key.slice(0, sep) === msgSel.convoId && msgSel.times.has(Number(key.slice(sep + 1)));
         }
+        // Selecting messages never outlives its chat: leaving or switching chats clears it, and the
+        // composer comes back (a leftover "selecting" state hid the message box and left a tick circle)
+        function msgSelCleanup(){
+          msgSel = null;
+          const bar = document.getElementById('msg-select-bar'); if (bar) bar.remove();
+          document.querySelectorAll('.msg-select-active').forEach(el => el.classList.remove('msg-select-active'));
+        }
+        window.msgSelCleanup = msgSelCleanup;
+        function msgSelEnsureBar(){
+          if (!msgSel) return;
+          const wrap = document.getElementById('convo-log-wrap'); if (!wrap) return;
+          if (wrap.parentElement && !wrap.parentElement.classList.contains('msg-select-active')) wrap.parentElement.classList.add('msg-select-active');
+          if (!document.getElementById('msg-select-bar')) { const bar = document.createElement('div'); bar.id = 'msg-select-bar'; wrap.insertAdjacentElement('afterend', bar); msgSelUpdateBar(); }
+        }
         function msgSelCheckHTML(key){
-          if (msgSel && msgSel.convoId !== activeConvoId) { msgSel = null; }
+          if (msgSel && msgSel.convoId !== activeConvoId) { msgSelCleanup(); }
           if (!msgSel) return '';
+          setTimeout(msgSelEnsureBar, 0);
           return `<span class="msg-sel-cb${msgSelHas(key) ? ' on' : ''}">${msgSelHas(key) ? MSG_SEL_ICONS.chk : ''}</span>`;
         }
         function msgSelRerender(){
