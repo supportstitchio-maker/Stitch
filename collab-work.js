@@ -269,11 +269,15 @@
     ['add', 'Add people'],
     ['edit', 'Edit name, photo and description'],
     ['work', 'Create tasks and quizzes'],
-    ['report', 'See the class report']
+    ['report', 'See the class report'],
+    ['present', 'Present slides and share screen', 'In calls'],
+    ['board', 'Draw on the whiteboard', 'In calls'],
+    ['record', 'Record calls', 'Saved to the chat']
   ];
-  var PHRASE = { messages: 'send messages', calls: 'start calls', schedule: 'schedule calls', livefiles: 'make live files', livetasks: 'give tasks', media: 'share media and documents', pin: 'pin messages', add: 'add people', edit: 'change the name, photo or description', work: 'set work' };
+  var PHRASE = { messages: 'send messages', calls: 'start calls', schedule: 'schedule calls', livefiles: 'make live files', livetasks: 'give tasks', media: 'share media and documents', pin: 'pin messages', add: 'add people', edit: 'change the name, photo or description', work: 'set work', present: 'present or share their screen', board: 'draw on the whiteboard', record: 'record calls' };
   function permDefault(m, k){
-    if (k === 'messages' || k === 'calls' || k === 'livefiles' || k === 'media') return 'everyone';
+    if (k === 'messages' || k === 'calls' || k === 'livefiles' || k === 'media' || k === 'board') return 'everyone';
+    if (k === 'present') return m.parentId ? 'everyone' : 'admins';
     if (k === 'add') return m.membersCanAdd ? 'everyone' : 'admins';
     if (k === 'schedule' || k === 'livetasks') return m.parentId ? 'everyone' : 'admins';
     if (k === 'report') return 'own';
@@ -285,6 +289,30 @@
     var m = meta(cid); if (!m) return true;
     if (CW.isAdmin(cid)) return true;
     return permVal(m, k) === 'everyone';
+  };
+  // Same check for someone else (used to trust signals other people send in a call)
+  CW.userIsAdmin = function(cid, uid, depth){
+    var m = meta(cid); if (!m || !isCollab(cid) || !uid) return false;
+    if (m.createdBy && m.createdBy !== 'me' && m.createdBy === uid) return true;
+    if (isMeId(m.createdBy) && uid === me().id) return true;
+    var mm = (m.members || []).find(function(x){ return x.otherUserId === uid || (x.mine && uid === me().id); });
+    if (mm && mm.role === 'admin') return true;
+    if (m.parentId && !(depth > 2)) return CW.userIsAdmin(m.parentId, uid, (depth || 0) + 1);
+    return false;
+  };
+  CW.allowsUser = function(cid, k, uid){
+    if (!isCollab(cid)) return true;
+    var m = meta(cid); if (!m) return true;
+    if (CW.userIsAdmin(cid, uid)) return true;
+    return permVal(m, k) === 'everyone';
+  };
+  CW.adminIds = function(cid){
+    var m = meta(cid); if (!m || !isCollab(cid)) return [];
+    var out = [];
+    if (m.createdBy && m.createdBy !== 'me') out.push(m.createdBy);
+    (m.members || []).forEach(function(x){ if (x.role === 'admin' && x.otherUserId && out.indexOf(x.otherUserId) < 0) out.push(x.otherUserId); });
+    if (m.parentId) CW.adminIds(m.parentId).forEach(function(u){ if (out.indexOf(u) < 0) out.push(u); });
+    return out;
   };
   CW.guard = function(cid, k){
     if (CW.allows(cid, k)) return true;
@@ -465,7 +493,7 @@
         '<div>' + PERMS.map(function(it){
           var k = it[0], v = permVal(m, k);
           var opts = k === 'report' ? [['own', 'Own only'], ['everyone', 'Everyone']] : [['everyone', 'Everyone'], ['admins', 'Admins']];
-          return '<div class="cw-row" style="cursor:default"><span class="cw-rm"><b style="white-space:normal">' + esc(it[1]) + '</b>' + (k === 'report' ? '<small>Who members can see in the report</small>' : '') + '</span><span class="cw-seg">' +
+          return '<div class="cw-row" style="cursor:default"><span class="cw-rm"><b style="white-space:normal">' + esc(it[1]) + '</b>' + (k === 'report' ? '<small>Who members can see in the report</small>' : (it[2] ? '<small>' + esc(it[2]) + '</small>' : '')) + '</span><span class="cw-seg">' +
             opts.map(function(o){ return '<button data-k="' + k + '" data-v="' + o[0] + '" class="' + (v === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</span></div>';
         }).join('') + '</div>' +
         '<div class="cw-sec">Joining</div>' +

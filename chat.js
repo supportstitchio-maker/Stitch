@@ -4645,6 +4645,32 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         // Post a line of text into a chat the same way typing it and pressing send would
+        // Post a file (call recording, slides) straight into a chat, even while a call covers it
+        async function postFileToConvo(convoId, file, text){
+          const meta = convoMeta[convoId];
+          if (!meta || !file) return false;
+          if (!conversationMessages[convoId]) conversationMessages[convoId] = [];
+          const message = { from: 'me', text: text || '', attachments: [{ name: file.name, type: file.type, file, size: file.size || 0 }], time: Date.now(), read: false, localId: 'lm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
+          conversationMessages[convoId].push(message);
+          try { refreshConvoLogIfOpen(convoId); } catch (e) {}
+          try { updateConvoPreview(convoId, text || file.name); } catch (e) {}
+          const uploaded = await uploadConvoAttachmentsToStorage([{ file, name: file.name, type: file.type }], convoId);
+          if (!uploaded.length) return false;
+          message.attachments = uploaded;
+          queueSaveUserState();
+          try { refreshConvoLogIfOpen(convoId); } catch (e) {}
+          let ok = true;
+          if (meta.otherUserId) {
+            const id = await sendMessageRemote(convoId, meta.otherUserId, message.text, null, null, uploaded, message.localId);
+            if (id) message.id = id; else ok = false;
+          } else if (Array.isArray(meta.members)) {
+            const rs = await Promise.all(meta.members.filter(m => !m.mine && m.otherUserId).map(m => sendMessageRemote(convoId, m.otherUserId, message.text, null, null, uploaded, message.localId)));
+            ok = rs.some(Boolean) || !rs.length;
+          }
+          try { refreshConvoLogIfOpen(convoId); } catch (e) {}
+          return ok ? uploaded[0] : false;
+        }
+
         function postTextToConvo(convoId, text){
           const go = () => {
             const inp = document.getElementById('convo-input');
@@ -9699,6 +9725,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (payload.to && payload.to !== myCallPeerId) return;
           if (payload.kind === 'meeting_end') { meetingHandleEndSignal(); return; }
           if (payload.kind === 'meeting_reaction' || payload.kind === 'meeting_comment') { meetingReceiveExtra(payload); return; }
+          if (typeof payload.kind === 'string' && payload.kind.indexOf('ct_') === 0) { try { if (window.CT) CT.onSignal(payload, callPeers[payload.from]); } catch (e) { console.warn('call tools signal', e); } return; }
           if (payload.kind === 'state') {
             const stateEntry = callPeers[payload.from];
             if (stateEntry) {
@@ -9748,6 +9775,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             if (payload.hand !== undefined) entry.hand = !!payload.hand;
             if (entry.userId && isMeetingConvo(callState.convoId)) meetingResolvePeer(entry.userId);
             if (payload.kind === 'join') {
+              try { if (window.CT) setTimeout(() => CT.onPeerJoin(payload.from), 1500); } catch (e) {}
               const myId = await getCurrentUserId();
               sendCallSignal({ kind: 'here', userId: myId, to: payload.from, muted: !!callState.muted, camOff: !!callState.camOff, hand: !!callState.handRaised });
             }
@@ -9789,6 +9817,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         function handlePeerHangup(peerId){
+          try { if (window.CT) CT.onPeerLeft(peerId); } catch (e) {}
           const entry = callPeers[peerId];
           if (entry) {
             if (entry.pc) { entry.pc.onicecandidate = null; entry.pc.ontrack = null; entry.pc.close(); }
@@ -9887,6 +9916,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function attachCallLocalVideo(){
           const v = document.getElementById('call-local-video');
           if (v && callLocalStream) { v.srcObject = callLocalStream; v.style.transform = callState.facing === 'environment' ? 'none' : 'scaleX(-1)'; }
+          try { if (window.CT) CT.mount(); } catch (e) {}
         }
         function attachCallRemoteVideo(){
           const peerIds = Object.keys(callPeers);
@@ -9949,6 +9979,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const endedCallDir = callState.callDir || 'out';
           const hungUpBeforeAnswer = !wasConnected && !remoteInitiated && endedCallDir === 'out' && !callState.statusOverride && !!callState.pendingRingTargets && callState.pendingRingTargets.size > 0 && !isMeetingConvo(callState.convoId);
           const hungUpConvo = callState.convoId;
+          try { if (window.CT) CT.end(hungUpConvo); } catch (e) { console.warn('call tools end', e); }
           closeCallNotesModal();
           clearCallTimers();
           stopCallLocalStream();
@@ -10504,6 +10535,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const id = callState.convoId;
           if (!id) return false;
           if (isMeetingConvo(id)) return !!(activeMeeting && activeMeeting.isAdmin);
+          if (window.CW && /^collab-/.test(String(id))) return CW.isAdmin(id);
           const meta = convoMeta[id];
           if (!meta || meta.icon !== 'users') return false;
           return meta.createdBy === 'me' || isMe(meta.createdBy);
@@ -10513,6 +10545,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const id = callState.convoId;
           if (!id) return [];
           if (isMeetingConvo(id)) return (activeMeeting && activeMeeting.adminIds) || [];
+          if (window.CW && /^collab-/.test(String(id))) return CW.adminIds(id);
           const meta = convoMeta[id];
           return (meta && meta.createdBy && meta.createdBy !== 'me') ? [meta.createdBy] : [];
         }
@@ -10891,6 +10924,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const isVideo = callState.type === 'video';
           const canFlip = isVideo && callLocalStream && !callState.camOff && !callState.mediaError;
           const tile = (icon, label, action) => `<button onclick="${action}" class="cu-tile2"><span class="cu-tile2-ic">${Icon(icon, 'w-6 h-6')}</span><span>${label}</span></button>`;
+          if (window.CT) return `<div class="cu-backdrop" onclick="closeCallMoreSheet()"></div>${CT.sheetHTML()}`;
           return `<div class="cu-backdrop" onclick="closeCallMoreSheet()"></div>
             <div class="cu-bsheet">
               <div class="cu-bsheet-grab"></div>
@@ -10969,6 +11003,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               ${callState.mediaError && isVideo ? (/denied/i.test(callState.mediaError) ? `<button type="button" class="cu-grant" onclick="grantCameraMicAccess('call')">Tap to grant camera/mic access</button>` : `<div class="cu-grant cu-grant-text">${escapeHtml(callState.mediaError)}</div>`) : ''}
               ${callAdminBarHTML()}
               <div class="cu-stage" id="call-stage-wrap">${callStageHTML()}</div>
+              ${(!isMeetingCall && window.CT) ? `<div id="ct-layer">${CT.layerHTML()}</div>` : ''}
               <div id="call-controls-bar" class="cu-bar">${callControlsHTML()}</div>
               ${isMeetingCall ? meetingOverlaysHTML() : `<div id="call-sheets-region">${callMoreSheetHTML()}</div>`}
             </div>`;
