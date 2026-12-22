@@ -1229,7 +1229,7 @@ try {
 
         function aiVoiceBarHTML(){
           return `
-            <div id="ai-voice-bar" class="flex items-center gap-2 rounded-3xl px-2 py-1.5" style="background:#ffffff;border:1.5px solid rgba(10,37,64,0.10);box-shadow:0 8px 24px rgba(10,37,64,0.10);">
+            <div id="ai-voice-bar" class="flex items-center gap-2 rounded-3xl px-2 py-1.5" style="background:#ffffff;border:1.5px solid rgba(10,37,64,0.10);box-shadow:none;">
               <button type="button" onclick="cancelAIVoiceInput()" aria-label="Cancel" class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style="color:${NAVY};">${Icon('close','w-4 h-4')}</button>
               <div id="ai-voice-wave" class="flex-1 min-w-0 flex items-center justify-center" style="height:36px;gap:2px;overflow:hidden;">
                 ${Array.from({length: AI_VOICE_BARS}).map(() => '<i style="display:block;width:3px;height:3px;border-radius:2px;background:rgba(10,37,64,0.55);flex-shrink:0;transition:height .06s linear;"></i>').join('')}

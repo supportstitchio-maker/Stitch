@@ -430,3 +430,13 @@ body.dark-mode .lw-sheet .lw-btn.g{background:#1e1e1e;color:#f2f2f2}
 .lw-sheet .lw-field > span{font-size:13px}
 body:not(.dark-mode) .lw-sheet .lw-btn.p{background:#1e90ff !important;color:#fff !important}
 body.dark-mode .lw-sheet .lw-btn.p{background:#2f2f32 !important;color:#f2f2f2 !important}
+/* Formulas: each function is its own pill, sized to its name, wrapping onto new lines */
+.lw-chips:has(.lw-fnm){display:flex;flex-wrap:wrap;gap:8px}
+.lw-chips .lw-s:has(.lw-fnm){width:auto;flex:0 0 auto;height:38px;padding:0 14px;border-radius:12px;corner-shape:squircle;background:var(--lw-surf);border:1px solid var(--lw-line)}
+.lw-fnm{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;color:var(--lw-ink);white-space:nowrap}
+.lw-s.on .lw-fnm{color:var(--lw-blue)}
+/* pull-up sheets never slide sideways */
+.lw-sheet,.lw-sheet .lw-sbody{overflow-x:hidden !important;overscroll-behavior-x:none;touch-action:pan-y}
+/* colour picker on phones: a full-width grid of bigger squircle swatches */
+.lw-sheet .lw-swg{grid-template-columns:repeat(6,1fr) !important;gap:10px !important;padding:4px 2px 8px !important}
+.lw-sheet .lw-swg button{width:100% !important;height:auto !important;aspect-ratio:1/1;border-radius:14px !important;corner-shape:squircle}

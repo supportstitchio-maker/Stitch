@@ -2947,10 +2947,14 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const m = (conversationMessages[convoId] || []).find(x => x && x.localId === localId);
           if (!m || m.id != null) return;
           const meta = convoMeta[convoId];
-          if (!meta || !meta.otherUserId) return;
+          if (!meta) return;
+          // groups: send to everyone else in it; a group with nobody else has nothing to deliver
+          const targets = meta.otherUserId ? [meta.otherUserId] : (meta.icon === 'users' && Array.isArray(meta.members) ? meta.members.filter(x => !x.mine && x.otherUserId).map(x => x.otherUserId) : []);
+          if (!targets.length) { delete m.unsent; try { refreshConvoLogIfOpen(convoId); } catch (e) {} return; }
           retryingLocalIds.add(localId);
           try {
-            const id = await sendMessageRemote(convoId, meta.otherUserId, m.text || '', m.voice ? m.voice.src : null, m.voice ? m.voice.duration : null, m.attachments || [], localId);
+            const ids = await Promise.all(targets.map(uid => sendMessageRemote(convoId, uid, m.text || '', m.voice ? m.voice.src : null, m.voice ? m.voice.duration : null, m.attachments || [], localId)));
+            const id = ids.filter(Boolean)[0];
             if (id) { m.id = id; delete m.unsent; } else { m.unsent = true; }
           } finally {
             retryingLocalIds.delete(localId);
@@ -3026,7 +3030,10 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             });
             // My own messages that never reached the server used to be wiped, so the chat opened empty.
             // Keep them and mark them "Not delivered" after a while.
-            const stuck = prevLocalMsgs.filter(m => m && m.from === 'me' && m.localId && m.id == null && !serverLocalIds.has(m.localId));
+            // A group with nobody else in it has no one to deliver to, so nothing there is "not delivered"
+            const soloGroup = (() => { const gm = convoMeta[convoId]; return !!(gm && gm.icon === 'users' && Array.isArray(gm.members) && !gm.members.some(x => !x.mine && x.otherUserId)); })();
+            if (soloGroup) prevLocalMsgs.forEach(m => { if (m && m.unsent) delete m.unsent; });
+            const stuck = soloGroup ? [] : prevLocalMsgs.filter(m => m && m.from === 'me' && m.localId && m.id == null && !serverLocalIds.has(m.localId));
             stuck.forEach(m => { if (!m.unsent && Date.now() - (m.time || 0) > 60000) m.unsent = true; });
             // Try once more in the background -- the server rules may have changed since it failed
             stuck.forEach(m => { if (m.unsent) retryUnsentMessage(convoId, m.localId); });

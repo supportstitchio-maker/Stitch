@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261222r1';
+  var V = '20261222t1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -22,7 +22,7 @@
   /* ---------------- icons (plain line icons, no fills) ---------------- */
   var P = {
     undo:'<path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-2"/>', redo:'<path d="M15 7l5 5-5 5M20 12H9a5 5 0 000 10h2"/>',
-    paint:'<path d="M5 4h11v5H5zM16 6.5h3v5h-8.5v3"/><path d="M10.5 14.5v6"/>',
+    paint:'<path d="M18.5 3.5a2 2 0 012.8 2.8L12 15.6 9.2 12.8z"/><path d="M9 13c-2.5 0-4 1.5-4 3.5 0 1.3-.7 2.3-2 2.8 1.2 1.1 2.8 1.7 4.5 1.7 2.8 0 4.7-2 4.5-5"/>',
     bold:'<path d="M7 4.5h6a3.5 3.5 0 010 7H7zM7 11.5h7a4 4 0 010 8H7z"/>', ital:'<path d="M10 4.5h8M6 19.5h8M14 4.5l-4 15"/>',
     under:'<path d="M7 4v7a5 5 0 0010 0V4M5 20.5h14"/>', strike:'<path d="M4 12h16M16.5 7.5C16 5.5 14.2 4.5 12 4.5c-2.8 0-4.5 1.5-4.5 3.5M7.5 16.5c.5 2 2.3 3 4.5 3 2.8 0 4.5-1.5 4.5-3.5"/>',
     sub:'<path d="M4 5l7 9M11 5l-7 9M15 15.5a2 2 0 114 0c0 1.5-4 3-4 4.5h4"/>', sup:'<path d="M4 9l7 9M11 9l-7 9M15 4.5a2 2 0 114 0c0 1.5-4 3-4 4.5h4"/>',
@@ -46,32 +46,32 @@
     cols:'<rect x="3.5" y="4" width="7" height="16" rx="1.5"/><rect x="13.5" y="4" width="7" height="16" rx="1.5"/>',
     margin:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M16 3v18" stroke-dasharray="2 2"/>', orient:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M3 9h3M3 15h3"/>',
     cmt:'<path d="M6 4.5h12A2.5 2.5 0 0120.5 7v8a2.5 2.5 0 01-2.5 2.5h-5.3l-3.6 3a.6.6 0 01-.98-.46V17.5H6A2.5 2.5 0 013.5 15V7A2.5 2.5 0 016 4.5z"/>',
-    track:'<path d="M4 20l1-4L15.5 5.5a2.1 2.1 0 013 3L8 19zM13.5 7.5l3 3M14 20h6"/>', spell:'<path d="M4 15l3.5-10L11 15M5.2 11.5h4.6M13 13l3 3 5-6"/>',
+    track:'<path d="M4 20l1-4L15.5 5.5a2.1 2.1 0 013 3L8 19zM13.5 7.5l3 3M14 20h6"/>', spell:'<text x="2.5" y="13" font-family="Montserrat,sans-serif" font-size="8.5" font-weight="700" fill="currentColor" stroke="none">abc</text><path d="M6 18l2.5 2.5L15 15"/>',
     count:'<path d="M4 6h10M4 10h10M4 14h7M15 15.5h5M15 19h5M17.5 13v8.5"/>', hist:'<path d="M4 12a8 8 0 102.3-5.6M4 4v4h4M12 8v4.5l3 1.8"/>',
-    ai:'<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
+    ai:'<path d="M6 4.5h12A2.5 2.5 0 0120.5 7v8a2.5 2.5 0 01-2.5 2.5h-5.3l-3.6 3a.6.6 0 01-.98-.46V17.5H6A2.5 2.5 0 013.5 15V7A2.5 2.5 0 016 4.5z"/><path d="M10 9a2 2 0 113.6 1.2c-.5.7-1.6 1-1.6 2"/><circle cx="12" cy="14.7" r=".85" fill="currentColor" stroke="none"/>',
     find:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>', pdf:'<path d="M6 3h9l4 4v14H6z"/><path d="M12 10v7M9 14l3 3 3-3"/>',
     print:'<path d="M7 8V3.5h10V8M7 17H5a1.5 1.5 0 01-1.5-1.5v-6A1.5 1.5 0 015 8h14a1.5 1.5 0 011.5 1.5v6A1.5 1.5 0 0119 17h-2M7 14h10v6.5H7z"/>',
     fx:'<path d="M11 4.5c-2 0-2.5 1-2.8 3L6.5 19.5M5 9.5h6M13 10.5l6 8M19 10.5l-6 8"/>', sum:'<path d="M18 5H7l6 7-6 7h11"/>',
     sort:'<path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/>', filter:'<path d="M3.5 5h17l-6.5 8v6l-4 1.5V13z"/>',
     merge:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7 12h10M9 9.5L6.5 12 9 14.5M15 9.5l2.5 2.5-2.5 2.5"/>',
     wrap:'<path d="M4 6h16M4 12h13a3 3 0 010 6h-5M14 15.5L11.5 18l2.5 2.5M4 18h4"/>', border:'<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M12 4v16M4 12h16" stroke-dasharray="2 2"/>',
-    fill:'<path d="M11 3.5L4 10.5l6.5 6.5 7-7zM4 10.5h13.5M19.5 15s1.5 2 1.5 3a1.5 1.5 0 01-3 0c0-1 1.5-3 1.5-3z"/>',
-    cur:'<path d="M15.5 7a5 5 0 100 10M12 4v16M8 10h6"/>', pct:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
+    fill:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 13c2 2.3 3 3.8 3 5a3 3 0 01-6 0c0-1.2 1-2.7 3-5z"/>',
+    cur:'<circle cx="12" cy="12" r="9"/><path d="M15.5 9.2A4 4 0 1015.5 14.8"/><path d="M12 6.5v11"/>', pct:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
     decp:'<path d="M4 17.5h.01M8 12a2.5 3.5 0 105 0 2.5 3.5 0 10-5 0M15 15h6M18 12l3 3-3 3"/>', decm:'<path d="M4 17.5h.01M8 12a2.5 3.5 0 105 0 2.5 3.5 0 10-5 0M21 15h-6M18 12l-3 3 3 3"/>',
-    cond:'<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9.3h17M3.5 14.6h17M9.5 4v16"/><path d="M11.5 6.5h7" stroke-width="3"/>',
+    cond:'<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 12h18M12 3v18"/><path d="M6 9.5l1.5-2 1.5 2"/><path d="M15 6.5l1.5 2 1.5-2"/><circle cx="7.5" cy="16.5" r="1.4" fill="currentColor" stroke="none"/>',
     pivot:'<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9h17M9 4v16M13 14.5h4l-1.5-1.5M15.5 16l1.5-1.5"/>',
     valid:'<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M8 12.5l2.5 2.5L16 9.5"/>', freeze:'<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9h17M9 4v16" stroke-width="2.6"/>',
     insrow:'<rect x="3.5" y="5" width="17" height="5" rx="1.5"/><rect x="3.5" y="14" width="17" height="5" rx="1.5"/><path d="M12 10v4"/>',
     inscol:'<rect x="5" y="3.5" width="5" height="17" rx="1.5"/><rect x="14" y="3.5" width="5" height="17" rx="1.5"/><path d="M10 12h4"/>',
     delrow:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>',
-    regress:'<path d="M4 20V4M4 20h16"/><circle cx="8" cy="15" r="1"/><circle cx="11" cy="12.5" r="1"/><circle cx="14" cy="11" r="1"/><circle cx="17.5" cy="7" r="1"/><path d="M6 17L19 6"/>',
+    regress:'<path d="M3.5 3.5v17h17"/><path d="M6.5 17L20 6.5"/><circle cx="8.5" cy="11" r="1.4" fill="currentColor" stroke="none"/><circle cx="11.5" cy="16.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="13" r="1.4" fill="currentColor" stroke="none"/>',
     stats:'<path d="M3 19c3 0 4-13 9-13s6 13 9 13M3 19h18"/>', newsl:'<rect x="3" y="5" width="15" height="11" rx="2"/><path d="M21 9v10H7M10.5 8.5v4M8.5 10.5h4"/>',
     layout:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9h17M11 9v10.5"/>',
-    theme:'<circle cx="12" cy="12" r="8.5"/><circle cx="8.5" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="15.5" cy="10" r="1.3"/><path d="M12 20.5a2 2 0 010-4h2.5a3 3 0 003-3"/>',
+    theme:'<rect x="3" y="3" width="15" height="6" rx="1.8"/><path d="M18 6h2.5v5.5H11.5V14"/><rect x="10" y="14" width="3" height="7" rx="1.2"/>',
     bg:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 15l5-4 4 3 3-2 5 3.5"/>', text:'<path d="M5 5h14M12 5v14M9 19h6"/>',
     video:'<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>', icons:'<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/>',
     diagram:'<rect x="9" y="3" width="6" height="5" rx="1.3"/><rect x="3" y="16" width="6" height="5" rx="1.3"/><rect x="15" y="16" width="6" height="5" rx="1.3"/><path d="M12 8v4M6 16v-4h12v4"/>',
-    trans:'<rect x="3" y="5" width="9" height="14" rx="1.5"/><path d="M15 5h6M15 12h6M15 19h6M12 9l3-1M12 15l3 1"/>', anim:'<circle cx="15" cy="12" r="5.5"/><path d="M3 8h5M2 12h5M3 16h5"/>',
+    trans:'<rect x="3" y="5" width="9" height="14" rx="1.5"/><path d="M15 5h6M15 12h6M15 19h6M12 9l3-1M12 15l3 1"/>', anim:'<rect x="11" y="6" width="10" height="10" rx="2.5"/><path d="M3 8.5h5M2 12h6M3 15.5h5"/><path d="M11 20h10" stroke-dasharray="2 2.5"/>',
     play:'<path d="M7 4.5v15l12.5-7.5z"/>', notes:'<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     timer:'<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>', arrange:'<rect x="3.5" y="3.5" width="10" height="10" rx="1.5"/><rect x="10.5" y="10.5" width="10" height="10" rx="1.5"/>',
     front:'<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M4 16V5a1 1 0 011-1h11"/>', back:'<rect x="4" y="4" width="12" height="12" rx="1.5"/><path d="M20 8v11a1 1 0 01-1 1H8"/>',
@@ -460,6 +460,7 @@
         var rec = meta.members.filter(function(m){ return !m.mine && m.otherUserId; });
         var res = await Promise.all(rec.map(function(m){ return sendMessageRemote(convoId, m.otherUserId, text, null, null, att, localId); }));
         if (rec.length && res.every(function(x){ return !x; })) { msg.unsent = true; ok = false; }
+        else { var got = res.filter(Boolean)[0]; if (got) msg.id = got; delete msg.unsent; }
       }
       try { refreshConvoLogIfOpen(convoId); } catch (e) {}
       return ok;
@@ -703,6 +704,8 @@
     root.querySelector('[data-close]').onclick = function(){ LW.closeFile(); };
     try { history.pushState({ lw: fileId }, ''); } catch (e) {}
     S = { opening: true, root: root, pend: [], lastUpd: 0, saving: false, online: true, people: [], tab: null, items: {}, changeBuf: {}, closed: false };
+    // the chat this file was opened from: closing the file comes back to it, not to the Messages list
+    try { if (typeof activeConvoId !== 'undefined' && activeConvoId && typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'conversation') S.fromConvo = activeConvoId; } catch (e) {}
     var sess = S;
     try {
       var fr = await c.from('live_files').select('*').eq('id', fileId).single();
@@ -770,6 +773,15 @@
     if (sess.root) sess.root.remove();
     document.querySelectorAll('.lw-sheet,.lw-scrim,.lw-menu').forEach(function(n){ n.remove(); });
     if (sess.file) { delete listCache[sess.file.convo_id]; document.querySelectorAll('#lw-live-slot').forEach(function(s){ s.dataset.cid = ''; }); scanChat(); }
+    if (sess.fromConvo) {
+      var back = sess.fromConvo;
+      setTimeout(function(){
+        try {
+          var open = typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'conversation' && typeof activeConvoId !== 'undefined' && activeConvoId === back;
+          if (!open && typeof openConversation === 'function') openConversation(back);
+        } catch (e) {}
+      }, 120);
+    }
   };
 
   /* ---------------- syncing ---------------- */
@@ -1186,13 +1198,21 @@
     var role = 'edit';
     var s = sheet({ title: 'Share to another chat', html:
       '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 10px">They get the same live file, not a copy. Changes show for everyone.</div>' +
-      '<div class="lw-sec" style="margin-top:0">People in that chat</div><div class="lw-rolepick">' + ['edit', 'comment', 'view'].map(function(r){ return '<button type="button" data-r="' + r + '"' + (r === role ? ' class="on"' : '') + '>' + LW.ROLE_LABEL[r] + '</button>'; }).join('') + '</div>' +
-      '<label class="lw-field" style="margin-top:12px"><input data-q placeholder="Search chats"></label>' +
-      '<div class="lw-list" data-l></div>' });
+      '<div class="lw-sec" style="margin-top:0">People in that chat can</div><div class="lw-rolepick">' + ['edit', 'comment', 'view'].map(function(r){ return '<button type="button" data-r="' + r + '"' + (r === role ? ' class="on"' : '') + '>' + ({ edit: 'Edit', comment: 'Comment', view: 'View' }[r]) + '</button>'; }).join('') + '</div>' +
+      '<label class="cw-sic-search" style="margin-top:12px">' + I('find', 18) + '<input data-q class="bg-transparent" placeholder="Search chats" autocomplete="off"></label>' +
+      '<div class="cw-sic-list" data-l></div>' });
+    // the same picture or initials as "Send in a chat"
+    var av = function(c){
+      var cm = (typeof convoMeta !== 'undefined' && convoMeta[c.id]) || {};
+      if (cm.photo) return '<span class="cw-sic-av"><img src="' + esc(cm.photo) + '" alt=""></span>';
+      if (c.group || cm.icon === 'users') return '<span class="cw-sic-av">' + (typeof membersOutlineIcon === 'function' ? String(membersOutlineIcon('')).replace('<svg', '<svg width="22" height="22"') : I('users', 20)) + '</span>';
+      var parts = String(c.name || '?').trim().split(/\s+/);
+      return '<span class="cw-sic-av cw-sic-in">' + esc(((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()) + '</span>';
+    };
     var paint = function(q){
       q = (q || '').toLowerCase();
       var rows = list.filter(function(c){ return !q || c.name.toLowerCase().indexOf(q) >= 0; }).slice(0, 80);
-      s.body.querySelector('[data-l]').innerHTML = rows.map(function(c){ return '<button class="lw-li" data-id="' + esc(c.id) + '"><span class="lw-li-ic">' + I(c.group ? 'users' : 'user', 20) + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.name) + '</span></button>'; }).join('') || '<div class="lw-empty">No chats match</div>';
+      s.body.querySelector('[data-l]').innerHTML = rows.map(function(c){ return '<button class="cw-sic-row" data-id="' + esc(c.id) + '">' + av(c) + '<span class="cw-sic-nm">' + esc(c.name) + '</span></button>'; }).join('') || '<div style="padding:18px 6px;color:var(--lw-sub);font-size:14px">No chats found</div>';
       s.body.querySelectorAll('[data-id]').forEach(function(b){ b.onclick = async function(){
         var c = list.find(function(x){ return x.id === b.dataset.id; }); s.close();
         var ok = await LW.shareTo(file.id, c.id, role);
@@ -1204,6 +1224,7 @@
     s.body.querySelectorAll('[data-r]').forEach(function(b){ b.onclick = function(){ role = b.dataset.r; s.body.querySelectorAll('[data-r]').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
     s.body.querySelector('[data-q]').oninput = function(e){ paint(e.target.value); };
     paint('');
+    s.el && s.el.classList.add('cw-sic-sheet');
   };
   async function shareElsewhere(sess){ if (!LW.can('edit')) { toast('Only people who can edit can share this file'); return; } LW.shareSheet(sess.file); }
   // Share straight from the card in a chat, without opening the file

@@ -7,8 +7,9 @@
   var ctx, ydoc, Y, order, eng, um, LOCAL = { lw: 'sheet' };
   var cur = null, sel = { r: 0, c: 0, r2: 0, c2: 0 }, editing = null, filters = {}, showF = false, zoom = 100, grid = true, clip = null, drawT = null, built = null;
   var DEF_W = 100, ROW_H = 26, HEAD_W = 46, HEAD_H = 26;
-  var FILLS = ['#fef9c3','#dcfce7','#dbeafe','#fce7f3','#ffedd5','#ede9fe','#f3f4f6','#fee2e2','#1e90ff','#111111'];
-  var COLORS = ['#111111','#4b5563','#dc2626','#ea580c','#d97706','#16a34a','#0d9488','#1e90ff','#7c3aed','#db2777','#ffffff'];
+  // light fills first, then stronger ones, then the deep colours, greys last
+  var FILLS = ['#fef9c3','#fde68a','#ffedd5','#fed7aa','#fee2e2','#fecaca','#fce7f3','#fbcfe8','#ede9fe','#ddd6fe','#dbeafe','#bfdbfe','#cffafe','#a5f3fc','#dcfce7','#bbf7d0','#ecfccb','#d9f99d','#facc15','#fb923c','#f87171','#f472b6','#a78bfa','#60a5fa','#22d3ee','#4ade80','#1e90ff','#16a34a','#dc2626','#7c3aed','#ffffff','#f3f4f6','#e5e7eb','#9ca3af','#4b5563','#111111'];
+  var COLORS = ['#111111','#374151','#6b7280','#9ca3af','#d1d5db','#ffffff','#7f1d1d','#dc2626','#f87171','#9a3412','#ea580c','#fb923c','#92400e','#d97706','#facc15','#14532d','#16a34a','#4ade80','#134e4a','#0d9488','#2dd4bf','#1e3a8a','#1e90ff','#60a5fa','#4c1d95','#7c3aed','#a78bfa','#831843','#db2777','#f472b6'];
 
   function cm(sid){ return ydoc.getMap('c:' + sid); }
   function sm(sid){ return ydoc.getMap('sm:' + sid); }
@@ -467,7 +468,7 @@
   function toggleStyle(p){ var on = !curStyle()[p]; eachSel(function(s){ s[p] = on || null; }); }
   function setStyle(p, v){ eachSel(function(s){ s[p] = v || null; }); }
   function swatches(anchor, list, onPick){
-    var html = '<div style="display:grid;grid-template-columns:repeat(6,30px);gap:8px;padding:8px">' + list.map(function(c){ return '<button data-c="' + c + '" style="width:30px;height:30px;border-radius:10px;background:' + c + ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></button>'; }).join('') + '</div><button data-c="" style="margin:2px 8px 8px;font-size:12.5px;color:var(--lw-sub)">No colour</button>';
+    var html = '<div class="lw-swg" style="display:grid;grid-template-columns:repeat(6,30px);gap:8px;padding:8px">' + list.map(function(c){ return '<button data-c="' + c + '" style="width:30px;height:30px;border-radius:10px;background:' + c + ';box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></button>'; }).join('') + '</div><button data-c="" style="margin:2px 8px 8px;font-size:12.5px;color:var(--lw-sub)">No colour</button>';
     if (!LW.isDesk()) { var s = LW.sheet({ title: 'Pick a colour', html: html }); s.body.querySelectorAll('[data-c]').forEach(function(b){ b.onclick = function(){ s.close(); onPick(b.dataset.c); }; }); return; }
     var m = document.createElement('div'); m.className = 'lw-menu'; m.innerHTML = html; document.body.appendChild(m);
     var r = anchor.getBoundingClientRect(); m.style.left = Math.min(window.innerWidth - m.offsetWidth - 10, r.left) + 'px'; m.style.top = (r.bottom + 6) + 'px';
@@ -614,7 +615,7 @@
     };
     draw();
   }
-  function quickFn(n){ return { id: 's-fn-' + n, icon: 'fx', label: n, glyph: '<span style="font:700 11px ui-monospace,Menlo,monospace">' + n + '</span>', run: function(){ if (editing) { var ed = editorEl(); ed.value += n + '('; ed.focus(); } else startEdit('=' + n + '(', !LW.isDesk()); } }; }
+  function quickFn(n){ return { id: 's-fn-' + n, icon: 'fx', label: n, glyph: '<span class="lw-fnm">' + n + '</span>', run: function(){ if (editing) { var ed = editorEl(); ed.value += n + '('; ed.focus(); } else startEdit('=' + n + '(', !LW.isDesk()); } }; }
 
   /* ---------- sheets ---------- */
   function newSheetId(){ return 's' + LW.uid8(); }

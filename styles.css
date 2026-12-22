@@ -297,12 +297,12 @@
         .convo-composer-pill{
           background:#ffffff;
           border:1.5px solid rgba(10,37,64,0.10);
-          box-shadow:0 8px 24px rgba(10,37,64,0.10);
+          box-shadow:none;
         }
         body.dark-mode .convo-composer-pill{
           background:var(--c-onyx) !important;
           border-color:rgba(255,255,255,0.10) !important;
-          box-shadow:0 8px 24px rgba(0,0,0,0.45) !important;
+          box-shadow:none !important;
         }
         .convo-composer-icon-btn{background:rgba(10,37,64,0.06); color:#1e90ff;}
         body.dark-mode .convo-composer-icon-btn{background:rgba(255,255,255,0.08) !important;}
@@ -7722,7 +7722,7 @@ select:not(#auth-gate *):not(.ws-comp *):not(.ws-search *):not(.nt-search *):not
 div:has(> input.bg-transparent[placeholder*="earch" i]:not(.convo-composer-textarea)){
   background-color:#ffffff !important;
   border:1.5px solid rgba(10,37,64,0.10) !important;
-  box-shadow:0 8px 24px rgba(10,37,64,0.10) !important;
+  box-shadow:none !important;
   transition:border-color .15s ease, box-shadow .15s ease;
 }
 /* squircle shape (continuous corners) on the message box and every type box */
@@ -7745,7 +7745,7 @@ body.dark-mode select:not(#auth-gate *):not(.ws-comp *):not(.ws-search *):not(.n
 body.dark-mode div:has(> input.bg-transparent[placeholder*="earch" i]:not(.convo-composer-textarea)){
   background-color:var(--c-onyx) !important;
   border-color:rgba(255,255,255,0.10) !important;
-  box-shadow:0 8px 24px rgba(0,0,0,0.45) !important;
+  box-shadow:none !important;
 }
 body.dark-mode input::placeholder,body.dark-mode textarea::placeholder{color:#9a9a9a}
 
@@ -7753,12 +7753,12 @@ body.dark-mode input::placeholder,body.dark-mode textarea::placeholder{color:#9a
 .ws-comp,.ws-search,.nt-search{
   background-color:#ffffff !important;
   border:1.5px solid rgba(10,37,64,0.10) !important;
-  box-shadow:0 8px 24px rgba(10,37,64,0.10) !important;
+  box-shadow:none !important;
 }
 body.dark-mode .ws-comp, body.dark-mode .ws-search, body.dark-mode .nt-search{
   background-color:var(--c-onyx) !important;
   border-color:rgba(255,255,255,0.10) !important;
-  box-shadow:0 8px 24px rgba(0,0,0,0.45) !important;
+  box-shadow:none !important;
 }
 .ws-comp textarea,.ws-search input,.nt-search input{background:transparent !important;border:0 !important;box-shadow:none !important;outline:none !important;border-radius:0 !important}
 @supports (corner-shape: squircle){ .ws-comp,.ws-search,.nt-search{ corner-shape:squircle; } }
@@ -8710,14 +8710,14 @@ html body.dark-mode :is(.ph-gear-panel, [aria-label="Post menu"], [aria-label="S
 .ws-st-comp{
   background-color:var(--cu-sheet,#ffffff) !important;
   border:1.5px solid rgba(10,37,64,0.10) !important;
-  box-shadow:0 8px 24px rgba(10,37,64,0.10) !important;
+  box-shadow:none !important;
   border-radius:24px !important;
 }
 .ws-st-comp{ background-color:#ffffff !important; }
 body.dark-mode .ws-st-comp, body.dark-mode #meeting-chat-bar > div:first-of-type{
   background-color:var(--c-onyx,#1e1e1e) !important;
   border-color:rgba(255,255,255,0.10) !important;
-  box-shadow:0 8px 24px rgba(0,0,0,0.45) !important;
+  box-shadow:none !important;
 }
 @supports (corner-shape: squircle){
   #meeting-chat-bar > div:first-of-type, .ws-st-comp{ corner-shape:squircle; border-radius:30px !important; }
@@ -14401,13 +14401,13 @@ html body div:has(> input.flow-outline[placeholder*="earch" i]):not(#_):not(#__)
 }
 html body input.flow-outline[placeholder*="earch" i]:not(#_):not(#__):not(#___){
   border-radius:16px !important; corner-shape:squircle !important;
-  border:1.5px solid #e3e9f3 !important; background:#fff !important; box-shadow:0 8px 24px rgba(10,37,64,0.10) !important;
+  border:1.5px solid #e3e9f3 !important; background:#fff !important; box-shadow:none !important;
 }
 html body input.flow-outline[placeholder*="earch" i]:not(#_):not(#__):not(#___):focus{
   border-color:#1e90ff !important; box-shadow:none !important;
 }
 body.dark-mode input.flow-outline[placeholder*="earch" i]:not(#_):not(#__):not(#___){
-  background:#1c1c1c !important; border-color:#2f2f2f !important; box-shadow:0 8px 24px rgba(0,0,0,0.45) !important;
+  background:#1c1c1c !important; border-color:#2f2f2f !important; box-shadow:none !important;
 }
 
 /* ===== Courses: no illustrations. White floating card with the faded wave (a real cover photo still shows) ===== */
@@ -16681,3 +16681,23 @@ body.dark-mode #call-screen .cu-bar .cu-ctl,body.dark-mode #call-screen .cu-bar 
 /* no blue glow or highlight around pills when they're tapped or selected */
 *{-webkit-tap-highlight-color:transparent}
 button:focus:not(:focus-visible),[role="button"]:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
+/* type boxes never carry a shadow, and a box sitting inside another box (formula bar, speaker notes) is plain, so there's only one shape */
+html body #lw-root .ls-fxw input:not(#_):not(#__),html body #lw-root .ls-fxw input:not(#_):not(#__):focus,
+html body #lw-root .sd-notes textarea:not(#_):not(#__),html body #lw-root .sd-notes textarea:not(#_):not(#__):focus,
+html body .lw-field-in input:not(#_):not(#__),html body .lw-field-in textarea:not(#_):not(#__){background:transparent !important;background-color:transparent !important;border:0 !important;box-shadow:none !important;outline:none !important;border-radius:0 !important}
+/* pull-up sheets show no scroll bar (like Notifications); scrolling up stretches the sheet to full first */
+.lw-sheet,.lw-sheet *,.gc-sheet,.gc-sheet *,.cu-bsheet,.cu-bsheet *,.nb-sheet,.nb-sheet *,.share-sheet-panel,.share-sheet-panel *,[class*="sheet"] [class*="scroll"],[class*="sheet"] [class*="list"],[class*="-sheet"] [class*="-body"]{scrollbar-width:none !important}
+.lw-sheet::-webkit-scrollbar,.lw-sheet *::-webkit-scrollbar,.gc-sheet *::-webkit-scrollbar,.cu-bsheet *::-webkit-scrollbar,.nb-sheet *::-webkit-scrollbar,.share-sheet-panel *::-webkit-scrollbar,[class*="sheet"] [class*="scroll"]::-webkit-scrollbar,[class*="sheet"] [class*="list"]::-webkit-scrollbar,[class*="-sheet"] [class*="-body"]::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}
+/* live-file sheets: every type box (including search boxes) is a squircle with no shadow under it */
+html body .lw-sheet .lw-field input:not(#_):not(#__),html body .lw-sheet .lw-field select:not(#_):not(#__),html body .lw-sheet .lw-field textarea:not(#_):not(#__),
+html body .lw-sheet input[placeholder*="earch" i]:not(.bg-transparent):not(#_):not(#__){border-radius:14px !important;corner-shape:squircle !important;box-shadow:none !important}
+html body .lw-sheet .lw-field:not(#_),html body .lw-sheet div:has(> input[placeholder*="earch" i]):not(.cw-sic-search):not(#_){box-shadow:none !important}
+/* phones: no scroll bars anywhere (sheets, lists, the spreadsheet grid); you still scroll as normal */
+@media (max-width:1099px){
+  html *{scrollbar-width:none !important}
+  html *::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important;background:transparent !important}
+}
+/* live files: drop-down boxes in the tool rows and sheets (font size, zoom...) are plain grey squircles, no white box or shadow */
+html body #lw-root select.lw-dd:not(#_):not(#__),html body .lw-sheet select.lw-dd:not(#_):not(#__),html body .lw-menu select.lw-dd:not(#_):not(#__){background-color:var(--lw-surf,#f3f4f6) !important;border:1px solid transparent !important;box-shadow:none !important;border-radius:12px !important;corner-shape:squircle !important}
+body.dark-mode #lw-root select.lw-dd:not(#_):not(#__),body.dark-mode .lw-sheet select.lw-dd:not(#_):not(#__){background-color:#2f2f32 !important;color:#f2f2f2 !important}
+html body #lw-root select.lw-dd:not(#_):not(#__):focus,html body .lw-sheet select.lw-dd:not(#_):not(#__):focus{border-color:#1e90ff !important}
