@@ -3937,6 +3937,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         // everything else keeps its themed icon tile.
         function notifAvatarHTML(n){
           const uid = notifUserIdFor(n);
+          if (!uid && typeof notifCollabStack === 'function') { const stk = notifCollabStack(n); if (stk) return stk; }
           if (!uid) return `<div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0" style="color:#9ca3af;">${NotifIcon(n.type === 'like' ? 'like' : n.icon,'w-5 h-5')}</div>`;
           const photo = notifPhotoFor(n);
           return `<div class="ph-av w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">${avatarMediaHTML(photo, 'user', 'w-5 h-5')}</div>`;
@@ -4714,8 +4715,26 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (c === 'classes' || c === 'posts') return '#4169e1';
           return '#6b7280';
         }
+        // Collaborations and groups: two of the people in it, with a plus badge
+        function notifCollabStack(n){
+          try {
+            const cid = n && n.convoId;
+            if (!cid || String(cid).indexOf('collab-') !== 0 || typeof convoMeta === 'undefined') return '';
+            const m = convoMeta[cid]; if (!m) return '';
+            const all = (m.members || []);
+            let ppl = all.filter(x => !x.mine);
+            if (ppl.length < 2) ppl = ppl.concat(all.filter(x => x.mine));
+            ppl = ppl.slice(0, 2);
+            const tint = (id) => (typeof window.stittchAvTint === 'function' ? window.stittchAvTint(id) : 'avt avt1');
+            const ini = (nm) => { const w = String(nm || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w.length > 1 ? (w[w.length - 1] || '')[0] : '')).toUpperCase(); };
+            const face = (x, k) => `<span class="nstk-f nstk-${k} ${x && x.photo ? '' : tint(x ? x.otherUserId : k)}">${x && x.photo ? `<img src="${escapeHtml(x.photo)}" alt="" loading="lazy">` : escapeHtml(x ? ini(x.name) : '')}</span>`;
+            const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" width="11" height="11"><path d="M12 6v12M6 12h12"/></svg>';
+            return `<div class="nav-av nstk">${face(ppl[0], 'a')}${face(ppl[1], 'b')}<div class="nav-av-b" style="background:#1e90ff;">${plus}</div></div>`;
+          } catch (e) { return ''; }
+        }
         function notifAvatar2(n){
           const uid = notifUserIdFor(n);
+          if (!uid) { const stk = notifCollabStack(n); if (stk) return stk; }
           if (!uid) return `<div class="nav-av"><div class="nav-av-c nav-av-icon">${n.type === 'reward' ? NotifIcon('gift','w-5 h-5 nav-gift') : NotifIcon(n.type === 'like' ? 'like' : (n.icon || 'bell'),'w-5 h-5')}</div></div>`;
           const photo = notifPhotoFor(n);
           return `<div class="nav-av"><div class="nav-av-c" style="color:#6b7280;">${avatarMediaHTML(photo, 'user', 'w-6 h-6')}</div><div class="nav-av-b" style="background:${notifBadgeColor(n)};">${NotifIcon(n.type === 'like' ? 'like' : (n.icon || 'bell'),'w-2.5 h-2.5')}</div></div>`;

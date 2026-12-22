@@ -1,5 +1,5 @@
 // Only offline.html is cached
-const OFFLINE_CACHE = 'stitch-offline-v837';
+const OFFLINE_CACHE = 'stitch-offline-v839';
 const OFFLINE_URL = '/offline.html';
 
 // Runtime cache for user-uploaded media (profile photos, post/glimpse images & videos,
@@ -130,6 +130,16 @@ async function circleIcon(url){
   } catch (e) { return null; }
 }
 
+// A fully clear picture (see where it is used)
+async function clearIcon(){
+  try {
+    const c = new OffscreenCanvas(96, 96);
+    c.getContext('2d');
+    const buf = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
+    let bin = ''; for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+    return 'data:image/png;base64,' + btoa(bin);
+  } catch (e) { return null; }
+}
 // Round grey initials picture for people with no profile photo (drawn on the phone, sent as a data: image)
 async function initialsIcon(name){
   try {
@@ -196,6 +206,12 @@ self.addEventListener('push', (event) => {
       // to show, the notification just has the app icon on the left.
       if (!d.avatar && !d.thumb && isCall && d.callerName) {
         const ic = await initialsIcon(d.callerName);
+        if (ic) options.icon = ic;
+      }
+      // Android draws its own letters picture (like "G3") on the right when a notification has no picture.
+      // A clear picture stops that, so the notification looks like other apps': just the app icon on the left.
+      if (!options.icon && /Android/i.test((self.navigator && self.navigator.userAgent) || '')) {
+        const ic = await clearIcon();
         if (ic) options.icon = ic;
       }
     }
