@@ -1889,12 +1889,20 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           } catch (e) {}
           const tsOf = (c) => {
             const oid = (convoMeta[c.id] && convoMeta[c.id].otherUserId) || c.otherUserId;
-            let t = Math.max(lastById[c.id] || 0, (oid && lastByPerson[oid]) || 0, Number(c._localAt) || 0, Number(c._actAt) || 0);
+            let t = Math.max(lastById[c.id] || 0, (oid && lastByPerson[oid]) || 0, Number(c._localAt) || 0, Number(c._lastMsgAt) || 0);
+            const realKnown = t > 0;
+            if (!t) {   // nothing loaded yet: a short "how long ago" label on the row ("5m", "3h", "6d", "2w", "Yesterday")
+              const r = /^\s*(\d+)\s*(s|m|min|mins|h|hr|hrs|d|w|wk)\s*(ago)?\s*$/i.exec(String(c.time || ''));
+              if (r) { const n = parseInt(r[1], 10), u = r[2].toLowerCase(); const ms = u === 's' ? 1e3 : u.charAt(0) === 'm' ? 6e4 : u.charAt(0) === 'h' ? 36e5 : u === 'd' ? 864e5 : 6048e5; t = Date.now() - n * ms; }
+              else if (/^\s*yesterday\s*$/i.test(String(c.time || ''))) t = Date.now() - 864e5;
+            }
             if (!t) {   // nothing loaded yet: use the clock time shown on the row ("9:13 AM"), today or yesterday
               const m = /^\s*(\d{1,2}):(\d{2})\s*(AM|PM)\s*$/i.exec(String(c.time || ''));
               if (m) { const d = new Date(); let h = (parseInt(m[1], 10) % 12) + (/pm/i.test(m[3]) ? 12 : 0); d.setHours(h, parseInt(m[2], 10), 0, 0); if (d.getTime() > Date.now()) d.setDate(d.getDate() - 1); t = d.getTime(); }
             }
-            if (t > (Number(c._actAt) || 0)) c._actAt = t;      // only ever moves forward, so it never drops back
+            // A real message time always wins; a guess from the row label only ever moves forward, so it never drops back
+            if (realKnown) { c._actAt = t; return t; }
+            if (t > (Number(c._actAt) || 0)) c._actAt = t;
             return Number(c._actAt) || 0;
           };
           const keyed = arr.map((c, i) => ({ c, i, t: tsOf(c) }));
@@ -2037,7 +2045,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           return `<span class="flex items-center justify-center flex-shrink-0" title="You were mentioned" style="color:#1fc45a;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span>`;
         }
         function convoRow(c){
-          const { id, icon, avatarBg, name, username, preview, time, photo } = c;
+          const { id, icon, avatarBg, name, username, preview, photo } = c;
+          // Work the label out fresh from when the last message really arrived, so an old "1:33 PM" does not stay up
+          // after it has become "9h" (the row order below uses the same moment)
+          const lastAt = Number(c._lastMsgAt) || 0;
+          const time = lastAt ? formatRequestTime(lastAt) : c.time;
           if (!convoMeta[id]) convoMeta[id] = { icon, avatarBg, name, username, preview, photo };
           const isSel = selectedConvos.has(id);
           const showUnread = c.unread && !c.read;
@@ -2373,6 +2385,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 photo: (senderProfile && senderProfile.photo) || null,
                 preview: row.message || '',
                 time: formatRequestTime(row.created_at),
+                _lastMsgAt: Date.parse(row.created_at) || 0,
                 network: false,
               };
               requestConvos.unshift(entry);
@@ -2440,6 +2453,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 photo: (profile && profile.photo) || null,
                 preview: 'You are now connected',
                 time: formatRequestTime(row.created_at),
+                _lastMsgAt: Date.parse(row.created_at) || 0,
                 unread: false,
                 read: true,
                 network: true,
@@ -2586,6 +2600,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 photo: (profile && profile.photo) || null,
                 preview: 'You are now connected',
                 time: formatRequestTime(row.created_at),
+                _lastMsgAt: Date.parse(row.created_at) || 0,
                 unread: false,
                 read: true,
                 network: true,
@@ -2711,6 +2726,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 photo: (profile && profile.photo) || null,
                 preview: row.message ? `You: "${row.message}"` : '',
                 time: formatRequestTime(row.created_at),
+                _lastMsgAt: Date.parse(row.created_at) || 0,
               };
               sentRequestConvos.unshift(entry);
               convoMeta[convoId] = { icon: entry.icon, avatarBg: entry.avatarBg, name: entry.name, username: entry.username, photo: entry.photo, preview: 'Request sent', otherUserId: row.to_user };
@@ -4156,7 +4172,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const found = findConvoAndArray(convoId);
           if (found) {
             const [c] = found.arr.splice(found.idx, 1);
-            c.preview = text; c.time = formatRequestTime(Date.now());
+            c.preview = text; c.time = formatRequestTime(Date.now()); c._lastMsgAt = Date.now();
             if (dir !== 'out' && !convoIsInView(convoId)) { c.unread = true; c.read = false; c.unreadCount = (c.unreadCount || 0) + 1; c.callUnread = (c.callUnread || 0) + 1; }
             found.arr.unshift(c);
           }
@@ -4438,7 +4454,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (found) {
             [c] = found.arr.splice(found.idx, 1);
             c.preview = previewText;
-            c.time = formatRequestTime(Date.now());
+            c.time = formatRequestTime(Date.now()); c._lastMsgAt = Date.now();
             if (!convoIsInView(convoId)) {
               c.unread = true; c.read = false; c.unreadCount = (c.unreadCount || 0) + 1;
               if (!isSysEvent && convoTextMentionsMe(rawText, convoMeta[convoId] || c)) c.mentioned = true;
@@ -8938,7 +8954,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const found = findConvoAndArray(convoId);
           if (found) {
             const [c] = found.arr.splice(found.idx, 1);
-            c.preview = previewText; c.time = formatRequestTime(Date.now()); c.unread = false; c.read = true; c.unreadCount = 0; c.mentioned = false;
+            c.preview = previewText; c.time = formatRequestTime(Date.now()); c._lastMsgAt = Date.now(); c.unread = false; c.read = true; c.unreadCount = 0; c.mentioned = false;
             c._lastMsgAt = Date.now();
             found.arr.unshift(c);
           }
@@ -13160,7 +13176,21 @@ window.addEventListener('resize', function(){
       const vk = navigator.virtualKeyboard;
       if (vk && vk.boundingRect) inset = Math.max(inset, Math.round(vk.boundingRect.height || 0));
     }
-    feet.forEach(function(f){ f.style.marginBottom = inset > 40 ? inset + 'px' : ''; f.style.paddingBottom = inset > 40 ? '10px' : ''; });
+    // If the phone has not reported the keyboard yet, use the height it had last time it was open
+    if (typing && inset < 40) { try { if (typeof __kbLastReal !== 'undefined' && __kbLastReal > 100) inset = __kbLastReal; } catch (e) {} }
+    const open = typing && inset > 40;
+    feet.forEach(function(f){
+      f.style.marginBottom = ''; f.style.paddingBottom = '';
+      if (open) {
+        // Pinned just above the keyboard, whatever the page layout underneath is doing
+        f.style.position = 'fixed'; f.style.left = '0'; f.style.right = '0'; f.style.bottom = inset + 'px'; f.style.zIndex = '60';
+        f.style.paddingBottom = '10px';
+        let a = f.parentElement, bg = ''; while (a && !bg) { const c = getComputedStyle(a).backgroundColor; if (c && c !== 'transparent' && !/rgba\(0, 0, 0, 0\)/.test(c)) bg = c; a = a.parentElement; }
+        f.style.background = bg || (document.body.classList.contains('dark-mode') ? '#121212' : '#ffffff');
+      } else {
+        f.style.position = ''; f.style.left = ''; f.style.right = ''; f.style.bottom = ''; f.style.zIndex = ''; f.style.background = '';
+      }
+    });
   }
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', ncLift); window.visualViewport.addEventListener('scroll', ncLift); }
   if (navigator.virtualKeyboard) navigator.virtualKeyboard.addEventListener('geometrychange', ncLift);

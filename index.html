@@ -1321,9 +1321,11 @@
     </script>
     <script src="vendor-posthog.js?v=1435_8"></script>
     <script src="analytics.js?v=20261113g"></script>
+    <!-- Safety net: the app's main blue, in case core.js has not loaded yet (other files use it straight away) -->
+    <script>window.NAVY = window.NAVY || '#1e90ff';</script>
     <script src="core.js?v=20261222x1"></script>
     <script src="feed.js?v=20261222s5"></script>
-    <script src="chat.js?v=20261222k2"></script>
+    <script src="chat.js?v=20261222k3"></script>
     <script src="study.js?v=20261222x1"></script>
     <script src="courses.js?v=20261222y4"></script>
     <script src="quizzesAndGames.js?v=20261222x1"></script>
