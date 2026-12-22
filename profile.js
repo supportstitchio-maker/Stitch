@@ -851,11 +851,12 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             notesRerenderIfOpen();
           } catch (e) { console.warn('Loading notes failed:', e); }
         }
+        function notesHost(){ return document.getElementById('ws-notes-host') || document.getElementById('desktop-right-panel-body'); }
         function notesRerenderIfOpen(){
-          if (typeof rightPanelMode === 'undefined' || !rightPanelMode) return;
+          if (!document.getElementById('ws-notes-host') && (typeof rightPanelMode === 'undefined' || !rightPanelMode)) return;
           if (notesView === 'editor') return;
           if (document.getElementById('notes-root')) {
-            const body = document.getElementById('desktop-right-panel-body');
+            const body = notesHost();
             if (body) body.innerHTML = rightPanelNotesHTML();
           }
         }
@@ -899,7 +900,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         }
         function notesOpen(id, fresh){
           notesView = 'editor'; notesOpenId = id;
-          const body = document.getElementById('desktop-right-panel-body');
+          const body = notesHost();
           if (body) body.innerHTML = rightPanelNotesHTML();
           const el = document.getElementById(fresh ? 'note-title' : 'note-body');
           if (el) { try { el.focus(); } catch (e) {} }
@@ -910,7 +911,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           // An untouched blank note is not worth keeping
           if (n && !n.title.trim() && !notesPlain(n.body)) { userNotes = userNotes.filter(x => x.id !== n.id); notesCacheSave(); try { const sb = getSupabaseClient(); if (sb && !(typeof isStitchTestAccount === 'function' && isStitchTestAccount())) sb.from('user_notes').delete().eq('id', n.id).then(function(){}); } catch (e) {} }
           notesView = 'list'; notesOpenId = null;
-          const body = document.getElementById('desktop-right-panel-body');
+          const body = notesHost();
           if (body) body.innerHTML = rightPanelNotesHTML();
         }
         function notesTogglePin(){
@@ -936,7 +937,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             if (sb && !(typeof isStitchTestAccount === 'function' && isStitchTestAccount())) await sb.from('user_notes').delete().eq('id', n.id);
           } catch (e) {}
           notesView = 'list'; notesOpenId = null;
-          const body = document.getElementById('desktop-right-panel-body');
+          const body = notesHost();
           if (body) body.innerHTML = rightPanelNotesHTML();
         }
         function notesFormat(cmd){

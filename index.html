@@ -398,8 +398,8 @@
     </script>
     <!-- While the splash is showing, load the big stylesheet without blocking the first paint, so the
          splash appears at once. Without a splash it stays blocking, so nothing unstyled ever shows. -->
-    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261222h4"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261222h4"></noscript>
+    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261222q5"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261222q5"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -802,17 +802,14 @@
           })();
           /* Placeholder for the floating squircle nav, so it doesn't pop in after loading */
           function navSkeleton() {
-            // Same shape as the real bar: one floating squircle with Feed, Jobs, Workspace, Messages and Profile,
-            // each an icon with its name under it (shimmer shapes in place of the icons and names).
+            // Same shape and spot as the real bar: a round pill with Feed, Jobs, Chats and Profile, and the
+            // Workspace circle on its own to the right (shimmer shapes where the icons and the photo go).
             var dk = document.documentElement.classList.contains('dark-mode');
-            var slot = function (round) {
-              return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;">' +
-                '<div class="skel-shimmer" style="width:' + (round ? 26 : 24) + 'px;height:' + (round ? 26 : 24) + 'px;border-radius:' + (round ? '50%' : '7px') + ';"></div>' +
-                '<div class="skel-shimmer" style="width:38px;height:8px;border-radius:4px;"></div></div>';
-            };
-            return '<div aria-hidden="true" style="position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:42rem;margin:0 auto;">' +
-              '<div style="height:70px;border-radius:30px;corner-shape:squircle;display:flex;align-items:center;padding:0 6px;background:' + (dk ? '#1e1e1e' : '#ffffff') + ';box-shadow:' + (dk ? '0 8px 26px rgba(0,0,0,.5)' : '0 8px 26px rgba(15,35,80,.14)') + ';">' +
-              slot() + slot() + slot() + slot() + slot(true) + '</div></div>';
+            var slot = '<div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><div class="skel-shimmer" style="width:24px;height:24px;border-radius:7px;"></div></div>';
+            return '<div aria-hidden="true" style="position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:42rem;margin:0 auto;display:flex;align-items:center;gap:10px;">' +
+              '<div style="flex:1;height:58px;border-radius:9999px;display:flex;align-items:center;justify-content:space-between;padding:0 5px;background:' + (dk ? '#1e1e1e' : '#ffffff') + ';box-shadow:' + (dk ? '0 10px 28px rgba(0,0,0,.5)' : '0 10px 28px rgba(15,23,42,.14)') + ';">' +
+              slot + slot + slot + '<div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><div class="skel-shimmer" style="width:32px;height:32px;border-radius:50%;"></div></div>' + '</div>' +
+              '<div style="width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:' + (dk ? '#1c1c1e' : '#ffffff') + ';box-shadow:' + (dk ? '0 10px 28px rgba(0,0,0,.5)' : '0 10px 28px rgba(15,23,42,.14)') + ';"><div class="skel-shimmer" style="width:24px;height:24px;border-radius:7px;"></div></div></div>';
           }
           function showReturningSkeleton() {
             var el = document.getElementById('auth-transition-loading');
@@ -828,7 +825,13 @@
               el.classList.remove('hidden');
               return;
             }
-            el.innerHTML = '<div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);">' + story + S.feed() + '</div>' + navSkeleton();
+            // Top of Home: logo, the plus and bell, and the search bar, in the same spots as the real header
+            var top = '<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;pointer-events:none;">' +
+              '<div class="skel-shimmer" style="position:absolute;left:21px;top:calc(var(--top-safe-pad,0px) + 9px);width:94px;height:24px;border-radius:8px;"></div>' +
+              '<div class="skel-shimmer" style="position:absolute;right:66px;top:calc(var(--top-safe-pad,0px) + 9px);width:24px;height:24px;border-radius:7px;"></div>' +
+              '<div class="skel-shimmer" style="position:absolute;right:21px;top:calc(var(--top-safe-pad,0px) + 9px);width:24px;height:24px;border-radius:7px;"></div>' +
+              '<div class="skel-shimmer" style="position:absolute;left:21px;right:21px;top:calc(var(--top-safe-pad,0px) + 55px);height:46px;border-radius:14px;"></div></div>';
+            el.innerHTML = top + '<div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);">' + story + S.feed() + '</div>' + navSkeleton();
             el.classList.add('skeleton-mode');
             el.classList.remove('hidden');
           }
@@ -1317,22 +1320,22 @@
     </script>
     <script src="vendor-posthog.js?v=1435_8"></script>
     <script src="analytics.js?v=20261113g"></script>
-    <script src="core.js?v=20261222n1"></script>
-    <script src="feed.js?v=20261221sk"></script>
-    <script src="chat.js?v=20261222h4"></script>
+    <script src="core.js?v=20261222q1"></script>
+    <script src="feed.js?v=20261222q5"></script>
+    <script src="chat.js?v=20261222q5"></script>
     <script src="study.js?v=20261221m"></script>
     <script src="courses.js?v=20261221b"></script>
     <script src="quizzesAndGames.js?v=20261218y"></script>
     <script src="jobs.js?v=20261222cw"></script>
     <script src="creator.js?v=20261222cw"></script>
     <script src="settings.js?v=20261222cw"></script>
-    <script src="profile.js?v=20261222h3"></script>
-    <script src="overlays.js?v=20261222cw"></script>
+    <script src="profile.js?v=20261222k6"></script>
+    <script src="overlays.js?v=20261222q1"></script>
     <script src="games.js?v=20261222d"></script>
-    <script src="workspace.js?v=20261222h3"></script>
+    <script src="workspace.js?v=20261222q5"></script>
     <script src="payments.js?v=20261220f"></script>
-    <script src="live.js?v=20261222sz"></script>
+    <script src="live.js?v=20261222q5"></script>
 <script src="collab-work.js?v=20261222h3"></script>
-<script src="call-tools.js?v=20261222v"></script>
+<script src="call-tools.js?v=20261222p9"></script>
 </body>
 </html>

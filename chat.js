@@ -1356,7 +1356,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               ${selectMode ? `
                 <button onclick="cancelInboxSelect()" class="text-sm font-semibold text-gray-600">Cancel</button>
                 <div class="text-sm font-semibold grad-text">${selectedConvos.size} selected</div>
-                <button onclick="toggleInboxActionsMenu()" class="w-10 h-10 flex items-center justify-center">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="12" cy="18.5" r="1.35"/></svg>')}</button>
+                <button onclick="toggleInboxActionsMenu()" class="w-10 h-10 flex items-center justify-center">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.35" fill="currentColor" stroke="none"/></svg>')}</button>
               ` : `
                 ${window.innerWidth >= 1100
                   ? `<div class="ws-hdr ws-hdr-s ws-hdr-inbox"><div class="ws-crumb"><button type="button" onclick="switchTab(0)">Feed</button><i>|</i><b>Messages</b></div></div>`
@@ -4256,7 +4256,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             }
             const label = payload.response === 'busy' ? 'Line busy' : payload.response === 'missed' ? 'No answer' : 'Call declined';
             callState.statusOverride = label;
-            logCallEvent(callState.convoId, `${callState.type === 'video' ? 'Video' : 'Voice'} call · ${label}`, 'out');
+            logCallEvent(callState.convoId, `${callState.type === 'video' ? 'Video' : 'Voice'} call, ${String(label).toLowerCase()}`, 'out');
             const screen = document.getElementById('call-screen');
             if (screen) screen.outerHTML = callHTML();
             setTimeout(() => endCall(), 1400);
@@ -4728,6 +4728,12 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const wrap = document.getElementById('gc-people-wrap'); if (!wrap) return;
           const list = groupCallMembers();
           const n = groupCallSel.size;
+          // keep the sheet as tall as the person pulled it while ticking names
+          const prev = wrap.querySelector('.gc-sheet');
+          const keepFull = prev && prev.classList.contains('sheet-full');
+          const keepStyle = prev ? prev.getAttribute('style') || '' : '';
+          const keepScroll = prev && prev.querySelector('.gc-list') ? prev.querySelector('.gc-list').scrollTop : 0;
+          setTimeout(() => { const sh = wrap.querySelector('.gc-sheet'); if (!sh) return; if (keepStyle) sh.setAttribute('style', keepStyle); if (keepFull) sh.classList.add('sheet-full'); const l = sh.querySelector('.gc-list'); if (l) l.scrollTop = keepScroll; }, 0);
           wrap.innerHTML = `<div class="gc-sheet" onclick="event.stopPropagation()">
             <div class="gc-grab"></div>
             <div class="gc-title">Select people</div>
@@ -5358,7 +5364,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
         window.mgCpHeadScroll = mgCpHeadScroll;
         // ---- Contact info: floating Telegram-style menu (Message, Mute, Call, Video, Search) ----
-        function cpDotsIcon(){ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>'; }
+        function cpDotsIcon(){ return '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.35" fill="currentColor" stroke="none"/></svg>'; }
         function closeCpMenu(){ const m = document.getElementById('cp-menu-layer'); if (m) m.remove(); }
         function cpMenuDo(fn){ closeCpMenu(); try { fn(); } catch (e) {} }
         function toggleCpMenu(ev, embed){
@@ -5812,7 +5818,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 ${meta.isMeeting ? `<button onclick="toggleGroupCallMenu(event)" title="Call" aria-label="Call" class="cv-act cv-act-callgrp cv-call-dd">${gradIcon(Icon('video','w-5 h-5'))}<svg class="cv-call-caret" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M6 9l6 6 6-6z"/></svg></button>`
                   : meta.icon === 'users' ? `<button onclick="startCall(activeConvoId,'video')" title="Call" aria-label="Call" class="cv-act">${gradIcon(Icon('video','w-5 h-5'))}</button>`
                   : `<button onclick="startCall(activeConvoId,'audio')" title="Call" aria-label="Call" class="cv-act">${gradIcon(Icon('phoneOutline','w-5 h-5'))}</button>`}
-                <button onclick="toggleConvoOptionsMenu()" title="More" aria-label="More" class="cv-act">${gradIcon('<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>')}</button>
+                <button onclick="toggleConvoOptionsMenu()" title="More" aria-label="More" class="cv-act">${gradIcon('<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><circle cx="12" cy="5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.35" fill="currentColor" stroke="none"/></svg>')}</button>
               </div>
             </div>
             <div id="convo-options-menu-backdrop" class="hidden convo-sheet-scrim" onclick="closeConvoOptionsMenuThen()" style="position:fixed;inset:0;z-index:25;"></div>
@@ -6372,12 +6378,12 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             }
             const timeLabel = formatConvoBubbleTime(ts);
             if (m.from === 'system') {
-              const cm = /^(?:(Missed) (voice|video) call(?: declined)?|(Voice|Video) call(?: · (.+)| (declined)))$/i.exec(String(m.text || ''));
+              const cm = /^(?:(Missed) (voice|video) call(?: declined)?|(Voice|Video) call(?:(?: · |, )(.+)| (declined)))$/i.exec(String(m.text || ''));
               if (cm) {
                 const isVideo = /video/i.test(cm[2] || cm[3] || '');
                 const missed = !!cm[1];
                 const outgoing = m.callDir === 'out';
-                const detail = missed ? 'No answer' : (cm[5] ? 'Declined' : (cm[4] || ''));
+                const detail = missed ? 'No answer' : (cm[5] ? 'Declined' : (cm[4] ? cm[4].charAt(0).toUpperCase() + cm[4].slice(1) : ''));
                 const bad = missed || cm[5] || /^(no answer|call declined|line busy|not connected|cancelled)$/i.test(detail);
                 // WhatsApp-style call card: a darker inset card inside the normal Stittch bubble, a round icon
                 // (red for missed, soft for the rest), bold title, plain subtitle, time bottom right
@@ -7306,8 +7312,10 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         // Legacy previews start with an emoji (photo, video, voice, file). Show a proper icon instead.
+        // Older call entries were saved as "Video call · Cancelled"; show them with a comma (no dot separators)
+        function noDotSep(t){ return String(t == null ? '' : t).replace(/^((?:Video|Voice) call) \u00b7 (.+)$/i, function(_, a, b){ return a + ', ' + (/^\d/.test(b) ? b : b.toLowerCase()); }); }
         function previewWithIconHTML(text){
-          const t = String(text == null ? '' : text);
+          const t = noDotSep(text);
           const m = /^(\u{1F4F7}|\u{1F4F9}|\u{1F3A5}|\u{1F39E}\uFE0F?|\u{1F3A4}|\u{1F4CE}|\u{1F4DE})\s*([\s\S]*)$/u.exec(t);
           if (!m) return escapeHtml(t);
           const name = m[1] === '\u{1F4F7}' ? 'camera' : (m[1] === '\u{1F3A4}' ? 'mic' : (m[1] === '\u{1F4CE}' ? 'paperclip' : (m[1] === '\u{1F4DE}' ? 'phoneOutline' : 'video')));
@@ -9294,7 +9302,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                   callAnswerTimeout = setTimeout(() => {
                     if (callState.convoId !== ringingConvoId || callState.connected) return;
                     callState.statusOverride = 'No answer';
-                    logCallEvent(ringingConvoId, `${type === 'video' ? 'Video' : 'Voice'} call · No answer`, 'out');
+                    logCallEvent(ringingConvoId, `${type === 'video' ? 'Video' : 'Voice'} call, no answer`, 'out');
                     const screen = document.getElementById('call-screen');
                     if (screen) screen.outerHTML = callHTML();
                     setTimeout(() => endCall(), 1400);
@@ -9313,7 +9321,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                   if (callState.convoId !== ringingConvoId || callState.connected) return;
                   sendCallResponse(ringingConvoId, meta.otherUserId, 'missed');
                   callState.statusOverride = 'No answer';
-                  logCallEvent(ringingConvoId, `${type === 'video' ? 'Video' : 'Voice'} call · No answer`, 'out');
+                  logCallEvent(ringingConvoId, `${type === 'video' ? 'Video' : 'Voice'} call, no answer`, 'out');
                   const screen = document.getElementById('call-screen');
                   if (screen) screen.outerHTML = callHTML();
                   setTimeout(() => endCall(), 1400);
@@ -10041,9 +10049,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const endedId = callState.convoId;
           const endedWasMeeting = isMeetingConvo(endedId);
           if (wasConnected && endedId && !endedWasMeeting) {
-            logCallEvent(endedId, `${callType === 'video' ? 'Video' : 'Voice'} call · ${formatCallTime(callDurationSecs)}`, endedCallDir);
+            logCallEvent(endedId, `${callType === 'video' ? 'Video' : 'Voice'} call, ${formatCallTime(callDurationSecs)}`, endedCallDir);
           }
-          if (hungUpBeforeAnswer && hungUpConvo) logCallEvent(hungUpConvo, `${callType === 'video' ? 'Video' : 'Voice'} call · Cancelled`, 'out');
+          if (hungUpBeforeAnswer && hungUpConvo) logCallEvent(hungUpConvo, `${callType === 'video' ? 'Video' : 'Voice'} call, cancelled`, 'out');
           if (endedWasMeeting) meetingOnCallEnded();
           callState = { convoId: null, type: 'audio', connected: false, seconds: 0, muted: false, speaker: false, camOff: false, mediaError: null, statusOverride: null, pendingRingTargets: null };
           groupCallFullscreenId = null;
@@ -10509,7 +10517,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         // One labelled round control. o: { id, onclick, icon, label, on, end, accent, title }
         function cuCtlInnerHTML(o){
-          return `<span class="cu-ctl-btn">${o.icon === 'dotsH' ? '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>' : (o.icon === 'handRaised' ? cuIconSvg('handRaised', 'w-6 h-6') : Icon(o.icon, 'w-6 h-6'))}</span><span class="cu-ctl-label">${escapeHtml(o.label || '')}</span>`;
+          return `<span class="cu-ctl-btn">${o.icon === 'dotsH' ? '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.35" fill="currentColor" stroke="none"/></svg>' : (o.icon === 'handRaised' ? cuIconSvg('handRaised', 'w-6 h-6') : Icon(o.icon, 'w-6 h-6'))}</span><span class="cu-ctl-label">${escapeHtml(o.label || '')}</span>`;
         }
         function cuCtlClass(o){
           return 'cu-ctl' + (o.on ? ' on' : '') + (o.accent ? ' accent' : '') + (o.accept ? ' accept' : '') + (o.end ? ' end' : '');
@@ -10979,7 +10987,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const isLocalPinned = groupCallFullscreenId === 'local';
             const pinnedEntry = isLocalPinned ? null : connected.find(e => e.peerId === groupCallFullscreenId);
             const spec = isLocalPinned ? localSpec() : remoteSpec(pinnedEntry);
-            const back = `<button onclick="closeGroupCallFullscreen()" title="Back to grid" class="cu-glass" style="position:absolute;top:10px;left:10px;width:38px;height:38px;">${IconBold('back', 'w-5 h-5')}</button>`;
+            // No extra back arrow over the tile (it sat on top of the raised hand); tapping the big tile goes back to everyone
+            const back = '';
+            spec.onclick = 'closeGroupCallFullscreen()';
             // Everyone else's audio must keep playing while one person is pinned
             const otherSinks = connected.filter(e => e.peerId !== groupCallFullscreenId)
               .map(e => `<audio id="call-remote-audio-${e.peerId}" autoplay playsinline class="hidden"></audio>`).join('');
@@ -12719,7 +12729,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (!m) return;
           const isCallEntry = m.from === 'system';
           if (isCallEntry && !/(voice|video) call/i.test(String(m.text || ''))) return;
-          const body = isCallEntry ? ((/video/i.test(m.text) ? '\ud83d\udcf9 Video call' : '\ud83d\udcde Voice call') + (/missed/i.test(m.text) ? ' \u00b7 Missed' : '')) : meetingChatParse(m.text).body;
+          const body = isCallEntry ? ((/video/i.test(m.text) ? '\ud83d\udcf9 Video call' : '\ud83d\udcde Voice call') + (/missed/i.test(m.text) ? ', missed' : '')) : meetingChatParse(m.text).body;
           const label = body || (m.voice ? '\ud83c\udfa4 Voice message' : ((m.attachments || []).some(a => a.type && a.type.indexOf('image/') === 0) ? '\ud83d\udcf7 Photo' : 'Attachment'));
           const meta = convoMeta[convoId] || {};
           convoReply = { convoId, name: (m.from === 'me' || (isCallEntry && m.callDir === 'out')) ? 'You' : (meta.name || 'Them'), text: label.slice(0, 80) };

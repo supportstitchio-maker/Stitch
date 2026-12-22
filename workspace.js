@@ -725,7 +725,7 @@
     file:'<path d="M14 3H8a2 2 0 00-2 2v14a2 2 0 002 2h8a2 2 0 002-2V7z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>',
     folder:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>', check:'<path d="M5 12l5 5 9-10"/>',
     close:'<path d="M6 6l12 12M18 6L6 18"/>', send:'<path fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" d="M2.9 20.6V14.2L14.4 12 2.9 9.8V3.4L21.2 12z"/>', tree:'<circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M6 17v-3h12v3"/>',
-    heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.500-7 10-7 10z"/>', dots:'<circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>',
+    heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.500-7 10-7 10z"/>', dots:'<circle cx="12" cy="5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.35" fill="currentColor" stroke="none"/>',
     upload:'<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>', key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>', users:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0M16 5a3 3 0 010 6M18 14a6 6 0 013 6"/>', refresh:'<path d="M20 11a8 8 0 10-2.5 6M20 4v7h-7"/>', msg:'<path d="M4 5h16v11H9l-5 4z"/>', dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', copy:'<rect x="8" y="8" width="11" height="11" rx="3"/><path d="M5 15V6a2 2 0 012-2h9"/>', chart:'<path d="M5 20V10M12 20V4M19 20v-7"/>'
   };
   P.courses = '<path d="M12 6.5C10.3 5.2 8 4.7 4.5 5v12.5c3.5-.3 5.8.2 7.5 1.5 1.7-1.3 4-1.8 7.5-1.5V5c-3.5-.3-5.8.2-7.5 1.5zM12 6.5V19"/>';
@@ -745,7 +745,7 @@
   P.paste = '<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 3h6v3H9zM9 12h6M9 16h4"/>';
   /* header menu button: a different icon on each page */
   P.gridm = '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>';
-  P.dotsh = '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>';
+  P.dotsh = '<circle cx="5" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.35" fill="currentColor" stroke="none"/>';
   P.sliders = '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>';
   P.sparkle = '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>';
   P.target = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>';
@@ -1672,7 +1672,7 @@
         '<span class="wd-act-t"><b>' + t + '</b><small>' + s + '</small></span><span class="wd-act-go">' + I('back', 18) + '</span></button>';
     };
     var pill = function(fn, ic, col, t){ return '<button class="wd-pill" onclick="' + fn + '"><i style="color:' + col + '">' + I(ic, 20) + '</i>' + t + '</button>'; };
-    var practiceRows = [['wsPractice()', 'ptest', 'Practice tests', 'Past questions and mock tests, timed or at your own pace'], ['wsArena()', 'arena', 'Challenge Arena', 'Go head-to-head with another student'], ['wsFocusTimer()', 'focus', 'Focus timer', wsFocusToday() + ' minutes focused today']].map(function(x){
+    var practiceRows = [['wsPractice()', 'ptest', 'Practice tests', 'Past questions and mock tests, timed or at your own pace'], ['wsNotes()', 'file', 'Notes', 'Write and keep your own study notes'], ['wsFocusTimer()', 'focus', 'Focus timer', wsFocusToday() + ' minutes focused today']].map(function(x){
       return '<button class="wd-row" onclick="' + x[0] + '"><span class="wd-dot wd-grey">' + I(x[1], 18) + '</span><span class="wd-row-t"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>';
     }).join('');
     var spaces = cs.length ? cs.slice(0, 5).map(function(c){
@@ -1692,7 +1692,7 @@
     return '<div class="ws-dsk-only wd">' +
       '<div class="wd-top"><div><h1 class="wd-h1">' + (nm ? 'Hello, ' + E(nm) : 'Hello') + '</h1>' +
       '<p class="wd-sub">' + E(wsQuote()) + '</p></div>' +
-      '<div class="wd-acts"><button class="wd-cta wd-cta-alt" onclick="wsArena()">' + I('arena', 18) + 'Challenge Arena</button><button class="wd-cta" onclick="wsPractice()">' + I('ptest', 18) + 'Practice tests</button></div></div>' +
+      '<div class="wd-acts"><button class="wd-cta wd-cta-alt" onclick="wsNotes()">' + I('file', 18) + 'Notes</button><button class="wd-cta" onclick="wsPractice()">' + I('ptest', 18) + 'Practice tests</button></div></div>' +
       '<div class="wd-stats">' + stat('Focus', wsFocusToday() + 'm', 'Focused today', 'focus', '#1e90ff', "wsFocusTimer()") + stat('Courses', nCrs, 'You are enrolled in', 'courses', '#1fa463', "wsGo('courses')") +
         stat('Sources', nSrc, 'In your library', 'book', '#f59e0b', "wsSources()") + stat('Quizzes', nSaved, 'Practice questions', 'pen', '#8b6cf0', "wsQuiz()") + '</div>' +
       '<div class="wd-two wd-one">' +
@@ -1707,7 +1707,7 @@
             pill('wsOpenSub(\'diagrams\')', 'tree', '#e0488c', 'Diagrams') + pill('wsOpenSub(\'cheat\')', 'lines', '#b4286f', 'Quick revision') +
             pill('wsOpenSub(\'video\')', 'play', '#e24d3f', 'Video') + pill('wsGo(\'tutor\')', 'board', '#8b6cf0', 'Talk to Stittch') +
             pill('wsSources()', 'upload', '#f59e0b', 'Add sources') + pill('wsGo(\'courses\')', 'courses', '#14a3b8', 'Browse courses') +
-            pill('wsPractice()', 'ptest', '#1fa463', 'Practice tests') + pill('wsArena()', 'arena', '#f59e0b', 'Challenge Arena') + pill('wsFocusTimer()', 'focus', '#1e90ff', 'Focus timer') +
+            pill('wsPractice()', 'ptest', '#1fa463', 'Practice tests') + pill('wsNotes()', 'file', '#f59e0b', 'Notes') + pill('wsFocusTimer()', 'focus', '#1e90ff', 'Focus timer') +
           '</div></div>' +
       '</div>' +
       '<div class="wd-two wd-two-eq wd-pair">' +
@@ -1733,12 +1733,53 @@
       '<button class="ws-tool" onclick="wsQuiz()"><span class="i" style="color:#1fa463">' + I('pen', 22) + '</span>Quiz</button>' +
       '<button class="ws-tool" onclick="wsOpenSub(\'flashcards\')"><span class="i" style="color:#f7774a">' + I('card', 22) + '</span>Flashcards</button>' +
       '<button class="ws-tool" onclick="wsPractice()"><span class="i" style="color:#8b6cf0">' + I('ptest', 22) + '</span>Practice tests</button>' +
-      '<button class="ws-tool" onclick="wsArena()"><span class="i" style="color:#f59e0b">' + I('arena', 22) + '</span>Challenge Arena</button>' +
+      '<button class="ws-tool" onclick="wsNotes()"><span class="i" style="color:#f59e0b">' + I('file', 22) + '</span>Notes</button>' +
       '<button class="ws-tool" onclick="wsFocusTimer()"><span class="i" style="color:#1e90ff">' + I('focus', 22) + '</span>Focus timer</button></div>' + '</div>';
   }
 
+  /* Phone loading skeleton for the Workspace home, built from the same markup and classes as the real
+     home (header, greeting, Tutor card, Study tools), so every block sits exactly where the real one lands. */
+  window.wsHomeSkeletonHTML = function(){
+    var nm = firstName();
+    var t = function(txt){ return '<span class="sk sk-txt">' + E(txt) + '</span>'; };
+    var hdr = header('Workspace', '', '', 'sk-ws-hdr');
+    var tool = function(label){ return '<div class="ws-tool" style="pointer-events:none"><span class="i"><span class="sk" style="display:block;width:22px;height:22px;border-radius:7px"></span></span>' + t(label) + '</div>'; };
+    return hdr + '<div class="ws-mob-only sk-ws-mob">' +
+      '<h1 class="ws-h1 font-display">' + t(nm ? 'Hello, ' + nm : 'Hello') + '</h1><div class="ws-sub">' + t('The work you do in silence will make') + '</div>' +
+      '<div class="ws-h2">' + t('Continue with Stittch Tutor') + '</div>' +
+      '<div class="ws-card ws-cont" style="pointer-events:none"><div class="r"><div><b>' + t('Stittch Tutor') + '</b><small>' + t('Add your sources and start studying') + '</small></div><span class="ws-cap sk" style="background-image:none"></span></div>' +
+      '<div class="ws-acts"><button tabindex="-1"><span class="sk" style="display:block;width:20px;height:16px;border-radius:5px"></span></button><button tabindex="-1"><span class="sk" style="display:block;width:20px;height:16px;border-radius:5px"></span></button><button tabindex="-1"><span class="sk" style="display:block;width:20px;height:16px;border-radius:5px"></span></button></div></div>' +
+      '<div class="ws-h2">' + t('Study tools') + '</div><div class="ws-tools">' + tool('Resources') + tool('Quiz') + tool('Flashcards') + tool('Practice tests') + tool('Notes') + tool('Focus timer') + '</div></div>';
+  };
+
   /* ---------- Practice tests, Challenge Arena and the Focus timer ---------- */
   window.wsPractice = function(){ if (typeof openPracticeTestsOverlay === 'function') { try { syncQuizBank(); } catch (e) {} openPracticeTestsOverlay(); } };
+  /* Notes took the place of Challenge Arena. Desktop: the Notes panel on the right. Phones: a full page
+     with the same notes (search, New note, the editor), built from the same Notes code. */
+  window.wsNotes = function(){
+    if (window.innerWidth >= 1100 && typeof openRightPanel === 'function') { openRightPanel('notes'); return; }
+    if (typeof rightPanelNotesHTML !== 'function') return;
+    var old = document.getElementById('ws-notes'); if (old) old.remove();
+    if (!document.getElementById('ws-notes-css')) {
+      var st = document.createElement('style'); st.id = 'ws-notes-css';
+      st.textContent = '#ws-notes{--n-bg:#fff;--n-ink:#111;--n-sub:#6b7280;--n-line:#eceef1;--n-head:#1e90ff;position:fixed;inset:0;z-index:8800;background:var(--n-bg);color:var(--n-ink);display:flex;flex-direction:column;animation:ftIn .26s cubic-bezier(.2,.8,.2,1)}' +
+        'body.dark-mode #ws-notes{--n-bg:#121212;--n-ink:#f2f2f2;--n-sub:#9aa3b2;--n-line:#262626;--n-head:#f2f2f2}' +
+        '@keyframes ftIn{from{opacity:.4;transform:translateY(14px)}to{opacity:1;transform:none}}' +
+        '#ws-notes .fh{display:flex;align-items:center;gap:6px;padding:calc(var(--top-safe-pad,0px) + 8px) 8px 4px;flex-shrink:0}' +
+        '#ws-notes .fh button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--n-head)}' +
+        '#ws-notes .fh b{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:19px;color:var(--n-head)}' +
+        '#ws-notes-host{flex:1;min-height:0;overflow-y:auto;padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 20px)}';
+      document.head.appendChild(st);
+    }
+    var el = document.createElement('div'); el.id = 'ws-notes'; el.setAttribute('role', 'dialog');
+    el.innerHTML = '<div class="fh"><button data-x aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><b>Notes</b></div><div id="ws-notes-host"></div>';
+    document.body.appendChild(el);
+    el.querySelector('[data-x]').onclick = function(){
+      try { if (typeof notesFlush === 'function') notesFlush(); } catch (e) {}
+      el.remove();
+    };
+    try { document.getElementById('ws-notes-host').innerHTML = rightPanelNotesHTML(); } catch (e) {}
+  };
   window.wsArena = function(){ try { syncQuizBank(); } catch (e) {} if (typeof openChallengeSetupModal === 'function') openChallengeSetupModal(); };
   function focusLog(){ var d = lget('ws-focus-log', {}); var k = new Date().toDateString(); var v = d[k]; if (typeof v === 'number') v = { m: v, s: 0 }; return { all: d, key: k, today: v || { m: 0, s: 0 } }; }
   window.wsFocusToday = function(){ try { return Math.round(focusLog().today.m); } catch (e) { return 0; } };
@@ -2930,7 +2971,7 @@
     notice:   ['bell', 'Notice Board', "openClassroomNavOverlay('classAnnouncements')"],
     messages: ['chatbub', 'Messages', "openClassMessages()"],
     practice: ['ptest', 'Practice tests', "wsPractice()"],
-    arena:    ['arena', 'Challenge Arena', "wsArena()"],
+    arena:    ['file', 'Notes', "wsNotes()"],
     focus:    ['focus', 'Focus timer', "wsFocusTimer()"],
     search:   ['search', 'Search', "var i=document.querySelector('.ws-search input');if(i)i.focus()"],
     library:  ['library', 'Library', "wsOpenSub('library')"],

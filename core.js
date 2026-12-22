@@ -2532,9 +2532,10 @@
         <button onclick="homeTabTap()" class="flex flex-col items-center nav-flat-item" id="nav-0" aria-label="Feed">${NavIcon('feed','feed','w-6 h-6')}<span class="nav-pill-label">Feed</span></button>
         <button onclick="tabTap(1)" class="flex flex-col items-center nav-flat-item" id="nav-1" aria-label="Opportunities">${NavIcon('bulb','bulb','w-7 h-7')}<span class="nav-pill-label">Jobs</span></button>
         <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Chats</span></button>
-        <button onclick="switchTab(2)" class="flex flex-col items-center nav-flat-item" id="nav-2" aria-label="Workspace">${NavIcon('desk','desk','w-6 h-6')}<span class="nav-pill-label">Workspace</span></button>
+        <button onclick="tabTap(4)" class="flex flex-col items-center nav-flat-item nav-prof-in" id="nav-4" aria-label="Profile"><span id="nav-4-icon" class="inline-flex">${navProfileIconHTML(undefined, true)}</span></button>
       </div>
-      <button onclick="tabTap(4)" class="nav-flat-item" id="nav-4" aria-label="Profile"><span id="nav-4-icon" class="inline-flex">${navProfileIconHTML(undefined, true)}</span></button>
+      <!-- Workspace sits on its own round pill to the right; Profile is the last tab inside the bar -->
+      <button onclick="switchTab(2)" class="nav-flat-item nav-ws-solo" id="nav-2" aria-label="Workspace">${NavIcon('desk','desk','w-6 h-6')}<span class="nav-pill-label">Workspace</span></button>
     </div>
   </div>
 
@@ -3536,6 +3537,10 @@
         }
         function classroomHomeSkeletonInner(){
           const { b, circ, tool } = classroomSkelHelpers();
+          // Phones: the same markup as the real home (built by workspace.js), so nothing is displaced
+          let mob = '';
+          try { if (typeof window.wsHomeSkeletonHTML === 'function') mob = window.wsHomeSkeletonHTML(); } catch (e) { mob = ''; }
+          if (mob && window.innerWidth < 1100) return `<div class="ws-page sk-ws-page sk-ws-exact" style="padding-bottom:0;overflow:hidden;height:100%;box-sizing:border-box;">${mob}</div>`;
           return `<div class="ws-page sk-ws-page" style="padding-bottom:0;overflow:hidden;height:100%;box-sizing:border-box;">
             <div class="ws-hdr ws-hdr-s ws-hdr-home">
               ${circ()}
@@ -5606,7 +5611,7 @@ function coverPickerHTML(o){
    The page follows the finger one-to-one, then (like Instagram / WhatsApp) the old page keeps
    gliding out while the next one slides in right behind it. A short flick is enough. */
 (function(){
-  var SEQ = [0, 1, 3, 2];              // Same order as the bottom bar: Feed, Jobs, Chats, Workspace. Notifications is a pull-up sheet now, not a page in this row
+  var SEQ = [0, 1, 3, 4];              // Same order as the bar: Feed, Jobs, Chats, Profile. Workspace is on its own pill and is tap-only
   var EASE = 'cubic-bezier(0.22, 0.85, 0.28, 1)';   // fast start, long soft landing
   var sx = 0, sy = 0, ok = false, lock = null, drag = false, busy = false;
   var ox = 0, lt = 0, vx = 0, W = 0, scr = null, curX = 0, pts = [];
@@ -6402,6 +6407,7 @@ function coverPickerHTML(o){
    and tapping the dimmed space around it closes it. Works for sheets made anywhere in the app. ---- */
 (function(){
   if (window.__sheetGestures) return; window.__sheetGestures = true;
+  return; // replaced by the shared sheet pull in overlays.js (same feel as Notifications)
   var vh = function(){ return window.innerHeight || document.documentElement.clientHeight; };
   function isSheet(el){
     if (!el || el === document.body || el.nodeType !== 1) return false;

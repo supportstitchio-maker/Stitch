@@ -5397,11 +5397,57 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
       return { sheet: ov, scroll: ov.querySelector('.ns-scroll'), scrim: document.getElementById('notif-sheet-scrim'),
         close: function(){ if (typeof closeOverlay === 'function') closeOverlay(); } };
     }
+    var tg = target && target.nodeType === 1 ? target : null;
+    // Live-file sheets (Work together live, templates, tools, forms): same pull as Notifications
+    var lw = tg && tg.closest ? tg.closest('.lw-sheet') : null;
+    if (lw) {
+      var ls = lw.previousElementSibling;
+      return { sheet: lw, scroll: findScroll(lw), scrim: (ls && ls.classList.contains('lw-scrim')) ? ls : null,
+        close: function(){ var x = lw.querySelector('[data-x]'); if (x) x.click(); } };
+    }
+    // Select people (group call picker)
+    var gc = tg && tg.closest ? tg.closest('.gc-sheet') : null;
+    if (gc) return { sheet: gc, scroll: gc.querySelector('.gc-list'), scrim: null,
+      close: function(){ if (typeof closeGroupCallPeople === 'function') closeGroupCallPeople(); } };
+    // The call's More sheet
+    var cs = tg && tg.closest ? tg.closest('.cu-bsheet') : null;
+    if (cs) { var cb = cs.previousElementSibling; return { sheet: cs, scroll: findScroll(cs), scrim: (cb && cb.classList.contains('cu-backdrop')) ? cb : null,
+      close: function(){ if (typeof closeCallMoreSheet === 'function') closeCallMoreSheet(); else if (cb) cb.click(); } }; }
+    // Any other rounded bottom sheet in the app (collaboration sheets, pickers...)
+    var gs = genericSheet(tg);
+    if (gs) return gs;
     // Any other bottom sheet: it can only be stretched, and only when its content is longer than it is
     var g = target && target.nodeType === 1 ? target : null;
     while (g && g !== document.body && !(g.style && g.style.zIndex === '11001')) g = g.parentElement;
     if (g && g !== document.body && getComputedStyle(g).position === 'fixed' && /^24px 24px 0(px)? 0(px)?$/.test(g.style.borderRadius || '') && parseFloat(getComputedStyle(g).bottom) === 0) {
       return { sheet: g, scroll: findScroll(g), scrim: null, close: null, generic: true };
+    }
+    return null;
+  }
+  // A rounded sheet sitting on the bottom edge of the screen (or one already stretched to full)
+  function genericSheet(t){
+    for (var el = t, i = 0; el && el !== document.body && i < 14; el = el.parentElement, i++) {
+      if (el.nodeType !== 1 || el.id === 'overlay' || el.id === 'screen' || el.id === 'app-shell' || el.id === 'bottom-nav' || el.id === 'call-screen') continue;
+      var cs = getComputedStyle(el);
+      if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
+      var r = el.getBoundingClientRect();
+      var full = el.classList.contains('sheet-full');
+      if (r.height < 120 || r.width < Math.min(window.innerWidth - 4, 320)) continue;
+      if (Math.abs(r.bottom - vh()) > 4) continue;
+      if (!full && (r.top < 30 || (parseFloat(cs.borderTopLeftRadius) || 0) < 10)) continue;
+      var prev = el.previousElementSibling, par = el.parentElement, scrim = null;
+      var covers = function(x){ if (!x || x.nodeType !== 1) return false; var q = x.getBoundingClientRect(), c = getComputedStyle(x); return (c.position === 'fixed' || c.position === 'absolute') && q.width >= window.innerWidth - 4 && q.height >= vh() - 4; };
+      if (covers(prev)) scrim = prev;
+      var sheetEl = el;
+      return { sheet: el, scroll: findScroll(el), scrim: scrim, close: function(){
+        var x = sheetEl.querySelector('[data-x], [aria-label="Close"], [aria-label="close"], [data-close]');
+        if (x && x.offsetParent !== null) { x.click(); return; }
+        if (scrim) { scrim.click(); return; }
+        if (par && par !== document.body && covers(par)) { par.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); return; }
+        var btns = sheetEl.querySelectorAll('button');
+        for (var k = 0; k < btns.length; k++) { var tx = (btns[k].textContent || '').trim().toLowerCase(); if (tx === 'cancel' || tx === 'close' || tx === 'not now') { btns[k].click(); return; } }
+        sheetEl.remove();
+      } };
     }
     return null;
   }
@@ -5452,7 +5498,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
     var a = active(e.target);
     if (!a || !a.sheet.contains(e.target)) return;
     // The little pop-up menu and any modal on top of the sheet keep their own touches
-    if (e.target.closest && e.target.closest('.nb-pop, .modal, [role="dialog"], input, textarea')) return;
+    var dlg = e.target.closest && e.target.closest('.nb-pop, .modal, [role="dialog"], input, textarea');
+    if (dlg && dlg !== a.sheet && !dlg.contains(a.sheet)) return;
     var t = e.touches[0], r = a.sheet.getBoundingClientRect();
     a.h = r.height || vh() * 0.82;
     st = { a: a, sy: t.clientY, sx: t.clientX, fromHead: (t.clientY - r.top) < HEAD, locked: false, mode: '', y: 0, h0: r.height, pts: [{ t: e.timeStamp, y: t.clientY }] };

@@ -16352,7 +16352,6 @@ html body .pay-rc-scrim, html body .admin-scrim, html body .convo-sheet-scrim, h
   html body #careerSubscribeModal.pro-page{ background:rgba(0,0,0,.5) !important; }
 }
 /* A sheet pulled up to full height */
-.sheet-full{ max-height:94vh !important; }
 /* Live file sheets: the main button is dark grey in dark mode, Gendy on a squircle */
 body.dark-mode .lw-btn.p{ background:#2f2f32 !important; color:#f2f2f2 !important; }
 .lw-sheet .lw-btn.p[data-go]{ height:50px; border-radius:16px; corner-shape:squircle; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:17px; }
@@ -16419,3 +16418,78 @@ body.dark-mode .avt6{background:#5a3416 !important;color:#ffedd5 !important}body
   body.dark-mode .cp-crumb b{color:#f2f2f2}
   body.dark-mode .cp-crumb button{color:#9aa3b2}
 }
+
+/* Call header: the people button is plain (icon + count), no pill behind it */
+html body #call-screen .cu-ppl:not(#_){ background:transparent !important; border:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; padding:0 4px !important; min-width:0; color:var(--cu-fg,#111827); }
+html body.dark-mode #call-screen .cu-ppl:not(#_){ color:#f2f2f2; }
+
+/* Workspace phone skeleton: built from the real home markup; text becomes grey shimmer blocks of the same size */
+.sk-ws-exact .sk-txt{ display:inline-block; color:transparent !important; -webkit-text-fill-color:transparent !important; border-radius:8px; line-height:1.15; max-width:100%; white-space:nowrap; overflow:hidden; vertical-align:middle; }
+.sk-ws-exact .ws-sub .sk-txt, .sk-ws-exact small .sk-txt, .sk-ws-exact .ws-tool .sk-txt{ border-radius:6px; }
+.sk-ws-exact .sk-ws-hdr .ws-circ, .sk-ws-exact .sk-ws-hdr button{ pointer-events:none; }
+.sk-ws-exact .ws-cap.sk{ background-color:#e5e7eb; }
+body.dark-mode .sk-ws-exact .ws-cap.sk{ background-color:rgba(255,255,255,.08); }
+.sk-ws-exact .ws-acts button{ display:flex; align-items:center; justify-content:center; }
+
+/* =====================================================================================
+   Dark mode: every tappable action pill uses the Sign Out pill standard (dark fill, white text,
+   thin light outline, no shadow, no blue). Light mode keeps its own colours.
+   ===================================================================================== */
+html body.dark-mode :is(.sheet-pill, .cw-pb, .nm-pb, .nt-new, .profile-sq-btn, .ct-padd, .lw-sheet .lw-btn.p, .lw-sheet .lw-btn.g, .lw-sheet .lw-actions .lw-btn, .cw-page .cw-ft button):not(#_):not(#__){
+  background:#1e1e1e !important;
+  background-image:none !important;
+  color:#ffffff !important;
+  border:1.5px solid rgba(255,255,255,.32) !important;
+  box-shadow:none !important;
+}
+html body.dark-mode :is(.sheet-pill, .cw-pb, .nm-pb, .nt-new, .profile-sq-btn, .ct-padd, .lw-sheet .lw-btn, .cw-page .cw-ft button):not(#_):not(#__) *{ color:#ffffff !important; }
+html body.dark-mode :is(.sheet-pill, .cw-pb, .nm-pb, .nt-new, .profile-sq-btn, .ct-padd, .lw-sheet .lw-btn.p, .lw-sheet .lw-btn.g, .cw-page .cw-ft button):not(#_):not(#__):active{ background:#2a2a2a !important; border-color:rgba(255,255,255,.45) !important; }
+html body.dark-mode :is(.sheet-pill, .cw-pb, .nm-pb, .nt-new, .profile-sq-btn, .ct-padd, .lw-sheet .lw-btn.p, .cw-page .cw-ft button):disabled:not(#_):not(#__){ opacity:.55; }
+html body.dark-mode .sheet-pill.sheet-pill-go:not(#_):not(#__){ background:#1e1e1e !important; }
+
+/* Sign out / confirm sheet: the grab bar is visible in dark mode like the other sheets */
+html body.dark-mode #appConfirmModal .confirm-sheet > div:first-child:not([id]){ background:rgba(255,255,255,.28) !important; }
+html body.dark-mode div[style*="height:4px"][style*="rgba(10,37,64,0.18)"]{ background:rgba(255,255,255,.28) !important; }
+
+/* ===== Bottom bar: Profile is the last tab inside the bar; Workspace has its own round pill on the right ===== */
+html body #bottom-nav .nav-pill > #nav-4:not(#_):not(#__):not(#___){
+  flex:0 0 auto !important; width:48px !important; height:48px !important; padding:0 !important; margin:0 !important;
+  border-radius:9999px !important; background:transparent !important; box-shadow:none !important; transform:none;
+  display:flex !important; align-items:center; justify-content:center; position:relative; z-index:1;
+}
+html body #bottom-nav .nav-pill > #nav-4:active:not(#_):not(#__):not(#___){ transform:scale(.92); }
+html body #bottom-nav .nav-pill > #nav-4 #nav-4-icon > *:not(#_):not(#__):not(#___){ width:32px !important; height:32px !important; box-shadow:0 0 0 1.5px #c3c8d0 !important; }
+html body.dark-mode #bottom-nav .nav-pill > #nav-4 #nav-4-icon > *:not(#_):not(#__):not(#___){ box-shadow:0 0 0 1.5px #555 !important; }
+html body #bottom-nav .nav-pill > #nav-4.nav-on #nav-4-icon > *:not(#_):not(#__):not(#___){ box-shadow:0 0 0 2px #ffffff !important; }
+html body #bottom-nav .nav-pill > #nav-4 #nav-4-icon svg{ width:18px; height:18px; }
+html body #bottom-nav .nav-float-row > #nav-2:not(#_):not(#__):not(#___){
+  flex:0 0 auto !important; width:58px !important; height:58px !important; padding:0 !important; margin:0 !important;
+  border-radius:50% !important; corner-shape:round !important; display:flex !important; align-items:center; justify-content:center;
+  background:#ffffff !important; color:#9ca3af !important;
+  box-shadow:rgba(15,23,42,.14) 0 10px 28px 0, rgba(15,23,42,.07) 0 2px 8px 0, rgba(15,23,42,.04) 0 0 0 1px inset !important;
+  transition:background-color .25s ease, color .25s ease, transform .18s cubic-bezier(.34,1.56,.64,1);
+}
+html body #bottom-nav .nav-float-row > #nav-2:active:not(#_):not(#__):not(#___){ transform:scale(.92); }
+html body #bottom-nav .nav-float-row > #nav-2.nav-on:not(#_):not(#__):not(#___){ background:#1e90ff !important; color:#ffffff !important; }
+html body.dark-mode #bottom-nav .nav-float-row > #nav-2:not(#_):not(#__):not(#___){ background:#1c1c1e !important; color:#8b93a1 !important; box-shadow:rgba(0,0,0,.55) 0 10px 28px 0, rgba(0,0,0,.35) 0 2px 8px 0, #2a2a2a 0 0 0 1px inset !important; }
+html body.dark-mode #bottom-nav .nav-float-row > #nav-2.nav-on:not(#_):not(#__):not(#___){ background:#2c2c2f !important; color:#ffffff !important; }
+html body #bottom-nav #nav-2 svg{ color:inherit !important; opacity:1 !important; }
+html body #bottom-nav #nav-2 .nav-pill-label{ display:none !important; }
+
+/* Pull-up sheets: stretched sheets reach the top (no 94vh cap); live-file sheet background is a plain dim, no glow */
+.sheet-full{ max-height:none !important; }
+.lw-scrim{ background:rgba(0,0,0,.5) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+body.dark-mode .lw-sheet{ box-shadow:none !important; }
+.gc-title{ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; }
+/* A sheet stretched to the top keeps its grab bar clear of the status bar */
+html body .sheet-full:not(#_):not(#__):not(#___){ padding-top:calc(max(env(safe-area-inset-top, 0px), var(--top-safe-pad, 0px)) + 10px) !important; }
+
+/* Chat: the jump-to-latest arrow is white in dark mode */
+html body.dark-mode #convo-jump-latest-btn:not(#_), html body.dark-mode #convo-jump-latest-btn:not(#_) svg{ color:#ffffff !important; stroke:currentColor; }
+/* Select people: the phone and camera icons on Voice / Video are the same size */
+.gc-go svg{ width:22px !important; height:22px !important; flex-shrink:0; }
+.gc-go:first-child svg{ width:19px !important; height:19px !important; stroke-width:2.2 !important; }
+.gc-go:first-child svg *{ stroke-width:2.2 !important; }
+
+/* Every three-dot (More) icon: plain dots the same weight as the line icons, never outlined */
+svg circle[r="1.35"][fill="currentColor"][stroke="none"]{ stroke:none !important; fill:currentColor !important; }
