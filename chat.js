@@ -5246,7 +5246,12 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const { images, docs, links } = collectConvoMedia(activeConvoId);
           const mediaCount = images.length + docs.length + links.length;
           const mediaThumbs = images.slice(-4).reverse();
-          const sharedCollabs = isGroup ? [] : collabConvos;
+          // only collaborations this person is actually in (not every collaboration of mine)
+          const sharedCollabs = isGroup ? [] : (collabConvos || []).filter(c => {
+            const cm = convoMeta[c.id];
+            if (!cm || cm.parentId || !meta.otherUserId) return false;
+            return (cm.members || []).some(m => m.otherUserId === meta.otherUserId && !m.mine);
+          });
           const pdCached = (!isGroup && meta.otherUserId && typeof personProfileCache !== 'undefined') ? personProfileCache[meta.otherUserId] : null;
           const pd = pdCached && pdCached.details ? pdCached.details : null;
           const cid = escapeForJsAttr(activeConvoId);
@@ -5435,6 +5440,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         };
         function cpIcon(name){
           if (name === 'users') return Icon('users','w-[22px] h-[22px]');
+          // Message: the same icon as Chats in the bottom bar
+          if (name === 'comment' && typeof navLineIcon === 'function') { try { return String(navLineIcon('messages', '')).replace('<svg', '<svg width="22" height="22" style="width:22px;height:22px"'); } catch (e) {} }
           // People / invite: the app's own people icon. Share: three dots joined by lines.
           if (name === 'people' && typeof membersOutlineIcon === 'function') return String(membersOutlineIcon('')).replace('<svg', '<svg width="22" height="22" style="width:22px;height:22px"');
           if (name === 'shareNet') return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>`;

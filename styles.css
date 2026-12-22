@@ -16534,3 +16534,5 @@ body.dark-mode .nstk .nstk-f,body.dark-mode .nstk .nav-av-b{border-color:#121212
 .nstk .nstk-a{left:-4px;top:-4px;width:24px;height:24px;padding:0 6px 6px 0}
 .nstk .nstk-b{left:14px;top:14px}
 html body.dark-mode .nav-av.nstk .nav-av-b,html body .nav-av.nstk .nav-av-b{background:#1e90ff !important;background-color:#1e90ff !important;color:#fff !important}
+/* While a voice note is being recorded in the tray, the typing box and mic are hidden (the tray takes their place) */
+#convo-composer-wrap:has(> #convo-rec-panel) > .wa-row{display:none !important}
