@@ -16706,7 +16706,7 @@ html body #lw-root select.lw-dd:not(#_):not(#__):focus,html body .lw-sheet selec
 .cxp-stats{display:flex;gap:8px;margin:4px 0 14px}
 .cxp-stats>div{flex:1;height:48px;border-radius:15px;corner-shape:squircle;background:#f3f5f9;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#111827}
 body.dark-mode .cxp-stats>div{background:#1e1e1e;color:#f2f2f2}
-.cxp{position:relative;overflow:hidden;margin:0 -4px 10px}
+.cxp{position:relative;overflow:hidden;margin:0 0 10px;padding:0 2px}
 .cxp-col{position:relative;margin:0 auto}
 .cxp-paws{position:absolute;left:0;top:0;overflow:visible}
 .cxp-paws g.on{fill:#1e90ff}

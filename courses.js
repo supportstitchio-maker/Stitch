@@ -2856,6 +2856,8 @@ try {
         }
         function coursePawPathHTML(c, next){
           const W = 330, ROW = 156, NODE = 84, BAN = 92;
+          // Positions are worked out on a 330 wide grid, then placed as percentages so the path fits narrower phones without the module cards being cut off
+          const pc = v => (v / W * 100).toFixed(3) + '%';
           const xs = [.5, .78, .5, .22];
           const groups = (c.modules || []).map((m, mi) => ({ label: 'MODULE ' + (mi + 1) + ' OF ' + (c.modules || []).length, title: m.title || 'Module ' + (mi + 1), items: m.items || [] }))
             .concat([{ label: 'FINAL PROJECT', title: 'Final project', items: c.finalItems || [] }]).filter(g => g.items.length);
@@ -2893,16 +2895,16 @@ try {
           }
           nodes.forEach((n, i) => {
             if (n.cert) {
-              html += `<button type="button" class="cxp-node cxp-cert${certReady ? ' ready' : ''}" style="left:${n.x - 47}px;top:${n.y - 47}px" onclick="openCourseCertificate('${c.id}')" aria-label="Certificate">${IC.award}</button><span class="cxp-lbl" style="left:${n.x + 58}px;top:${n.y - 15}px">Certificate</span>`;
+              html += `<button type="button" class="cxp-node cxp-cert${certReady ? ' ready' : ''}" style="left:calc(${pc(n.x)} - 47px);top:${n.y - 47}px" onclick="openCourseCertificate('${c.id}')" aria-label="Certificate">${IC.award}</button><span class="cxp-lbl" style="left:calc(${pc(n.x)} + 58px);top:${n.y - 15}px">Certificate</span>`;
               return;
             }
             const it = n.it, done = isCourseItemComplete(it), cur = i === curIdx, quiz = courseItemIsQuiz(it.type);
             const st = done ? 'done' : cur ? 'cur' : 'lock';
             const ic = done ? (quiz ? IC.quiz : IC.check) : cur ? IC.play : (quiz ? IC.quiz : IC.lock);
-            html += `<button type="button" class="cxp-node ${st}${cur && fresh ? ' bounce' : ''}" style="left:${n.x - NODE / 2}px;top:${n.y - NODE / 2}px" onclick="openCoursePawSheet('${c.id}','${it.id}')" aria-label="${escapeHtml(it.title || 'Lesson')}">${ic}</button>`;
-            if (cur) html += `<span class="cxp-tip" style="left:${n.x}px;top:${n.y - NODE / 2 - 40}px">${courseVideoPos[it.id] || doneN ? (courseVideoPos[it.id] ? 'Resume' : 'Next') : 'Start'}</span>`;
+            html += `<button type="button" class="cxp-node ${st}${cur && fresh ? ' bounce' : ''}" style="left:calc(${pc(n.x)} - ${NODE / 2}px);top:${n.y - NODE / 2}px" onclick="openCoursePawSheet('${c.id}','${it.id}')" aria-label="${escapeHtml(it.title || 'Lesson')}">${ic}</button>`;
+            if (cur) html += `<span class="cxp-tip" style="left:${pc(n.x)};top:${n.y - NODE / 2 - 40}px">${courseVideoPos[it.id] || doneN ? (courseVideoPos[it.id] ? 'Resume' : 'Next') : 'Start'}</span>`;
             const q = done && quiz ? courseQuizScoreOf(it) : null;
-            if (q) html += `<span class="cxp-lbl" style="${n.x > W / 2 ? `right:${W - n.x + NODE / 2 + 12}px` : `left:${n.x + NODE / 2 + 12}px`};top:${n.y - 15}px">${q.right}/${q.total}</span>`;
+            if (q) html += `<span class="cxp-lbl" style="${n.x > W / 2 ? `right:calc(${pc(W - n.x)} + ${NODE / 2 + 12}px)` : `left:calc(${pc(n.x)} + ${NODE / 2 + 12}px)`};top:${n.y - 15}px">${q.right}/${q.total}</span>`;
           });
           if (fresh) setTimeout(() => {
             const old = document.getElementById('cxp-done'); if (old) old.remove();
@@ -2911,7 +2913,7 @@ try {
             document.body.appendChild(t); requestAnimationFrame(() => t.classList.add('on'));
             setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400); }, 3200);
           }, 350);
-          return `<div class="cxp"><div class="cxp-col" style="width:${W}px;height:${y}px"><svg class="cxp-paws" width="${W}" height="${y}" viewBox="0 0 ${W} ${y}">${paws}</svg>${html}</div></div>`;
+          return `<div class="cxp"><div class="cxp-col" style="width:min(${W}px,100%);height:${y}px"><svg class="cxp-paws" width="100%" height="${y}" viewBox="0 0 ${W} ${y}" preserveAspectRatio="none">${paws}</svg>${html}</div></div>`;
         }
         // Tap a lesson on the path: a sheet with what it is and one button
         function openCoursePawSheet(cid, itemId){
@@ -3030,9 +3032,9 @@ try {
             // The path: lessons as squircles down a winding trail of paw prints (blue behind you, grey ahead)
             const streak = coursePawStreak(items), grade = courseGradeOf(c);
             body = `
+              ${c.welcomeVideo && c.welcomeVideo.url ? `<div class="cxs-sec" style="margin-top:0">Welcome video</div>${courseWelcomeVideoBlockHTML(c)}` : ''}
               <div class="cxp-stats"><div>${S.done.length} of ${items.length}</div><div>${streak} day${streak === 1 ? '' : 's'}</div><div>${grade.avg === null ? '--' : grade.avg + '%'}</div></div>
-              ${groups.length ? coursePawPathHTML(c, next, groups) : `<div class="cx-empty">No lessons have been added to this course yet.</div>`}
-              ${c.welcomeVideo && c.welcomeVideo.url ? `<div class="cxs-sec">Welcome video</div>${courseWelcomeVideoBlockHTML(c)}` : ''}`;
+              ${groups.length ? coursePawPathHTML(c, next, groups) : `<div class="cx-empty">No lessons have been added to this course yet.</div>`}`;
           }
           const menu = courseOptionsSheetHTML([
             { onclick: `courseDetailMenuOpen=false; shareCourseLink('${c.id}')`, icon: 'share', label: 'Share course' },

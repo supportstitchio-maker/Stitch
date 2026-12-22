@@ -1033,6 +1033,20 @@
     if (view === 'courses' || view === 'tutor') return { k: view };
     return { k: view === 'spaces' ? 'space' : 'all' };
   };
+  // The warm cream and brown theme (ws-theme.css) is on while the Workspace tab is open, and on any course page,
+  // however the course was opened (Home, a link, a profile), so courses always look the same.
+  function wsWarmSync(){
+    var tab = -1; try { tab = currentTab; } catch (e) {}
+    var on = tab === 2 || !!document.querySelector('#overlay:not(.hidden) :is(.cxp, [class^="cx-"], [class*=" cx-"], [class^="cxs-"], [class*=" cxs-"])');
+    document.body.classList.toggle('ws-warm', on);
+  }
+  window.wsWarmSync = wsWarmSync;
+  (function(){
+    var queued = false;
+    function q(){ if (queued) return; queued = true; requestAnimationFrame(function(){ queued = false; wsWarmSync(); }); }
+    function watch(){ var ov = document.getElementById('overlay'); if (!ov) { setTimeout(watch, 500); return; } new MutationObserver(q).observe(ov, { childList: true, attributes: true, attributeFilter: ['class'] }); q(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+  })();
   window.wsGo = function(k){ if (document.body.classList.contains('ws-focus')) { document.body.classList.remove('ws-focus'); var fx = document.getElementById('ws-focus-x'); if (fx) fx.remove(); } if (wsLayerBase) layerClose(false); view = k; if (k === 'tutor') T.sub = 'chat'; render(); var s = $('screen'); if (s) s.scrollTop = 0; railMark(); };
   /* Desktop rail: highlight the Workspace page that is showing (Home, Tutor or Courses) */
   function wsCredits(){
@@ -4463,7 +4477,7 @@
 
   function render(){
     var s = $('screen'); if (!s) return;
-    document.body.classList.add('ws-warm');
+    wsWarmSync();
     if (wsLayerBase && layerOK() && LAYER_SUBS.indexOf(T.sub) >= 0) { layerRender(); return; }
     var oldIn = $('ws-in'); if (oldIn) T.draft = oldIn.value;
     var h = view === 'home' ? homeHTML() : view === 'spaces' ? spacesHTML() : view === 'courses' ? coursesHTML() : tutorHTML();
