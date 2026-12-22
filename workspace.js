@@ -1806,14 +1806,17 @@
         '#ws-ftimer .ff button{flex:1;height:52px;border:0;border-radius:18px;corner-shape:squircle;font-family:Gendy,Montserrat,sans-serif;font-size:16px;background:#1e90ff;color:#fff}' +
         'body.dark-mode #ws-ftimer .ff button:not(.g){background:#2f2f32;color:#f2f2f2}' +
         '#ws-ftimer .ff button.g{background:var(--f-surf);color:var(--f-ink);flex:0 0 34%}' +
-        '@media(min-width:1100px){#ws-ftimer{left:auto;width:520px;box-shadow:-10px 0 30px rgba(15,35,80,.10)}}';
+        '@media(min-width:1100px){#ws-ftimer{left:auto;width:520px;box-shadow:-10px 0 30px rgba(15,35,80,.10)}}' +
+        '#ws-ftimer .fdc{display:none}' +
+        '@media(min-width:1100px){#ws-ftimer .fh{display:none}#ws-ftimer .fdc{display:flex;align-items:center;gap:10px;padding:calc(var(--top-safe-pad,0px) + 18px) 20px 12px;border-bottom:1px solid var(--f-line);font-size:14.5px;font-weight:500}' +
+        '#ws-ftimer .fdc button{border:0;background:none;padding:6px 0;color:var(--f-sub);font:inherit;cursor:pointer}#ws-ftimer .fdc button:hover{color:var(--f-ink)}#ws-ftimer .fdc i{font-style:normal;color:#b6c0cf}body.dark-mode #ws-ftimer .fdc i{color:#4b5563}#ws-ftimer .fdc b{color:var(--f-ink);font-weight:600}}';
       document.head.appendChild(st);
     }
     var el = document.getElementById('ws-ftimer');
     if (!el) { el = document.createElement('div'); el.id = 'ws-ftimer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Focus timer'); document.body.appendChild(el); }
     var R = 116, C = 2 * Math.PI * R;
     var FOCUS = [15, 25, 45, 60, 90], BREAK = [5, 10, 15];
-    el.innerHTML = '<div class="fh"><button data-x aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><b>Focus timer</b></div>' +
+    el.innerHTML = '<div class="fh"><button data-x aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><b>Focus timer</b></div><div class="fdc"><button type="button" data-x>Workspace</button><i>|</i><b>Focus timer</b></div>' +
       '<div class="fmode"><button data-mode="focus">Focus</button><button data-mode="break">Break</button></div>' +
       '<div class="fm"><div class="ft-ring"><svg width="260" height="260" viewBox="0 0 260 260"><circle cx="130" cy="130" r="' + R + '" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="7"/><circle data-arc cx="130" cy="130" r="' + R + '" fill="none" stroke="var(--f-acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="0" style="transition:stroke-dashoffset .5s linear"/></svg>' +
       '<div class="tt"><b data-t>25:00</b><small data-s>Ready</small></div></div>' +
@@ -1854,7 +1857,7 @@
       FT.startedLeft = FT.left; FT.endAt = Date.now() + FT.left; FT.run = true; ftSave(); ftWake(true); ftStartTick(); ftPaint();
     };
     el.querySelector('[data-r]').onclick = function(){ if (FT.run) { FT.left = ftLeft(); ftBank(); } clearInterval(ftTick); ftWake(false); ftSet(FT.mode, FT.mins); ftPaint(); };
-    el.querySelector('[data-x]').onclick = function(){ el.remove(); };
+    el.querySelectorAll('[data-x]').forEach(function(x){ x.onclick = function(){ el.remove(); }; });
     if (FT.pendingDone) { FT.pendingDone = false; }
     presets(); ftPaint();
     if (FT.run) ftStartTick();
@@ -5082,6 +5085,17 @@
     opts = opts || {};
     if (pending) return;
     closeConfirmToast();
+    // Yes / No questions come up from the bottom as a pull-up sheet, never as a notice from the top
+    var sheetFn = window.__stitchSheetConfirm;
+    if (typeof sheetFn === 'function') {
+      var yl = opts.yesLabel || (/^\s*delete/i.test(title || '') ? 'Delete' : /^\s*remove/i.test(title || '') ? 'Remove' : /^\s*clear/i.test(title || '') ? 'Clear' : /^\s*leave/i.test(title || '') ? 'Leave' : 'Yes');
+      sheetFn(title, body, yl, function(){
+        busyInfo = { label: opts.busyLabel || 'Deleting\u2026', rowId: opts.rowId || null };
+        onYes();
+        if (!pending) busyInfo = null;
+      }, /^(delete|remove|clear)/i.test(yl) ? 'trash' : undefined, 'Cancel');
+      return;
+    }
     var el = document.createElement('div');
     el.id = 'delete-confirm-toast';
     el.setAttribute('role', 'alertdialog');
@@ -5186,7 +5200,7 @@
     window.__stitchSheetConfirm = origOpenConfirm;
     window.openAppConfirmModal = function(title, message, confirmLabel, action){
       if (bypass > 0 || typeof action !== 'function' || !DESTRUCTIVE.test(confirmLabel || '')) return origOpenConfirm.apply(this, arguments);
-      askToDelete(title || 'Are you sure?', message, function(){ runDelayed(action); }, { busyLabel: busyText(confirmLabel, 'Deleting\u2026') });
+      askToDelete(title || 'Are you sure?', message, function(){ runDelayed(action); }, { yesLabel: String(confirmLabel || '').trim() || undefined, busyLabel: busyText(confirmLabel, 'Deleting\u2026') });
     };
     // 2b) non-delete confirms (leave, withdraw, cancel, end, sign out, freeze, block) use the same top notice
     var SOFT = /^(?!)/; /* non-delete confirms (withdraw, cancel, end, freeze, block, leave) now use the bottom sheet like sign out */ /* sign out keeps the bottom sheet */

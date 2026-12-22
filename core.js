@@ -2526,15 +2526,15 @@
   <div id="nav-bottom-backdrop" class="bg-white" style="display:none;position:absolute;left:0;right:0;bottom:0;height:calc(5rem + env(safe-area-inset-bottom, 0px));z-index:5;pointer-events:none;"></div>
 
   <!-- Bottom Nav -->
-  <div id="bottom-nav" class="bg-white flex-shrink-0 sticky bottom-0 z-10 nav-bar-floating nav-bare nav5">
+  <div id="bottom-nav" class="bg-white flex-shrink-0 sticky bottom-0 z-10 nav-bar-floating nav-bare">
     <div class="max-w-2xl mx-auto nav-float-row">
       <div class="nav-pill">
         <button onclick="homeTabTap()" class="flex flex-col items-center nav-flat-item" id="nav-0" aria-label="Feed">${NavIcon('feed','feed','w-6 h-6')}<span class="nav-pill-label">Feed</span></button>
         <button onclick="tabTap(1)" class="flex flex-col items-center nav-flat-item" id="nav-1" aria-label="Opportunities">${NavIcon('bulb','bulb','w-7 h-7')}<span class="nav-pill-label">Jobs</span></button>
+        <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Chats</span></button>
         <button onclick="switchTab(2)" class="flex flex-col items-center nav-flat-item" id="nav-2" aria-label="Workspace">${NavIcon('desk','desk','w-6 h-6')}<span class="nav-pill-label">Workspace</span></button>
-        <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Messages</span></button>
-        <button onclick="tabTap(4)" class="flex flex-col items-center nav-flat-item" id="nav-4" aria-label="Profile"><span id="nav-4-icon" class="inline-flex">${navProfileIconHTML(undefined, true)}</span><span class="nav-pill-label">Profile</span></button>
       </div>
+      <button onclick="tabTap(4)" class="nav-flat-item" id="nav-4" aria-label="Profile"><span id="nav-4-icon" class="inline-flex">${navProfileIconHTML(undefined, true)}</span></button>
     </div>
   </div>
 
@@ -5606,7 +5606,7 @@ function coverPickerHTML(o){
    The page follows the finger one-to-one, then (like Instagram / WhatsApp) the old page keeps
    gliding out while the next one slides in right behind it. A short flick is enough. */
 (function(){
-  var SEQ = [0, 1, 3, 4];              // Feed, Jobs, Messages, Profile. Workspace sits in the middle of the bar and is tap-only (never swiped to)
+  var SEQ = [0, 1, 3, 2];              // Same order as the bottom bar: Feed, Jobs, Chats, Workspace. Notifications is a pull-up sheet now, not a page in this row
   var EASE = 'cubic-bezier(0.22, 0.85, 0.28, 1)';   // fast start, long soft landing
   var sx = 0, sy = 0, ok = false, lock = null, drag = false, busy = false;
   var ox = 0, lt = 0, vx = 0, W = 0, scr = null, curX = 0, pts = [];
@@ -5703,18 +5703,13 @@ function coverPickerHTML(o){
     anims.forEach(function(a, i){ if (i === 0) a.onfinish = fin; });
     setTimeout(fin, ms + 450);   // safety net if the browser never reports the end
   }
-  // Springy return: swings a little past the start, then settles
+  // Smooth return to the start (the page itself never bounces; the tab in the bar does)
   function snapBack(d){
     busy = true;
     if (typeof scr.animate !== 'function') { reset(); return; }
     scr.style.transform = '';
-    var a = scr.animate([
-      { transform: tx(d, scr), easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)' },
-      { transform: tx(-d * 0.12, scr), offset: 0.58, easing: 'ease-in-out' },
-      { transform: tx(d * 0.035, scr), offset: 0.84, easing: 'ease-out' },
-      { transform: tx(0, scr) }
-    ], { duration: 460 });
-    run([a], 460, reset);
+    var a = scr.animate([{ transform: tx(d, scr), easing: EASE }, { transform: tx(0, scr) }], { duration: 260 });
+    run([a], 260, reset);
   }
   // Pulling past the first or last page: the page stretches a little and gets harder to pull (rubber band)
   function rubber(d){ var r = Math.abs(d), w = W || window.innerWidth; return (d < 0 ? -1 : 1) * (r * 0.38) / (1 + r / w); }
@@ -5732,15 +5727,11 @@ function coverPickerHTML(o){
     var w = rect.width || W || window.innerWidth;
     var remaining = Math.max(w - Math.abs(d), 40);
     var dur = Math.round(Math.max(210, Math.min(380, remaining / Math.max(Math.abs(vx), 1.0))));
-    // Bouncy landing: the new page slides in, runs a touch past its spot and springs back
-    var bounce = Math.min(16, 6 + Math.abs(vx) * 6), total = dur + 190, land = dur / total;
-    var aOld = ghost.animate([{ transform: tx(d), easing: EASE }, { transform: tx(sgn * w), offset: land }, { transform: tx(sgn * w) }], { duration: total, fill: 'forwards' });
-    var aNew = ns.animate([
-      { transform: tx(d - sgn * w, ns), easing: 'cubic-bezier(0.25, 0.8, 0.35, 1)' },
-      { transform: tx(sgn * bounce, ns), offset: land, easing: 'ease-in-out' },
-      { transform: tx(-sgn * bounce * 0.3, ns), offset: land + (1 - land) * 0.6, easing: 'ease-out' },
-      { transform: tx(0, ns) }
-    ], { duration: total });
+    // The pages glide straight across and stop; the new tab in the bar gives the bounce
+    var total = dur;
+    var aOld = ghost.animate([{ transform: tx(d), easing: EASE }, { transform: tx(sgn * w) }], { duration: total, fill: 'forwards' });
+    var aNew = ns.animate([{ transform: tx(d - sgn * w, ns), easing: EASE }, { transform: tx(0, ns) }], { duration: total });
+    try { if (window.__navBounceTab) window.__navBounceTab(target); } catch (err) {}
     run([aNew, aOld], total, function(){ if (ghost.parentNode) ghost.parentNode.removeChild(ghost); scr = ns; reset(); });
   }
   document.addEventListener('touchstart', function(e){
@@ -6071,7 +6062,8 @@ function coverPickerHTML(o){
 /* ---- Switches: the screen is redrawn on every tap, so the new knob is put back where the old one was and then slid across ---- */
 (function(){
   var snap = null;
-  function root(){ return document.getElementById('overlay') || document; }
+  // The whole page, not only the overlay: chat and collaboration info pages live outside it
+  function root(){ return document; }
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('button');
     if (!b || !b.querySelector('[data-sw]')) { snap = null; return; }
@@ -6099,6 +6091,21 @@ function coverPickerHTML(o){
       setTimeout(function(){ n.classList.remove('sw-go'); }, 550);
     });
   });
+})();
+
+/* ---- CSS switches (collaboration settings, live files, quizzes): a little stretch on every flip, like Settings ---- */
+(function(){
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('.cw-tog, .op-tg, .lw-tog, .cqi-tg');
+    if (!t) return;
+    var el = t.classList.contains('lw-tog') ? t.querySelector('i') : t;
+    if (!el) return;
+    setTimeout(function(){
+      el.classList.remove('sw-go'); void el.offsetWidth; el.classList.add('sw-go');
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+      setTimeout(function(){ el.classList.remove('sw-go'); }, 550);
+    }, 0);
+  }, true);
 })();
 
 
@@ -6369,6 +6376,14 @@ function coverPickerHTML(o){
       '@media (prefers-reduced-motion:reduce){#bottom-nav .nav-flat-item.nav-bounce > *{animation:none !important}}';
     document.head.appendChild(st);
   } catch (e) {}
+  window.__navBounceTab = function(tab){
+    var id = 'nav-' + tab;
+    setTimeout(function(){
+      var el = document.getElementById(id); if (!el) return;
+      el.classList.remove('nav-bounce'); void el.offsetWidth; el.classList.add('nav-bounce');
+      setTimeout(function(){ var x = document.getElementById(id); if (x) x.classList.remove('nav-bounce'); }, 600);
+    }, 20);
+  };
   document.addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('#bottom-nav .nav-flat-item') : null;
     if (!b || !b.id) return;
@@ -6381,4 +6396,84 @@ function coverPickerHTML(o){
       setTimeout(function(){ var x = document.getElementById(id); if (x) x.classList.remove('nav-bounce'); }, 600);
     }, 20);
   }, true);
+})();
+
+/* ---- Every pull-up sheet: drag its top edge (the little bar) down to close it, pull it up to make it full height,
+   and tapping the dimmed space around it closes it. Works for sheets made anywhere in the app. ---- */
+(function(){
+  if (window.__sheetGestures) return; window.__sheetGestures = true;
+  var vh = function(){ return window.innerHeight || document.documentElement.clientHeight; };
+  function isSheet(el){
+    if (!el || el === document.body || el.nodeType !== 1) return false;
+    if (el.id === 'screen' || el.id === 'app-shell' || el.id === 'bottom-nav' || el.id === 'overlay') return false;
+    var cs = getComputedStyle(el);
+    if (cs.position !== 'fixed' && cs.position !== 'absolute') return false;
+    var r = el.getBoundingClientRect();
+    if (r.height < 120 || r.top < 30 || r.width < Math.min(window.innerWidth - 4, 320)) return false;
+    if (Math.abs(r.bottom - vh()) > 4) return false;                       // sits on the bottom edge
+    return (parseFloat(cs.borderTopLeftRadius) || 0) >= 10;                   // rounded top corners
+  }
+  function findSheet(t){ for (var el = t, i = 0; el && i < 14; el = el.parentElement, i++) if (isSheet(el)) return el; return null; }
+  function coversScreen(el){ if (!el || el.nodeType !== 1) return false; var r = el.getBoundingClientRect(); var cs = getComputedStyle(el); return (cs.position === 'fixed' || cs.position === 'absolute') && r.width >= window.innerWidth - 4 && r.height >= vh() - 4 && r.top <= 2; }
+  // Close a sheet the way its own UI would: its X, its Cancel, or its dimmed background
+  function closeSheet(sheet, noBackdrop){
+    var x = sheet.querySelector('[data-x], [aria-label="Close"], [aria-label="close"], [data-close]');
+    if (x && x.offsetParent !== null) { x.click(); return true; }
+    var prev = sheet.previousElementSibling;
+    if (!noBackdrop && prev && coversScreen(prev)) { prev.click(); return true; }
+    var par = sheet.parentElement;
+    if (!noBackdrop && par && par !== document.body && coversScreen(par)) {
+      var ev = new MouseEvent('click', { bubbles: true, cancelable: true }); par.dispatchEvent(ev); return true;
+    }
+    var btns = sheet.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) { var tx = (btns[i].textContent || '').trim().toLowerCase(); if (tx === 'cancel' || tx === 'close' || tx === 'not now' || tx === 'no') { btns[i].click(); return true; } }
+    return false;
+  }
+  var st = null;
+  document.addEventListener('touchstart', function(e){
+    st = null;
+    if (e.touches.length !== 1 || window.innerWidth >= 1100) return;
+    var t = e.touches[0], sheet = findSheet(e.target);
+    if (!sheet) return;
+    var r = sheet.getBoundingClientRect();
+    if (t.clientY - r.top > 38) return;                                      // only the top edge, where the bar is
+    var tag = e.target.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || e.target.closest('button,input,textarea,a')) return;
+    st = { sheet: sheet, y: t.clientY, t: e.timeStamp, dy: 0, h: r.height, lw: sheet.classList.contains('lw-sheet'), tr: sheet.style.transition, mh: sheet.style.maxHeight, hh: sheet.style.height };
+  }, { passive: true });
+  document.addEventListener('touchmove', function(e){
+    if (!st) return;
+    var dy = e.touches[0].clientY - st.y; st.dy = dy;
+    var s = st.sheet;
+    if (dy > 0) { if (!st.lw) { s.style.transition = 'none'; s.style.transform = 'translateY(' + dy + 'px)'; } }
+    else {
+      var h = Math.min(vh() * 0.94, st.h - dy);
+      s.style.transition = 'none'; s.style.transform = ''; s.style.maxHeight = (vh() * 0.94) + 'px'; s.style.height = h + 'px';
+    }
+  }, { passive: true });
+  document.addEventListener('touchend', function(e){
+    if (!st) return;
+    var s = st.sheet, dy = st.dy, fast = (e.timeStamp - st.t) < 260 && Math.abs(dy) > 30, lw = st.lw;
+    st = null;
+    if (dy > 0) {
+      if (lw) return;                                                        // live-file sheets close themselves
+      if (dy > 90 || (fast && dy > 40)) {
+        s.style.transition = 'transform .2s ease'; s.style.transform = 'translateY(100%)';
+        setTimeout(function(){ if (!closeSheet(s)) { s.style.transform = ''; } }, 160);
+      } else { s.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; s.style.transform = ''; }
+    } else if (dy < 0) {
+      s.style.transition = 'height .28s cubic-bezier(.2,.8,.2,1)';
+      if (-dy > 50 || fast) { s.style.height = (vh() * 0.94) + 'px'; s.classList.add('sheet-full'); }
+      else { s.style.height = ''; s.style.maxHeight = ''; }
+    }
+  });
+  // Tapping the dimmed space around an open sheet closes it, even where that space had no handler of its own
+  document.addEventListener('click', function(e){
+    var bd = e.target;
+    if (!coversScreen(bd) || bd.id === 'screen' || bd.id === 'app-shell' || bd.id === 'overlay') return;
+    var sheet = null;
+    var nx = bd.nextElementSibling; if (nx && isSheet(nx)) sheet = nx;
+    if (!sheet) { for (var i = 0; i < bd.children.length; i++) if (isSheet(bd.children[i])) { sheet = bd.children[i]; break; } }
+    if (!sheet) return;
+    setTimeout(function(){ if (sheet.isConnected && sheet.offsetParent !== null && getComputedStyle(sheet).visibility !== 'hidden') closeSheet(sheet, true); }, 30);
+  });
 })();

@@ -1469,6 +1469,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             </div>
             <div class="mg-list" id="inbox-list">${inboxContent()}</div>`;
           stickBarsStack(['inbox-titlebar','inbox-searchbar','inbox-filterbar']);
+          setupInboxBarsHide();
           restoreInboxPillScroll(prevPillScrollLeft, inboxPillNudge); inboxPillNudge = false;
           if (prevInboxScrollTop) {
             const restoredScreenEl = document.getElementById('screen');
@@ -3748,7 +3749,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const ids = [...new Set(myRows.map(r => r.collab_id))];
             const [{ data: collabs, error: collabsErr }, { data: allMembers }] = await Promise.all([
               (async () => {
-                let res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility,perms,parent_id,work_id,project,leader,invite_key').in('id', ids);
+                let res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility,perms,parent_id,work_id,project,leader,invite_key,group_set').in('id', ids);
+                if (res.error) res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility,perms,parent_id,work_id,project,leader,invite_key').in('id', ids);
                 if (res.error) res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility,perms,parent_id,work_id,project,leader').in('id', ids);
                 if (res.error) res = await sb.from(COLLABORATIONS_TABLE).select('id,name,photo,created_by,members_can_add,description,visibility').in('id', ids);
                 if (res.error) {
@@ -3773,7 +3775,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 icon: 'users', avatarBg: (existing && existing.avatarBg) || 'bg-emerald-100', name: displayName, photo: row.photo || null,
                 preview: (existing && existing.preview) || 'Collaboration', members, createdBy: row.created_by, membersCanAdd: !!row.members_can_add,
                 description: row.description || (existing && existing.description) || '', visibility: row.visibility || 'private',
-                perms: row.perms || {}, inviteKey: row.invite_key || null, parentId: row.parent_id || null, workId: row.work_id || null, project: row.project || '', leader: row.leader || null,
+                perms: row.perms || {}, inviteKey: row.invite_key || null, parentId: row.parent_id || null, workId: row.work_id || null, groupSet: row.group_set || '', project: row.project || '', leader: row.leader || null,
               };
               // a group inside a collaboration has its own chat, but it is reached from the collaboration, not listed in Messages
               if (row.parent_id) { if (!conversationMessages[id]) conversationMessages[id] = []; return; }
@@ -4617,7 +4619,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           __csHits = []; __csIdx = -1;
         }
 
-        // ---- Collaboration call menu (Voice call / Video call / Select people / Send call link / Schedule call) ----
+        // ---- Collaboration call menu (Voice call / Video call / Select people / Schedule meeting) ----
         function closeGroupCallMenu(){
           const w = document.getElementById('convo-call-menu-wrap'); if (w) w.remove();
         }
@@ -4638,10 +4640,33 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             ${row(Icon('phoneOutline','w-5 h-5'), 'Voice call', "closeGroupCallMenu();startCall(activeConvoId,'audio')")}
             ${row(Icon('video','w-5 h-5'), 'Video call', "closeGroupCallMenu();startCall(activeConvoId,'video')")}
             ${isGroup ? row(svg('<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><polyline points=\"16 11 18 13 22 9\"/>'), 'Select people', 'groupCallPickPeople()', true) : ''}
-            ${row(svg('<path d=\"M21 3L10.5 13.5\"/><path d=\"M21 3l-6.5 18-4-7.5L3 9.5z\"/>'), 'Send call link', 'groupSendCallLink()', !isGroup)}
             ${isGroup ? row(Icon('calendar','w-5 h-5'), 'Schedule meeting', 'groupScheduleCall()') : ''}
           </div>`;
           document.body.appendChild(wrap);
+        }
+
+        // Messages on phones: search and pills hide when scrolling down and come back when scrolling up
+        function setupInboxBarsHide(){
+          const sc = document.getElementById('screen');
+          if (!sc) return;
+          sc.classList.remove('inb-hide');
+          const measure = () => {
+            const a = document.getElementById('inbox-searchbar'), b = document.getElementById('inbox-filterbar');
+            const h = (a ? a.getBoundingClientRect().height : 0) + (b ? b.getBoundingClientRect().height : 0);
+            if (h) sc.style.setProperty('--inb-hh', Math.ceil(h) + 'px');
+          };
+          measure(); setTimeout(measure, 300);
+          if (sc._inbHideBound) return;
+          sc._inbHideBound = true;
+          let last = sc.scrollTop, acc = 0;
+          sc.addEventListener('scroll', () => {
+            if (window.innerWidth >= 1100 || !document.getElementById('inbox-list')) { sc.classList.remove('inb-hide'); last = sc.scrollTop; return; }
+            const y = Math.max(0, sc.scrollTop), dy = y - last; last = y;
+            if (y <= 10) { sc.classList.remove('inb-hide'); acc = 0; return; }
+            acc = (dy > 0) === (acc > 0) ? acc + dy : dy;
+            if (acc > 14 && y > 80) { measure(); sc.classList.add('inb-hide'); }
+            else if (acc < -10) sc.classList.remove('inb-hide');
+          }, { passive: true });
         }
 
         // Post a line of text into a chat the same way typing it and pressing send would
@@ -5213,8 +5238,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const pd = pdCached && pdCached.details ? pdCached.details : null;
           const cid = escapeForJsAttr(activeConvoId);
           const acts = isGroup
-            ? [['phone','Voice',`startCall('${cid}','audio')`],['video','Video',`startCall('${cid}','video')`],['send','Invite','shareCollabInviteLink()'],['search','Search','cpOpenSearch()']]
-            : [...(embed ? [] : [['comment','Message','closeConvoProfile()']]), ['phone','Voice',`startCall('${cid}','audio')`],['video','Video',`startCall('${cid}','video')`],['search','Search','cpOpenSearch()']];
+            ? [['video','Call',`startCall('${cid}','video')`],['people','Invite','shareCollabInviteLink()'],['search','Search','cpOpenSearch()']]
+            : [...(embed ? [] : [['comment','Message','closeConvoProfile()']]), ['phone','Call',`startCall('${cid}','audio')`],['search','Search','cpOpenSearch()']];
           const memList = isGroup && typeof orderedCollabMembers === 'function' ? orderedCollabMembers(meta.members || []) : (meta.members || []);
           const canAdd = isGroup && (window.CW ? CW.allows(activeConvoId, 'add') : ((isMe(meta.createdBy) || meta.createdBy === 'me') || !!meta.membersCanAdd));
           const stats = isGroup
@@ -5238,7 +5263,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               @media (prefers-reduced-motion: reduce){.cp-rise{animation:none;}}
             </style>
             <div id="convo-profile-scroll" ${embed ? '' : 'onscroll="mgCpHeadScroll(this)"'} class="mg-cp ${embed ? '' : 'flex-1 overflow-y-auto'}" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;">
-              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Collaboration info' : 'Contact info'}</div>${isGroup ? '<span style="width:40px;flex-shrink:0"></span>' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div>`}
+              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Collaboration info' : 'Contact info'}</div>${isGroup ? '<span style="width:40px;flex-shrink:0"></span>' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div><div class="cp-dcrumb"><div class="cp-crumb"><button type="button" onclick="closeConvoProfile()">${escapeHtml(meta.name || 'Messages')}</button><i>|</i><b>${isGroup ? 'Collaboration info' : 'Contact info'}</b></div>${isGroup ? '' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div>`}
               <div class="p-5 ${window.__cpNoRise ? '' : 'cp-rise'}" style="padding-top:8px;${embed ? 'position:relative;' : ''}">
                 ${(embed && !isGroup) ? `<button onclick="toggleCpMenu(event, true)" aria-label="More" class="cp-float-more cp-press" style="top:12px;right:12px;">${cpDotsIcon()}</button>` : ''}
                 <div class="flex items-center gap-5 mb-4">
@@ -5292,7 +5317,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <div class="flat-list cp-list mg-rows">
                   ${cpRow('star','Starred messages', '', 'cpOpenStarred()')}
                   ${!isGroup && pd && pd.username ? cpRow('share','Share contact', '', 'cpShareContact()') : ''}
-                  ${isGroup ? cpRow('send','Share invite link', '', 'shareCollabInviteLink()') : ''}
+                  ${isGroup ? cpRow('shareNet','Share invite link', '', 'shareCollabInviteLink()') : ''}
                   ${cpToggleRow('bell','Notifications', notifOn, 'toggleConvoNotifPref()')}
                   ${cpToggleRow('heart','Favourite', favorited, 'toggleFavoriteConvo()')}
                 </div>
@@ -5346,11 +5371,10 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (!embed) items.push(['comment', 'Message', () => closeConvoProfile()]);
           items.push([notifOn ? 'bell' : 'bellOff', notifOn ? 'Mute' : 'Unmute', () => toggleConvoNotifPref()]);
           if (isGroup) {
-            items.push(['users', 'Members', () => openCollabMembers()]);
-            items.push(['send', 'Invite', () => shareCollabInviteLink()]);
+            items.push(['people', 'Members', () => openCollabMembers()]);
+            items.push(['people', 'Invite', () => shareCollabInviteLink()]);
           } else {
             items.push(['phone', 'Call', () => startCall(id, 'audio')]);
-            items.push(['video', 'Video', () => startCall(id, 'video')]);
           }
           items.push(['search', 'Search', () => cpOpenSearch()]);
           if (!isGroup) {
@@ -5399,6 +5423,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         };
         function cpIcon(name){
           if (name === 'users') return Icon('users','w-[22px] h-[22px]');
+          // People / invite: the app's own people icon. Share: three dots joined by lines.
+          if (name === 'people' && typeof membersOutlineIcon === 'function') return String(membersOutlineIcon('')).replace('<svg', '<svg width="22" height="22" style="width:22px;height:22px"');
+          if (name === 'shareNet') return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>`;
           return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CP_PATHS[name] || ''}</svg>`;
         }
         function cpTgIcon(name){ return cpIcon(name); }
@@ -5782,7 +5809,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 </div>
               </div>
               <div class="cv-wa-acts flex items-center flex-shrink-0" style="position:relative;">
-                <button onclick="toggleGroupCallMenu(event)" title="Call" aria-label="Call" class="cv-act cv-act-callgrp cv-call-dd">${gradIcon(Icon('video','w-5 h-5'))}<svg class="cv-call-caret" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M6 9l6 6 6-6z"/></svg></button>
+                ${meta.isMeeting ? `<button onclick="toggleGroupCallMenu(event)" title="Call" aria-label="Call" class="cv-act cv-act-callgrp cv-call-dd">${gradIcon(Icon('video','w-5 h-5'))}<svg class="cv-call-caret" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M6 9l6 6 6-6z"/></svg></button>`
+                  : meta.icon === 'users' ? `<button onclick="startCall(activeConvoId,'video')" title="Call" aria-label="Call" class="cv-act">${gradIcon(Icon('video','w-5 h-5'))}</button>`
+                  : `<button onclick="startCall(activeConvoId,'audio')" title="Call" aria-label="Call" class="cv-act">${gradIcon(Icon('phoneOutline','w-5 h-5'))}</button>`}
                 <button onclick="toggleConvoOptionsMenu()" title="More" aria-label="More" class="cv-act">${gradIcon('<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>')}</button>
               </div>
             </div>
@@ -7100,7 +7129,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           trash: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>',
           reply: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7 4 12l5 5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>',
           edit: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
-          chk: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+          chk: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
         };
         function msgSelHas(key){
           if (!msgSel) return false;
@@ -9723,6 +9752,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (payload.to && payload.to !== myCallPeerId) return;
           if (payload.kind === 'meeting_end') { meetingHandleEndSignal(); return; }
           if (payload.kind === 'meeting_reaction' || payload.kind === 'meeting_comment') { meetingReceiveExtra(payload); return; }
+          if (payload.kind === 'call_mode') { onRemoteCallMode(!!payload.video); return; }
           if (typeof payload.kind === 'string' && payload.kind.indexOf('ct_') === 0) { try { if (window.CT) CT.onSignal(payload, callPeers[payload.from]); } catch (e) { console.warn('call tools signal', e); } return; }
           if (payload.kind === 'state') {
             const stateEntry = callPeers[payload.from];
@@ -10024,7 +10054,14 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         // ---- Call controls (mute/video/minimize/end) ----
-        function toggleCallControl(key){
+        async function toggleCallControl(key){
+          if (key === 'camOff' && callState.camOff && callState.type === 'video' && !(callLocalStream && callLocalStream.getVideoTracks().length)) {
+            const t = await addCallCameraTrack();
+            if (!t) return;
+            callState.camOff = false;
+            applyCallTrackStates(); broadcastMyCallState(); redrawCallScreen();
+            return;
+          }
           callState[key] = !callState[key];
           applyCallTrackStates();
           if (key === 'muted' || key === 'camOff') broadcastMyCallState();
@@ -10217,6 +10254,10 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             .cu-glass:active{transform:scale(.93);background:var(--cu-soft2);}
             .cu-glass .cu-count{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#1e90ff;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;}
             .cu-title{flex:1;min-width:0;text-align:center;}
+            .cu-top.cu-top2{flex-direction:column;align-items:stretch;gap:2px;}
+            .cu-top2 .cu-top-row{display:flex;align-items:center;gap:10px;min-width:0;}
+            .cu-top2 .cu-title-name{flex:1;min-width:0;text-align:left;}
+            .cu-top2 .cu-status2{display:flex;justify-content:center;gap:10px;margin-top:2px;text-align:center;}
             .cu-title-name{font-family:'Gendy','Montserrat',sans-serif;font-weight:700;font-size:17px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
             .cu-status{display:inline-flex;align-items:center;gap:6px;margin-top:3px;font-size:12.5px;color:var(--cu-sub);font-variant-numeric:tabular-nums;}
             .cu-dot{width:7px;height:7px;border-radius:50%;background:#34d399;animation:cuPulse 1.8s infinite;}
@@ -10581,6 +10622,81 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         // ---- Flip front/back camera (swaps the video track live, peers keep their connection) ----
+        // ---- One-to-one calls start as voice; either person can switch to video and back ----
+        function callVideoSender(pc){
+          const s = pc.getSenders().find(x => x.track && x.track.kind === 'video');
+          if (s) return s;
+          try { const t = pc.getTransceivers().find(t => t.receiver && t.receiver.track && t.receiver.track.kind === 'video' && t.sender && !t.sender.track && t.direction !== 'inactive'); return t ? t.sender : null; } catch (e) { return null; }
+        }
+        async function addCallCameraTrack(){
+          let track = null;
+          try {
+            const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+            track = s.getVideoTracks()[0];
+          } catch (e) { callToast("Couldn't turn on the camera"); return null; }
+          if (!callState.convoId) { track.stop(); return null; }
+          if (!callLocalStream) callLocalStream = new MediaStream();
+          callLocalStream.getVideoTracks().forEach(t => { callLocalStream.removeTrack(t); t.stop(); });
+          callLocalStream.addTrack(track);
+          callState.facing = 'user';
+          for (const [pid, e] of Object.entries(callPeers)) {
+            if (!e.pc) continue;
+            const snd = callVideoSender(e.pc);
+            if (snd) { snd.replaceTrack(track).catch(() => {}); continue; }
+            try {
+              e.pc.addTrack(track, callLocalStream);
+              const offer = await e.pc.createOffer();
+              await e.pc.setLocalDescription(offer);
+              sendCallSignal({ kind: 'offer', sdp: offer, to: pid });
+            } catch (er) { console.warn('add camera', er); }
+          }
+          return track;
+        }
+        function dropCallCameraTrack(){
+          if (!callLocalStream) return;
+          callLocalStream.getVideoTracks().forEach(t => { callLocalStream.removeTrack(t); t.stop(); });
+          Object.values(callPeers).forEach(e => { const snd = e.pc && e.pc.getSenders().find(x => x.track && x.track.kind === 'video'); if (snd) snd.replaceTrack(null).catch(() => {}); });
+        }
+        function redrawCallScreen(){
+          const screen = document.getElementById('call-screen');
+          if (screen) screen.outerHTML = callHTML();
+          attachCallLocalVideo();
+          attachCallRemoteVideo();
+        }
+        async function switchCallToVideo(){
+          if (!callState.convoId || callState.type === 'video') return;
+          const t = await addCallCameraTrack();
+          if (!t) return;
+          callState.type = 'video'; callState.camOff = false;
+          applyCallTrackStates();
+          sendCallSignal({ kind: 'call_mode', video: true });
+          broadcastMyCallState();
+          redrawCallScreen();
+        }
+        function switchCallToVoice(){
+          if (!callState.convoId || callState.type !== 'video') return;
+          dropCallCameraTrack();
+          callState.type = 'audio'; callState.camOff = true; callState.swapped = false;
+          sendCallSignal({ kind: 'call_mode', video: false });
+          broadcastMyCallState();
+          redrawCallScreen();
+        }
+        // The other person switched: show video with your camera off (tap Camera to join in), or go back to voice
+        function onRemoteCallMode(video){
+          if (!callState.convoId || isMeetingConvo(callState.convoId)) return;
+          if (video && callState.type !== 'video') {
+            callState.type = 'video';
+            callState.camOff = !(callLocalStream && callLocalStream.getVideoTracks().length);
+            redrawCallScreen();
+            callToast('Video is on. Tap Camera to turn yours on.');
+          } else if (!video && callState.type === 'video') {
+            dropCallCameraTrack();
+            callState.type = 'audio'; callState.camOff = true; callState.swapped = false;
+            redrawCallScreen();
+            callToast('Switched to a voice call');
+          }
+        }
+
         async function flipCallCamera(){
           if (!callLocalStream || callState.camOff) return;
           const next = callState.facing === 'environment' ? 'user' : 'environment';
@@ -10947,16 +11063,18 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const ctls = [];
           // Video calls and meetings: one pill of round icons. Voice calls: a labelled panel.
           if (isVideo || isMeetingCall) {
-            ctls.push(cuCtlHTML(isMeetingCall ? { id: 'meeting-more-btn', onclick: 'toggleMeetingMenu()', icon: 'dotsH', label: 'More', on: !!meetingSheet } : callMoreBtnSpec()));
-            ctls.push(cuCtlHTML({ id: 'call-secondary-btn', onclick: "toggleCallControl('camOff')", icon: callState.camOff ? 'cameraOff' : 'video', label: callState.camOff ? 'Start video' : 'Camera', on: callState.camOff }));
+            // Video calls and meetings use the same labelled bar as voice calls
             ctls.push(cuCtlHTML({ id: 'call-mute-btn', onclick: "toggleCallControl('muted')", icon: callState.muted ? 'micOff' : 'mic', label: callState.muted ? 'Unmute' : 'Mute', on: callState.muted }));
+            ctls.push(cuCtlHTML({ id: 'call-secondary-btn', onclick: "toggleCallControl('camOff')", icon: callState.camOff ? 'cameraOff' : 'video', label: callState.camOff ? 'Start video' : 'Camera', on: callState.camOff }));
+            ctls.push(cuCtlHTML(isMeetingCall ? { id: 'meeting-more-btn', onclick: 'toggleMeetingMenu()', icon: 'dotsH', label: 'More', on: !!meetingSheet } : callMoreBtnSpec()));
           } else {
             ctls.push(cuCtlHTML({ id: 'call-mute-btn', onclick: "toggleCallControl('muted')", icon: callState.muted ? 'micOff' : 'mic', label: callState.muted ? 'Unmute' : 'Mute', on: callState.muted }));
             ctls.push(cuCtlHTML({ id: 'call-secondary-btn', onclick: "toggleCallControl('speaker')", icon: 'volume', label: 'Speaker', on: callState.speaker }));
+            if (callState.connected && !isGroupCallConvo(callState.convoId)) ctls.push(cuCtlHTML({ id: 'call-video-btn', onclick: 'switchCallToVideo()', icon: 'video', label: 'Video' }));
             ctls.push(cuCtlHTML(callMoreBtnSpec()));
           }
           ctls.push(cuCtlHTML({ onclick: 'endCall()', icon: 'phoneHangup', label: isMeetingCall ? 'Leave' : 'End', end: true, title: isMeetingCall ? 'Leave meeting' : 'End call' }));
-          return `<div class="cu-bar-inner ${(isVideo || isMeetingCall) ? 'cu-pillbar' : 'cu-voicegrid'}">${ctls.join('')}</div>`;
+          return `<div class="cu-bar-inner cu-voicegrid${ctls.length === 5 ? ' cu-v5' : ''}">${ctls.join('')}</div>`;
         }
 
         function callAdminBarHTML(){
@@ -10976,7 +11094,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (callState.statusOverride) {
             statusHTML = `${escapeHtml(callState.statusOverride)}`;
           } else if (callState.connected) {
-            statusHTML = `${(isMeetingCall || isGroup) ? `${peopleCount} in ${isMeetingCall ? 'meeting' : 'call'} · ` : ''}<span id="call-timer">${formatCallTime(callState.seconds)}</span>`;
+            statusHTML = `${(isMeetingCall || isGroup) ? `<span>${peopleCount} in ${isMeetingCall ? 'meeting' : 'call'}</span>` : ''}<span id="call-timer">${formatCallTime(callState.seconds)}</span>`;
           } else {
             statusHTML = `${isVideo ? 'Video calling…' : 'Calling…'}`;
           }
@@ -10986,22 +11104,22 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           // Desktop: the same breadcrumb page header as the live lecture session (name | call type), with the timer on the right and no extra back arrow
           const isDeskCall = window.innerWidth >= 1100;
           const callKindLabel = isMeetingCall ? 'Meeting' : ((isGroup ? 'Group ' : '') + (isVideo ? 'video call' : 'voice call')).replace(/^./, ch => ch.toUpperCase());
-          const deskHeader = isDeskCall ? `<div id="call-header" class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="minimizeCall()"><span id="call-display-name">${escapeHtml(callDisplayName(meta))}</span></button><i>|</i><b>${callKindLabel}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;gap:10px;">${callStatusInMiddle() ? '' : statusHTML}${isMeetingCall ? headRight : ''}</div></div>` : '';
+          const deskHeader = isDeskCall ? `<div id="call-header" class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="if(!(window.CT&&CT.back&&CT.back()))minimizeCall()"><span id="call-display-name">${escapeHtml(callDisplayName(meta))}</span></button><i>|</i><b>${callKindLabel}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;gap:10px;">${callStatusInMiddle() ? '' : statusHTML}${isMeetingCall ? headRight : ''}</div></div>` : '';
           return `
             <div id="call-screen" class="cu-screen${isDeskCall ? ' lc-desk' : ''}" style="padding-top:var(--top-safe-pad);">
               ${isDeskCall ? deskHeader : `
-              <div id="call-header" class="cu-top">
-                <button onclick="minimizeCall()" title="Back" class="cu-glass">${IconBold('back', 'w-5 h-5')}</button>
-                <div class="cu-title">
+              <div id="call-header" class="cu-top cu-top2">
+                <div class="cu-top-row">
+                  <button onclick="if(!(window.CT&&CT.back&&CT.back()))minimizeCall()" title="Back" class="cu-glass">${IconBold('back', 'w-5 h-5')}</button>
                   <div id="call-display-name" class="cu-title-name">${escapeHtml(callDisplayName(meta))}</div>
-                  ${callStatusInMiddle() ? '' : `<div class="cu-status">${statusHTML}</div>`}
+                  ${isMeetingCall ? headRight : (isGroup && window.CT) ? `<button onclick="CT.people()" title="People on the call" aria-label="People on the call" class="cu-glass cu-ppl">${typeof membersOutlineIcon === 'function' ? String(membersOutlineIcon('')).replace('<svg', '<svg width="22" height="22" style="width:22px;height:22px"') : Icon('users','w-5 h-5')}<span class="cu-ppl-n">${peopleCount}</span></button>` : ''}
                 </div>
-                ${headRight}
+                ${callStatusInMiddle() ? '' : `<div class="cu-status cu-status2">${statusHTML}</div>`}
               </div>`}
               ${callState.mediaError && isVideo ? (/denied/i.test(callState.mediaError) ? `<button type="button" class="cu-grant" onclick="grantCameraMicAccess('call')">Tap to grant camera/mic access</button>` : `<div class="cu-grant cu-grant-text">${escapeHtml(callState.mediaError)}</div>`) : ''}
               ${callAdminBarHTML()}
               <div class="cu-stage" id="call-stage-wrap">${callStageHTML()}</div>
-              ${(!isMeetingCall && window.CT) ? `<div id="ct-layer">${CT.layerHTML()}</div>` : ''}
+              ${(!isMeetingCall && window.CT && /^collab-/.test(String(callState.convoId))) ? `<div id="ct-layer">${CT.layerHTML()}</div>` : ''}
               <div id="call-controls-bar" class="cu-bar">${callControlsHTML()}</div>
               ${isMeetingCall ? meetingOverlaysHTML() : `<div id="call-sheets-region">${callMoreSheetHTML()}</div>`}
             </div>`;
@@ -11361,6 +11479,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <button type="button" onclick="meetingNewBack()" class="nm-back" aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
                 <div class="nm-title">${scheduled ? 'Schedule meeting' : 'Live meeting'}</div>
               </div>
+              <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="meetingNewBack()">${postTo ? escapeHtml(postTo.name || 'Messages') : 'Messages'}</button><i>|</i><b>${scheduled ? 'Schedule meeting' : 'Live meeting'}</b></div></div>
               <div class="nm-body no-scrollbar">
                 ${postTo ? `<div class="nm-note">The link goes into ${escapeHtml(postTo.name || 'the collaboration')} once it is scheduled. Everyone there can ask for a reminder.</div>` : ''}
                 <label class="nm-lbl" for="meeting-title-input">Title</label>
@@ -11427,6 +11546,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             .nm-page{display:flex;flex-direction:column;height:100%;min-height:0;background:#fff;color:#111827;}
             body.dark-mode .nm-page{background:#121212;color:#f2f2f2;}
             .nm-head{display:flex;align-items:center;gap:14px;padding-left:18px;padding-right:18px;padding-bottom:12px;flex-shrink:0;}
+            @media (min-width:1100px){ .nm-page .nm-head{display:none !important;} .nm-page > .ov-dcrumb-hdr{margin-bottom:6px !important;} }
             .nm-back{width:40px;height:40px;display:flex;align-items:center;justify-content:center;margin-left:-8px;color:inherit;background:none;}
             .nm-title{font-family:Gendy,Inter,sans-serif;font-size:24px;color:#1e90ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
             body.dark-mode .nm-title{color:#f2f2f2;}

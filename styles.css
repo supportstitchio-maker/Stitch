@@ -16263,10 +16263,11 @@ html body.dark-mode #convo-attach-sheet .cv-attach-label:not(#_){ color:#d1d5db;
 body.dark-mode .cv-editlive{background:#2f2f32;color:#f2f2f2}
 .cv-editlive-h{flex-shrink:0;padding:7px 12px;border-radius:12px;corner-shape:squircle;background:#1e90ff;color:#fff;font:600 12.5px Inter,sans-serif;border:0}
 body.dark-mode .cv-editlive-h{background:#f2f2f2;color:#121212}
-/* Messages (phones): like WhatsApp, the search bar and the pills scroll away under the header
-   and only come back at the very top. While a search is being typed, the box stays put. */
+/* Messages (phones): the search bar and the pills slide away under the header when you scroll down,
+   and come straight back as soon as you scroll up. While a search is being typed, the box stays put. */
 @media (max-width:1099px){
-  html body #screen #inbox-searchbar:not(:has(input)):not(#_), html body #screen #inbox-filterbar:not(#_){ position:relative !important; top:auto !important; z-index:1 !important; }
+  html body #screen #inbox-searchbar:not(#_), html body #screen #inbox-filterbar:not(#_){ z-index:1 !important; transition:transform .26s cubic-bezier(.2,.8,.2,1); will-change:transform; }
+  html body #screen.inb-hide #inbox-searchbar:not(:has(input)):not(#_), html body #screen.inb-hide #inbox-filterbar:not(#_){ transform:translateY(calc(-1 * var(--inb-hh, 120px))); }
   html body #screen #inbox-titlebar:not(#_){ z-index:15 !important; }  /* below the chat overlay (z 20) */
 }
 /* Chat header: the back button keeps the same size in light and dark mode, so the picture never
@@ -16319,3 +16320,102 @@ html body:not(.dark-mode) .nc-ck-on svg{ color:#fff !important; }
 /* Squircle search bars in Send in a chat and Schedule meeting (one outline, no pill inside) */
 html body .cw-sic-search.cw-sic-search.cw-sic-search:not(#_):not(#__), html body .nm-search.nm-search.nm-search:not(#_):not(#__){ border-radius:16px !important; corner-shape:squircle !important; box-shadow:none !important; }
 html body .cw-sic-search input:not(#_):not(#__), html body .nm-search input:not(#_):not(#__){ border:0 !important; border-radius:0 !important; background:transparent !important; background-color:transparent !important; box-shadow:none !important; padding:0 !important; height:100% !important; outline:none !important; }
+
+/* Calls: the name is white in dark mode, and the round controls and sheet tiles sit flat with no shadow */
+body.dark-mode #call-display-name, body.dark-mode .cu-title-name{ color:#f2f2f2 !important; -webkit-text-fill-color:#f2f2f2 !important; background:none !important; }
+#overlay #call-screen .cu-ctl .cu-ctl-btn, #overlay #call-screen .cu-ctl,
+#call-controls-bar#call-controls-bar .cu-ctl .cu-ctl-btn, #call-controls-bar#call-controls-bar button.cu-ctl,
+.cu-bsheet .cu-tile2, .cu-bsheet .cu-emoji-btn, .cu-bsheet .cu-handpill{ box-shadow:none !important; filter:none !important; }
+
+/* Every switch in the app uses the same spring as Settings */
+html body .cw-tog{ transition:background .25s !important; }
+html body .cw-tog::after{ transition:transform .5s cubic-bezier(.34,1.56,.64,1) !important; }
+html body .lw-tog i{ transition:background .25s !important; }
+html body .lw-tog i::after{ left:3px !important; transform:translateX(0); transition:transform .5s cubic-bezier(.34,1.56,.64,1) !important; }
+html body .lw-tog input:checked + i::after{ left:3px !important; transform:translateX(16px); }
+@keyframes swStretchK{ 0%{ width:22px; } 40%{ width:30px; } 100%{ width:22px; } }
+@keyframes swStretchS{ 0%{ width:18px; } 40%{ width:25px; } 100%{ width:18px; } }
+html body .cw-tog.sw-go::after{ animation:swStretchK .5s ease-out; }
+html body .op-tg.sw-go i{ animation:swStretchK .5s ease-out; }
+html body .lw-tog i.sw-go::after, html body .cqi-tg.sw-go::after{ animation:swStretchS .5s ease-out; }
+@media (prefers-reduced-motion: reduce){ html body .cw-tog::after, html body .lw-tog i::after{ transition:none !important; } html body .sw-go::after, html body .sw-go i{ animation:none !important; } }
+/* One-to-one voice call: five buttons in one row (Mute, Speaker, Video, More, End) */
+#call-controls-bar#call-controls-bar#call-controls-bar#call-controls-bar#call-controls-bar#call-controls-bar .cu-bar-inner.cu-voicegrid.cu-v5{ grid-template-columns:repeat(5,minmax(0,1fr)) !important; max-width:460px !important; }
+#call-controls-bar#call-controls-bar#call-controls-bar#call-controls-bar#call-controls-bar#call-controls-bar .cu-bar-inner.cu-voicegrid.cu-v5 > button.cu-ctl .cu-ctl-btn{ width:52px !important; height:52px !important; }
+
+/* Pull-up sheets: the dimmed background is plain black everywhere (no navy tint) */
+html body .cu-backdrop, html body .lw-scrim, html body #del-acct-scrim, html body .msg-sel-scrim, html body .pro3-scrim,
+html body .pay-rc-scrim, html body .admin-scrim, html body .convo-sheet-scrim, html body .ws-sheet-bg{ background:rgba(0,0,0,.5) !important; }
+@media (min-width:1100px){
+  html body .dsk-scrim-dim, html body .confirm-sheet-wrap, html body #callNotesModal, html body #lectureAddModal, html body #notifDetailModal,
+  html body .convo-sheet-scrim.items-end, html body div:has(> .share-sheet-panel), html body #planner-sheet, html body .gc-wrap,
+  html body #careerSubscribeModal.pro-page{ background:rgba(0,0,0,.5) !important; }
+}
+/* A sheet pulled up to full height */
+.sheet-full{ max-height:94vh !important; }
+/* Live file sheets: the main button is dark grey in dark mode, Gendy on a squircle */
+body.dark-mode .lw-btn.p{ background:#2f2f32 !important; color:#f2f2f2 !important; }
+.lw-sheet .lw-btn.p[data-go]{ height:50px; border-radius:16px; corner-shape:squircle; font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:17px; }
+
+/* ---- Message select mode (phones and desktop): one tidy column of circles on the left,
+   a soft full-width highlight on chosen rows, and a bar that matches light and dark mode ---- */
+html body #convo-log [data-cv-key]:not(#_){ position:relative; transition:background .15s ease; }
+html body .msg-select-active #convo-log [data-cv-key]:not(#_){ padding-left:46px; margin-left:-14px; margin-right:-14px; padding-right:14px; border-radius:0; cursor:pointer; }
+html body #convo-log .msg-sel-cb:not(#_){ position:absolute; left:16px; top:50%; transform:translateY(-50%); margin:0; width:24px; height:24px; border-radius:50%;
+  border:2px solid #c4cad4; background:transparent; display:flex; align-items:center; justify-content:center; color:#fff; transition:background .15s ease, border-color .15s ease, transform .15s ease; }
+html body #convo-log .msg-sel-cb.on:not(#_){ background:#1e90ff; border-color:#1e90ff; color:#fff; transform:translateY(-50%) scale(1.04); }
+html body #convo-log [data-cv-key].msg-sel-on:not(#_){ background:rgba(30,144,255,.08); border-radius:0; }
+html body.dark-mode #convo-log .msg-sel-cb:not(#_){ border-color:#5f5f64; }
+html body.dark-mode #convo-log .msg-sel-cb.on:not(#_){ background:#f2f2f2; border-color:#f2f2f2; color:#121212; }
+html body.dark-mode #convo-log [data-cv-key].msg-sel-on:not(#_){ background:rgba(255,255,255,.07); }
+html body #msg-select-bar:not(#_){ display:flex; align-items:center; gap:4px; height:auto; min-height:64px; padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px); background:#fff; border-top:1px solid #eef0f3; color:#374151; }
+html body #msg-select-bar .msg-sel-count:not(#_){ font-family:'Gendy','Montserrat',sans-serif; font-weight:400; font-size:17px; color:#111827; white-space:nowrap; margin-left:4px; }
+html body #msg-select-bar .msg-sel-ic:not(#_){ width:44px; height:44px; border-radius:14px; corner-shape:squircle; flex-shrink:0; }
+html body #msg-select-bar .msg-sel-ic:active:not([disabled]){ background:rgba(0,0,0,.06); }
+html body #msg-select-bar .msg-sel-del:not(#_){ color:#ef4444; }
+html body.dark-mode #msg-select-bar:not(#_){ background:#121212; border-top-color:#262626; color:#e6e6e6; }
+html body.dark-mode #msg-select-bar .msg-sel-count:not(#_){ color:#f2f2f2; }
+html body.dark-mode #msg-select-bar .msg-sel-ic:active:not([disabled]){ background:rgba(255,255,255,.08); }
+
+/* Calls: no shadows on the round buttons, pills and sheet tiles (light and dark), and a squircle Mute everyone pill */
+html body #overlay .cu-glass:not(#_), html body #overlay .cu-pill:not(#_), html body #overlay .cu-handpill:not(#_), html body #overlay .cu-tile2:not(#_),
+html body #overlay .cu-soft-btn:not(#_), html body #overlay .cu-ctl .cu-ctl-btn:not(#_), html body .cu-bsheet .cu-tile2:not(#_), html body .ct-hand:not(#_){ box-shadow:none !important; }
+html body #call-screen #call-admin-bar .cu-pill:not(#_):not(#__){ border-radius:14px !important; corner-shape:squircle !important; height:38px; padding:0 14px; }
+html body.dark-mode .cu-bsheet .cu-tile2:not(#_), html body.dark-mode .ct-hand:not(#_){ background:#2a2a2c !important; }
+/* Call header (phones): a smaller name that ends in dots when it is long */
+html body #call-screen .cu-top2 .cu-title-name:not(#_){ font-size:15.5px !important; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+html body #call-screen .cu-top2 .cu-status2:not(#_){ font-size:13px !important; justify-content:center; padding-left:0 !important; }
+
+/* Video calls: the picture fills the space with straight edges (no rounded corners) */
+html body #call-screen #call-stage-wrap:not(#_){ padding-left:0 !important; padding-right:0 !important; }
+html body #call-screen #call-stage-wrap .cu-tile:not(.cu-pip):not(#_), html body #call-screen #call-stage-wrap .cu-spk-cell:not(#_),
+html body #call-screen #call-stage-wrap .cu-grid > *:not(#_), html body #call-screen #call-stage-wrap > div:not(.cu-pip):not(#_){ border-radius:0 !important; corner-shape:round !important; }
+/* Group and collaboration calls: people button at the top right, with how many are on the call */
+html body #call-screen .cu-ppl:not(#_){ position:relative; width:auto; min-width:44px; height:40px; padding:0 10px; gap:6px; border-radius:13px !important; corner-shape:squircle; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+html body #call-screen .cu-ppl-n:not(#_){ font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+
+/* Profile pictures without a photo: soft colours (same person, same colour), light and dark */
+.avt0{background:#dbeafe !important;color:#374151 !important}.avt1{background:#e5e7eb !important;color:#374151 !important}
+.avt2{background:#fde68a !important;color:#374151 !important}.avt3{background:#dcfce7 !important;color:#374151 !important}
+.avt4{background:#fce7f3 !important;color:#374151 !important}.avt5{background:#e0e7ff !important;color:#374151 !important}
+.avt6{background:#ffedd5 !important;color:#374151 !important}.avt7{background:#ccfbf1 !important;color:#374151 !important}
+body.dark-mode .avt0{background:#1e3a5f !important;color:#dbeafe !important}body.dark-mode .avt1{background:#3a3a3d !important;color:#e5e7eb !important}
+body.dark-mode .avt2{background:#5c4a12 !important;color:#fde68a !important}body.dark-mode .avt3{background:#14432a !important;color:#dcfce7 !important}
+body.dark-mode .avt4{background:#5a1f3d !important;color:#fce7f3 !important}body.dark-mode .avt5{background:#2e3168 !important;color:#e0e7ff !important}
+body.dark-mode .avt6{background:#5a3416 !important;color:#ffedd5 !important}body.dark-mode .avt7{background:#134e4a !important;color:#ccfbf1 !important}
+
+/* Desktop: Contact info / Collaboration info use the same breadcrumb header as other desktop pages */
+.cp-dcrumb{display:none}
+@media (min-width:1100px){
+  .mg-cp .mg-cphead{display:none !important}
+  .mg-cp .cp-dcrumb{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;padding:calc(var(--top-safe-pad,0px) + 6px) 20px 12px;border-bottom:1px solid var(--ws-line,#eceef1);background:var(--ws-bg,#fff);margin-bottom:6px}
+  body.dark-mode .mg-cp .cp-dcrumb{background:#121212;border-bottom-color:#262626}
+  .cp-crumb{display:flex;align-items:center;gap:10px;flex:1;min-width:0;font-size:14.5px;font-weight:500}
+  .cp-crumb button{border:0;background:none;padding:6px 0;color:var(--ws-sub,#6b7280);font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%;cursor:pointer}
+  .cp-crumb button:hover{color:var(--ws-ink,#111827)}
+  .cp-crumb i{font-style:normal;color:#b6c0cf}
+  body.dark-mode .cp-crumb i{color:#4b5563}
+  .cp-crumb b{color:var(--ws-ink,#111827);font-weight:600;white-space:nowrap}
+  body.dark-mode .cp-crumb b{color:#f2f2f2}
+  body.dark-mode .cp-crumb button{color:#9aa3b2}
+}

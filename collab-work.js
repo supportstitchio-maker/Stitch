@@ -16,6 +16,10 @@
   function meta(cid){ try { return (typeof convoMeta !== 'undefined' && convoMeta[cid]) || null; } catch (e) { return null; } }
   function isCollab(cid){ return !!cid && String(cid).indexOf('collab-') === 0; }
   function isMeId(id){ var my = me().id; return !!id && (id === my || id === 'me' || (typeof isMe === 'function' && isMe(id))); }
+  /* Soft colours for profile pictures without a photo: each person always gets the same one */
+  var AVN = 8;
+  function avTint(seed){ seed = String(seed || '?'); var h = 0; for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return 'avt avt' + (h % AVN); }
+  window.stittchAvTint = avTint;
   function first(n){ return String(n || '').trim().split(/\s+/)[0] || 'Someone'; }
   function isUuid(s){ return /^[0-9a-f-]{36}$/i.test(String(s || '')); }
   function isDesk(){ return window.innerWidth >= 1100; }
@@ -53,7 +57,9 @@
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     download: '<path d="M12 4v12M7.5 11.5L12 16l4.5-4.5"/><path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    star: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'
+    star: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',
+    exam: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.6M10 3h4M12 3v3M18.2 6.8l1.4-1.4"/>',
+    practice: '<path d="M20 11a8 8 0 0 0-14.3-4.9M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9M20 20v-4h-4"/>'
   };
   function ic(n, s, sw){ s = s || 22; return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (PATH[n] || '') + '</svg>'; }
   function people(s){ s = s || 22; try { if (typeof membersOutlineIcon === 'function') return String(membersOutlineIcon('')).replace('<svg', '<svg width="' + s + '" height="' + s + '" style="width:' + s + 'px;height:' + s + 'px;flex-shrink:0"'); } catch (e) {} return ic('person', s); }
@@ -67,18 +73,32 @@
     st.textContent = [
       '.cw-qra{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 2px 4px}.cw-qb{height:50px;border-radius:16px;corner-shape:squircle;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600}.cw-qb.g{background:var(--lw-surf,#f1f3f5);color:var(--lw-ink,#111)}.cw-qb.p{background:#1e90ff;color:#fff}body.dark-mode .cw-qb.g{background:#1e1e1e;color:#f2f2f2}body.dark-mode .cw-qb.p{background:#2f2f32;color:#f2f2f2}' +
       '.cw-sic-search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;margin:2px 0 10px;border-radius:16px;corner-shape:squircle;border:1px solid #e5e7eb;background:#f9fafb;color:#9ca3af}body.dark-mode .cw-sic-search{background:#1e1e1e;border-color:#2f2f32}.cw-sic-search input{flex:1;min-width:0;height:100%;border:0 !important;outline:none;background:transparent !important;box-shadow:none !important;padding:0 !important;border-radius:0 !important;font-size:15.5px;color:var(--lw-ink,#111)}' +
-      '.cw-sic-list{max-height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-bottom:6px}' +
+      '.cw-sic-list{display:flex;flex-direction:column;gap:4px;padding-bottom:6px}' +
+      '.cw-sic-search{position:sticky;top:0;z-index:2}.cw-sic-sheet .lw-sbody{position:relative}' +
+      '@media (max-width:1099px){.lw-sheet.cw-sic-sheet{height:64vh;max-height:94vh;transition:height .32s cubic-bezier(.2,.8,.2,1)}.lw-sheet.cw-sic-sheet.full{height:94vh}}' +
       '.cw-sic-row{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:8px 10px;border-radius:16px;corner-shape:squircle;text-align:left;background:none;color:var(--lw-ink,#111)}.cw-sic-row:active{background:var(--lw-surf,#f1f3f5)}body.dark-mode .cw-sic-row{color:#f2f2f2}body.dark-mode .cw-sic-row:active{background:#1e1e1e}' +
       '.cw-sic-av{width:44px;height:44px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#e5e7eb;color:#4b5563}.cw-sic-av img{width:100%;height:100%;object-fit:cover}.cw-sic-in{font-size:14px;font-weight:600}body.dark-mode .cw-sic-av{background:#2f2f32;color:#e5e7eb}' +
       '.cw-sic-nm{flex:1;min-width:0;font-size:16.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.cw-page{--c-bg:#fff;--c-surf:#f4f5f7;--c-line:#eceef1;--c-ink:#111;--c-txt:#1f2937;--c-sub:#6b7280;--c-blue:#1e90ff;--c-head:#1e90ff;position:fixed;inset:0;z-index:8800;background:var(--c-bg);color:var(--c-txt);display:flex;flex-direction:column;font-family:Inter,Montserrat,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;animation:cwIn .2s ease}',
       'body.dark-mode .cw-page{--c-bg:#121212;--c-surf:#1e1e1e;--c-line:#262626;--c-ink:#f2f2f2;--c-txt:#e6e6e6;--c-sub:#9aa3b2;--c-head:#f2f2f2}',
       '@media(min-width:1100px){.cw-page{left:auto;width:520px;border-left:1px solid var(--c-line);box-shadow:-10px 0 30px rgba(15,35,80,.10)}}',
+      '.cw-dcrumb{display:none}',
+      '@media(min-width:1100px){.cw-page .cw-hd{display:none !important}.cw-dcrumb{display:flex;align-items:center;gap:10px;flex-shrink:0;padding:calc(var(--top-safe-pad,0px) + 18px) 20px 12px;border-bottom:1px solid var(--c-line);margin-bottom:6px;background:var(--c-bg)}' +
+        '.cw-crumb{display:flex;align-items:center;gap:10px;flex:1;min-width:0;font-size:14.5px;font-weight:500;overflow:hidden}' +
+        '.cw-crumb button{border:0;background:none;padding:6px 0;color:var(--c-sub);font:inherit;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis;flex-shrink:1;min-width:0;cursor:pointer}.cw-crumb button:hover{color:var(--c-ink)}' +
+        '.cw-crumb i{font-style:normal;color:#b6c0cf;flex-shrink:0}body.dark-mode .cw-crumb i{color:#4b5563}' +
+        '.cw-crumb b{color:var(--c-ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;max-width:60%}' +
+        '.cw-dhr{display:flex;align-items:center;gap:6px;flex-shrink:0}}',
       '@keyframes cwIn{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}',
       '.cw-hd{display:flex;align-items:center;gap:6px;padding:calc(var(--top-safe-pad,0px) + 8px) 8px 8px;flex-shrink:0}',
       '.cw-hd .cw-b{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--c-head);background:none;border:0}',
       '.cw-ttl{flex:1;min-width:0;font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:19px;color:var(--c-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.cw-bd{flex:1;overflow-y:auto;padding:4px 18px 24px;-webkit-overflow-scrolling:touch}',
+      '.cw-bd{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior-x:none;padding:4px 18px 24px;-webkit-overflow-scrolling:touch;min-width:0}',
+      '.cw-page{overflow:hidden;max-width:100vw}.cw-bd input,.cw-bd textarea,.cw-bd select{min-width:0;max-width:100%;box-sizing:border-box}.cw-bd > *{min-width:0;max-width:100%}',
+      '.cw-hd{transition:margin-top .26s cubic-bezier(.2,.8,.2,1);position:relative;z-index:2;background:var(--c-bg)}.cw-page.hd-hide .cw-hd > *{opacity:0;transition:opacity .15s}',
+      '.cw-pills{touch-action:pan-x}',
+      '.cw-imp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:2px 0 14px;border:1px dashed var(--c-line2,#cfd5dd);border-radius:16px;corner-shape:squircle;background:none;color:var(--c-txt)}.cw-imp-ic{color:#1e90ff;flex-shrink:0;display:flex}body.dark-mode .cw-imp{border-color:#3a3a3d}body.dark-mode .cw-imp-ic{color:#f2f2f2}.cw-imp b{display:block;font-size:14.5px;font-weight:600}.cw-imp small{display:block;font-size:12.5px;color:var(--c-sub);margin-top:2px;line-height:1.35}',
+      '.cw-f input,.cw-f select,.cw-f textarea{width:100%;min-width:0;max-width:100%}.cw-f input[type=datetime-local],.cw-f input[type=date]{-webkit-appearance:none;appearance:none;display:block}',
       '.cw-ft{flex-shrink:0;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:10px}',
       '.cw-pb{flex:1;height:50px;border:0;border-radius:18px;corner-shape:squircle;background:#1e90ff;color:#fff;font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:16px;letter-spacing:.01em}',
       '.cw-pb.g{background:var(--c-surf);color:var(--c-txt)}',
@@ -92,9 +112,11 @@
       'body.dark-mode .cw-dot.cur{outline-color:#f2f2f2}',
       '.cw-pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 0 10px}',
       '.cw-pills::-webkit-scrollbar{display:none}',
-      '.cw-pill{flex-shrink:0;height:34px;padding:0 15px;border-radius:13px;corner-shape:squircle;background:var(--c-surf);color:var(--c-sub);font-family:Gendy,Montserrat,sans-serif;font-size:13.5px;font-weight:400;border:0}',
-      '.cw-pill.on{background:#1e90ff;color:#fff}',
-      'body.dark-mode .cw-pill.on{background:#f2f2f2;color:#121212}',
+      /* same pills as Messages and Opportunities: outlined, the chosen one gets a light tint and a coloured outline */
+      '.cw-pill{flex-shrink:0;height:38px;padding:0 15px;border-radius:16px;corner-shape:squircle;background:#fff;color:#1f2937;font-family:Gendy,Montserrat,sans-serif;font-size:13px;font-weight:600;border:1px solid rgba(156,163,175,.45);white-space:nowrap}',
+      '.cw-pill.on{background:#eef6ff;color:#1e90ff;border-color:#1e90ff}',
+      'body.dark-mode .cw-pill{background:#1e1e1e;color:#f2f2f2;border-color:rgba(255,255,255,.18)}',
+      'body.dark-mode .cw-pill.on{background:#2e2e2e;color:#fff;border-color:rgba(255,255,255,.5)}',
       '.cw-row{display:flex;align-items:center;gap:13px;width:100%;padding:13px 0;border:0;border-bottom:1px solid var(--c-line);background:none;text-align:left;color:inherit}',
       '.cw-row:last-child{border-bottom:0}',
       '.cw-row .cw-ri{width:24px;display:flex;justify-content:center;color:var(--c-sub);flex-shrink:0}',
@@ -107,6 +129,14 @@
       '.cw-av{width:36px;height:36px;border-radius:50%;background:#e5e7eb;color:#374151;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0;overflow:hidden}',
       'body.dark-mode .cw-av{background:#2f2f32;color:#f2f2f2}',
       '.cw-av img{width:100%;height:100%;object-fit:cover}',
+      '.cw-grow{display:flex;align-items:center;gap:13px;width:100%;padding:14px 2px;border-bottom:1px solid rgba(156,163,175,.22);text-align:left;background:none}',
+      '.cw-gic{width:46px;height:46px;border-radius:15px;corner-shape:squircle;background:#f3f4f6;color:#1f2937;display:flex;align-items:center;justify-content:center;flex-shrink:0}',
+      'body.dark-mode .cw-gic{background:#2a2a2c;color:#f2f2f2}',
+      '.cw-gm{flex:1;min-width:0;display:flex;flex-direction:column}.cw-gm b{font-size:15.5px;font-weight:600;color:var(--lw-ink,#111827)}.cw-gm small{font-size:13px;color:#6b7280;margin-top:2px;line-height:1.35}',
+      'body.dark-mode .cw-gm b{color:#f2f2f2}body.dark-mode .cw-gm small{color:#9ca3af}',
+      '.cw-gav{display:flex;margin-top:9px;padding-left:7px}.cw-gav .cw-av{width:31px;height:31px;font-size:11px;margin-left:-7px;box-shadow:0 0 0 2px #fff}body.dark-mode .cw-gav .cw-av{box-shadow:0 0 0 2px #121212}',
+      '.cw-gmore{background:#f3f4f6;color:#4b5563}body.dark-mode .cw-gmore{background:#2a2a2c;color:#d1d5db}.cw-gnone{font-size:12.5px;color:#9ca3af;margin-left:-7px}',
+      '.cw-chk{width:22px;height:22px;border-radius:7px;border:2px solid #d1d5db;flex-shrink:0}.cw-chk.on{background:#1e90ff;border-color:#1e90ff;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27white%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M5 12l5 5L19 7%27/%3E%3C/svg%3E");background-size:16px;background-position:center;background-repeat:no-repeat}body.dark-mode .cw-chk.on{background-color:#f2f2f2;border-color:#f2f2f2;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23121212%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M5 12l5 5L19 7%27/%3E%3C/svg%3E")}',
       '.cw-sec{font-size:12.5px;font-weight:600;color:var(--c-sub);margin:18px 0 2px;text-transform:none}',
       '.cw-top{padding:6px 0 12px;border-bottom:1px solid var(--c-line)}',
       '.cw-kind{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:10px;corner-shape:squircle;background:var(--c-surf);color:var(--c-sub);font-size:12px;font-weight:600}',
@@ -199,7 +229,7 @@
   var pages = [];
   function page(o){
     var el = document.createElement('div'); el.className = 'cw-page'; el.setAttribute('role', 'dialog');
-    el.innerHTML = '<div class="cw-hd"><button class="cw-b" data-back aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><div class="cw-ttl">' + esc(o.title || '') + '</div><div class="cw-hr"></div></div><div class="cw-bd"></div><div class="cw-ft" style="display:none"></div>';
+    el.innerHTML = '<div class="cw-hd"><button class="cw-b" data-back aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><div class="cw-ttl">' + esc(o.title || '') + '</div><div class="cw-hr"></div></div><div class="cw-dcrumb"></div><div class="cw-bd"></div><div class="cw-ft" style="display:none"></div>';
     document.body.appendChild(el);
     var api = { el: el, body: el.querySelector('.cw-bd'), right: el.querySelector('.cw-hr'), closed: false };
     api.close = function(){ if (api.closed) return; api.closed = true; el.remove(); pages = pages.filter(function(p){ return p !== api; }); if (o.onClose) o.onClose(); };
@@ -212,7 +242,49 @@
       ft.querySelectorAll('[data-f]').forEach(function(b){ b.onclick = function(){ var it = btns[+b.dataset.f]; if (it && it.run) it.run(b); }; });
     };
     el.querySelector('[data-back]').onclick = api.close;
+    // Phones: the header slides away while you scroll down and comes back when you scroll up
+    (function(){
+      var bd = api.body, hd = el.querySelector('.cw-hd'), last = 0, acc = 0;
+      bd.addEventListener('scroll', function(){
+        if (isDesk()) return;
+        var y = Math.max(0, bd.scrollTop), dy = y - last; last = y;
+        if (y <= 8) { show(); acc = 0; return; }
+        acc = (dy > 0) === (acc > 0) ? acc + dy : dy;
+        if (acc > 14 && y > 60) hide(); else if (acc < -10) show();
+      }, { passive: true });
+      function hide(){
+        if (el.classList.contains('hd-hide')) return;
+        var safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-safe-pad')) || 0;
+        hd.style.marginTop = -(hd.getBoundingClientRect().height - safe) + 'px';
+        el.classList.add('hd-hide');
+      }
+      function show(){ if (!el.classList.contains('hd-hide')) return; hd.style.marginTop = ''; el.classList.remove('hd-hide'); }
+    })();
     pages.push(api);
+    // Desktop: the same breadcrumb header as every other desktop page (Parent | Page, thin line under it)
+    api.crumbs = (function(){
+      var root = o.root;
+      if (!root) { try { var cm = (typeof convoMeta !== 'undefined' && typeof activeConvoId !== 'undefined') ? convoMeta[activeConvoId] : null; root = cm && cm.name ? cm.name : 'Messages'; } catch (e) { root = 'Messages'; } }
+      var list = [{ label: root, page: null }];
+      pages.slice(0, -1).forEach(function(pp){ list.push({ label: pp.el.querySelector('.cw-ttl').textContent, page: pp }); });
+      return list;
+    })();
+    (function(){
+      var box = el.querySelector('.cw-dcrumb');
+      box.innerHTML = '<div class="cw-crumb"></div><div class="cw-dhr"></div>';
+      if (isDesk()) api.right = box.querySelector('.cw-dhr');   // header actions (like Edit) sit right of the breadcrumb on desktop
+    })();
+    api.paintCrumb = function(){
+      var cr = el.querySelector('.cw-crumb'), t = el.querySelector('.cw-ttl').textContent;
+      cr.innerHTML = api.crumbs.map(function(c, i){ return '<button type="button" data-ci="' + i + '">' + esc(c.label) + '</button><i>|</i>'; }).join('') + '<b>' + esc(t) + '</b>';
+      cr.querySelectorAll('[data-ci]').forEach(function(b){ b.onclick = function(){
+        var c = api.crumbs[+b.dataset.ci];
+        var idx = c.page ? pages.indexOf(c.page) : -1;
+        pages.slice(idx + 1).reverse().forEach(function(pp){ pp.close(); });
+      }; });
+    };
+    api.paintCrumb();
+    var _t = api.title; api.title = function(t){ _t(t); api.paintCrumb(); };
     if (o.foot) api.foot(o.foot);
     return api;
   }
@@ -229,7 +301,8 @@
   function avatar(m){
     var n = (m && m.name) || '?', init = n.split(/\s+/).map(function(x){ return x[0] || ''; }).join('').slice(0, 2).toUpperCase();
     var ph = m && (m.photo || m.avatar);
-    return '<span class="cw-av">' + (ph && /^https:\/\//.test(ph) ? '<img src="' + esc(ph) + '" alt="">' : esc(init)) + '</span>';
+    var hasPh = ph && /^https:\/\//.test(ph);
+    return '<span class="cw-av' + (hasPh ? '' : ' ' + avTint((m && (m.otherUserId || m.user_id)) || n)) + '">' + (hasPh ? '<img src="' + esc(ph) + '" alt="">' : esc(init)) + '</span>';
   }
 
   /* ---------------- dates ---------------- */
@@ -439,24 +512,33 @@
       return '<div class="mg-sec"><span>Group</span></div><div class="flat-list cp-list mg-rows">' +
         (m.project ? infoRow(ic('star'), 'Project', { text: m.project.length > 26 ? m.project.slice(0, 25) + '...' : m.project }, "CW.showProject('" + cid + "')") : '') +
         infoRow(ic('doc'), 'Group document', '', "CW.openGroupDoc('" + cid + "')") +
-        infoRow(ic('hand'), 'Hand in for the group', { id: 'cw-gstat', text: '' }, "CW.handInGroup('" + cid + "')") +
+        (m.workId ? infoRow(ic('hand'), 'Hand in for the group', { id: 'cw-gstat', text: '' }, "CW.handInGroup('" + cid + "')") : '') +
         (pm ? infoRow(people(22), 'Back to ' + (pm.name || 'the collaboration'), '', "CW.openChat('" + m.parentId + "')") : '') +
         '</div>';
     }
+    setTimeout(function(){ countGroups(cid); }, 60);
     return '<div class="mg-sec"><span>Class</span></div><div class="flat-list cp-list mg-rows">' +
       infoRow(ic('check'), 'Quizzes and assignments', '', "CW.openList('" + cid + "')") +
+      infoRow(people(22), 'Groups', { id: 'cw-gcount', text: '' }, "CW.openGroups('" + cid + "')") +
       infoRow(ic('files'), 'Live files', '', "CW.openLiveFiles('" + cid + "')") +
       infoRow(ic('cal'), 'Scheduled calls', '', "CW.openCalls('" + cid + "')") +
       infoRow(ic('chart'), 'Class report', '', "CW.openReport('" + cid + "')") +
       '</div>';
   };
+  async function countGroups(cid){
+    try {
+      var list = await loadGroups(cid);
+      var el = document.getElementById('cw-gcount'); if (!el) return;
+      el.textContent = list.length ? list.length + (list.length === 1 ? ' group' : ' groups') : (CW.isAdmin(cid) ? 'Make groups' : 'None yet');
+    } catch (e) {}
+  }
   CW.adminRowsHTML = function(cid){
     if (!isCollab(cid) || !CW.isAdmin(cid)) return '';
     var m = meta(cid); if (!m || m.parentId) return '';
     setTimeout(function(){ countRequests(cid); }, 50);
     return '<div class="mg-sec"><span>Admin</span></div><div class="flat-list cp-list mg-rows">' +
       infoRow(ic('shield'), 'Member permissions', '', "CW.openPerms('" + cid + "')") +
-      infoRow(ic('person'), 'Join requests', { id: 'cw-jr-count', text: (m.perms && m.perms.approve) ? '' : 'Off' }, "CW.openRequests('" + cid + "')") +
+      infoRow(people(22), 'Join requests', { id: 'cw-jr-count', text: (m.perms && m.perms.approve) ? '' : 'Off' }, "CW.openRequests('" + cid + "')") +
       infoRow(ic('link'), 'Collaboration link', '', "CW.openInvite('" + cid + "')") +
       '</div>';
   };
@@ -623,6 +705,9 @@
     }
     s.body.querySelector('[data-q]').oninput = function(){ paint(this.value); };
     paint('');
+    // A long list: scrolling down pulls the whole sheet up to full height
+    s.el.classList.add('cw-sic-sheet');
+    s.body.addEventListener('scroll', function(){ if (s.body.scrollTop > 6) s.el.classList.add('full'); }, { passive: true });
   }
   async function showQR(cid){
     var m = meta(cid) || {}, link = inviteLink(cid);
@@ -699,8 +784,8 @@
       return (w.kind === 'practice' ? 'Best ' : 'Score ') + fmtN(best.score) + '/' + fmtN(best.max_score);
     }
     function draw(){
-      var tabs = [['all', 'All'], ['assignment', 'Assignments'], ['quiz', 'Quizzes'], ['practice', 'Practice']];
-      var list = works.filter(function(w){ return tab === 'all' || w.kind === tab || (tab === 'quiz' && w.kind === 'exam'); });
+      var tabs = [['all', 'All'], ['assignment', 'Assignments'], ['quiz', 'Quizzes'], ['exam', 'Exams'], ['practice', 'Practice']];
+      var list = works.filter(function(w){ return tab === 'all' || w.kind === tab; });
       p.body.innerHTML = '<div class="cw-pills">' + tabs.map(function(t){ return '<button class="cw-pill' + (tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         (list.length ? list.map(function(w){ return rowHTML({ id: w.id, icon: w.mode === 'groups' ? people(22) : ic(w.kind === 'assignment' ? 'doc' : 'check'), label: w.title, sub: KIND[w.kind].label + ', ' + status(w) }); }).join('')
           : '<div class="cw-empty">' + (CW.allows(cid, 'work') ? 'Nothing set yet. Set an assignment, quiz, exam or practice set and it posts in the chat.' : 'Nothing has been set yet.') + '</div>');
@@ -717,8 +802,8 @@
     var types = [
       ['assignment', 'Assignment', 'Members hand in a live document or a file', 'doc'],
       ['quiz', 'Quiz', 'Marked for them as soon as they finish', 'check'],
-      ['exam', 'Exam', 'One try, locks if they leave the app', 'lock'],
-      ['practice', 'Practice', 'Answers shown, no marks, as many tries as they like', 'star']
+      ['exam', 'Exam', 'One try, locks if they leave the app', 'exam'],
+      ['practice', 'Practice', 'Answers shown, no marks, as many tries as they like', 'practice']
     ];
     var s = LW.sheet({ title: 'Set new work', html: '<div class="lw-list">' + types.map(function(t){ return '<button class="lw-li" data-k="' + t[0] + '"><span class="lw-li-ic">' + ic(t[3], 20) + '</span><span style="flex:1">' + t[1] + '<small>' + t[2] + '</small></span></button>'; }).join('') + '</div>' });
     s.body.querySelectorAll('[data-k]').forEach(function(b){ b.onclick = function(){ s.close(); if (b.dataset.k === 'assignment') assignmentForm(cid, done); else quizForm(cid, b.dataset.k, done); }; });
@@ -801,7 +886,48 @@
       (kind === 'quiz' ? '<div class="cw-two"><label class="cw-f">Tries<select name="a"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="99">As many as they like</option></select></label>' +
         '<label class="cw-f">Show the answers<select name="s"><option value="after_close">After the due date</option><option value="after_submit">Right after they finish</option><option value="never">Never</option></select></label></div>' : '') +
       (kind === 'exam' ? '<label class="cw-f">Show the answers<select name="s"><option value="after_close">After the due date</option><option value="never">Never</option></select></label><div class="cw-note">Members get one try. If they leave the app for more than 4 seconds, the exam hands itself in.</div>' : '') +
-      '<div class="cw-sec">Questions</div><div data-qs></div><button class="cw-link" data-add>' + ic('plus', 15, 2.2) + ' Add a question</button>';
+      '<div class="cw-sec">Questions</div>' +
+      '<button class="cw-imp" data-imp><span class="cw-imp-ic">' + ic('upload', 20) + '</span><span class="cw-rm"><b>Upload a Word document</b><small>Questions with A, B, C, D options and the answers are filled in for you. Also reads PDF and text files.</small></span></button>' +
+      '<div data-qs></div><button class="cw-link" data-add>' + ic('plus', 15, 2.2) + ' Add a question</button>';
+    // A teacher's question file (same reader as courses): the simple layout is read for free, anything else can go to Stittch AI
+    p.body.querySelector('[data-imp]').onclick = function(){
+      var inp = document.createElement('input'); inp.type = 'file';
+      inp.accept = '.docx,.pdf,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain';
+      inp.onchange = async function(){
+        var f = inp.files && inp.files[0]; if (!f) return;
+        var btn = p.body.querySelector('[data-imp] b'), was = btn.textContent;
+        btn.textContent = 'Reading ' + f.name + '...';
+        var text = '', found = [];
+        try {
+          if (typeof courseFileToText !== 'function' || typeof courseParseQuestions !== 'function') throw new Error('reader');
+          text = await courseFileToText(f);
+          found = courseParseQuestions(text) || [];
+        } catch (e) {
+          btn.textContent = was;
+          toast(e && e.message === 'old-doc' ? 'This is an old Word file (.doc). Save it as .docx and upload it again.' : "We couldn't read that file. Try a Word (.docx), PDF or text file.");
+          return;
+        }
+        var marked = found.filter(function(q){ return q.correct != null; }).length;
+        if (!(found.length && marked >= Math.ceil(found.length * 0.6)) && typeof courseAiParseQuestions === 'function') {
+          var useAi = await LW.confirm('Read this file with AI?', (found.length ? 'Only ' + found.length + ' question' + (found.length === 1 ? '' : 's') + ' could be read in the simple layout.' : "This file isn't in the simple layout, so the free reader couldn't find the questions.") + ' Stittch AI can read it in any layout. This uses some of your Stittch tokens.', 'Use AI');
+          if (useAi) {
+            btn.textContent = 'Stittch AI is reading your file...';
+            try { found = (await courseAiParseQuestions(text)) || []; }
+            catch (e2) { if (!(e2 && e2.lowTokens)) toast((e2 && e2.message) || "Stittch AI couldn't read that file. Try again."); }
+          }
+        }
+        btn.textContent = was;
+        found = found.filter(function(q){ return q && q.text && q.options && q.options.length >= 2; }).slice(0, 200);
+        if (!found.length) { toast('No questions were found in that file'); return; }
+        var add = found.map(function(q){ var o = q.options.slice(0, 6).map(function(x){ return String(x || '').slice(0, 300); }); return { q: String(q.text).slice(0, 1000), o: o, a: (q.correct != null && q.correct < o.length) ? q.correct : null }; });
+        var blank = qs.length === 1 && !qs[0].q.trim() && qs[0].o.every(function(x){ return !String(x).trim(); });
+        qs = blank ? add : qs.concat(add);
+        drawQs();
+        var missing = add.filter(function(q){ return q.a == null; }).length;
+        toast(add.length + ' question' + (add.length === 1 ? '' : 's') + ' added' + (missing ? '. Tap the right answer on ' + missing + ' of them.' : ''));
+      };
+      inp.click();
+    };
     function drawQs(){
       var box = p.body.querySelector('[data-qs]');
       box.innerHTML = qs.map(function(q, i){
@@ -1227,7 +1353,7 @@
         (st.how === 'auto' ? '<label class="cw-f">People in each group<input name="size" type="number" min="2" max="50" value="' + st.size + '"></label>'
           : '<div class="cw-two"><label class="cw-f">Number of groups<input name="count" type="number" min="1" max="60" value="' + st.count + '"></label>' + (st.how === 'choose' ? '<label class="cw-f">Most people in a group<input name="size" type="number" min="1" max="50" value="' + st.size + '"></label>' : '') + '</div>') +
         '<div class="cw-sec">Project</div>' +
-        [['same', 'Same task for every group', 'Every group does "' + w.title + '"'], ['each', 'A topic for each group', 'Type one topic per line, in group order']].map(function(x){ return '<button class="cw-opt' + (st.topics === x[0] ? ' on' : '') + '" data-p="' + x[0] + '"><span class="cw-rd"></span><span style="flex:1;min-width:0"><b>' + x[1] + '</b><small>' + esc(x[2]) + '</small></span></button>'; }).join('') +
+        [['same', w.general ? 'No topics' : 'Same task for every group', w.general ? 'The groups just work together' : 'Every group does "' + w.title + '"'], ['each', 'A topic for each group', 'Type one topic per line, in group order']].map(function(x){ return '<button class="cw-opt' + (st.topics === x[0] ? ' on' : '') + '" data-p="' + x[0] + '"><span class="cw-rd"></span><span style="flex:1;min-width:0"><b>' + x[1] + '</b><small>' + esc(x[2]) + '</small></span></button>'; }).join('') +
         (st.topics === 'each' ? '<label class="cw-f">Topics<textarea name="tp" placeholder="Group 1: Inflation in Ghana&#10;Group 2: Cocoa prices">' + esc(st.tp || '') + '</textarea></label>' : '') +
         (st.how !== 'choose' ? '<div class="cw-row" style="cursor:default"><span class="cw-rm"><b>Pick a leader in each group</b><small>' + (st.how === 'auto' ? 'Chosen at random' : 'The first person you put in each group') + '</small></span><button class="cw-tog' + (st.leader ? ' on' : '') + '" data-l aria-label="Pick a leader"></button></div>' : '') +
         '<div class="cw-note">Each group gets its own chat inside this collaboration and its own live document. Members only see their own group; admins see every group.</div>';
@@ -1243,9 +1369,10 @@
       if (g('tp') != null) st.tp = g('tp');
     }
     function topicFor(i){
-      if (st.topics !== 'each') return w.title;
+      var dflt = w.general ? '' : w.title;
+      if (st.topics !== 'each') return dflt;
       var lines = String(st.tp || '').split('\n').map(function(x){ return x.replace(/^\s*group\s*\d+\s*[:.\-]\s*/i, '').trim(); }).filter(Boolean);
-      return lines[i] || w.title;
+      return lines[i] || dflt;
     }
     function go(){
       keep();
@@ -1287,28 +1414,35 @@
           var gid = 'collab-' + (base + i) + Math.floor(Math.random() * 90 + 10);
           var name = 'Group ' + (i + 1), mem = groups[i];
           var leader = st.how !== 'choose' && st.leader && mem.length ? (st.how === 'auto' ? mem[Math.floor(Math.random() * mem.length)] : mem[0]).otherUserId : null;
-          var row = { id: gid, name: name, description: topicFor(i), created_by: my, members_can_add: false, visibility: 'private', parent_id: cid, work_id: w.id, project: topicFor(i), leader: leader, perms: st.how === 'choose' ? { choose: true } : {}, group_size: st.how === 'choose' ? st.size : null };
+          var row = { id: gid, name: name, description: topicFor(i), created_by: my, members_can_add: false, visibility: 'private', parent_id: cid, work_id: w.id || null, project: topicFor(i), leader: leader, perms: st.how === 'choose' ? { choose: true } : {}, group_size: st.how === 'choose' ? st.size : null, group_set: w.title };
           var r = await sb().from('collaborations').insert(row);
+          if (r.error && /group_set/.test(String(r.error.message || ''))) { delete row.group_set; r = await sb().from('collaborations').insert(row); }
           if (r.error) throw r.error;
           var mrows = admins.map(function(a){ return { collab_id: gid, user_id: a.otherUserId, name: a.otherUserId === my ? me().name : (a.name || 'Admin'), avatar_bg: 'bg-blue-100', icon: 'user', photo: a.otherUserId === my ? (me().photo || null) : (a.photo || null), role: 'admin' }; })
             .concat(mem.map(function(x){ return { collab_id: gid, user_id: x.otherUserId, name: x.name || 'Member', avatar_bg: x.avatarBg || 'bg-blue-100', icon: 'user', photo: x.photo || null, role: 'member' }; }));
           var seen = {}; mrows = mrows.filter(function(x){ if (seen[x.user_id]) return false; seen[x.user_id] = 1; return true; });
           var mr = await sb().from('collaboration_members').insert(mrows);
           if (mr.error) throw mr.error;
-          var seed = fk === 'doc' ? await seedDocUpdate(name + ': ' + topicFor(i), w.instructions) : null;
+          var seed = fk === 'doc' ? await seedDocUpdate(name + (topicFor(i) ? ': ' + topicFor(i) : ''), w.instructions) : null;
           var file = await LW.create(gid, fk, name + ': ' + w.title, seed);
-          if (file) await sb().from('collab_submissions').insert({ work_id: w.id, collab_id: cid, user_id: my, group_id: gid, file_id: file.id, status: 'working' });
+          if (file && w.id) await sb().from('collab_submissions').insert({ work_id: w.id, collab_id: cid, user_id: my, group_id: gid, file_id: file.id, status: 'working' });
           made.push({ id: gid, name: name, file: file, members: mem, project: topicFor(i), leader: leader });
         }
         if (typeof loadMyCollaborations === 'function') { try { await loadMyCollaborations(); } catch (e) {} }
         for (var j = 0; j < made.length; j++) {
           var g = made[j];
-          if (g.file && meta(g.id)) await LW.postCard(g.id, g.file, 'Your group document for ' + w.title + (g.project !== w.title ? '. Your topic: ' + g.project : '') + (g.leader ? '. Leader: ' + memberName(cid, g.leader) : ''));
-          if (g.members.length) notify(g.members.map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: g.id, workId: w.id, title: w.title, pushTitle: "You're in " + g.name, message: "You're in " + g.name + ' for "' + w.title + '"' + (g.project !== w.title ? ': ' + g.project : '') });
+          var hasTopic = g.project && g.project !== w.title;
+          if (g.file && meta(g.id)) await LW.postCard(g.id, g.file, 'Your group document for ' + w.title + (hasTopic ? '. Your topic: ' + g.project : '') + (g.leader ? '. Leader: ' + memberName(cid, g.leader) : ''));
+          if (g.members.length) notify(g.members.map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: g.id, workId: w.id || null, title: w.title, pushTitle: "You're in " + g.name, message: "You're in " + g.name + (w.general ? ' (' + w.title + ')' : ' for "' + w.title + '"') + (hasTopic ? ': ' + g.project : '') });
         }
         p.close();
-        await postCard(cid, w, st.how === 'choose' ? 'Choose your group for this one' : 'Groups are ready. Open it to see yours.');
-        if (st.how === 'choose') notify(mems.map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: cid, workId: w.id, title: w.title, pushTitle: 'Choose your group', message: 'Pick a group for "' + w.title + '"' });
+        if (w.id) {
+          await postCard(cid, w, st.how === 'choose' ? 'Choose your group for this one' : 'Groups are ready. Open it to see yours.');
+          if (st.how === 'choose') notify(mems.map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: cid, workId: w.id, title: w.title, pushTitle: 'Choose your group', message: 'Pick a group for "' + w.title + '"' });
+        } else {
+          try { if (typeof sendGroupSystemEvent === 'function') sendGroupSystemEvent(cid, me().name + ' made ' + made.length + ' groups: ' + w.title + '. Open Collaboration info, then Groups, to see yours.'); } catch (e) {}
+          if (st.how === 'choose') notify(mems.map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: cid, title: w.title, pushTitle: 'Choose your group', message: 'Pick a group in ' + w.title });
+        }
         groupCache[cid] = null; paintBars(true);
         if (done) done();
         toast(made.length + ' groups made');
@@ -1321,42 +1455,148 @@
   async function loadGroups(cid, force){
     var c = groupCache[cid];
     if (c && !force && Date.now() - c.at < 30000) return c.list;
-    var r = await sb().from('collaborations').select('id,name,work_id,project,leader,parent_id,group_size,created_at').eq('parent_id', cid).order('created_at');
+    var r = await sb().from('collaborations').select('id,name,work_id,project,leader,parent_id,group_size,group_set,created_at').eq('parent_id', cid).order('created_at');
+    if (r.error) r = await sb().from('collaborations').select('id,name,work_id,project,leader,parent_id,group_size,created_at').eq('parent_id', cid).order('created_at');
     var list = r.data || [];
     groupCache[cid] = { at: Date.now(), list: list };
     return list;
   }
 
+  /* Groups page: every set of groups in the collaboration (general project groups and groups
+     made for a piece of work). Admins see all of them; members see only the groups they are in. */
   CW.openGroups = async function(cid, workId){
-    var p = page({ title: 'Groups' });
+    var admin = CW.isAdmin(cid);
+    var p = page({ title: 'Groups', foot: admin ? [{ label: 'Make groups', run: function(){ CW.makeGroups(cid, function(){ p.close(); CW.openGroups(cid, workId); }); } }] : null });
     loading(p);
     var groups = (await loadGroups(cid, true)).filter(function(g){ return !workId || g.work_id === workId; });
-    if (!groups.length) { p.body.innerHTML = '<div class="cw-empty">No groups yet.</div>'; return; }
     var ids = groups.map(function(g){ return g.id; });
-    var mm = await sb().from('collaboration_members').select('collab_id,user_id,name,role').in('collab_id', ids);
-    var ss = await sb().from('collab_submissions').select('*').in('group_id', ids);
-    var subs = ss.data || [];
-    var works = {};
-    if (!workId) { var wr = await sb().from('collab_work').select('id,title').in('id', groups.map(function(g){ return g.work_id; }).filter(Boolean)); (wr.data || []).forEach(function(x){ works[x.id] = x.title; }); }
-    else { var w1 = await sb().from('collab_work').select('id,title,points').eq('id', workId).maybeSingle(); if (w1.data) works[w1.data.id] = w1.data.title; }
-    var html = '';
-    groups.forEach(function(g){
-      var mem = (mm.data || []).filter(function(x){ return x.collab_id === g.id && x.role !== 'admin'; });
-      var s = subs.find(function(x){ return x.group_id === g.id; });
-      var st = !s ? '' : s.status === 'working' ? 'Working' : s.status === 'handed_in' ? 'Handed in' : 'Returned ' + fmtN(s.score) + '/' + fmtN(s.max_score);
-      html += rowHTML({ id: g.id, icon: people(22), label: g.name + (g.project && g.project !== works[g.work_id] ? ': ' + g.project : ''), sub: (mem.length ? mem.map(function(x){ return first(x.name) + (x.user_id === g.leader ? ' (leader)' : ''); }).join(', ') : 'No one yet') + (st ? '. ' + st : ''), tag: s && s.late ? 'Late' : '' });
+    var mm = ids.length ? await sb().from('collaboration_members').select('collab_id,user_id,name,role,photo').in('collab_id', ids) : { data: [] };
+    var ss = ids.length ? await sb().from('collab_submissions').select('*').in('group_id', ids) : { data: [] };
+    var subs = ss.data || [], works = {};
+    var wids = groups.map(function(g){ return g.work_id; }).filter(Boolean);
+    if (wids.length) { var wr = await sb().from('collab_work').select('id,title').in('id', wids); (wr.data || []).forEach(function(x){ works[x.id] = x.title; }); }
+    var setOf = function(g){ return g.group_set || (g.work_id && works[g.work_id]) || 'Groups'; };
+    var sets = []; groups.forEach(function(g){ var k = setOf(g); if (sets.indexOf(k) < 0) sets.push(k); });
+    var tab = workId && works[workId] ? works[workId] : 'all';
+    var memOf = function(g){ return (mm.data || []).filter(function(x){ return x.collab_id === g.id && x.role !== 'admin'; }); };
+    function stack(mem){
+      if (!mem.length) return '<span class="cw-gnone">No one yet</span>';
+      var shown = mem.slice(0, 6);
+      return shown.map(function(x){ return avatar({ name: x.name, photo: x.photo, user_id: x.user_id }); }).join('') + (mem.length > shown.length ? '<span class="cw-av cw-gmore">+' + (mem.length - shown.length) + '</span>' : '');
+    }
+    function draw(){
+      var list = groups.filter(function(g){ return tab === 'all' || setOf(g) === tab; });
+      var html = sets.length > 1 ? '<div class="cw-pills">' + [['all', 'All']].concat(sets.map(function(x){ return [x, x]; })).map(function(t){ return '<button class="cw-pill' + (tab === t[0] ? ' on' : '') + '" data-t="' + esc(t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>' : '';
+      if (!groups.length) html += '<div class="cw-empty">' + (admin ? 'No groups yet. Make groups for a project, a discussion or a piece of work. Each group gets its own chat and live document.' : "You're not in any group yet.") + '</div>';
+      list.forEach(function(g){
+        var mem = memOf(g), s = subs.find(function(x){ return x.group_id === g.id; });
+        var st = !s ? '' : s.status === 'working' ? 'Working' : s.status === 'handed_in' ? 'Handed in' : 'Returned ' + fmtN(s.score) + '/' + fmtN(s.max_score);
+        var lead = mem.find(function(x){ return x.user_id === g.leader; });
+        var bits = []; if (g.project && g.project !== works[g.work_id] && g.project !== g.group_set) bits.push(g.project); if (lead) bits.push('Leader: ' + first(lead.name)); if (st) bits.push(st);
+        if (tab === 'all' && sets.length > 1) bits.unshift(setOf(g));
+        html += '<button class="cw-grow" data-g="' + g.id + '"><span class="cw-gic">' + people(22) + '</span><span class="cw-gm"><b>' + esc(g.name) + (s && s.late ? '<span class="cw-tag">Late</span>' : '') + '</b>' + (bits.length ? '<small>' + esc(bits.join('. ')) + '</small>' : '') + '<span class="cw-gav">' + stack(mem) + '</span></span><span class="cw-ra">' + ic('arrow', 16, 2.4) + '</span></button>';
+      });
+      p.body.innerHTML = html;
+      p.body.querySelectorAll('[data-t]').forEach(function(b){ b.onclick = function(){ tab = b.dataset.t; draw(); }; });
+      p.body.querySelectorAll('[data-g]').forEach(function(b){ b.onclick = function(){ var g = groups.find(function(x){ return x.id === b.dataset.g; }); if (g) openGroup(cid, g, { works: works, subs: subs, mem: memOf(g), set: setOf(g), refresh: function(){ p.close(); CW.openGroups(cid, workId); } }); }; });
+    }
+    draw();
+  };
+
+  // One group: its chat, document and members; admins can move people and give the group work
+  function openGroup(cid, g, ctx){
+    var admin = CW.isAdmin(cid);
+    var s = ctx.subs.find(function(x){ return x.group_id === g.id; });
+    var mem = ctx.mem;
+    var p = page({ title: g.name });
+    var sub = [ctx.set]; if (g.project && g.project !== ctx.set) sub.push(g.project);
+    var lead = mem.find(function(x){ return x.user_id === g.leader; });
+    var html = '<div class="cw-meta" style="margin:-4px 2px 6px">' + esc(sub.join('. ')) + '</div>' +
+      rowHTML({ id: 'chat', icon: (typeof navLineIcon === 'function' ? String(navLineIcon('messages')).replace('<svg', '<svg width="22" height="22" style="width:22px;height:22px"') : ic('doc')), label: 'Group chat', sub: 'Only this group and the admins' }) +
+      rowHTML({ id: 'doc', icon: ic('doc'), label: 'Group document', sub: s && s.file_id ? 'Live document for the group' : 'Live files for the group' }) +
+      rowHTML({ id: 'mem', icon: people(22), label: 'Members', sub: mem.length ? mem.map(function(x){ return first(x.name) + (x.user_id === g.leader ? ' (leader)' : ''); }).join(', ') : 'No one yet' });
+    if (admin) {
+      html += '<div class="cw-sec">Admin</div>' +
+        rowHTML({ id: 'move', icon: people(22), label: 'Move or add people', sub: 'Choose who is in this group' }) +
+        rowHTML({ id: 'work', icon: ic('check'), label: 'Give this group work', sub: 'Set an assignment, quiz or practice in the group chat' });
+      if (s && s.status !== 'working') html += rowHTML({ id: 'grade', icon: ic('check'), label: s.status === 'returned' ? 'Change the grade' : 'Grade this group' });
+    }
+    p.body.innerHTML = html;
+    bind(p.body, {
+      chat: function(){ CW.openGroupChat(g.id); },
+      doc: function(){ if (s && s.file_id) LW.openFile(s.file_id); else LW.openWorkSheet(g.id); },
+      mem: function(){ LW.sheet({ title: 'Members', html: mem.length ? mem.map(function(x){ return '<div class="cw-row" style="cursor:default">' + avatar({ name: x.name, photo: x.photo, user_id: x.user_id }) + '<span class="cw-rm"><b>' + esc(x.name || 'Member') + '</b>' + (x.user_id === g.leader ? '<small>Leader</small>' : '') + '</span></div>'; }).join('') : '<div class="cw-empty">No one yet</div>' }); },
+      move: function(){ moveGroupPeople(cid, g, ctx, function(){ p.close(); ctx.refresh(); }); },
+      work: function(){ if (!meta(g.id)) { toast('Open the group chat once, then try again'); return; } CW.openNew(g.id, function(){ toast('Posted in ' + g.name); }); },
+      grade: function(){ gradeGroup(cid, g, s, mem, function(){ p.close(); ctx.refresh(); }); }
     });
-    p.body.innerHTML = (workId && works[workId] ? '<div class="cw-meta" style="margin-bottom:6px">' + esc(works[workId]) + '</div>' : '') + html;
-    var map = {};
-    groups.forEach(function(g){ map[g.id] = function(e, b){
-      var s = subs.find(function(x){ return x.group_id === g.id; });
-      var mem = (mm.data || []).filter(function(x){ return x.collab_id === g.id && x.role !== 'admin'; });
-      var items = [{ label: 'Open group chat', icon: 'users', run: function(){ CW.openGroupChat(g.id); } }];
-      if (s && s.file_id) items.push({ label: 'Open group document', icon: 'doc', run: function(){ LW.openFile(s.file_id); } });
-      if (s && s.status !== 'working') items.push({ label: s.status === 'returned' ? 'Change the grade' : 'Grade this group', icon: 'check', run: function(){ gradeGroup(cid, g, s, mem, function(){ p.close(); CW.openGroups(cid, workId); }); } });
-      b.title = g.name; LW.menu(b, items);
-    }; });
-    bind(p.body, map);
+  }
+
+  // Pick who is in a group. People moved here leave the other groups in the same set.
+  async function moveGroupPeople(cid, g, ctx, done){
+    var all = nonAdminMembers(cid);
+    var groups = (await loadGroups(cid, true)).filter(function(x){ return (x.group_set || x.work_id || '') === (g.group_set || g.work_id || '') && x.id !== g.id; });
+    var gids = groups.map(function(x){ return x.id; });
+    var other = gids.length ? (await sb().from('collaboration_members').select('collab_id,user_id').in('collab_id', gids).neq('role', 'admin')).data || [] : [];
+    var inG = {}; ctx.mem.forEach(function(x){ inG[x.user_id] = true; });
+    var elsewhere = {}; other.forEach(function(x){ var gg = groups.find(function(y){ return y.id === x.collab_id; }); if (gg) elsewhere[x.user_id] = gg.name; });
+    var pick = Object.assign({}, inG);
+    var p = page({ title: 'People in ' + g.name });
+    function draw(){
+      p.body.innerHTML = '<div class="cw-note">Tick everyone who should be in ' + esc(g.name) + '. Anyone you tick who is in another group of this set moves here.</div>' +
+        (all.length ? all.map(function(x){ var on = !!pick[x.otherUserId]; return '<button class="cw-row" data-u="' + x.otherUserId + '">' + avatar(x) + '<span class="cw-rm"><b>' + esc(x.name || 'Member') + '</b><small>' + esc(on && inG[x.otherUserId] ? 'In this group' : elsewhere[x.otherUserId] ? 'In ' + elsewhere[x.otherUserId] : 'Not in a group') + '</small></span><span class="cw-chk' + (on ? ' on' : '') + '"></span></button>'; }).join('') : '<div class="cw-empty">No members yet</div>');
+      p.body.querySelectorAll('[data-u]').forEach(function(b){ b.onclick = function(){ var u = b.dataset.u; if (pick[u]) delete pick[u]; else pick[u] = true; draw(); }; });
+    }
+    draw();
+    p.foot([{ label: 'Save', run: async function save(){
+      p.foot([{ label: 'Saving...', disabled: true }]);
+      try {
+        var add = all.filter(function(x){ return pick[x.otherUserId] && !inG[x.otherUserId]; });
+        var drop = Object.keys(inG).filter(function(u){ return !pick[u]; });
+        if (add.length) {
+          var moving = add.map(function(x){ return x.otherUserId; }).filter(function(u){ return elsewhere[u]; });
+          if (moving.length && gids.length) await sb().from('collaboration_members').delete().in('collab_id', gids).in('user_id', moving).neq('role', 'admin');
+          var r = await sb().from('collaboration_members').insert(add.map(function(x){ return { collab_id: g.id, user_id: x.otherUserId, name: x.name || 'Member', avatar_bg: x.avatarBg || 'bg-blue-100', icon: 'user', photo: x.photo || null, role: 'member' }; }));
+          if (r.error) throw r.error;
+          notify(add.map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: g.id, title: g.name, pushTitle: "You're in " + g.name, message: "You're now in " + g.name + ' (' + ctx.set + ')' });
+        }
+        if (drop.length) { var d = await sb().from('collaboration_members').delete().eq('collab_id', g.id).in('user_id', drop).neq('role', 'admin'); if (d.error) throw d.error; }
+        groupCache[cid] = null;
+        if (typeof loadMyCollaborations === 'function') { try { await loadMyCollaborations(); } catch (e) {} }
+        p.close(); toast('Saved'); if (done) done();
+      } catch (e) { console.warn(e); toast("That didn't save. Check your connection."); draw(); p.foot([{ label: 'Save', run: save }]); }
+    } }]);
+  }
+
+  // Make groups from the Groups page: general groups, or groups for a piece of work
+  CW.makeGroups = async function(cid, done){
+    if (!CW.isAdmin(cid)) return;
+    var st = { kind: 'general', name: 'Project groups', work: null };
+    var works = ((await sb().from('collab_work').select('id,kind,title,mode,settings,instructions').eq('collab_id', cid).order('created_at', { ascending: false })).data || []).filter(function(w){ return w.kind === 'assignment'; });
+    var p = page({ title: 'Make groups' });
+    function draw(){
+      p.body.innerHTML = '<label class="cw-f">Name for these groups<input name="nm" maxlength="60" value="' + esc(st.name) + '" placeholder="Project groups"></label>' +
+        '<div class="cw-sec">What the groups are for</div>' +
+        [['general', 'General groups', 'For a project, a discussion or any team work'], ['work', 'For a piece of work', works.length ? 'Pick an assignment to do in groups' : 'Set an assignment first, then make groups for it']].map(function(x){ return '<button class="cw-opt' + (st.kind === x[0] ? ' on' : '') + '" data-k="' + x[0] + '"><span class="cw-rd"></span><span style="flex:1;min-width:0"><b>' + x[1] + '</b><small>' + x[2] + '</small></span></button>'; }).join('') +
+        (st.kind === 'work' && works.length ? '<div class="cw-sec">Assignment</div>' + works.map(function(w){ return '<button class="cw-opt' + (st.work === w.id ? ' on' : '') + '" data-w="' + w.id + '"><span class="cw-rd"></span><span style="flex:1;min-width:0"><b>' + esc(w.title) + '</b>' + (w.mode === 'groups' ? '<small>Already has groups</small>' : '') + '</span></button>'; }).join('') : '');
+      var nm = p.body.querySelector('[name=nm]'); nm.oninput = function(){ st.name = nm.value; };
+      p.body.querySelectorAll('[data-k]').forEach(function(b){ b.onclick = function(){ st.kind = b.dataset.k; draw(); }; });
+      p.body.querySelectorAll('[data-w]').forEach(function(b){ b.onclick = function(){ st.work = b.dataset.w; var w = works.find(function(x){ return x.id === st.work; }); if (w) st.name = w.title; draw(); }; });
+    }
+    draw();
+    p.foot([{ label: 'Next', run: async function(){
+      var name = String(st.name || '').trim().slice(0, 60);
+      if (st.kind === 'general') {
+        if (!name) { toast('Give these groups a name'); return; }
+        p.close(); setupGroups(cid, { id: null, title: name, general: true, settings: { fileKind: 'doc' } }, done);
+        return;
+      }
+      if (!works.length) { p.close(); CW.openNew(cid, done); return; }
+      var w = works.find(function(x){ return x.id === st.work; });
+      if (!w) { toast('Pick an assignment'); return; }
+      if (w.mode !== 'groups') await sb().from('collab_work').update({ mode: 'groups' }).eq('id', w.id);
+      p.close(); setupGroups(cid, w, done);
+    } }]);
   };
 
   async function gradeGroup(cid, g, sub, mem, done){
