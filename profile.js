@@ -2418,27 +2418,46 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             '<div class="hold-hint">Keep your finger on the button until it fills up.</div>' +
             '<button class="da-cancel" type="button">Cancel</button>';
           document.body.appendChild(scrim); document.body.appendChild(el);
-          scrim.onclick = function(){ closeDeleteAccountSheet(); };
+          // Only a tap that starts on the dimmed background closes the sheet (a finger sliding off the sheet onto it does not)
+          let scrimDown = false;
+          scrim.addEventListener('pointerdown', function(){ scrimDown = true; });
+          scrim.onclick = function(){ if (scrimDown) closeDeleteAccountSheet(); scrimDown = false; };
           el.querySelector('.da-cancel').onclick = function(){ closeDeleteAccountSheet(); };
           // drag the sheet down to close it (phones)
           let sy = 0, dy = 0, drag = false;
           // Only a real downward drag moves it (a tap or a small wobble leaves it still), and the page behind never scrolls
           scrim.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
           el.addEventListener('touchstart', function(e){ drag = false; dy = 0; if (e.target.closest('.hold-btn,.da-cancel')) { sy = null; return; } sy = e.touches[0].clientY; }, { passive: true });
+          // The finger can be lifted anywhere (even off the sheet, or while the phone starts its own back swipe), so the
+          // release is also caught on the whole window. A drag past 110px closes the sheet; anything less springs it back.
+          function dragEnd(){
+            if (!drag) return; drag = false;
+            window.removeEventListener('touchend', dragEnd, true); window.removeEventListener('touchcancel', dragEnd, true); window.removeEventListener('pointerup', dragEnd, true);
+            el.style.transition = '';
+            if (dy > 110) closeDeleteAccountSheet(); else el.style.transform = '';
+          }
           el.addEventListener('touchmove', function(e){
             e.preventDefault();
             if (sy == null) return;
             const d = e.touches[0].clientY - sy;
-            if (!drag) { if (d < 12) return; drag = true; sy += 12; el.style.transition = 'none'; }
+            if (!drag) {
+              if (d < 12) return; drag = true; sy += 12; el.style.transition = 'none';
+              window.addEventListener('touchend', dragEnd, true); window.addEventListener('touchcancel', dragEnd, true); window.addEventListener('pointerup', dragEnd, true);
+            }
             dy = Math.max(0, e.touches[0].clientY - sy); el.style.transform = 'translateY(' + dy + 'px)';
           }, { passive: false });
-          el.addEventListener('touchend', function(){ if (!drag) return; drag = false; el.style.transition = ''; if (dy > 110) closeDeleteAccountSheet(); else el.style.transform = ''; });
-          el.addEventListener('touchcancel', function(){ if (!drag) return; drag = false; el.style.transition = ''; el.style.transform = ''; });
+          el.addEventListener('touchend', dragEnd);
+          el.addEventListener('touchcancel', dragEnd);
+          // The phone's back gesture / back button closes the sheet instead of leaving the page behind it
+          try { if (typeof pushModalBackHandler === 'function') { pushModalBackHandler(function(){ closeDeleteAccountSheet(false, true); }); el.__back = true; } } catch (e) {}
           requestAnimationFrame(function(){ scrim.classList.add('on'); el.classList.add('on'); });
         }
-        function closeDeleteAccountSheet(now){
+        function closeDeleteAccountSheet(now, fromPop){
           const el = document.getElementById('del-acct'), scrim = document.getElementById('del-acct-scrim');
+          const legacy = document.getElementById('delete-account-sheet'); if (legacy) legacy.remove();
           if (!el && !scrim) return;
+          // Give back the history step the sheet took when it opened (unless the back gesture itself is closing it)
+          if (el && el.__back) { el.__back = false; if (!fromPop) { try { popModalBackHandler(false); } catch (e) {} } }
           if (now) { if (el) el.remove(); if (scrim) scrim.remove(); return; }
           if (el) { el.style.transform = ''; el.classList.remove('on'); }
           if (scrim) scrim.classList.remove('on');

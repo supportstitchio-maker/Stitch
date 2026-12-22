@@ -2876,10 +2876,8 @@ let userPoints = 0;
           closeDeleteAccountSheet();
           authDeleteAccountNow();
         }
-        function closeDeleteAccountSheet(){
-          const el = document.getElementById('delete-account-sheet');
-          if (el) el.remove();
-        }
+        // closeDeleteAccountSheet lives in profile.js (the pull-up sheet). An older copy here used to replace it, so the
+        // sheet could never close: dragging it down left it stuck at the bottom of the screen.
         async function authSubmitLogin(e){
           if (e) e.preventDefault();
           const email = document.getElementById('auth-li-email').value.trim();
