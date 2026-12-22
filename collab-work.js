@@ -48,7 +48,10 @@
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
     arrow: '<path d="M9 5l7 7-7 7"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
-    share: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+    share: '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/>',
+    send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    download: '<path d="M12 4v12M7.5 11.5L12 16l4.5-4.5"/><path d="M4 16v2.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V16"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     star: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>'
   };
@@ -62,6 +65,12 @@
     if (document.getElementById('cw-css')) return;
     var st = document.createElement('style'); st.id = 'cw-css';
     st.textContent = [
+      '.cw-qra{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 2px 4px}.cw-qb{height:50px;border-radius:16px;corner-shape:squircle;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600}.cw-qb.g{background:var(--lw-surf,#f1f3f5);color:var(--lw-ink,#111)}.cw-qb.p{background:#1e90ff;color:#fff}body.dark-mode .cw-qb.g{background:#1e1e1e;color:#f2f2f2}body.dark-mode .cw-qb.p{background:#2f2f32;color:#f2f2f2}' +
+      '.cw-sic-search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;margin:2px 0 10px;border-radius:16px;corner-shape:squircle;border:1px solid #e5e7eb;background:#f9fafb;color:#9ca3af}body.dark-mode .cw-sic-search{background:#1e1e1e;border-color:#2f2f32}.cw-sic-search input{flex:1;min-width:0;height:100%;border:0 !important;outline:none;background:transparent !important;box-shadow:none !important;padding:0 !important;border-radius:0 !important;font-size:15.5px;color:var(--lw-ink,#111)}' +
+      '.cw-sic-list{max-height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-bottom:6px}' +
+      '.cw-sic-row{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:8px 10px;border-radius:16px;corner-shape:squircle;text-align:left;background:none;color:var(--lw-ink,#111)}.cw-sic-row:active{background:var(--lw-surf,#f1f3f5)}body.dark-mode .cw-sic-row{color:#f2f2f2}body.dark-mode .cw-sic-row:active{background:#1e1e1e}' +
+      '.cw-sic-av{width:44px;height:44px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#e5e7eb;color:#4b5563}.cw-sic-av img{width:100%;height:100%;object-fit:cover}.cw-sic-in{font-size:14px;font-weight:600}body.dark-mode .cw-sic-av{background:#2f2f32;color:#e5e7eb}' +
+      '.cw-sic-nm{flex:1;min-width:0;font-size:16.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.cw-page{--c-bg:#fff;--c-surf:#f4f5f7;--c-line:#eceef1;--c-ink:#111;--c-txt:#1f2937;--c-sub:#6b7280;--c-blue:#1e90ff;--c-head:#1e90ff;position:fixed;inset:0;z-index:8800;background:var(--c-bg);color:var(--c-txt);display:flex;flex-direction:column;font-family:Inter,Montserrat,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;animation:cwIn .2s ease}',
       'body.dark-mode .cw-page{--c-bg:#121212;--c-surf:#1e1e1e;--c-line:#262626;--c-ink:#f2f2f2;--c-txt:#e6e6e6;--c-sub:#9aa3b2;--c-head:#f2f2f2}',
       '@media(min-width:1100px){.cw-page{left:auto;width:520px;border-left:1px solid var(--c-line);box-shadow:-10px 0 30px rgba(15,35,80,.10)}}',
@@ -190,7 +199,7 @@
   var pages = [];
   function page(o){
     var el = document.createElement('div'); el.className = 'cw-page'; el.setAttribute('role', 'dialog');
-    el.innerHTML = '<div class="cw-hd"><button class="cw-b" data-back aria-label="Back">' + ic('back', 24, 2.2) + '</button><div class="cw-ttl">' + esc(o.title || '') + '</div><div class="cw-hr"></div></div><div class="cw-bd"></div><div class="cw-ft" style="display:none"></div>';
+    el.innerHTML = '<div class="cw-hd"><button class="cw-b" data-back aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><div class="cw-ttl">' + esc(o.title || '') + '</div><div class="cw-hr"></div></div><div class="cw-bd"></div><div class="cw-ft" style="display:none"></div>';
     document.body.appendChild(el);
     var api = { el: el, body: el.querySelector('.cw-bd'), right: el.querySelector('.cw-hr'), closed: false };
     api.close = function(){ if (api.closed) return; api.closed = true; el.remove(); pages = pages.filter(function(p){ return p !== api; }); if (o.onClose) o.onClose(); };
@@ -449,7 +458,7 @@
     return '<div class="mg-sec"><span>Admin</span></div><div class="flat-list cp-list mg-rows">' +
       infoRow(ic('shield'), 'Member permissions', '', "CW.openPerms('" + cid + "')") +
       infoRow(ic('person'), 'Join requests', { id: 'cw-jr-count', text: (m.perms && m.perms.approve) ? '' : 'Off' }, "CW.openRequests('" + cid + "')") +
-      infoRow(ic('link'), 'Group link', '', "CW.openInvite('" + cid + "')") +
+      infoRow(ic('link'), 'Collaboration link', '', "CW.openInvite('" + cid + "')") +
       '</div>';
   };
   async function countRequests(cid){
@@ -559,15 +568,15 @@
   CW.openInvite = function(cid){
     var m = meta(cid); if (!m) return;
     var admin = CW.isAdmin(cid);
-    var p = page({ title: 'Group link' });
+    var p = page({ title: 'Collaboration link' });
     function draw(){
       var link = inviteLink(cid), approve = !!(m.perms && m.perms.approve);
       var av = m.photo && /^(https:|data:image)/.test(m.photo) ? '<img src="' + esc(m.photo) + '" style="width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none">' : '<span class="cw-av" style="width:64px;height:64px;color:var(--c-sub)">' + people(28) + '</span>';
       p.body.innerHTML = '<div style="display:flex;align-items:center;gap:14px;padding:10px 0 16px;border-bottom:1px solid var(--c-line)">' + av +
         '<div style="min-width:0"><div style="font-size:16.5px;font-weight:600;color:var(--c-ink);margin-bottom:4px">' + esc(m.name || 'Collaboration') + '</div><div style="font-size:13px;color:#1e90ff;word-break:break-all;line-height:1.45" data-link>' + esc(link) + '</div></div></div>' +
         rowHTML({ id: 'copy', icon: ic('copy'), label: 'Copy link', noArrow: true }) +
-        rowHTML({ id: 'send', icon: ic('share'), label: 'Send in a Stittch chat', noArrow: true }) +
-        rowHTML({ id: 'share', icon: ic('link'), label: 'Share link', sub: 'WhatsApp, SMS, email and more', noArrow: true }) +
+        rowHTML({ id: 'send', icon: ic('send'), label: 'Send in a Stittch chat', noArrow: true }) +
+        rowHTML({ id: 'share', icon: ic('share'), label: 'Share link', sub: 'WhatsApp, SMS, email and more', noArrow: true }) +
         rowHTML({ id: 'qr', icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.2"/><rect x="14" y="4" width="6" height="6" rx="1.2"/><rect x="4" y="14" width="6" height="6" rx="1.2"/><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>', label: 'QR code', noArrow: true }) +
         (admin ? rowHTML({ id: 'reset', icon: '<span style="color:#dc2626;display:flex">' + ic('x') + '</span>', label: 'Reset link', sub: 'The old link stops working', danger: true, noArrow: true }) : '') +
         '<div style="display:flex;align-items:center;justify-content:space-between;margin:22px 0 6px"><div style="font-size:15px;font-weight:600;color:var(--c-ink)">Who can join</div>' + (admin ? '<button class="cw-sm" data-edit>Edit</button>' : '') + '</div>' +
@@ -595,12 +604,19 @@
     var m = meta(cid) || {}, link = inviteLink(cid);
     var list = [];
     try { convoArrays().forEach(function(arr){ arr.forEach(function(c){ if (c.id !== cid && list.every(function(x){ return x.id !== c.id; })) list.push(c); }); }); } catch (e) {}
-    var s = LW.sheet({ title: 'Send in a chat', html: '<label class="lw-field" style="margin-bottom:6px"><input data-q placeholder="Search chats"></label><div class="lw-list" data-l style="max-height:52vh;overflow:auto"></div>' });
+    var s = LW.sheet({ title: 'Send in a chat', html: '<label class="cw-sic-search">' + ic('search', 18) + '<input data-q class="bg-transparent" placeholder="Search chats" autocomplete="off"></label><div class="cw-sic-list" data-l></div>' });
+    function av(c){
+      var cm = (typeof convoMeta !== 'undefined' && convoMeta[c.id]) || c;
+      if (c.icon === 'users' || cm.icon === 'users') return '<span class="cw-sic-av">' + (cm.photo ? '<img src="' + esc(cm.photo) + '" alt="">' : people(22)) + '</span>';
+      if (cm.photo) return '<span class="cw-sic-av"><img src="' + esc(cm.photo) + '" alt=""></span>';
+      var n = String(c.name || '?').trim(); var parts = n.split(/\s+/);
+      return '<span class="cw-sic-av cw-sic-in">' + esc(((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()) + '</span>';
+    }
     function paint(q){
       q = String(q || '').toLowerCase();
       s.body.querySelector('[data-l]').innerHTML = list.filter(function(c){ return !q || String(c.name || '').toLowerCase().indexOf(q) >= 0; }).slice(0, 60).map(function(c){
-        return '<button class="lw-li" data-c="' + esc(c.id) + '"><span class="lw-li-ic">' + (c.icon === 'users' ? people(20) : ic('person', 20)) + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.name || 'Chat') + '</span></button>';
-      }).join('') || '<div style="padding:16px;color:var(--lw-sub);font-size:13.5px">No chats found</div>';
+        return '<button class="cw-sic-row" data-c="' + esc(c.id) + '">' + av(c) + '<span class="cw-sic-nm">' + esc(c.name || 'Chat') + '</span></button>';
+      }).join('') || '<div style="padding:18px 6px;color:var(--lw-sub);font-size:14px">No chats found</div>';
       s.body.querySelectorAll('[data-c]').forEach(function(b){ b.onclick = function(){
         try { postTextToConvo(b.dataset.c, 'Join "' + (m.name || 'our collaboration') + '" on Stittch: ' + link); toast('Link sent'); } catch (e) { toast("That didn't send"); }
         s.close();
@@ -613,7 +629,7 @@
     var m = meta(cid) || {}, link = inviteLink(cid);
     var s = LW.sheet({ title: 'QR code', html: '<div style="text-align:center"><div data-qr style="width:240px;height:240px;margin:6px auto 12px;border-radius:22px;corner-shape:squircle;overflow:hidden;background:var(--lw-surf)"></div>' +
       '<div style="font-size:15px;font-weight:600;color:var(--lw-ink)">' + esc(m.name || 'Collaboration') + '</div><div style="font-size:12.5px;color:var(--lw-sub);margin:4px 0 14px">Scan with a phone camera to join on Stittch</div>' +
-      '<div class="lw-actions"><button class="lw-btn g" data-save>' + ic('upload', 16) + ' Save image</button><button class="lw-btn p" data-share>' + ic('share', 16) + ' Share</button></div></div>' });
+      '<div class="cw-qra"><button class="cw-qb g" data-save>' + ic('download', 18) + '<span>Save image</span></button><button class="cw-qb p" data-share>' + ic('share', 18) + '<span>Share</span></button></div></div>' });
     var cv = null;
     try {
       await loadQR();

@@ -1813,7 +1813,7 @@
     if (!el) { el = document.createElement('div'); el.id = 'ws-ftimer'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Focus timer'); document.body.appendChild(el); }
     var R = 116, C = 2 * Math.PI * R;
     var FOCUS = [15, 25, 45, 60, 90], BREAK = [5, 10, 15];
-    el.innerHTML = '<div class="fh"><button data-x aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Focus timer</b></div>' +
+    el.innerHTML = '<div class="fh"><button data-x aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><b>Focus timer</b></div>' +
       '<div class="fmode"><button data-mode="focus">Focus</button><button data-mode="break">Break</button></div>' +
       '<div class="fm"><div class="ft-ring"><svg width="260" height="260" viewBox="0 0 260 260"><circle cx="130" cy="130" r="' + R + '" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="7"/><circle data-arc cx="130" cy="130" r="' + R + '" fill="none" stroke="var(--f-acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="0" style="transition:stroke-dashoffset .5s linear"/></svg>' +
       '<div class="tt"><b data-t>25:00</b><small data-s>Ready</small></div></div>' +

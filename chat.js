@@ -4639,7 +4639,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             ${row(Icon('video','w-5 h-5'), 'Video call', "closeGroupCallMenu();startCall(activeConvoId,'video')")}
             ${isGroup ? row(svg('<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><polyline points=\"16 11 18 13 22 9\"/>'), 'Select people', 'groupCallPickPeople()', true) : ''}
             ${row(svg('<path d=\"M21 3L10.5 13.5\"/><path d=\"M21 3l-6.5 18-4-7.5L3 9.5z\"/>'), 'Send call link', 'groupSendCallLink()', !isGroup)}
-            ${isGroup ? row(Icon('calendar','w-5 h-5'), 'Schedule call', 'groupScheduleCall()') : ''}
+            ${isGroup ? row(Icon('calendar','w-5 h-5'), 'Schedule meeting', 'groupScheduleCall()') : ''}
           </div>`;
           document.body.appendChild(wrap);
         }
@@ -5238,9 +5238,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               @media (prefers-reduced-motion: reduce){.cp-rise{animation:none;}}
             </style>
             <div id="convo-profile-scroll" ${embed ? '' : 'onscroll="mgCpHeadScroll(this)"'} class="mg-cp ${embed ? '' : 'flex-1 overflow-y-auto'}" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;">
-              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Group info' : 'Contact info'}</div><button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button></div>`}
+              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Collaboration info' : 'Contact info'}</div>${isGroup ? '<span style="width:40px;flex-shrink:0"></span>' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div>`}
               <div class="p-5 ${window.__cpNoRise ? '' : 'cp-rise'}" style="padding-top:8px;${embed ? 'position:relative;' : ''}">
-                ${embed ? `<button onclick="toggleCpMenu(event, true)" aria-label="More" class="cp-float-more cp-press" style="top:12px;right:12px;">${cpDotsIcon()}</button>` : ''}
+                ${(embed && !isGroup) ? `<button onclick="toggleCpMenu(event, true)" aria-label="More" class="cp-float-more cp-press" style="top:12px;right:12px;">${cpDotsIcon()}</button>` : ''}
                 <div class="flex items-center gap-5 mb-4">
                   <div class="relative flex-shrink-0">
                     <div class="mg-av w-20 h-20 rounded-full flex items-center justify-center overflow-hidden cp-press" onclick="${isGroup ? 'triggerCollabPhotoUpload()' : `openPersonProfileForConvo('${activeConvoId}')`}" style="cursor:pointer;">${avatarInnerHTML(pd && pd.photo ? Object.assign({}, meta, { photo: pd.photo }) : meta,'w-9 h-9')}</div>
@@ -5254,15 +5254,14 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                       </button>
                     ` : `<div class="font-bold text-base">${escapeHtml((pd && pd.name) || convoDisplayName(meta))}${pd && pd.pronouns ? ` <span class="font-normal text-gray-400">${escapeHtml(pd.pronouns)}</span>` : ''}</div>`}
                     ${!isGroup && pd && pd.username && pd.username !== ((pd && pd.name) || '') ? `<div class="text-sm text-gray-500" style="margin-top:2px;">@${escapeHtml(String(pd.username).replace(/^@/, ''))}</div>` : ''}
-                    <div id="convo-profile-status" class="text-xs text-gray-400" style="margin-top:4px;">${convoLastSeenText(meta)}</div>
+                    ${isGroup ? `
+                      <button onclick="editCollabDescription()" class="cp-desc flex items-start gap-1.5 max-w-full text-left" title="Edit description" style="margin-top:6px;">
+                        <span class="text-sm ${meta.description ? 'text-gray-600' : 'text-gray-400'}" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;">${meta.description ? escapeHtml(meta.description) : 'Add a description'}</span>
+                        ${Icon('edit','w-3.5 h-3.5 text-gray-400 flex-shrink-0')}
+                      </button>` : `<div id="convo-profile-status" class="text-xs text-gray-400" style="margin-top:4px;">${convoLastSeenText(meta)}</div>`}
                   </div>
                 </div>
-                ${isGroup ? `
-                  <button onclick="editCollabDescription()" class="flex items-center gap-1.5 max-w-full mb-4 text-left" title="Edit description">
-                    <div class="text-sm text-gray-600">${meta.description ? escapeHtml(meta.description) : 'Add a description'}</div>
-                    ${Icon('edit','w-3.5 h-3.5 text-gray-400 flex-shrink-0')}
-                  </button>
-                ` : `
+                ${isGroup ? `<div class="mb-4"></div>` : `
                   ${pd && pd.bio ? `<div class="text-sm text-gray-600 mb-4" style="white-space:pre-wrap;">${escapeHtml(pd.bio)}</div>` : ''}
                   ${pd && typeof profileLinksHTML === 'function' ? profileLinksHTML(pd.links) : ''}
                 `}
@@ -5790,10 +5789,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             <div id="convo-options-menu-backdrop" class="hidden convo-sheet-scrim" onclick="closeConvoOptionsMenuThen()" style="position:fixed;inset:0;z-index:25;"></div>
             <div id="convo-options-menu" class="hidden bg-white convo-sheet" style="position:fixed;left:0;right:0;bottom:0;z-index:30;">
                   <div class="convo-sheet-grabber"></div>
-                  <button onclick="closeConvoOptionsMenuThen(() => openConvoProfile())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('user','w-4 h-4')} <span>Contact details</span></button>
-                  <button onclick="closeConvoOptionsMenuThen(() => groupSendCallLink())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('link','w-4 h-4')} <span>Send call link</span></button>
+                  <button onclick="closeConvoOptionsMenuThen(() => openConvoProfile())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${(meta && meta.icon === 'users' && !meta.isMeeting) ? Icon('users','w-4 h-4') : Icon('user','w-4 h-4')} <span>${(meta && meta.icon === 'users' && !meta.isMeeting) ? 'Collaboration details' : 'Contact details'}</span></button>
                   ${(meta && meta.icon === 'users' && !meta.isMeeting) ? `<button onclick="closeConvoOptionsMenuThen(() => groupCallPickPeople())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('users','w-4 h-4')} <span>Call select people</span></button>
-                  <button onclick="closeConvoOptionsMenuThen(() => groupScheduleCall())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('calendar','w-4 h-4')} <span>Schedule call</span></button>` : ''}
+                  <button onclick="closeConvoOptionsMenuThen(() => groupScheduleCall())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('calendar','w-4 h-4')} <span>Schedule meeting</span></button>` : ''}
                   <button onclick="closeConvoOptionsMenuThen(() => openConvoSearch())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('search','w-4 h-4')} <span>Search in chat</span></button>
                   <button onclick="closeConvoOptionsMenuThen(() => openStarredMessages())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${msgExtraIcon('star',16)} <span>Starred messages</span></button>
                   <button onclick="closeConvoOptionsMenuThen(() => clearConvoChat())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('trash','w-4 h-4')} <span>Clear chat</span></button>
@@ -11350,37 +11348,125 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         // ---- Step 3: details + contributors (admins) ----
         function newMeetingHTML(){
           const scheduled = meetingDraft.kind === 'scheduled';
+          ensureNewMeetingStyles();
+          const iso = (() => { try { const p = parseTypedDateDDMMYYYY(meetingDraft.date || ''); return (p && p.iso) || ''; } catch (e) { return ''; } })();
+          const d0 = new Date(), d1 = new Date(Date.now() + 86400000);
+          const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          const postTo = meetingDraft.postToConvo && convoMeta[meetingDraft.postToConvo];
+          const dayChip = (label, d) => `<button type="button" class="nm-chip${iso === isoOf(d) ? ' on' : ''}" onclick="nmSetDate('${isoOf(d)}')">${label}</button>`;
+          const timeChip = t => `<button type="button" class="nm-chip${meetingDraft.time === t ? ' on' : ''}" onclick="nmSetTime('${t}')">${nmTimeLabel(t)}</button>`;
           return `
-            ${meetingScreenHeader(scheduled ? 'Schedule meeting' : 'Live meeting', "meetingNewBack()")}
-            <div class="p-5 flex-1 overflow-y-auto no-scrollbar">
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Meeting title</label>
-              <input type="text" id="meeting-title-input" maxlength="120" value="${escapeHtml(meetingDraft.title)}" oninput="meetingDraft.title=this.value" placeholder="e.g. Physics revision session" class="w-full bg-gray-100 border border-gray-300 rounded-2xl px-4 py-3 text-sm mb-4">
-              ${scheduled ? `
-                <div class="grid grid-cols-2 gap-3 mb-4">
-                  <div>
-                    <label class="text-xs font-semibold text-gray-500 mb-1 block">Date</label>
-                    <input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="10" placeholder="DD/MM/YYYY" value="${escapeHtml(meetingDraft.date)}" oninput="this.value=formatTypedDateDigits(this.value);meetingDraft.date=this.value" id="meeting-date-input" class="w-full bg-gray-100 border border-gray-300 rounded-2xl px-4 py-3 text-sm">
-                    ${typedDateHintHTML()}
-                  </div>
-                  <div>
-                    <label class="text-xs font-semibold text-gray-500 mb-1 block">Time</label>
-                    <input type="time" id="meeting-time-input" value="${escapeHtml(meetingDraft.time)}" oninput="meetingDraft.time=this.value" class="w-full bg-gray-100 border border-gray-300 rounded-2xl px-4 py-3 text-sm">
-                  </div>
-                </div>` : ''}
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Contributors <span class="font-normal text-gray-400">(optional)</span></label>
-              <div class="text-xs text-gray-400 mb-2 leading-relaxed">Contributors are admins of this meeting. They get a notification and can end the meeting for everyone.</div>
-              <div id="meeting-admin-chips" class="flex flex-wrap gap-x-3 gap-y-3 ${meetingDraft.admins.length ? 'mt-3 mb-5' : 'hidden'}">${meetingAdminChipsHTML()}</div>
-              <input type="text" id="meeting-admin-search" value="${escapeHtml(meetingDraft.search)}" oninput="onMeetingAdminSearch(this.value)" placeholder="Search people to add" class="w-full bg-gray-100 border border-gray-300 rounded-2xl px-4 py-3 text-sm mb-2">
-              <div id="meeting-admin-list" class="rounded-2xl overflow-y-auto no-scrollbar" style="max-height:15rem;">${meetingAdminListHTML()}</div>
-            </div>
-            <div class="flex-shrink-0 w-full" style="padding:0 1.25rem calc(env(safe-area-inset-bottom, 0px) + 16px);">
-              <button id="meeting-submit-btn" onclick="submitNewMeeting()" class="w-full font-semibold py-3 rounded-full text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:0 4px 14px rgba(65,105,225,0.35);">${scheduled ? 'Schedule meeting' : 'Start meeting'}</button>
+            <div class="nm-page">
+              <div class="nm-head" style="padding-top:var(--top-safe-pad);">
+                <button type="button" onclick="meetingNewBack()" class="nm-back" aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+                <div class="nm-title">${scheduled ? 'Schedule meeting' : 'Live meeting'}</div>
+              </div>
+              <div class="nm-body no-scrollbar">
+                ${postTo ? `<div class="nm-note">The link goes into ${escapeHtml(postTo.name || 'the collaboration')} once it is scheduled. Everyone there can ask for a reminder.</div>` : ''}
+                <label class="nm-lbl" for="meeting-title-input">Title</label>
+                <input type="text" id="meeting-title-input" maxlength="120" value="${escapeHtml(meetingDraft.title)}" oninput="meetingDraft.title=this.value" placeholder="e.g. Physics revision session" class="nm-field">
+                ${scheduled ? `
+                  <div class="nm-lbl">Date</div>
+                  <div class="nm-chips">${dayChip('Today', d0)}${dayChip('Tomorrow', d1)}</div>
+                  <input type="date" id="meeting-date-input" class="nm-field" min="${isoOf(d0)}" value="${iso}" onchange="nmSetDate(this.value, true)">
+                  <div class="nm-lbl">Time</div>
+                  <div class="nm-chips">${['09:00', '12:00', '16:00', '19:00'].map(timeChip).join('')}</div>
+                  <input type="time" id="meeting-time-input" class="nm-field" value="${escapeHtml(meetingDraft.time)}" oninput="meetingDraft.time=this.value;nmPaintChips()">
+                  <div class="nm-when" id="nm-when">${nmWhenText()}</div>` : ''}
+                <div class="nm-sep"></div>
+                <div class="nm-lbl" style="margin-top:0">Contributors <span>(optional)</span></div>
+                <div class="nm-help">Contributors are admins of this meeting. They get a notification and can end it for everyone.</div>
+                <div id="meeting-admin-chips" class="flex flex-wrap gap-x-2 gap-y-2 ${meetingDraft.admins.length ? 'mt-3 mb-3' : 'hidden'}">${meetingAdminChipsHTML()}</div>
+                <div class="nm-search">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                  <input type="text" id="meeting-admin-search" value="${escapeHtml(meetingDraft.search)}" oninput="onMeetingAdminSearch(this.value)" placeholder="Search people to add" class="bg-transparent">
+                </div>
+                <div id="meeting-admin-list" class="nm-list no-scrollbar">${meetingAdminListHTML()}</div>
+              </div>
+              <div class="nm-foot">
+                <button id="meeting-submit-btn" onclick="submitNewMeeting()" class="nm-pb">${scheduled ? 'Schedule meeting' : 'Start meeting'}</button>
+              </div>
             </div>`;
+        }
+        function nmTimeLabel(t){ const [h, m] = t.split(':').map(Number); const hh = ((h + 11) % 12) + 1; return hh + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? ' am' : ' pm'); }
+        function nmWhenText(){
+          try {
+            const p = parseTypedDateDDMMYYYY(meetingDraft.date || '');
+            if (!p || !p.iso || !meetingDraft.time) return 'Pick a date and a time';
+            const d = new Date(p.iso + 'T' + meetingDraft.time);
+            if (isNaN(d)) return 'Pick a date and a time';
+            return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + nmTimeLabel(meetingDraft.time);
+          } catch (e) { return ''; }
+        }
+        function nmSetDate(iso, fromInput){
+          if (!iso) return;
+          const [y, m, d] = iso.split('-');
+          meetingDraft.date = d + '/' + m + '/' + y;
+          const inp = document.getElementById('meeting-date-input');
+          if (inp && !fromInput) inp.value = iso;
+          nmPaintChips();
+        }
+        function nmSetTime(t){
+          meetingDraft.time = t;
+          const inp = document.getElementById('meeting-time-input'); if (inp) inp.value = t;
+          nmPaintChips();
+        }
+        function nmPaintChips(){
+          let iso = ''; try { const p = parseTypedDateDDMMYYYY(meetingDraft.date || ''); iso = (p && p.iso) || ''; } catch (e) {}
+          document.querySelectorAll('.nm-chip').forEach(b => {
+            const a = b.getAttribute('onclick') || '';
+            const m = a.match(/'([^']+)'/); if (!m) return;
+            b.classList.toggle('on', a.indexOf('nmSetDate') === 0 ? m[1] === iso : m[1] === meetingDraft.time);
+          });
+          const w = document.getElementById('nm-when'); if (w) w.textContent = nmWhenText();
+        }
+        function ensureNewMeetingStyles(){
+          if (document.getElementById('nm-styles')) return;
+          const st = document.createElement('style'); st.id = 'nm-styles';
+          st.textContent = `
+            .nm-page{display:flex;flex-direction:column;height:100%;min-height:0;background:#fff;color:#111827;}
+            body.dark-mode .nm-page{background:#121212;color:#f2f2f2;}
+            .nm-head{display:flex;align-items:center;gap:14px;padding-left:18px;padding-right:18px;padding-bottom:12px;flex-shrink:0;}
+            .nm-back{width:40px;height:40px;display:flex;align-items:center;justify-content:center;margin-left:-8px;color:inherit;background:none;}
+            .nm-title{font-family:Gendy,Inter,sans-serif;font-size:24px;color:#1e90ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+            body.dark-mode .nm-title{color:#f2f2f2;}
+            .nm-body{flex:1;min-height:0;overflow-y:auto;padding:6px 20px 24px;}
+            .nm-note{font-size:13.5px;line-height:1.45;color:#4b5563;background:#f3f4f6;border-radius:16px;corner-shape:squircle;padding:12px 14px;margin-bottom:6px;}
+            body.dark-mode .nm-note{background:#1e1e1e;color:#c4c4c8;}
+            .nm-lbl{display:block;font-size:13.5px;font-weight:600;margin:18px 0 8px;color:inherit;}
+            .nm-lbl span{font-weight:400;color:#9ca3af;}
+            .nm-field{display:block;width:100%;height:50px;border-radius:16px;corner-shape:squircle;border:1px solid #e5e7eb !important;background:#f9fafb !important;padding:0 16px;font-size:15.5px;color:inherit;outline:none;box-shadow:none !important;-webkit-appearance:none;appearance:none;}
+            .nm-field:focus{border-color:#1e90ff !important;}
+            body.dark-mode .nm-field{background:#1e1e1e !important;border-color:#2f2f32 !important;color:#f2f2f2;color-scheme:dark;}
+            body.dark-mode .nm-field:focus{border-color:#6b7280 !important;}
+            .nm-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+            .nm-chip{height:36px;padding:0 14px;border-radius:12px;corner-shape:squircle;background:#f3f4f6;color:#374151;font-size:13.5px;font-weight:500;}
+            .nm-chip.on{background:#1e90ff;color:#fff;}
+            body.dark-mode .nm-chip{background:#1e1e1e;color:#d4d4d8;}
+            body.dark-mode .nm-chip.on{background:#f2f2f2;color:#121212;}
+            .nm-when{font-size:13px;color:#6b7280;margin-top:10px;}
+            body.dark-mode .nm-when{color:#a1a1aa;}
+            .nm-sep{height:1px;background:#eef0f3;margin:22px 0 18px;}
+            body.dark-mode .nm-sep{background:#2a2a2a;}
+            .nm-help{font-size:13px;line-height:1.45;color:#6b7280;margin-bottom:12px;}
+            body.dark-mode .nm-help{color:#a1a1aa;}
+            .nm-search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:16px;corner-shape:squircle;border:1px solid #e5e7eb;background:#f9fafb;color:#9ca3af;}
+            body.dark-mode .nm-search{background:#1e1e1e;border-color:#2f2f32;}
+            .nm-search input{flex:1;min-width:0;height:100%;border:0 !important;outline:none;box-shadow:none !important;background:transparent !important;font-size:15px;color:#111827;padding:0 !important;border-radius:0 !important;}
+            body.dark-mode .nm-search input{color:#f2f2f2;}
+            .nm-list{max-height:16rem;overflow-y:auto;margin-top:6px;}
+            .nm-foot{flex-shrink:0;padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 16px);}
+            .nm-pb{width:100%;height:54px;border-radius:18px;corner-shape:squircle;background:#1e90ff;color:#fff;font-family:Gendy,Inter,sans-serif;font-size:19px;}
+            body.dark-mode .nm-pb{background:#2f2f32;color:#f2f2f2;}
+            .nm-pb:active{transform:scale(.985);}
+            .nm-pchip{background:#f3f4f6;color:#111827;} body.dark-mode .nm-pchip{background:#1e1e1e;color:#f2f2f2;}
+          `;
+          document.head.appendChild(st);
         }
 
         function meetingAdminChipsHTML(){
           return meetingDraft.admins.map(a => `
-            <span class="inline-flex items-center gap-2 text-xs font-semibold rounded-full pl-4 pr-3 py-2.5" style="background:rgba(10,37,64,0.08);color:${NAVY};">
+            <span class="nm-pchip inline-flex items-center gap-2" style="height:36px;padding:0 10px 0 14px;border-radius:12px;corner-shape:squircle;font-size:13.5px;font-weight:500;">
               ${escapeHtml(a.name)}
               <button onclick="toggleMeetingAdmin('${escapeHtml(String(a.id))}')" class="flex items-center" title="Remove">${Icon('close', 'w-3.5 h-3.5')}</button>
             </span>`).join('');

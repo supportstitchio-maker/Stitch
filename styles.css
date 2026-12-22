@@ -16312,3 +16312,10 @@ html body.dark-mode .nc-search2:not(#_):not(#__):not(#___){ border-color:#3a3a3a
 /* picked people: dodger blue tick in light mode */
 html body:not(.dark-mode) .nc-ck-on:not(#_){ background:#1e90ff !important; border-color:#1e90ff !important; }
 html body:not(.dark-mode) .nc-ck-on svg{ color:#fff !important; }
+
+/* Pull-up sheets from live files and collaborations: smaller title, plain black backdrop like the rest of the app */
+.lw-sh h3{ font-size:18px !important; }
+.lw-scrim{ background:rgba(0,0,0,.5) !important; }
+/* Squircle search bars in Send in a chat and Schedule meeting (one outline, no pill inside) */
+html body .cw-sic-search.cw-sic-search.cw-sic-search:not(#_):not(#__), html body .nm-search.nm-search.nm-search:not(#_):not(#__){ border-radius:16px !important; corner-shape:squircle !important; box-shadow:none !important; }
+html body .cw-sic-search input:not(#_):not(#__), html body .nm-search input:not(#_):not(#__){ border:0 !important; border-radius:0 !important; background:transparent !important; background-color:transparent !important; box-shadow:none !important; padding:0 !important; height:100% !important; outline:none !important; }
