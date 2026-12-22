@@ -2904,7 +2904,13 @@ try {
             html += `<button type="button" class="cxp-node ${st}${cur && fresh ? ' bounce' : ''}" style="left:calc(${pc(n.x)} - ${NODE / 2}px);top:${n.y - NODE / 2}px" onclick="openCoursePawSheet('${c.id}','${it.id}')" aria-label="${escapeHtml(it.title || 'Lesson')}">${ic}</button>`;
             if (cur) html += `<span class="cxp-tip" style="left:${pc(n.x)};top:${n.y - NODE / 2 - 40}px">${courseVideoPos[it.id] || doneN ? (courseVideoPos[it.id] ? 'Resume' : 'Next') : 'Start'}</span>`;
             const q = done && quiz ? courseQuizScoreOf(it) : null;
-            if (q) html += `<span class="cxp-lbl" style="${n.x > W / 2 ? `right:calc(${pc(W - n.x)} + ${NODE / 2 + 12}px)` : `left:calc(${pc(n.x)} + ${NODE / 2 + 12}px)`};top:${n.y - 15}px">${q.right}/${q.total}</span>`;
+            // Beside each lesson, in the empty side of the path: its name and where you are with it
+            const kind = courseItemTypeLabel(it.type), dur = it.duration ? String(it.duration) : '';
+            const sub = done ? (q ? 'Done, ' + q.right + ' of ' + q.total + ' right' : 'Done')
+              : cur ? ['Up next', dur].filter(Boolean).join(', ')
+              : [kind, dur].filter(Boolean).join(', ');
+            const left = n.x >= W / 2;
+            html += `<div class="cxp-side ${left ? 'l' : 'r'}${done ? ' done' : cur ? ' cur' : ''}" style="${left ? `right:calc(${pc(W - n.x)} + ${NODE / 2 + 14}px);width:calc(${pc(n.x)} - ${NODE / 2 + 18}px)` : `left:calc(${pc(n.x)} + ${NODE / 2 + 14}px);width:calc(${pc(W - n.x)} - ${NODE / 2 + 18}px)`};top:${n.y}px"><b>${escapeHtml(it.title || 'Lesson')}</b><small>${escapeHtml(sub)}</small></div>`;
           });
           if (fresh) setTimeout(() => {
             const old = document.getElementById('cxp-done'); if (old) old.remove();
@@ -3033,7 +3039,7 @@ try {
             const streak = coursePawStreak(items), grade = courseGradeOf(c);
             body = `
               ${c.welcomeVideo && c.welcomeVideo.url ? `<div class="cxs-sec" style="margin-top:0">Welcome video</div>${courseWelcomeVideoBlockHTML(c)}` : ''}
-              <div class="cxp-stats"><div>${S.done.length} of ${items.length}</div><div>${streak} day${streak === 1 ? '' : 's'}</div><div>${grade.avg === null ? '--' : grade.avg + '%'}</div></div>
+              <div class="cxp-stats"><span class="filter-pill cxp-st">${S.done.length} of ${items.length} done</span><span class="filter-pill cxp-st">${streak} day streak</span><span class="filter-pill cxp-st">${grade.avg === null ? 'No grade' : grade.avg + '% grade'}</span></div>
               ${groups.length ? coursePawPathHTML(c, next, groups) : `<div class="cx-empty">No lessons have been added to this course yet.</div>`}`;
           }
           const menu = courseOptionsSheetHTML([
