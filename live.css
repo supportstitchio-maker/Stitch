@@ -440,3 +440,6 @@ body.dark-mode .lw-sheet .lw-btn.p{background:#2f2f32 !important;color:#f2f2f2 !
 /* colour picker on phones: a full-width grid of bigger squircle swatches */
 .lw-sheet .lw-swg{grid-template-columns:repeat(6,1fr) !important;gap:10px !important;padding:4px 2px 8px !important}
 .lw-sheet .lw-swg button{width:100% !important;height:auto !important;aspect-ratio:1/1;border-radius:14px !important;corner-shape:squircle}
+/* Open / Join on the pinned live file bar: light grey, not blue */
+.lw-join{background:#f1f2f4;color:#111827}
+body.dark-mode .lw-join{background:#2a2a2d;color:#f2f2f2}

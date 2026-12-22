@@ -525,7 +525,7 @@
       return '<div class="mg-sec"><span>Group</span></div><div class="flat-list cp-list mg-rows">' +
         (m.project ? infoRow(ic('star'), 'Project', { text: m.project.length > 26 ? m.project.slice(0, 25) + '...' : m.project }, "CW.showProject('" + cid + "')") : '') +
         infoRow(ic('doc'), 'Group document', '', "CW.openGroupDoc('" + cid + "')") +
-        (m.workId ? infoRow(ic('hand'), 'Hand in for the group', { id: 'cw-gstat', text: '' }, "CW.handInGroup('" + cid + "')") : '') +
+        (m.workId ? infoRow(ic('hand'), 'Submit work', { id: 'cw-gstat', text: '' }, "CW.handInGroup('" + cid + "')") : '') +
         (pm ? infoRow(ic('share'), 'Share to ' + (pm.name || 'the collaboration'), '', "CW.shareGroupWork('" + cid + "')") : '') +
         (pm ? infoRow(people(22), 'Back to ' + (pm.name || 'the collaboration'), '', "CW.openChat('" + m.parentId + "')") : '') +
         '</div>';
@@ -782,15 +782,15 @@
       if (admin) {
         var n = nonAdminMembers(cid).length;
         if (w.kind === 'assignment') {
-          if (w.mode === 'groups') { var g = mine.filter(function(x){ return x.group_id && x.status !== 'working'; }).length; return g + ' of ' + mine.filter(function(x){ return x.group_id; }).length + ' groups handed in'; }
-          var h = {}; mine.forEach(function(x){ if (x.status !== 'working') h[x.user_id] = 1; }); return Object.keys(h).length + ' of ' + n + ' handed in';
+          if (w.mode === 'groups') { var g = mine.filter(function(x){ return x.group_id && x.status !== 'working'; }).length; return g + ' of ' + mine.filter(function(x){ return x.group_id; }).length + ' groups submitted'; }
+          var h = {}; mine.forEach(function(x){ if (x.status !== 'working') h[x.user_id] = 1; }); return Object.keys(h).length + ' of ' + n + ' submitted';
         }
         var t = {}; mine.forEach(function(x){ t[x.user_id] = 1; }); return Object.keys(t).length + ' of ' + n + ' took it';
       }
       if (w.kind === 'assignment') {
         var my = mine[0]; if (!my) return dueLabel(w);
         if (my.status === 'returned') return 'Returned, ' + fmtN(my.score) + '/' + fmtN(my.max_score || w.points);
-        if (my.status === 'handed_in') return 'Handed in';
+        if (my.status === 'handed_in') return 'Submitted';
         return 'In progress, ' + dueLabel(w).toLowerCase();
       }
       if (!mine.length) return dueLabel(w);
@@ -814,7 +814,7 @@
   CW.openNew = function(cid, done){
     if (!CW.guard(cid, 'work')) return;
     var types = [
-      ['assignment', 'Assignment', 'Members hand in a live document or a file', 'doc'],
+      ['assignment', 'Assignment', 'Members submit a live document or a file', 'doc'],
       ['quiz', 'Quiz', 'Marked for them as soon as they finish', 'check'],
       ['exam', 'Exam', 'One try, locks if they leave the app', 'exam'],
       ['practice', 'Practice', 'Answers shown, no marks, as many tries as they like', 'practice']
@@ -839,7 +839,7 @@
     var modes = [
       ['own', 'Their own live document', 'Each person works in a private document only they and the admins can see'],
       ['shared', 'One shared document', 'Everyone works together in one live document'],
-      ['upload', 'Upload a file', 'They hand in a file from their phone or computer'],
+      ['upload', 'Upload a file', 'They submit a file from their phone or computer'],
       ['groups', 'In groups', 'You put people in groups; each group gets a chat and a live document']
     ];
     p.body.innerHTML =
@@ -1034,7 +1034,7 @@
     if (sub && sub.status === 'returned') html += resultHTML(sub, w);
     else if (sub && sub.status === 'handed_in') html += '<div class="cw-note">You handed this in ' + esc(ago(sub.handed_in_at)) + (sub.late ? ', after the due date' : '') + '. You\'ll get a notice when it\'s marked.</div>';
     if (w.mode === 'own') {
-      if (sub && sub.file_id) rows.push(rowHTML({ id: 'open', icon: ic('doc'), label: 'Open my document', sub: sub.status === 'working' ? 'Only you and the admins can see it' : 'Locked after you handed in' }));
+      if (sub && sub.file_id) rows.push(rowHTML({ id: 'open', icon: ic('doc'), label: 'Open my document', sub: sub.status === 'working' ? 'Only you and the admins can see it' : 'Locked after you submitted' }));
       if (!sub && !w.closed) foot.push({ label: 'Start', run: async function(btn){
         btn.disabled = true;
         try {
@@ -1049,12 +1049,12 @@
       } });
     }
     if (w.mode === 'shared' && w.shared_file_id) rows.push(rowHTML({ id: 'shared', icon: ic('doc'), label: 'Open the shared document', sub: 'Everyone works in this one' }));
-    if (sub && sub.upload && sub.upload.url) rows.push(rowHTML({ id: 'up', icon: ic('upload'), label: sub.upload.name || 'Your file', sub: 'What you handed in' }));
+    if (sub && sub.upload && sub.upload.url) rows.push(rowHTML({ id: 'up', icon: ic('upload'), label: sub.upload.name || 'Your file', sub: 'What you submitted' }));
     var canHand = isOpen(w) || (w.due_at && !w.closed);
     if (canHand && (!sub || sub.status === 'working')) {
       if (w.mode === 'upload') foot.push({ label: 'Upload your work', run: function(btn){ uploadWork(ctx, btn); } });
-      else if (w.mode === 'own' && sub) foot.push({ label: 'Hand in', run: function(){ handIn(ctx, sub); } });
-      else if (w.mode === 'shared') foot.push({ label: 'Hand in', run: function(){ handIn(ctx, null); } });
+      else if (w.mode === 'own' && sub) foot.push({ label: 'Submit', run: function(){ handIn(ctx, sub); } });
+      else if (w.mode === 'shared') foot.push({ label: 'Submit', run: function(){ handIn(ctx, null); } });
     }
     if (!sub && !canHand) html += '<div class="cw-note">This is closed, so you can\'t hand it in anymore.</div>';
     p.body.innerHTML = html + (rows.length ? '<div style="margin-top:6px">' + rows.join('') + '</div>' : '');
@@ -1071,13 +1071,13 @@
       '<div class="cw-meta" style="margin:6px 0 4px">Returned ' + esc(ago(sub.returned_at || sub.handed_in_at)) + '</div>';
   }
   async function handIn(ctx, sub){
-    var ok = await LW.confirm('Hand in?', sub && sub.file_id ? 'Your document locks once you hand in. You can still read it.' : 'The admins will see that you handed this in.', 'Hand in');
+    var ok = await LW.confirm('Submit work?', sub && sub.file_id ? 'Your document locks once you submit. You can still read it.' : 'The admins will see that you handed this in.', 'Submit');
     if (!ok) return;
     var r;
     if (sub) r = await sb().from('collab_submissions').update({ status: 'handed_in' }).eq('id', sub.id);
     else r = await sb().from('collab_submissions').insert({ work_id: ctx.w.id, collab_id: ctx.cid, user_id: me().id, status: 'handed_in' });
-    if (r.error) { toast(/already/i.test(r.error.message || '') ? 'This was already handed in' : "That didn't work. Try again."); return; }
-    toast('Handed in'); ctx.changed(); memberWork(ctx);
+    if (r.error) { toast(/already/i.test(r.error.message || '') ? 'This was already submitted' : "That didn't work. Try again."); return; }
+    toast('Submitted'); ctx.changed(); memberWork(ctx);
   }
   async function uploadWork(ctx, btn){
     var f = await LW.pickFile('*/*'); if (!f) return;
@@ -1087,7 +1087,7 @@
       var url = await LW.upload(f, ctx.cid);
       var r = await sb().from('collab_submissions').insert({ work_id: ctx.w.id, collab_id: ctx.cid, user_id: me().id, upload: { url: url, name: String(f.name || 'File').slice(0, 140), size: f.size, type: f.type || '' }, status: 'handed_in' });
       if (r.error) throw r.error;
-      toast('Handed in'); ctx.changed(); memberWork(ctx);
+      toast('Submitted'); ctx.changed(); memberWork(ctx);
     } catch (e) { console.warn(e); toast("That didn't upload. Try again."); btn.disabled = false; btn.textContent = 'Upload your work'; }
   }
 
@@ -1148,11 +1148,11 @@
     var origClose = p.close;
     p.close = async function(){
       if (!done && w.kind !== 'practice' && ans.some(function(a){ return a != null; })) {
-        var ok = await LW.confirm('Leave?', w.kind === 'exam' ? 'Leaving hands in your exam with the answers you have so far.' : 'Your answers so far will be handed in and marked.', 'Hand in and leave');
+        var ok = await LW.confirm('Leave?', w.kind === 'exam' ? 'Leaving hands in your exam with the answers you have so far.' : 'Your answers so far will be submitted and marked.', 'Submit and leave');
         if (!ok) return;
         await submit('leave'); return;
       }
-      if (!done && w.kind === 'exam') { var ok2 = await LW.confirm('Leave the exam?', 'This uses your one try. Your exam will be handed in with no answers.', 'Leave', true); if (!ok2) return; await submit('leave'); return; }
+      if (!done && w.kind === 'exam') { var ok2 = await LW.confirm('Leave the exam?', 'This uses your one try. Your exam will be submitted with no answers.', 'Leave', true); if (!ok2) return; await submit('leave'); return; }
       stop(); origClose();
     };
     p.el.querySelector('[data-back]').onclick = function(){ p.close(); };
@@ -1186,7 +1186,7 @@
       }
       ctx.changed();
       p.title(KIND[w.kind].label + ' finished');
-      p.body.innerHTML = (why === 'away' ? '<div class="cw-note" style="color:#dc2626">You left the app, so the exam was handed in.</div>' : why === 'time' ? '<div class="cw-note">Time is up, so your answers were handed in.</div>' : '') +
+      p.body.innerHTML = (why === 'away' ? '<div class="cw-note" style="color:#dc2626">You left the app, so the exam was submitted.</div>' : why === 'time' ? '<div class="cw-note">Time is up, so your answers were submitted.</div>' : '') +
         '<div class="cw-score"><b>' + fmtN(d.score) + '</b><span>out of ' + fmtN(d.max) + '</span></div>' +
         '<div class="cw-meta">You got ' + d.right + ' of ' + d.total + ' right' + (w.kind === 'quiz' && d.attemptsLeft && d.attemptsLeft < 90 ? '. ' + d.attemptsLeft + (d.attemptsLeft === 1 ? ' try' : ' tries') + ' left' : '') + '.</div>' +
         (d.answers ? reviewHTML(w, ans, d.answers) : '<div class="cw-note">' + (w.settings && w.settings.show === 'never' ? '' : 'The answers show after the due date.') + '</div>');
@@ -1224,7 +1224,7 @@
     if (w.mode === 'groups') actions.push(rowHTML({ id: 'groups', icon: people(22), label: 'Groups', sub: 'See each group, its chat and its document' }));
     if (w.mode === 'shared' && w.shared_file_id) actions.push(rowHTML({ id: 'shared', icon: ic('doc'), label: 'Open the shared document' }));
     if (w.kind !== 'practice' && w.mode !== 'groups') actions.push(rowHTML({ id: 'remind', icon: ic('bell'), label: 'Remind the missing', sub: 'Sends a notice to everyone who hasn\'t finished' }));
-    actions.push(rowHTML({ id: 'close', icon: ic('lock'), label: w.closed ? 'Reopen' : 'Close', sub: w.closed ? 'Let members hand in again' : 'Stop taking hand-ins' }));
+    actions.push(rowHTML({ id: 'close', icon: ic('lock'), label: w.closed ? 'Reopen' : 'Close', sub: w.closed ? 'Let members submit again' : 'Stop taking submissions' }));
     actions.push(rowHTML({ id: 'del', icon: ic('trash'), label: 'Delete', danger: true, noArrow: true }));
     var html = topHTML(w) + '<div style="margin-top:4px">' + actions.join('') + '</div>';
 
@@ -1239,7 +1239,7 @@
       ctx.queue = rows.filter(function(r){ return r.s && r.s.status === 'handed_in'; }).map(function(r){ return r.s; });
       html += '<div class="cw-sec">' + (w.kind === 'assignment' ? 'Submissions' : 'Results') + '</div><div class="cw-pills">' + tabs.map(function(t){ return '<button class="cw-pill' + (tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         (list.length ? list.map(function(r){
-          var st = !r.s ? 'Not started' : r.s.status === 'working' ? 'Working on it' : r.s.status === 'handed_in' ? 'Handed in ' + ago(r.s.handed_in_at) : (w.kind === 'assignment' ? 'Returned, ' : '') + fmtN(r.s.score) + '/' + fmtN(r.s.max_score || w.points);
+          var st = !r.s ? 'Not started' : r.s.status === 'working' ? 'Working on it' : r.s.status === 'handed_in' ? 'Submitted ' + ago(r.s.handed_in_at) : (w.kind === 'assignment' ? 'Returned, ' : '') + fmtN(r.s.score) + '/' + fmtN(r.s.max_score || w.points);
           return rowHTML({ id: r.s ? 's' + r.s.id : 'u' + r.m.otherUserId, av: avatar(r.m), label: r.m.name || 'Member', sub: st, tag: r.s && r.s.late ? 'Late' : '' });
         }).join('') : '<div class="cw-empty">No one here.</div>');
     }
@@ -1258,7 +1258,7 @@
         toast(w.closed ? 'Closed' : 'Reopened'); adminWork(ctx);
       },
       del: async function(){
-        var ok = await LW.confirm('Delete "' + w.title + '"?', 'This removes it and every hand-in and mark. It can\'t be undone.', 'Delete', true); if (!ok) return;
+        var ok = await LW.confirm('Delete "' + w.title + '"?', 'This removes it and every submission and mark. It can\'t be undone.', 'Delete', true); if (!ok) return;
         var r = await sb().from('collab_work').delete().eq('id', w.id);
         if (r.error) { toast("That didn't delete."); return; }
         ctx.changed(); p.close(); toast('Deleted');
@@ -1294,7 +1294,7 @@
     if (sub.file_id) rows.push(rowHTML({ id: 'file', icon: ic('doc'), label: 'Open their document' }));
     if (sub.upload && sub.upload.url) rows.push(rowHTML({ id: 'up', icon: ic('upload'), label: sub.upload.name || 'Their file', sub: sub.upload.size ? Math.max(1, Math.round(sub.upload.size / 1024)) + ' KB' : '' }));
     if (w.mode === 'shared' && w.shared_file_id) rows.push(rowHTML({ id: 'shared', icon: ic('doc'), label: 'Open the shared document' }));
-    p.body.innerHTML = '<div class="cw-top" style="display:flex;align-items:center;gap:12px">' + avatar(m) + '<div><div style="font-size:16px;font-weight:600">' + esc(m.name || 'Member') + '</div><div class="cw-meta">' + (sub.status === 'returned' ? 'Returned ' + esc(ago(sub.returned_at)) : 'Handed in ' + esc(ago(sub.handed_in_at))) + (sub.late ? '<span class="cw-tag">Late</span>' : '') + '</div></div></div>' +
+    p.body.innerHTML = '<div class="cw-top" style="display:flex;align-items:center;gap:12px">' + avatar(m) + '<div><div style="font-size:16px;font-weight:600">' + esc(m.name || 'Member') + '</div><div class="cw-meta">' + (sub.status === 'returned' ? 'Returned ' + esc(ago(sub.returned_at)) : 'Submitted ' + esc(ago(sub.handed_in_at))) + (sub.late ? '<span class="cw-tag">Late</span>' : '') + '</div></div></div>' +
       rows.join('') +
       '<div class="cw-two" style="align-items:flex-end"><label class="cw-f">Score<input name="sc" type="number" min="0" step="0.5" value="' + (sub.score != null ? sub.score : '') + '" placeholder="0"></label><div class="cw-f" style="padding-bottom:12px;font-size:15px;color:var(--c-sub)">out of ' + (w.points || 0) + '</div></div>' +
       '<label class="cw-f">Remark<textarea name="rm" maxlength="1500" placeholder="Good work. Next time, show your working.">' + esc(sub.remark || '') + '</textarea></label>';
@@ -1506,7 +1506,7 @@
       if (!groups.length) html += '<div class="cw-empty">' + (admin ? 'No groups yet. Make groups for a project, a discussion or a piece of work. Each group gets its own chat and live document.' : "You're not in any group yet.") + '</div>';
       list.forEach(function(g){
         var mem = memOf(g), s = subs.find(function(x){ return x.group_id === g.id; });
-        var st = !s ? '' : s.status === 'working' ? 'Working' : s.status === 'handed_in' ? 'Handed in' : 'Returned ' + fmtN(s.score) + '/' + fmtN(s.max_score);
+        var st = !s ? '' : s.status === 'working' ? 'Working' : s.status === 'handed_in' ? 'Submitted' : 'Returned ' + fmtN(s.score) + '/' + fmtN(s.max_score);
         var lead = mem.find(function(x){ return x.user_id === g.leader; });
         var bits = []; if (g.project && g.project !== works[g.work_id] && g.project !== g.group_set) bits.push(g.project); if (lead) bits.push('Leader: ' + first(lead.name)); if (st) bits.push(st);
         if (tab === 'all' && sets.length > 1) bits.unshift(setOf(g));
@@ -1658,7 +1658,7 @@
     var n = mem.length || 1;
     var p = page({ title: g.name });
     var per = Object.assign({}, sub.per_person || {});
-    p.body.innerHTML = '<div class="cw-top"><div class="cw-h1" style="margin-top:0">' + esc(w.title) + '</div><div class="cw-meta">Handed in ' + esc(ago(sub.handed_in_at)) + (sub.late ? '<span class="cw-tag">Late</span>' : '') + '</div></div>' +
+    p.body.innerHTML = '<div class="cw-top"><div class="cw-h1" style="margin-top:0">' + esc(w.title) + '</div><div class="cw-meta">Submitted ' + esc(ago(sub.handed_in_at)) + (sub.late ? '<span class="cw-tag">Late</span>' : '') + '</div></div>' +
       (sub.file_id ? rowHTML({ id: 'file', icon: ic('doc'), label: 'Open the group document' }) : '') +
       '<div class="cw-two" style="align-items:flex-end"><label class="cw-f">Group score<input name="sc" type="number" min="0" step="0.5" value="' + (sub.score != null ? sub.score : '') + '"></label><div class="cw-f" style="padding-bottom:12px;font-size:15px;color:var(--c-sub)">out of ' + (w.points || 0) + '</div></div>' +
       '<div class="cw-sec">Each person</div><div class="cw-note" style="margin-top:4px">Shares come from the contribution report. Change any mark you want.</div>' +
@@ -1701,7 +1701,7 @@
       if (sub && sub.file_id) html += rowHTML({ id: 'doc', icon: ic('doc'), label: 'Group document' });
       p.body.innerHTML = html;
       bind(p.body, { chat: function(){ CW.openGroupChat(mine.id); }, doc: function(){ LW.openFile(sub.file_id); } });
-      p.foot(sub && sub.status === 'working' && !w.closed ? [{ label: 'Hand in for the group', run: function(){ CW.handInGroup(mine.id, function(){ memberWork(ctx); }); } }] : []);
+      p.foot(sub && sub.status === 'working' && !w.closed ? [{ label: 'Submit work', run: function(){ CW.handInGroup(mine.id, function(){ memberWork(ctx); }); } }] : []);
       return;
     }
     var og = await sb().rpc('collab_open_groups', { p_parent: cid, p_work: w.id });
@@ -1744,7 +1744,7 @@
   CW.showProject = function(gid){ var m = meta(gid) || {}; LW.sheet({ title: 'Project', html: '<div style="font-size:15px;line-height:1.55;white-space:pre-wrap;margin:0 2px 8px">' + esc(m.project || '') + '</div>' + (m.leader ? '<div style="font-size:13px;color:var(--lw-sub)">Leader: ' + esc(memberName(gid, m.leader)) + '</div>' : '') }); };
   async function groupDocInfo(gid){
     var s = await groupSub(gid); var el = document.getElementById('cw-gstat'); if (!el) return;
-    el.textContent = !s ? '' : s.status === 'working' ? 'Not yet' : s.status === 'handed_in' ? 'Handed in' : 'Returned';
+    el.textContent = !s ? '' : s.status === 'working' ? 'Not yet' : s.status === 'handed_in' ? 'Submitted' : 'Returned';
   }
   // Share something the group made to the main collaboration (everyone there can see it)
   CW.shareGroupWork = async function(gid){
@@ -1765,16 +1765,16 @@
   };
   CW.handInGroup = async function(gid, after){
     var s = await groupSub(gid);
-    if (!s) { toast('Your admin needs to open Groups once before work can be handed in here'); return; }
+    if (!s) { toast('Your admin needs to open Groups once before work can be submitted here'); return; }
     if (s.status !== 'working') { toast(s.status === 'returned' ? 'This was already marked' : 'Your group already handed this in'); return; }
     var w = await sb().from('collab_work').select('title,closed').eq('id', s.work_id).maybeSingle();
     if (w.data && w.data.closed) { toast('This is closed'); return; }
-    var ok = await LW.confirm('Hand in for the group?', 'This hands in "' + ((w.data && w.data.title) || 'the work') + '" for everyone in the group, and the group document locks.', 'Hand in'); if (!ok) return;
+    var ok = await LW.confirm('Submit work for the group?', 'This hands in "' + ((w.data && w.data.title) || 'the work') + '" for everyone in the group, and the group document locks.', 'Submit'); if (!ok) return;
     var r = await sb().from('collab_submissions').update({ status: 'handed_in' }).eq('id', s.id);
     if (r.error) { toast("That didn't work. Try again."); return; }
-    toast('Handed in');
-    try { if (typeof sendGroupSystemEvent === 'function') sendGroupSystemEvent(gid, me().name + ' handed in the group\'s work'); } catch (e) {}
-    var m = meta(gid); if (m && m.parentId) notify(adminMembers(m.parentId).map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: m.parentId, workId: s.work_id, title: (w.data && w.data.title) || '', pushTitle: m.name + ' handed in', message: m.name + ' handed in "' + ((w.data && w.data.title) || '') + '"' });
+    toast('Submitted');
+    try { if (typeof sendGroupSystemEvent === 'function') sendGroupSystemEvent(gid, me().name + ' submitted the group\'s work'); } catch (e) {}
+    var m = meta(gid); if (m && m.parentId) notify(adminMembers(m.parentId).map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: m.parentId, workId: s.work_id, title: (w.data && w.data.title) || '', pushTitle: m.name + ' submitted', message: m.name + ' submitted "' + ((w.data && w.data.title) || '') + '"' });
     groupDocInfo(gid);
     if (after) after();
   };
@@ -1804,7 +1804,7 @@
       slot.querySelector('[data-gdoc]').onclick = function(){ CW.openGroupDoc(cid); };
       // quick actions for the group: share to the collaboration, hand in the final work
       var acts = document.createElement('div'); acts.className = 'cw-gacts';
-      acts.innerHTML = '<button type="button" data-gshare>' + ic('share', 16) + '<span>Share to ' + esc((pm && pm.name) || 'the collaboration') + '</span></button>' + (m.workId ? '<button type="button" data-ghand>' + ic('hand', 16) + '<span>Hand in</span></button>' : '');
+      acts.innerHTML = '<button type="button" data-gshare>' + ic('share', 16) + '<span>Share to ' + esc((pm && pm.name) || 'the collaboration') + '</span></button>' + (m.workId ? '<button type="button" data-ghand>' + ic('hand', 16) + '<span>Submit work</span></button>' : '');
       slot.appendChild(acts);
       acts.querySelector('[data-gshare]').onclick = function(){ CW.shareGroupWork(cid); };
       var hb = acts.querySelector('[data-ghand]'); if (hb) hb.onclick = function(){ CW.handInGroup(cid); };
@@ -1822,12 +1822,12 @@
         var title = last.group_set || (last.work_id ? cardCache['t' + last.work_id] : '') || '';
         if (!title && last.work_id) { try { var wr = await sb().from('collab_work').select('title').eq('id', last.work_id).maybeSingle(); title = cardCache['t' + last.work_id] = (wr.data && wr.data.title) || 'Group work'; } catch (e) { title = 'Group work'; } }
         if (!title) title = 'Groups';
-        html = '<button class="cw-bar" data-gall="' + (last.work_id || '') + '"><span class="cw-bi">' + people(20) + '</span><span class="cw-bm"><b>Groups: ' + esc(title) + '</b><small>' + same.length + ' groups. Tap to see each one</small></span><span class="cw-ra">' + ic('arrow', 15, 2.4) + '</span></button>';
+        html = '<button class="cw-bar" data-gall="' + (last.work_id || '') + '"><span class="cw-bm"><b>Groups: ' + esc(title) + '</b><small>' + same.length + ' groups. Tap to see each one</small></span><span class="cw-ra">' + ic('arrow', 15, 2.4) + '</span></button>';
       } else {
         var mine = groups.filter(function(g){ var gm = meta(g.id); return gm && (gm.members || []).some(function(x){ return x.mine; }); });
         if (!mine.length) mine = groups.filter(function(g){ return meta(g.id); });
         var g1 = mine[mine.length - 1];
-        if (g1) { var un = unreadIn(g1.id); html = '<button class="cw-bar" data-gone="' + g1.id + '"><span class="cw-bi">' + people(20) + '</span><span class="cw-bm"><b>Your group: ' + esc(g1.name) + '</b><small>' + esc(g1.project || 'Tap to open your group chat') + '</small></span>' + (un ? '<span class="cw-bn">' + (un > 99 ? '99+' : un) + '</span>' : '') + '<span class="cw-ra">' + ic('arrow', 15, 2.4) + '</span></button>'; }
+        if (g1) { var un = unreadIn(g1.id); html = '<button class="cw-bar" data-gone="' + g1.id + '"><span class="cw-bm"><b>Your group: ' + esc(g1.name) + '</b><small>' + esc(g1.project || 'Tap to open your group chat') + '</small></span>' + (un ? '<span class="cw-bn">' + (un > 99 ? '99+' : un) + '</span>' : '') + '<span class="cw-ra">' + ic('arrow', 15, 2.4) + '</span></button>'; }
       }
     }
     var sig = cid + '|' + html;
