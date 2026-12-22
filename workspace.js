@@ -235,8 +235,8 @@
   .ws-in{width:100%;background:var(--ws-card);border-radius:16px;padding:14px 16px;font-size:14px;color:var(--ws-ink);outline:none}
   .ws-blk{background:var(--ws-card);border-radius:20px;padding:14px;margin-bottom:12px}
   .ws-cite{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:6px;background:rgba(30,144,255,.14);color:#1e90ff;font-size:10px;font-weight:700;margin-left:4px;vertical-align:middle;padding:0 3px}
-  .ws-bub{max-width:88%;padding:12px 16px;border-radius:20px;font-size:14px;line-height:1.45;margin:0 0 12px auto;background:#1e90ff;color:#fff;border-bottom-right-radius:6px;width:fit-content}
-  body.dark-mode .ws-bub{background:#3a3a3a}
+  .ws-bub{max-width:88%;padding:12px 16px;border-radius:20px;font-size:14px;line-height:1.45;margin:0 0 12px auto;background:var(--sent-bubble,#4b5563);color:var(--sent-ink,#fff);border-bottom-right-radius:6px;width:fit-content}
+  body.dark-mode .ws-bub{background:var(--sent-bubble,#d4d4d8);color:var(--sent-ink,#111)}
   .ws-ans{font-size:14px;line-height:1.55;margin-bottom:12px}.ws-ans .ws-ans-name{font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:15px;color:#1e90ff;letter-spacing:.2px}.ws-ans ul{padding-left:18px;margin:6px 0;list-style:disc}.ws-ans li{margin:5px 0}
   .ws-src{display:flex;align-items:center;gap:10px;background:var(--ws-card);border-radius:16px;padding:10px 12px;margin-bottom:12px}
   .ws-comp{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);background:var(--ws-bg);border:1px solid var(--ws-line);border-radius:28px;box-shadow:0 6px 22px rgba(11,31,63,.16);padding:5px;z-index:24;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"chips chips chips" "clip ta main";align-items:center;column-gap:2px;transition:border-radius .18s ease}
@@ -1038,6 +1038,8 @@
   function wsWarmSync(){
     var tab = -1; try { tab = currentTab; } catch (e) {}
     var on = tab === 2 || !!document.querySelector('#overlay:not(.hidden) :is(.cxp, [class^="cx-"], [class*=" cx-"], [class^="cxs-"], [class*=" cxs-"])');
+    // The loading skeleton keeps the app's usual grey look; the theme comes on once the real page is drawn
+    var sh = document.getElementById('app-shell'); if (sh && (sh.classList.contains('ws-locked') || sh.classList.contains('boot-locked'))) on = false;
     // A creator's own course page (stats, Content, Preview as a student) keeps the app's usual colours
     if (document.querySelector('#overlay:not(.hidden) [onclick^="startCoursePreview"]')) on = false;
     document.body.classList.toggle('ws-warm', on);
@@ -1046,7 +1048,7 @@
   (function(){
     var queued = false;
     function q(){ if (queued) return; queued = true; requestAnimationFrame(function(){ queued = false; wsWarmSync(); }); }
-    function watch(){ var ov = document.getElementById('overlay'); if (!ov) { setTimeout(watch, 500); return; } new MutationObserver(q).observe(ov, { childList: true, attributes: true, attributeFilter: ['class'] }); q(); }
+    function watch(){ var ov = document.getElementById('overlay'), sh = document.getElementById('app-shell'); if (!ov) { setTimeout(watch, 500); return; } var mo = new MutationObserver(q); mo.observe(ov, { childList: true, attributes: true, attributeFilter: ['class'] }); if (sh) mo.observe(sh, { attributes: true, attributeFilter: ['class'] }); q(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
   })();
   window.wsGo = function(k){ if (document.body.classList.contains('ws-focus')) { document.body.classList.remove('ws-focus'); var fx = document.getElementById('ws-focus-x'); if (fx) fx.remove(); } if (wsLayerBase) layerClose(false); view = k; if (k === 'tutor') T.sub = 'chat'; render(); var s = $('screen'); if (s) s.scrollTop = 0; railMark(); };

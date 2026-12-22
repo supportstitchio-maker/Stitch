@@ -1101,12 +1101,12 @@ try {
             <div class="flex flex-col items-end gap-1">
               ${stillImages.length && typeof stitchImageGridHTML === 'function' ? stitchImageGridHTML(stillImages.map(f => ({ src: f.previewUrl, name: f.name })), { align: 'end' }) : ''}
               ${videoAttachments.length ? `<div class="flex flex-wrap gap-1 justify-end">${videoAttachments.map(f => `
-                <div class="relative overflow-hidden flex-shrink-0" style="width:9.5rem;height:9.5rem;max-width:100%;border-radius:1rem;background:${NAVY};">
+                <div class="relative overflow-hidden flex-shrink-0" style="width:9.5rem;height:9.5rem;max-width:100%;border-radius:1rem;background:var(--sent-bubble,#4b5563);">
                   <video src="${f.previewUrl}" muted playsinline preload="metadata" class="absolute inset-0 w-full h-full object-cover block"></video>
                 </div>`).join('')}</div>` : ''}
             </div>` : '';
           const files = fileAttachments.length ? `
-            <div class="flex flex-col gap-1.5 rounded-2xl px-2.5 py-2" style="background:${NAVY};">
+            <div class="flex flex-col gap-1.5 rounded-2xl px-2.5 py-2" style="background:var(--sent-bubble,#4b5563);">
               ${fileAttachments.map(f => `
                 <div class="flex items-center gap-2.5 bg-white/15 rounded-xl px-2.5 py-1.5">
                   <div class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-white" style="background:${ROYAL};">${Icon(aiFileIcon(f.type),'w-4 h-4')}</div><span class="text-xs text-white truncate">${escapeHtml(f.name)}</span>
@@ -1114,7 +1114,7 @@ try {
             </div>` : '';
           const voiceBadge = voice ? `<span class="inline-flex items-center justify-center mr-1.5 align-middle" style="opacity:0.5;">${Icon('mic','w-3.5 h-3.5 inline')}</span>` : '';
           const textBubble = text ? `
-            <div class="px-4 py-3 text-[15px] text-gray-800 leading-relaxed" style="background:rgba(30,144,255,0.14); white-space:pre-wrap; border-radius:20px 20px 0 20px;">${voiceBadge}${escapeHtml(text)}</div>` : '';
+            <div class="px-4 py-3 text-[15px] leading-relaxed" style="background:var(--sent-bubble,#4b5563);color:var(--sent-ink,#fff); white-space:pre-wrap; border-radius:20px 20px 0 20px;">${voiceBadge}${escapeHtml(text)}</div>` : '';
           if (isEditing) {
             return `
               <div id="ai-msg-${id}" class="flex items-start justify-end gap-3">
