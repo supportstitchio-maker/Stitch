@@ -3038,8 +3038,8 @@ try {
             // The path: lessons as squircles down a winding trail of paw prints (blue behind you, grey ahead)
             const streak = coursePawStreak(items), grade = courseGradeOf(c);
             body = `
-              ${c.welcomeVideo && c.welcomeVideo.url ? `<div class="cxs-sec" style="margin-top:0">Welcome video</div>${courseWelcomeVideoBlockHTML(c)}` : ''}
-              <div class="cxp-stats"><span class="filter-pill cxp-st">${S.done.length} of ${items.length} done</span><span class="filter-pill cxp-st">${streak} day streak</span><span class="filter-pill cxp-st">${grade.avg === null ? 'No grade' : grade.avg + '% grade'}</span></div>
+              ${c.welcomeVideo && c.welcomeVideo.url ? courseWelcomeVideoBlockHTML(c) : ''}
+              ${c.description ? `<div class="cxp-desc">${renderRichText(c.description)}</div>` : ''}
               ${groups.length ? coursePawPathHTML(c, next, groups) : `<div class="cx-empty">No lessons have been added to this course yet.</div>`}`;
           }
           const menu = courseOptionsSheetHTML([

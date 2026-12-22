@@ -398,8 +398,8 @@
     </script>
     <!-- While the splash is showing, load the big stylesheet without blocking the first paint, so the
          splash appears at once. Without a splash it stays blocking, so nothing unstyled ever shows. -->
-    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261222y2"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261222y2"></noscript>
+    <script>document.write('<link rel="stylesheet" href="styles.css?v=20261222y7"' + (document.documentElement.classList.contains('no-splash') ? '' : ' media="print" onload="this.media=\'all\';window.__stitchCssReady=1"') + '>');</script>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261222y7"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -653,6 +653,7 @@
 
       <!-- In-app number pad for the email code (the phone keyboard stays closed on the verify page) -->
       <div class="auth-keypad" id="auth-keypad" aria-label="Number pad">
+        <div class="auth-kp-sug" id="auth-kp-sug"><button type="button" id="auth-paste-btn" onclick="authPasteCode()" aria-label="Paste code"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/></svg><span></span></button></div>
         <button type="button" onclick="authKeypadPress('1')">1</button>
         <button type="button" onclick="authKeypadPress('2')">2</button>
         <button type="button" onclick="authKeypadPress('3')">3</button>
@@ -1324,14 +1325,14 @@
     <script src="feed.js?v=20261222s5"></script>
     <script src="chat.js?v=20261222x1"></script>
     <script src="study.js?v=20261222x1"></script>
-    <script src="courses.js?v=20261222y3"></script>
+    <script src="courses.js?v=20261222y4"></script>
     <script src="quizzesAndGames.js?v=20261222x1"></script>
     <script src="jobs.js?v=20261222x1"></script>
     <script src="creator.js?v=20261222p1"></script>
     <script src="settings.js?v=20261222x1"></script>
     <script src="profile.js?v=20261222x1"></script>
     <script src="overlays.js?v=20261222x1"></script>
-    <script src="games.js?v=20261222d"></script>
+    <script src="games.js?v=20261222p4"></script>
     <script src="workspace.js?v=20261222x3"></script>
     <script src="payments.js?v=20261222p1"></script>
     <script src="live.js?v=20261222t5"></script>

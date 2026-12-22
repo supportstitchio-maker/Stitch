@@ -1173,6 +1173,7 @@ let userPoints = 0;
           document.getElementById('auth-panel-verify').classList.add('active');
           document.getElementById('authHeadTitle').textContent = 'Verify your email';
           document.getElementById('authHeadSub').textContent = 'Enter the code we sent to ' + email;
+          setTimeout(authSugRefresh, 300);
           setAuthProgress(null);
           document.getElementById('authBackBtn').style.display = 'flex';
           document.getElementById('authBackToLandingBtn').style.display = 'none';
@@ -2334,8 +2335,10 @@ let userPoints = 0;
         }
         // "Paste code from clipboard": copy the code from the email, come back and tap this
         async function authPasteCode(){
+          if (authSugCode) { const c = authSugCode; authSugShow(''); authOtpFill(c); return; }
           const btn = document.getElementById('auth-paste-btn');
-          const say = (t) => { if (!btn) return; const old = btn.dataset.l || (btn.dataset.l = btn.textContent); btn.textContent = t; setTimeout(() => { btn.textContent = old; }, 2200); };
+          const lbl = btn && btn.querySelector('span');
+          const say = (t) => { if (!lbl) return; const old = lbl.dataset.l || (lbl.dataset.l = lbl.textContent); lbl.textContent = t; setTimeout(() => { lbl.textContent = old; }, 2200); };
           try {
             const txt = await navigator.clipboard.readText();
             if (!authOtpFill(txt)) say('No 6-digit code copied yet');
@@ -2343,6 +2346,48 @@ let userPoints = 0;
             say('Copy the code from your email first');
           }
         }
+        // Code suggestion above the number pad, like a phone keyboard's suggestion bar: once the phone has allowed this app
+        // to read what you copy, the code you copied from the email shows there ("482913") and one tap fills the boxes.
+        // Until then it says "Paste code" (the first tap asks the phone once).
+        let authSugCode = '';
+        function authSugShow(code){
+          authSugCode = code || '';
+          const btn = document.getElementById('auth-paste-btn'); if (!btn) return;
+          const lbl = btn.querySelector('span');
+          btn.classList.toggle('has-code', !!authSugCode);
+          const bar = document.getElementById('auth-kp-sug'); if (bar) bar.classList.toggle('on', !!authSugCode);
+          if (lbl) lbl.innerHTML = authSugCode ? '<b>' + authSugCode + '</b>' : '';
+        }
+        async function authSugRefresh(){
+          const panel = document.getElementById('auth-panel-verify');
+          if (!panel || !panel.classList.contains('active')) return;
+          try {
+            if (!navigator.permissions || !navigator.clipboard) return;
+            const st = await navigator.permissions.query({ name: 'clipboard-read' });
+            if (st.state !== 'granted') { authSugShow(''); return; }
+            const txt = await navigator.clipboard.readText();
+            const m = String(txt || '').match(/\b\d{6}\b/);
+            authSugShow(m ? m[0] : '');
+          } catch (e) {}
+        }
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') authSugRefresh(); });
+        // The suggestion only shows once there is a code to show. The phone has to allow reading what you copy first, and it
+        // can only ask after a tap, so the first tap on the code page (a box, a number key, anywhere) asks once.
+        let authSugAsked = false;
+        document.addEventListener('pointerdown', async (e) => {
+          if (authSugAsked) return;
+          const panel = document.getElementById('auth-panel-verify');
+          if (!panel || !panel.classList.contains('active')) return;
+          if (!e.target.closest('#auth-panel-verify, #auth-keypad')) return;
+          authSugAsked = true;
+          try {
+            if (navigator.permissions) { const st = await navigator.permissions.query({ name: 'clipboard-read' }); if (st.state !== 'prompt') { authSugRefresh(); return; } }
+            const txt = await navigator.clipboard.readText();
+            const m = String(txt || '').match(/\b\d{6}\b/);
+            authSugShow(m ? m[0] : '');
+          } catch (err) {}
+        }, true);
+        window.addEventListener('focus', authSugRefresh);
         function authOtpInput(e, idx){
           const raw = e.target.value.replace(/[^0-9]/g, '');
           // Autofill (e.g. "From Mail" / Google autofill) drops the whole code into one box
