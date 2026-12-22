@@ -550,6 +550,22 @@
           const ok = () => { if (btn) stitchCopied(btn); else openAppAlertModal('Reference copied.', 'Receipt'); };
           try { navigator.clipboard.writeText(ref).then(ok).catch(() => openAppAlertModal(ref, 'Reference')); } catch (e) { openAppAlertModal(ref, 'Reference'); }
         }
+        // Tap a purchase: the same printed ticket you got when you paid
+        function openPaymentReceipt(id){
+          const r = receiptsState.rows.find(x => String(x.id) === String(id)); if (!r) return;
+          if (typeof window.payShowCourseReceipt !== 'function') { copyReceiptRef(r.paystack_reference || ''); return; }
+          const course = (typeof allCourses !== 'undefined') ? allCourses.find(c => c.id === r.product_id) : null;
+          const enrolled = !!(course && typeof enrolledCourseIds !== 'undefined' && enrolledCourseIds.includes(course.id));
+          window.payShowCourseReceipt({
+            title: creatorProductName(r.product_type, r.product_id),
+            by: course ? (course.instructor || course.creatorName || '') : '',
+            img: course ? (course.photo || '') : '',
+            label: r.product_type === 'course' ? 'Course bought' : 'Space joined',
+            amount: Number(r.gross_amount || 0), currency: 'GHS',
+            reference: r.paystack_reference || '', at: r.paid_at ? new Date(r.paid_at).getTime() : Date.now(),
+            onStart: enrolled ? function(){ try { openCourseDetail(course.id); } catch (e) {} } : null
+          });
+        }
         function receiptsHTML(){
           return `
             ${overlayHeader('Receipts', '20px', null, null, { hideOnScroll:true, right: true, deskCrumb: [['Opportunities', 'closeOverlay()'], ['Receipts']] })}
@@ -567,7 +583,7 @@
                 return `<div class="op-pg"><div class="cxq-card op-card" style="margin-top:4px;"><div class="top"><span class="tx"><b>Your purchases</b><small>${paid.length} paid · all in Ghana cedis</small></span></div>
                   <div class="row"><div class="cell"><b>${ghs(spent)}</b><span>Spent</span></div><div class="cell"><b>${rows.length}</b><span>${rows.length === 1 ? 'Receipt' : 'Receipts'}</span></div><div class="cell"><b>${refunds.length}</b><span>${refunds.length === 1 ? 'Refund' : 'Refunds'}</span></div></div></div>` +
                   rows.map(r => walletRowHTML('doc', escapeHtml(creatorProductName(r.product_type, r.product_id)), `${creatorDate(r.paid_at)} · ${ghs(r.gross_amount)}${r.status && r.status !== 'paid' ? ' · ' + walletStatusChip(r.status).replace(/<[^>]+>/g, '') : ''}`,
-                    `<button onclick="copyReceiptRef('${escapeForJsAttr(r.paystack_reference || '')}', this)" class="op-link">Copy ref</button>`)).join('') + '</div>';
+                    (r.status === 'paid' ? `<button onclick="openPaymentReceipt('${escapeForJsAttr(String(r.id))}')" class="op-link">Receipt</button>` : `<button onclick="copyReceiptRef('${escapeForJsAttr(r.paystack_reference || '')}', this)" class="op-link">Copy ref</button>`))).join('') + '</div>';
               })();
           return body;
         }

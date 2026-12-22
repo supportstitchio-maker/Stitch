@@ -8310,6 +8310,8 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             },
             callback: function(response){
               popModalBackHandler(false);
+              // A course: the receipt sheet opens straight away on "Preparing your receipt"
+              if (job.type === 'Course' && typeof window.payCoursePending === 'function') { try { window.payCoursePending(); } catch (e) {} }
               verifyPaystackAndEnroll(job, response.reference);
             },
             onClose: function(){
@@ -8338,14 +8340,35 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             if (!data.verified) throw new Error('We could not confirm this payment. If you were charged, contact support with reference ' + reference + '.');
 
             jobApplyPaymentBusy = false;
-            completeJobApplication(job);
+            await completeJobApplication(job);
+            if (job.type === 'Course') showCourseReceipt(job, reference, data);
           } catch (err) {
             jobApplyPaymentBusy = false;
+            if (job.type === 'Course' && typeof window.payCloseReceipt === 'function') { try { window.payCloseReceipt(true); } catch (e) {} }
             const ov = document.getElementById('overlay');
             if (ov) ov.innerHTML = jobApplyHTML();
             window.reportError && window.reportError(err, { call: 'verifyPaystackAndEnroll', jobId: job.id });
             openAppAlertModal(err.message || 'Payment verification failed. Please try again.', 'Payment not confirmed');
           }
+        }
+
+        // The printed receipt for a course, the same ticket token purchases use. "Start the course" opens the next lesson.
+        function showCourseReceipt(job, reference, data){
+          if (typeof window.payShowCourseReceipt !== 'function') return;
+          const pr = parseCoursePriceForPaystack(job.price);
+          const c = (typeof allCourses !== 'undefined' && job.courseId) ? allCourses.find(x => x.id === job.courseId) : null;
+          const d = data || {};
+          window.payShowCourseReceipt({
+            title: (c && c.title) || job.title || 'Course',
+            by: (c && (c.instructor || c.creatorName)) || stitchOrgName(job.org) || '',
+            img: (c && c.photo) || job.coverImage || '',
+            amount: (pr.subunit || 0) / 100,
+            currency: pr.currency || 'GHS',
+            reference: reference,
+            method: d.channel || d.method || '',
+            at: Date.now(),
+            onStart: c ? function(){ try { const nx = courseNextItem(c); if (nx) openCourseItemDetail(c.id, nx.id); } catch (e) {} } : null
+          });
         }
 
         let jobApplyStep = 1;

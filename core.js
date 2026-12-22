@@ -3377,6 +3377,8 @@
             if (typeof studyFabScrollCleanup === 'function') { studyFabScrollCleanup(); studyFabScrollCleanup = null; }
           }
           currentTab = n;
+          // The Workspace (tab 2) wears its own warm cream and brown theme; every other tab keeps the usual look
+          document.body.classList.toggle('ws-warm', n === 2);
           try { document.body.setAttribute('data-tab', String(n)); } catch (e) {}
           // closeOverlay lives in overlays.js, loaded after core.js
           if (typeof closeOverlay === 'function') closeOverlay(fromPopState);

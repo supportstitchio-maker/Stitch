@@ -4463,6 +4463,7 @@
 
   function render(){
     var s = $('screen'); if (!s) return;
+    document.body.classList.add('ws-warm');
     if (wsLayerBase && layerOK() && LAYER_SUBS.indexOf(T.sub) >= 0) { layerRender(); return; }
     var oldIn = $('ws-in'); if (oldIn) T.draft = oldIn.value;
     var h = view === 'home' ? homeHTML() : view === 'spaces' ? spacesHTML() : view === 'courses' ? coursesHTML() : tutorHTML();

@@ -573,12 +573,13 @@
           '<div class="tk-end"><b>' + esc(m.left.big) + '</b><span>' + esc(m.left.a) + '</span><span>' + esc(m.left.b) + '</span></div>' +
           '<div class="tk-end r' + (m.right.big.length > 12 ? ' sm' : '') + '"><b>' + esc(m.right.big) + '</b><span>' + esc(m.right.a) + '</span><span>' + esc(m.right.b) + '</span></div>' +
         '</div>' +
+        (m.course ? '<div class="tk-course">' + (m.course.img ? '<img src="' + esc(m.course.img) + '" alt="">' : '<span class="tk-cic">' + ico('receipt', 22, 1.8) + '</span>') + '<div><b>' + esc(m.course.title) + '</b>' + (m.course.by ? '<span>By ' + esc(m.course.by) + '</span>' : '') + '</div></div>' : '') +
       '</div>' +
       '<div class="tk-sep"></div>' +
       '<div class="tk-qr">' + qrSVG(m.qr, T_INK) + '<small>' + esc(m.ref) + '</small></div>' +
       '<div class="tk-sep"></div>' +
       '<div class="tk-bot">' +
-        m.rows.map(function(r){ return '<div class="tk-r"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') +
+        (m.screenRows || m.rows).map(function(r){ return '<div class="tk-r"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }).join('') +
         '<div class="tk-foot"><span>' + esc(m.foot[0]) + '</span><b>' + esc(m.foot[1]) + '</b></div>' +
       '</div></div>';
   }
@@ -589,6 +590,7 @@
     el.id = 'pay-receipt-modal'; el.className = 'tk-modal'; el.__t0 = Date.now(); el.__pending = !model;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Receipt');
     el.innerHTML = '<style>#pay-receipt-modal{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;font-family:Montserrat,system-ui,sans-serif}#pay-receipt-modal .tk-scrim{position:absolute;inset:0;background:rgba(5,8,15,.55)}#pay-receipt-modal .tk-sheet{position:relative;width:100%;max-width:440px;max-height:94vh;max-height:94dvh;display:flex;flex-direction:column;background:#e9ecf2;color:#14161b;border-radius:28px 28px 0 0;padding:0 18px calc(14px + env(safe-area-inset-bottom,0px));animation:tkUp .3s ease-out}body.dark-mode #pay-receipt-modal .tk-sheet{background:#1b1c20;color:#f2f2f2}#pay-receipt-modal .tk-grab{text-align:center;padding:10px 0 8px;touch-action:none}#pay-receipt-modal .tk-grab i{display:block;width:38px;height:4px;border-radius:3px;background:#8888;margin:0 auto 8px}#pay-receipt-modal h2{margin:0;font-size:15px;font-weight:700}#pay-receipt-modal .tk-scroll{overflow-y:auto;overflow-x:hidden;min-height:0}#pay-receipt-modal .tk-slot{height:6px;border-radius:4px;background:#000;position:relative;z-index:2;box-shadow:0 2px 5px #0006}#pay-receipt-modal .tk-wrap{margin:-3px 8px 0;padding-bottom:52px;min-height:300px;clip-path:inset(0 -30px -30px)}#pay-receipt-modal .tk{background:#fff;color:#14161b;border-radius:22px;transform:translateY(-105%);transform-origin:50% 100%}#pay-receipt-modal .tk-top,#pay-receipt-modal .tk-bot{padding:18px 22px}#pay-receipt-modal .tk-hd,#pay-receipt-modal .tk-route,#pay-receipt-modal .tk-r,#pay-receipt-modal .tk-foot{display:flex;justify-content:space-between;align-items:center;gap:12px}#pay-receipt-modal .tk-logo:not([style]){visibility:hidden}#pay-receipt-modal .tk-logo{width:100px;height:26px;background:#14161b;-webkit-mask:no-repeat left center/contain;mask:no-repeat left center/contain}#pay-receipt-modal .tk-no,#pay-receipt-modal .tk-end{display:flex;flex-direction:column;min-width:0}#pay-receipt-modal .tk-no,#pay-receipt-modal .tk-end.r{text-align:right}#pay-receipt-modal .tk i{font-style:normal;font-size:10px;color:#9aa0ad}#pay-receipt-modal .tk-route{margin-top:18px;align-items:flex-start}#pay-receipt-modal .tk-end b{font-size:21px}#pay-receipt-modal .tk-end.sm b{font-size:16px}#pay-receipt-modal .tk-end span,#pay-receipt-modal .tk-qr small{font-size:11.5px;color:#9aa0ad}#pay-receipt-modal .tk-sep{margin:0 22px;border-top:1.5px dashed #dfe2e8;position:relative}#pay-receipt-modal .tk-sep:before,#pay-receipt-modal .tk-sep:after{content:\'\';position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:#e9ecf2;left:-32px}#pay-receipt-modal .tk-sep:after{left:auto;right:-32px}body.dark-mode #pay-receipt-modal .tk-sep:before,body.dark-mode #pay-receipt-modal .tk-sep:after{background:#1b1c20}#pay-receipt-modal .tk-qr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px}#pay-receipt-modal .tk-qr svg{width:164px;height:164px}#pay-receipt-modal .tk-r{font-size:12px;padding:5px 0;color:#9aa0ad}#pay-receipt-modal .tk-r b{color:#14161b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pay-receipt-modal .tk-foot{margin-top:12px;font-size:13px}#pay-receipt-modal .tk-foot b{font-size:22px}#pay-receipt-modal .tk-row2{display:flex;gap:10px}#pay-receipt-modal .tk-b{border:0;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;font-weight:700;background:#8883;color:inherit}#pay-receipt-modal .tk-fin{width:100%;margin-top:10px;background:#1e90ff;color:#fff}#pay-receipt-modal .tk-btns{opacity:0;pointer-events:none}#pay-receipt-modal .tk-sheet.ready .tk-btns{animation:tkIn .3s 2.55s forwards}#pay-receipt-modal .tk-sheet:not(.ready) .tk-wrap:after{content:\'Preparing your receipt\';display:block;text-align:center;padding-top:110px;font-size:13px;font-weight:700}#pay-receipt-modal .tk-sheet.ready .tk{animation:tkDrop 2.9s linear forwards}#pay-receipt-modal .tk-sheet.ready .tk-stage{animation:tkThud .28s 2.2s ease-out}@keyframes tkUp{from{transform:translateY(100%)}}@keyframes tkIn{to{opacity:1;pointer-events:auto}}@keyframes tkThud{35%{transform:translateY(6px)}70%{transform:translateY(-2px)}}@keyframes tkDrop{0%{transform:translateY(-105%);animation-timing-function:cubic-bezier(.2,.7,.4,1)}18%{transform:translateY(-66%)}22%{transform:translate(-3px,-65%) rotate(-.7deg)}25%{transform:translate(3px,-66%) rotate(.7deg)}28%{transform:translate(-2px,-65%) rotate(-.5deg)}31%{transform:translate(2px,-66%) rotate(.4deg)}34%{transform:translateY(-66%)}39%{transform:translate(-4px,-62%) rotate(-1deg)}42%{transform:translate(4px,-64%) rotate(1deg)}45%{transform:translate(-3px,-58%) rotate(-.6deg)}49%{transform:translateY(-58%);animation-timing-function:cubic-bezier(.4,0,.3,1)}63%{transform:translateY(0)}67%{transform:translateY(3px) rotate(-1.4deg);animation-timing-function:cubic-bezier(.55,0,1,.45)}76%{transform:translateY(42px) rotate(.8deg) scale(1.015,.97);animation-timing-function:ease-out}82%{transform:translateY(25px) rotate(2deg);animation-timing-function:ease-in}88%{transform:translateY(42px) rotate(-1.2deg) scale(1.006,.99);animation-timing-function:ease-out}93%{transform:translateY(36px) rotate(.6deg)}100%{transform:translateY(40px)}}@media (prefers-reduced-motion:reduce){#pay-receipt-modal *{animation:none!important}#pay-receipt-modal .tk,#pay-receipt-modal .tk-sheet.ready .tk{transform:translateY(12px)}#pay-receipt-modal .tk-sheet.ready .tk-btns{opacity:1;pointer-events:auto}}</style>' +
+      '<style>#pay-receipt-modal .tk-course{display:flex;gap:12px;align-items:center;margin-top:14px;background:#f5f7fb;border-radius:16px;padding:10px}#pay-receipt-modal .tk-course img,#pay-receipt-modal .tk-cic{width:48px;height:48px;border-radius:13px;object-fit:cover;flex:none}#pay-receipt-modal .tk-cic{display:flex;align-items:center;justify-content:center;background:#eaf4ff;color:#1e90ff}#pay-receipt-modal .tk-course b{display:block;font-size:13.5px;line-height:1.3;color:#14161b}#pay-receipt-modal .tk-course span{font-size:11.5px;color:#9aa0ad}</style>' +
       '<div class="tk-scrim" onclick="payCloseReceipt()"></div>' +
       '<div class="tk-sheet" id="tk-sheet">' +
         '<div class="tk-grab" id="tk-grab"><i></i><h2>Receipt</h2></div>' +
@@ -599,7 +601,7 @@
         '<div class="tk-btns"><div class="tk-row2">' +
           '<button class="tk-b" onclick="payPrintReceipt()">' + ico('down', 17, 2) + ' Save</button>' +
           '<button class="tk-b" onclick="payShareReceipt()">' + ico('share', 17, 2) + ' Share</button></div>' +
-          '<button class="tk-b tk-fin" onclick="payCloseReceipt()">Finish</button></div>' +
+          '<button class="tk-b tk-fin" onclick="payReceiptFinish()">' + esc(model && model.cta ? model.cta : 'Finish') + '</button></div>' +
       '</div>';
     // buzz at the moment the ticket lands (76% of the 2.9s drop)
     el.addEventListener('animationstart', function(e){ if (e.animationName === 'tkDrop') setTimeout(function(){ if (el.isConnected && window.haptic) window.haptic(35); }, 2200); });
@@ -610,10 +612,11 @@
   }
   // Called the moment a payment goes through: the sheet opens straight away on "Preparing your receipt"
   // (like the ticket in the reference video) while the payment is confirmed on the server.
-  window.payPendingReceipt = function(){ payCloseReceipt(true); mountReceipt(null); };
+  window.payPendingReceipt = function(){ payCloseReceipt(true); finishFn = null; mountReceipt(null); };
   window.payOpenReceipt = function(id){
     var rec = S.history.filter(function(h){ return h.id === id; })[0];
     if (!rec) return;
+    finishFn = null;
     currentModel = receiptModel(rec);
     var el = document.getElementById('pay-receipt-modal');
     if (el && el.__pending) {
@@ -635,6 +638,44 @@
     var had = el.__back;
     el.remove();
     if (had && !silent && typeof popModalBackHandler === 'function') popModalBackHandler(false);
+  };
+  // The blue button: "Finish", or for a course "Start the course"
+  var finishFn = null;
+  window.payReceiptFinish = function(){ var f = finishFn; finishFn = null; payCloseReceipt(); if (typeof f === 'function') { try { setTimeout(f, 320); } catch (e) {} } };
+  // ---- Course receipts: the same ticket, for a course bought with Paystack ----
+  // info: { title, by, img, amount, currency, reference, method, at, onStart }
+  function courseModel(info){
+    var d = new Date(info.at || Date.now()), cur = String(info.currency || 'GHS').toUpperCase();
+    var sym = cur === 'GHS' ? 'GH' + CEDI : cur + ' ';
+    var amt = Number(info.amount || 0), ref = String(info.reference || '');
+    var no = 0; for (var i = 0; i < ref.length; i++) no = (no * 31 + ref.charCodeAt(i)) % 9973;
+    var whole = amt % 1 ? amt.toFixed(2) : String(Math.round(amt));
+    return { no: String(no).padStart(4, '0'), status: 'Paid',
+      left: { big: sym + (cur === 'GHS' ? ' ' : '') + whole, a: info.label || 'Course bought', b: dayShort(d) + ' ' + d.getFullYear() },
+      right: { big: prettyMethod(info.method) || 'Paid', a: 'Payment', b: timeOf(d) },
+      course: { title: info.title || 'Course', by: info.by || '', img: info.img || '' },
+      rows: [[info.label === 'Space joined' ? 'Space' : 'Course', info.title || 'Course']].concat(info.by ? [['By', info.by]] : []).concat(ref ? [['Reference', ref]] : []).concat([['Access', 'Lifetime']]),
+      screenRows: (ref ? [['Reference', ref]] : []).concat([['Access', 'Lifetime']]),
+      foot: ['Total paid', sym + amt.toFixed(2)], ref: qrCaption({ id: ref }, ref),
+      qr: receiptLink({ id: ref || 'course' }), file: 'stitch-course-receipt-' + String(no).padStart(4, '0'),
+      cta: info.onStart ? 'Start the course' : 'Finish' };
+  }
+  // Call the moment the course payment goes through: the sheet opens on "Preparing your receipt"
+  window.payCoursePending = function(){ payCloseReceipt(true); finishFn = null; mountReceipt(null); };
+  window.payShowCourseReceipt = function(info){
+    currentModel = courseModel(info || {}); finishFn = (info && info.onStart) || null;
+    var el = document.getElementById('pay-receipt-modal');
+    if (el && el.__pending) {
+      el.__pending = false;
+      el.querySelector('.tk-wrap').innerHTML = ticketHTML(currentModel);
+      var fin = el.querySelector('.tk-fin'); if (fin) fin.textContent = currentModel.cta;
+      var sheet = el.querySelector('#tk-sheet'); clearTimeout(prepTimer);
+      var wait = reduceMotion() ? 0 : Math.max(400, 650 - (Date.now() - el.__t0));
+      prepTimer = setTimeout(function(){ sheet.classList.add('ready'); }, wait);
+      return;
+    }
+    payCloseReceipt(true);
+    mountReceipt(currentModel);
   };
   // Drag the top of the sheet down to dismiss it
   function tkSwipe(el){

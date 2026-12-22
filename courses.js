@@ -2827,6 +2827,138 @@ try {
             </div>`;
         }
 
+        // ---- Course path: lessons down a winding trail of paw prints ----
+        // Days in a row (ending today or yesterday) on which at least one lesson was finished
+        function coursePawStreak(items){
+          const key = t => { const d = new Date(t); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
+          const days = new Set(items.map(courseItemDoneAt).filter(Boolean).map(key));
+          if (!days.size) return 0;
+          const d = new Date(); if (!days.has(key(d.getTime()))) d.setDate(d.getDate() - 1);
+          let n = 0; while (days.has(key(d.getTime()))) { n++; d.setDate(d.getDate() - 1); }
+          return n;
+        }
+        function coursePawPrint(x, y, deg, cls, delay){
+          return `<g class="${cls}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)})"${delay != null ? ` style="animation-delay:${delay}s"` : ''}><path d="M0 .5c3.6 0 6.2 2.6 6.2 5.2 0 2.2-1.8 3.3-3.4 3.3-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6C-4.4 9-6.2 7.9-6.2 5.7-6.2 3.1-3.6.5 0 .5z"/><ellipse cx="-6.3" cy="-2.6" rx="1.9" ry="2.4" transform="rotate(-20 -6.3 -2.6)"/><ellipse cx="-2.4" cy="-6.4" rx="2" ry="2.6"/><ellipse cx="2.4" cy="-6.4" rx="2" ry="2.6"/><ellipse cx="6.3" cy="-2.6" rx="1.9" ry="2.4" transform="rotate(20 6.3 -2.6)"/></g>`;
+        }
+        // Paw prints along a curve from one lesson down to the next, toes pointing the way you walk
+        function coursePawTrail(a, b, cls, fresh){
+          const dy = b.y - a.y, c1 = { x: a.x, y: a.y + dy * .55 }, c2 = { x: b.x, y: b.y - dy * .55 };
+          const at = t => { const u = 1 - t; return { x: u*u*u*a.x + 3*u*u*t*c1.x + 3*u*t*t*c2.x + t*t*t*b.x, y: u*u*u*a.y + 3*u*u*t*c1.y + 3*u*t*t*c2.y + t*t*t*b.y }; };
+          const pts = []; let len = 0, prev = at(0);
+          for (let k = 0; k <= 120; k++) { const p = at(k / 120); len += Math.hypot(p.x - prev.x, p.y - prev.y); pts.push({ p, len }); prev = p; }
+          let out = '', n = 0;
+          for (let d = 50; d < len - 44; d += 27, n++) {
+            let k = pts.findIndex(q => q.len >= d); if (k < 1) k = 1;
+            const p = pts[k].p, q = pts[k - 1].p, ang = Math.atan2(p.y - q.y, p.x - q.x), side = (n % 2 ? 1 : -1) * 7;
+            out += coursePawPrint(p.x + Math.cos(ang + Math.PI / 2) * side, p.y + Math.sin(ang + Math.PI / 2) * side, ang * 180 / Math.PI + 90, cls + (fresh ? ' new' : ''), fresh ? .15 + n * .14 : null);
+          }
+          return out;
+        }
+        function coursePawPathHTML(c, next){
+          const W = 330, ROW = 156, NODE = 84, BAN = 92;
+          const xs = [.5, .78, .5, .22];
+          const groups = (c.modules || []).map((m, mi) => ({ label: 'MODULE ' + (mi + 1) + ' OF ' + (c.modules || []).length, title: m.title || 'Module ' + (mi + 1), items: m.items || [] }))
+            .concat([{ label: 'FINAL PROJECT', title: 'Final project', items: c.finalItems || [] }]).filter(g => g.items.length);
+          const all = groups.flatMap(g => g.items), total = all.length;
+          const doneN = all.filter(isCourseItemComplete).length;
+          // A lesson was just finished: the trail into the next lesson walks in, and the lesson bounces
+          let fresh = false;
+          try { const k = 'cxp-seen-' + c.id, seen = localStorage.getItem(k); if (seen !== null && Number(seen) < doneN && next) fresh = true; localStorage.setItem(k, String(doneN)); } catch (e) {}
+          const sv = (w, sw) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round">`;
+          const IC = {
+            check: sv(34, 2.6) + '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+            play: '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+            lock: '<svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
+            quiz: '<svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
+            award: sv(38) + '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>'
+          };
+          let y = 4, k = 0, html = '';
+          const nodes = [];
+          groups.forEach(g => {
+            const gd = g.items.filter(isCourseItemComplete).length, gp = Math.round(gd / g.items.length * 100), r = 22, cc = 2 * Math.PI * r;
+            html += `<div class="cxp-ban" style="top:${y}px"><div class="cxp-bt"><small>${escapeHtml(g.label)}</small><b>${escapeHtml(g.title)}</b></div>
+              <svg width="58" height="58" viewBox="0 0 58 58" class="cxp-ring"><circle cx="29" cy="29" r="${r}" fill="none" class="tr" stroke-width="6"/><circle cx="29" cy="29" r="${r}" fill="none" stroke="#1e90ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="${cc * gp / 100} ${cc}" transform="rotate(-90 29 29)"/><text x="29" y="33.5" text-anchor="middle">${gp}%</text></svg></div>`;
+            y += BAN + 40;
+            g.items.forEach(it => { nodes.push({ it, x: xs[k % 4] * W, y: y + NODE / 2 }); y += ROW; k++; });
+            y += 8;
+          });
+          const certReady = total > 0 && doneN === total;
+          const cert = { x: W / 2, y: y + NODE / 2, cert: true };
+          nodes.push(cert); y += NODE + 40;
+          const curIdx = next ? nodes.findIndex(n => n.it && n.it.id === next.id) : -1;
+          let paws = '';
+          for (let i = 0; i < nodes.length - 1; i++) {
+            const walked = !!(nodes[i].it && isCourseItemComplete(nodes[i].it));
+            paws += coursePawTrail(nodes[i], nodes[i + 1], walked ? 'on' : 'off', fresh && i + 1 === curIdx);
+          }
+          nodes.forEach((n, i) => {
+            if (n.cert) {
+              html += `<button type="button" class="cxp-node cxp-cert${certReady ? ' ready' : ''}" style="left:${n.x - 47}px;top:${n.y - 47}px" onclick="openCourseCertificate('${c.id}')" aria-label="Certificate">${IC.award}</button><span class="cxp-lbl" style="left:${n.x + 58}px;top:${n.y - 15}px">Certificate</span>`;
+              return;
+            }
+            const it = n.it, done = isCourseItemComplete(it), cur = i === curIdx, quiz = courseItemIsQuiz(it.type);
+            const st = done ? 'done' : cur ? 'cur' : 'lock';
+            const ic = done ? (quiz ? IC.quiz : IC.check) : cur ? IC.play : (quiz ? IC.quiz : IC.lock);
+            html += `<button type="button" class="cxp-node ${st}${cur && fresh ? ' bounce' : ''}" style="left:${n.x - NODE / 2}px;top:${n.y - NODE / 2}px" onclick="openCoursePawSheet('${c.id}','${it.id}')" aria-label="${escapeHtml(it.title || 'Lesson')}">${ic}</button>`;
+            if (cur) html += `<span class="cxp-tip" style="left:${n.x}px;top:${n.y - NODE / 2 - 40}px">${courseVideoPos[it.id] || doneN ? (courseVideoPos[it.id] ? 'Resume' : 'Next') : 'Start'}</span>`;
+            const q = done && quiz ? courseQuizScoreOf(it) : null;
+            if (q) html += `<span class="cxp-lbl" style="${n.x > W / 2 ? `right:${W - n.x + NODE / 2 + 12}px` : `left:${n.x + NODE / 2 + 12}px`};top:${n.y - 15}px">${q.right}/${q.total}</span>`;
+          });
+          if (fresh) setTimeout(() => {
+            const old = document.getElementById('cxp-done'); if (old) old.remove();
+            const t = document.createElement('div'); t.id = 'cxp-done';
+            t.innerHTML = `<span class="ic">${sv(24, 2.6)}<path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>Lesson done</b><small>${total - doneN === 0 ? 'Your certificate is waiting' : total - doneN === 1 ? 'One more to go, then your certificate' : (total - doneN) + ' to go, keep walking'}</small></span>`;
+            document.body.appendChild(t); requestAnimationFrame(() => t.classList.add('on'));
+            setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400); }, 3200);
+          }, 350);
+          return `<div class="cxp"><div class="cxp-col" style="width:${W}px;height:${y}px"><svg class="cxp-paws" width="${W}" height="${y}" viewBox="0 0 ${W} ${y}">${paws}</svg>${html}</div></div>`;
+        }
+        // Tap a lesson on the path: a sheet with what it is and one button
+        function openCoursePawSheet(cid, itemId){
+          const c = allCourses.find(x => x.id === cid); if (!c) return;
+          const mods = c.modules || [];
+          const all = mods.flatMap(m => m.items || []).concat(c.finalItems || []);
+          const it = all.find(x => x.id === itemId); if (!it) return;
+          const next = courseNextItem(c);
+          const done = isCourseItemComplete(it), cur = !!(next && next.id === it.id), locked = !done && !cur;
+          const mi = mods.findIndex(m => (m.items || []).some(x => x.id === itemId));
+          const left = all.filter(x => !isCourseItemComplete(x)).length;
+          const pos = all.indexOf(it) + 1;
+          // switching from one lesson's sheet to another keeps the same back-button step
+          const prevEl = document.getElementById('cxp-sheet'), keepBack = !!(prevEl && prevEl.__back);
+          if (prevEl) prevEl.remove(); const prevScrim = document.getElementById('cxp-scrim'); if (prevScrim) prevScrim.remove();
+          const chip = t => `<span class="cxp-chip">${escapeHtml(t)}</span>`;
+          const scrim = document.createElement('div'); scrim.id = 'cxp-scrim';
+          const el = document.createElement('div'); el.id = 'cxp-sheet'; el.setAttribute('role', 'dialog');
+          const btn = done ? `<button type="button" class="cxp-go" onclick="closeCoursePawSheet();setTimeout(function(){openCourseItemDetail('${cid}','${itemId}')},320)">Open again</button>`
+            : cur ? `<button type="button" class="cxp-go" onclick="closeCoursePawSheet();setTimeout(function(){openCourseItemDetail('${cid}','${itemId}')},320)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>${courseVideoPos[itemId] ? 'Resume lesson' : 'Start lesson'}</button>`
+            : `<div class="cxp-note">Finish the lessons before this one to unlock it.</div>${next ? `<button type="button" class="cxp-go" onclick="openCoursePawSheet('${cid}','${next.id}')">Go to my next lesson</button>` : ''}`;
+          el.innerHTML = `<div class="cxp-grab"></div>
+            <div class="cxp-k">LESSON ${pos} OF ${all.length}, ${escapeHtml(String(courseItemTypeLabel(it.type) || '').toUpperCase())}</div>
+            <div class="cxp-t">${escapeHtml(it.title || 'Untitled')}</div>
+            ${it.description ? `<div class="cxp-d">${escapeHtml(String(it.description).replace(/<[^>]+>/g, ' ').slice(0, 220))}</div>` : ''}
+            <div class="cxp-chips">${[it.duration ? chip(it.duration) : '', mi > -1 ? chip('Module ' + (mi + 1)) : chip('Final project'), done ? chip('Done') : chip(left + (left === 1 ? ' part left' : ' parts left'))].join('')}</div>
+            ${btn}`;
+          document.body.appendChild(scrim); document.body.appendChild(el);
+          scrim.onclick = () => closeCoursePawSheet();
+          let sy = null, dy = 0, drag = false;
+          el.addEventListener('touchstart', e => { drag = false; dy = 0; sy = e.target.closest('button') ? null : e.touches[0].clientY; }, { passive: true });
+          el.addEventListener('touchmove', e => { if (sy == null) return; const d = e.touches[0].clientY - sy; if (!drag) { if (d < 10) return; drag = true; el.style.transition = 'none'; } dy = Math.max(0, d - 10); el.style.transform = 'translateY(' + dy + 'px)'; e.preventDefault(); }, { passive: false });
+          el.addEventListener('touchend', () => { if (!drag) return; drag = false; el.style.transition = ''; if (dy > 90) closeCoursePawSheet(); else el.style.transform = ''; });
+          scrim.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+          requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on'); });
+          if (keepBack) el.__back = true;
+          else if (typeof pushModalBackHandler === 'function') { el.__back = true; pushModalBackHandler(fromPop => closeCoursePawSheet(true, fromPop)); }
+        }
+        function closeCoursePawSheet(now, fromPop){
+          const el = document.getElementById('cxp-sheet'), scrim = document.getElementById('cxp-scrim');
+          if (!el && !scrim) return;
+          const had = el && el.__back;
+          if (now) { if (el) el.remove(); if (scrim) scrim.remove(); }
+          else { if (el) { el.style.transform = ''; el.classList.remove('on'); } if (scrim) scrim.classList.remove('on'); setTimeout(() => { if (el) el.remove(); if (scrim) scrim.remove(); }, 300); }
+          if (had && !fromPop && typeof popModalBackHandler === 'function') popModalBackHandler(false);
+        }
+
         // ---- Learning space for people who have enrolled ----
         function courseLearnHTML(c, total, done, pct){
           const tab = ['progress', 'resources', 'engage'].includes(courseDetailTab) ? courseDetailTab : 'lessons';
@@ -2895,14 +3027,11 @@ try {
               return `<button class="cxs-node ${isDone ? 'done' : isCur ? 'cur' : 'todo'}" onclick="openCourseItemDetail('${c.id}','${it.id}')"><span class="dot">${isDone ? ICO.check : isCur ? ICO.play : ICO.lock}</span><span class="tx"><b>${escapeHtml(it.title || 'Untitled')}</b><small>${escapeHtml(sub)}</small>${bar}</span></button>`;
             };
             const groups = (c.modules || []).map((m, mi) => [`Module ${mi + 1}: ${escapeHtml(m.title || '')}`, m.items || []]).concat([['Final project', c.finalItems || []]]).filter(x => x[1].length);
+            // The path: lessons as squircles down a winding trail of paw prints (blue behind you, grey ahead)
+            const streak = coursePawStreak(items), grade = courseGradeOf(c);
             body = `
-              <div class="cxs-card">
-                <div class="cxs-row" style="gap:16px;">${ring}<div style="min-width:0;"><div class="cxs-big">${S.done.length} of ${items.length} part${items.length === 1 ? '' : 's'}</div><div class="cxs-mut" style="margin-top:4px;">${pct === 100 ? 'All done. Well done!' : curMod > -1 ? `You're on Module ${curMod + 1}: ${escapeHtml((c.modules[curMod] || {}).title || '')}` : 'Keep going'}</div></div></div>
-                ${items.length ? `<div class="cxs-segs">${segs}</div>` : ''}
-                <div class="cxs-row" style="justify-content:space-between;margin-top:10px;"><span class="cxs-mut">${S.startedAt ? 'Started ' + courseShortDate(S.startedAt) : ''}</span><span class="cxs-mut">${pct === 100 ? '' : S.left ? 'About ' + courseMinutesLabel(S.left) + ' left' : ''}</span></div>
-              </div>
-              ${cont}
-              ${groups.length ? `<div class="cxs-sec">Your path</div>${groups.map(g => `<div class="cxs-mlabel">${g[0]}</div><div class="cxs-path">${g[1].map(node).join('')}</div>`).join('')}` : `<div class="cx-empty">No lessons have been added to this course yet.</div>`}
+              <div class="cxp-stats"><div>${S.done.length} of ${items.length}</div><div>${streak} day${streak === 1 ? '' : 's'}</div><div>${grade.avg === null ? '--' : grade.avg + '%'}</div></div>
+              ${groups.length ? coursePawPathHTML(c, next, groups) : `<div class="cx-empty">No lessons have been added to this course yet.</div>`}
               ${c.welcomeVideo && c.welcomeVideo.url ? `<div class="cxs-sec">Welcome video</div>${courseWelcomeVideoBlockHTML(c)}` : ''}`;
           }
           const menu = courseOptionsSheetHTML([
