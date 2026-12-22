@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261222t2';
+  var V = '20261222t3';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {

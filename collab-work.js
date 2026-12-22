@@ -199,15 +199,15 @@
       /* chat cards */
       '.cw-card{display:flex;align-items:center;gap:11px;width:100%;min-width:230px;max-width:320px;padding:11px 12px;border-radius:18px;corner-shape:squircle;background:#fff;border:1px solid #eceef1;text-align:left;color:#1f2937}',
       'body.dark-mode .cw-card{background:#1e1e1e;border-color:#2f2f32;color:#e6e6e6}',
-      '.cw-card .cw-ci{width:40px;height:40px;border-radius:13px;corner-shape:squircle;background:rgba(30,144,255,.1);color:#1e90ff;display:flex;align-items:center;justify-content:center;flex-shrink:0}',
-      'body.dark-mode .cw-card .cw-ci{background:#2f2f32;color:#f2f2f2}',
+      '.cw-card .cw-ci{width:28px;height:40px;border-radius:13px;corner-shape:squircle;background:transparent;color:#6b7280;display:flex;align-items:center;justify-content:center;flex-shrink:0}',
+      'body.dark-mode .cw-card .cw-ci{background:transparent;color:#a1a1aa}',
       /* the kind (Quiz, Assignment...) is the bold line; the title you typed is plain and smaller */
       '.cw-card small{display:block;font-size:14.5px;color:inherit;font-weight:700}',
       '.cw-card b{display:block;font-size:12.5px;font-weight:400;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}',
       'body.dark-mode .cw-card b{color:#d1d5db}',
       '.cw-card em{display:block;font-style:normal;font-size:12px;color:#6b7280;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.cw-card .cw-co{font-family:Gendy,Montserrat,sans-serif;font-size:13px;color:#1e90ff;flex-shrink:0}',
-      'body.dark-mode .cw-card .cw-co{color:#f2f2f2}',
+      '.cw-card .cw-co{font-family:Gendy,Montserrat,sans-serif;font-size:13px;color:#111827;background:#f1f2f4;border-radius:14px;corner-shape:squircle;padding:7px 12px;flex-shrink:0}',
+      'body.dark-mode .cw-card .cw-co{color:#f2f2f2;background:#2a2a2d}',
       /* bars under the chat header */
       '.cw-bar{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;border:0;border-bottom:1px solid #eceef1;background:#fff;text-align:left;color:#1f2937}',
       '.cw-gacts{display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid #eceef1;background:#fff;overflow-x:auto;scrollbar-width:none}.cw-gacts::-webkit-scrollbar{display:none}',
@@ -484,7 +484,10 @@
       if (!isUuid(a.workId)) return '';
       var k = KIND[a.kind] ? a.kind : 'assignment';
       return '<button type="button" class="cw-card" onclick="event.stopPropagation();CW.openWork(\'' + a.workId + '\')"><span class="cw-ci">' + (a.groups ? people(22) : ic(k === 'assignment' ? 'doc' : 'check', 22)) + '</span>' +
-        '<span style="min-width:0;flex:1"><small>' + KIND[k].label + (a.groups ? ', in groups' : '') + '</small><b>' + esc(a.name || KIND[k].label) + '</b><em data-cwcard="' + a.workId + '">' + esc(cardCache[a.workId] || 'Tap to open') + '</em></span><span class="cw-co">Open</span></button>';
+        (function(){ var nm = a.name || KIND[k].label, has = nm.toLowerCase().indexOf(KIND[k].label.toLowerCase()) >= 0;
+          // the kind is only shown on its own line when the title doesn't already say it
+          var top = has ? (a.groups ? 'In groups' : '') : KIND[k].label + (a.groups ? ', in groups' : '');
+          return '<span style="min-width:0;flex:1">' + (top ? '<small>' + top + '</small><b>' : '<b class="cw-ct">') + esc(nm) + '</b>'; })() + '<em data-cwcard="' + a.workId + '">' + esc(cardCache[a.workId] || 'Tap to open') + '</em></span><span class="cw-co">Open</span></button>';
     }).join('');
     setTimeout(fillCards, 30);
     return html;

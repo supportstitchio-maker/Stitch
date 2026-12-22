@@ -16853,3 +16853,23 @@ body.dark-mode .collab-empty2 .ce2-av{ border-color:#121212; }
 body.dark-mode .collab-empty2 b{ color:#f2f2f2; }
 body.dark-mode .collab-empty2 p{ color:#9aa3b2; }
 body.dark-mode .collab-empty2 .ce2-btn{ background:#f2f2f2; color:#121212; }
+
+/* Desktop chat header: no stray back arrow, black title and icons, long names on one line */
+@media (min-width:1100px){
+  html body #app-shell.messaging-split #overlay .cv-wa-back:not(#_):not(#__):not(#___):not(#____):not(#_5){ display:none !important; }
+  html body #app-shell.messaging-split #overlay #chat-header-name:not(#_):not(#__):not(#___){ color:#111827 !important; -webkit-text-fill-color:#111827 !important; background:none !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; }
+  html body.dark-mode #app-shell.messaging-split #overlay #chat-header-name:not(#_):not(#__):not(#___){ color:#f2f2f2 !important; -webkit-text-fill-color:#f2f2f2 !important; }
+  html body #inbox-list .mg-row .mg-mid > .flex:first-child:not(#_){ min-width:0 !important; }
+  html body #inbox-list .mg-row .mg-mid > .flex:first-child > .font-semibold:not(#_){ flex:1 1 auto; min-width:0; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; display:block !important; }
+  html body #app-shell.messaging-split #overlay .cv-wa-acts > .cv-act:not(#_0):not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8), html body #app-shell.messaging-split #overlay .cv-wa-acts > .cv-act:not(#_0):not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) svg{ color:#111827 !important; }
+  html body #app-shell.messaging-split #overlay .cv-wa-acts > .cv-act:not(#_0):not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) svg :is([stroke]:not([stroke="none"])){ stroke:#111827 !important; }
+  html body #app-shell.messaging-split #overlay .cv-wa-acts > .cv-act:not(#_0):not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) svg :is([fill]:not([fill="none"])){ fill:#111827 !important; }
+  html body.dark-mode #app-shell.messaging-split #overlay .cv-wa-acts > .cv-act:not(#_0):not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8), html body.dark-mode #app-shell.messaging-split #overlay .cv-wa-acts > .cv-act:not(#_0):not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) svg{ color:#f2f2f2 !important; }
+  html body.dark-mode #app-shell.messaging-split #overlay .cv-wa-acts > .cv-act:not(#_0):not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) svg :is([stroke]:not([stroke="none"])){ stroke:#f2f2f2 !important; }
+  html body.dark-mode #app-shell.messaging-split #overlay .cv-wa-acts > .cv-act:not(#_0):not(#_1):not(#_2):not(#_3):not(#_4):not(#_5):not(#_6):not(#_7):not(#_8) svg :is([fill]:not([fill="none"])){ fill:#f2f2f2 !important; }
+  /* shorter message bubbles on the wide desktop chat */
+  html body #app-shell.messaging-split #overlay .msg-hov:not(#_):not(#__){ max-width:min(62%, 480px) !important; }
+}
+
+/* Desktop side menu in dark mode: flat cards, no shine or glow (matches the flat dark cards elsewhere) */
+html body.dark-mode #desktop-nav .dn-grp:not(#_):not(#__):not(#___){ background:#1e1e1e !important; background-image:none !important; box-shadow:none !important; border-color:transparent !important; }
