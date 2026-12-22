@@ -685,7 +685,7 @@
   // The phone's back button closes the editor and nothing else: this runs before the app's own back
   // handling and stops it, so the chat underneath stays open.
   window.addEventListener('popstate', function(e){
-    if (swallowPop) { swallowPop = false; e.stopImmediatePropagation(); return; }
+    if (swallowPop) { swallowPop = false; window.__lwSwallowPop = false; e.stopImmediatePropagation(); return; }
     if (document.querySelector('.sd-pres')) { e.stopImmediatePropagation(); try { history.pushState({ lw: 1 }, ''); } catch (x) {} return; }
     var sh = document.querySelectorAll('.lw-sheet'); if (sh.length && S) { e.stopImmediatePropagation(); try { history.pushState({ lw: 1 }, ''); } catch (x) {} var sc = document.querySelectorAll('.lw-scrim'); if (sc.length) sc[sc.length - 1].click(); return; }
     if (S && !S.closed) { e.stopImmediatePropagation(); LW.closeFile(true); }
@@ -705,13 +705,21 @@
     try { history.pushState({ lw: fileId }, ''); } catch (e) {}
     S = { opening: true, root: root, pend: [], lastUpd: 0, saving: false, online: true, people: [], tab: null, items: {}, changeBuf: {}, closed: false };
     // the chat this file was opened from: closing the file comes back to it, not to the Messages list
-    try { if (typeof activeConvoId !== 'undefined' && activeConvoId && typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'conversation') S.fromConvo = activeConvoId; } catch (e) {}
+    // also when it was opened from that chat's info page or Live files: closing goes straight to the chat
+    try {
+      if (typeof activeConvoId !== 'undefined' && activeConvoId && typeof currentOverlayKind !== 'undefined') {
+        var ovEl = document.getElementById('overlay');
+        if (currentOverlayKind === 'conversation') { S.fromConvo = activeConvoId; S.fromInfo = typeof collabProfileOverlayOpen !== 'undefined' && !!collabProfileOverlayOpen; }
+        else if (ovEl && !ovEl.classList.contains('hidden')) S.fromConvoCand = activeConvoId;
+      }
+    } catch (e) {}
     var sess = S;
     try {
       var fr = await c.from('live_files').select('*').eq('id', fileId).single();
       if (fr.error || !fr.data || fr.data.trashed) throw new Error(fr.error ? fr.error.message : 'gone');
       if (sess.closed) return;
       var file = fr.data; sess.file = file;
+      if (!sess.fromConvo && sess.fromConvoCand && String(sess.fromConvoCand) === String(file.convo_id)) sess.fromConvo = sess.fromConvoCand;
       try { var rr = await c.rpc('live_file_role', { fid: file.id }); sess.role = (rr && !rr.error && rr.data) ? rr.data : 'edit'; } catch (e) { sess.role = 'edit'; }
       var mod = await LW.kindModule(file.kind);
       var Y = window.LWV.Y;
@@ -758,7 +766,7 @@
   LW.closeFile = async function(fromPop){
     var sess = S; if (!sess) return;
     S = null; sess.closed = true;
-    try { if (!fromPop && history.state && history.state.lw) { swallowPop = true; history.back(); setTimeout(function(){ swallowPop = false; }, 1500); } } catch (e) {}
+    try { if (!fromPop && history.state && history.state.lw) { swallowPop = true; window.__lwSwallowPop = true; history.back(); setTimeout(function(){ swallowPop = false; window.__lwSwallowPop = false; }, 1500); } } catch (e) {}
     try { if (sess.mod && sess.mod.destroy) sess.mod.destroy(); } catch (e) {}
     try { flushChanges(sess, true); } catch (e) {}
     try { await flush(sess); } catch (e) {}
@@ -770,18 +778,20 @@
     if (sess.onResize) window.removeEventListener('resize', sess.onResize);
     try { if (sess.aw) sess.aw.destroy(); } catch (e) {}
     try { if (sess.ydoc) sess.ydoc.destroy(); } catch (e) {}
-    if (sess.root) sess.root.remove();
     document.querySelectorAll('.lw-sheet,.lw-scrim,.lw-menu').forEach(function(n){ n.remove(); });
-    if (sess.file) { delete listCache[sess.file.convo_id]; document.querySelectorAll('#lw-live-slot').forEach(function(s){ s.dataset.cid = ''; }); scanChat(); }
-    if (sess.fromConvo) {
-      var back = sess.fromConvo;
-      setTimeout(function(){
-        try {
-          var open = typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'conversation' && typeof activeConvoId !== 'undefined' && activeConvoId === back;
-          if (!open && typeof openConversation === 'function') openConversation(back);
-        } catch (e) {}
-      }, 120);
-    }
+    if (sess.file) { delete listCache[sess.file.convo_id]; document.querySelectorAll('#lw-live-slot').forEach(function(s){ s.dataset.cid = ''; }); }
+    var back = sess.fromConvo;
+    var isOpen = function(){ return typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'conversation' && typeof activeConvoId !== 'undefined' && String(activeConvoId) === String(back); };
+    var onInfo = function(){ return typeof collabProfileOverlayOpen !== 'undefined' && collabProfileOverlayOpen; };
+    if (!back || (isOpen() && !onInfo())) { if (sess.root) sess.root.remove(); if (sess.file) scanChat(); return; }
+    // The editor stays on screen until the chat is back, so the info page or Messages never flash in between
+    if (sess.root) { sess.root.innerHTML = ''; sess.root.style.pointerEvents = 'none'; }
+    setTimeout(function(){
+      try { if (!isOpen() && typeof openConversation === 'function') openConversation(back); } catch (e) {}
+      // opened from the chat's info page or Live files: land on the chat itself, not the info page
+      try { if (isOpen() && onInfo() && typeof closeConvoProfile === 'function') closeConvoProfile(); } catch (e) {}
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ if (sess.root) sess.root.remove(); try { scanChat(); } catch (e) {} }); });
+    }, 120);
   };
 
   /* ---------------- syncing ---------------- */

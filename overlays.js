@@ -645,6 +645,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         window.addEventListener('popstate', function(ev){
+          // A live file closing with its X steps history back by itself: that step must not close the chat under it
+          if (window.__lwSwallowPop) { window.__lwSwallowPop = false; return; }
           try { if (window.__wsPop && window.__wsPop(ev)) return; } catch (wsErr) {}
           if (suppressNextPopstate) { suppressNextPopstate = false; tabHistoryFlushPending(); return; }
           if (modalBackStack.length) {

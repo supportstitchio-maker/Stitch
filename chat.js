@@ -3033,10 +3033,13 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             // A group with nobody else in it has no one to deliver to, so nothing there is "not delivered"
             const soloGroup = (() => { const gm = convoMeta[convoId]; return !!(gm && gm.icon === 'users' && Array.isArray(gm.members) && !gm.members.some(x => !x.mine && x.otherUserId)); })();
             if (soloGroup) prevLocalMsgs.forEach(m => { if (m && m.unsent) delete m.unsent; });
-            const stuck = soloGroup ? [] : prevLocalMsgs.filter(m => m && m.from === 'me' && m.localId && m.id == null && !serverLocalIds.has(m.localId));
-            stuck.forEach(m => { if (!m.unsent && Date.now() - (m.time || 0) > 60000) m.unsent = true; });
-            // Try once more in the background -- the server rules may have changed since it failed
-            stuck.forEach(m => { if (m.unsent) retryUnsentMessage(convoId, m.localId); });
+            // In a group with only me, my messages live on this device only: keep them all, never mark them "not delivered"
+            const stuck = prevLocalMsgs.filter(m => m && m.from === 'me' && m.localId && m.id == null && !serverLocalIds.has(m.localId));
+            if (!soloGroup) {
+              stuck.forEach(m => { if (!m.unsent && Date.now() - (m.time || 0) > 60000) m.unsent = true; });
+              // Try once more in the background -- the server rules may have changed since it failed
+              stuck.forEach(m => { if (m.unsent) retryUnsentMessage(convoId, m.localId); });
+            }
             // Call entries ("Voice call - Cancelled", "Missed call") live only on this device, so reloading the
             // history from the server must not wipe them
             const callEvents = prevLocalMsgs.filter(m => m && m.from === 'system' && m.id == null && m.text);
