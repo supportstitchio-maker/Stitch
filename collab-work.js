@@ -95,7 +95,9 @@
       '.cw-ttl{flex:1;min-width:0;font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:19px;color:var(--c-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.cw-bd{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior-x:none;padding:4px 18px 24px;-webkit-overflow-scrolling:touch;min-width:0}',
       '.cw-page{overflow:hidden;max-width:100vw}.cw-bd input,.cw-bd textarea,.cw-bd select{min-width:0;max-width:100%;box-sizing:border-box}.cw-bd > *{min-width:0;max-width:100%}',
-      '.cw-hd{transition:margin-top .26s cubic-bezier(.2,.8,.2,1);position:relative;z-index:2;background:var(--c-bg)}.cw-page.hd-hide .cw-hd > *{opacity:0;transition:opacity .15s}',
+      '.cw-hd{position:relative;z-index:2;background:var(--c-bg)}',
+      '.cw-page.cw-ovh{position:fixed}.cw-page.cw-ovh .cw-hd{position:absolute;left:0;right:0;top:0;transition:transform .26s cubic-bezier(.2,.8,.2,1)}',
+      '.cw-page.cw-ovh.hd-hide .cw-hd{transform:translateY(calc(-100% + var(--top-safe-pad,0px)))}.cw-page.cw-ovh .cw-hd > *{transition:opacity .15s}.cw-page.cw-ovh.hd-hide .cw-hd > *{opacity:0}',
       '.cw-pills{touch-action:pan-x}',
       '.cw-imp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:2px 0 14px;border:1px dashed var(--c-line2,#cfd5dd);border-radius:16px;corner-shape:squircle;background:none;color:var(--c-txt)}.cw-imp-ic{color:#1e90ff;flex-shrink:0;display:flex}body.dark-mode .cw-imp{border-color:#3a3a3d}body.dark-mode .cw-imp-ic{color:#f2f2f2}.cw-imp b{display:block;font-size:14.5px;font-weight:600}.cw-imp small{display:block;font-size:12.5px;color:var(--c-sub);margin-top:2px;line-height:1.35}',
       '.cw-f input,.cw-f select,.cw-f textarea{width:100%;min-width:0;max-width:100%}.cw-f input[type=datetime-local],.cw-f input[type=date]{-webkit-appearance:none;appearance:none;display:block}',
@@ -208,6 +210,10 @@
       'body.dark-mode .cw-card .cw-co{color:#f2f2f2}',
       /* bars under the chat header */
       '.cw-bar{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;border:0;border-bottom:1px solid #eceef1;background:#fff;text-align:left;color:#1f2937}',
+      '.cw-gacts{display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid #eceef1;background:#fff;overflow-x:auto;scrollbar-width:none}.cw-gacts::-webkit-scrollbar{display:none}',
+      '.cw-gacts button{flex-shrink:0;display:flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:12px;corner-shape:squircle;border:1px solid rgba(156,163,175,.45);background:#fff;color:#1f2937;font-family:Gendy,Montserrat,sans-serif;font-size:13px;white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}',
+      '.cw-gacts button span{overflow:hidden;text-overflow:ellipsis}',
+      'body.dark-mode .cw-gacts{background:#121212;border-bottom-color:#262626}body.dark-mode .cw-gacts button{background:#1e1e1e;color:#f2f2f2;border-color:rgba(255,255,255,.32)}',
       'body.dark-mode .cw-bar{background:#121212;border-color:#262626;color:#e6e6e6}',
       '.cw-bar .cw-bi{color:#1e90ff;display:flex;flex-shrink:0}',
       'body.dark-mode .cw-bar .cw-bi{color:#f2f2f2}',
@@ -244,28 +250,28 @@
       ft.querySelectorAll('[data-f]').forEach(function(b){ b.onclick = function(){ var it = btns[+b.dataset.f]; if (it && it.run) it.run(b); }; });
     };
     el.querySelector('[data-back]').onclick = api.close;
-    // Phones: the header slides away while you scroll down and comes back when you scroll up
+    // Phones: the header floats over the page and slides away while you scroll down, and comes back
+    // when you scroll up (moving it never changes the page's layout, so nothing jumps or bounces)
     (function(){
-      var bd = api.body, hd = el.querySelector('.cw-hd'), last = 0, acc = 0, quietUntil = 0;
+      var bd = api.body, hd = el.querySelector('.cw-hd'), last = 0, acc = 0;
+      function fit(){
+        if (isDesk()) { el.classList.remove('cw-ovh'); bd.style.paddingTop = ''; return; }
+        el.classList.add('cw-ovh');
+        var h = hd.getBoundingClientRect().height;
+        if (h) bd.style.paddingTop = h + 'px';
+      }
+      requestAnimationFrame(fit);
+      try { new ResizeObserver(fit).observe(hd); } catch (e) {}
+      window.addEventListener('resize', fit);
       bd.addEventListener('scroll', function(){
         if (isDesk()) return;
         var y = Math.max(0, bd.scrollTop), dy = y - last; last = y;
-        // the page's own jump when the header slides is not the finger: ignore scroll for a moment after a change
-        if (Date.now() < quietUntil) { acc = 0; return; }
-        var hh = hd.getBoundingClientRect().height || 60;
-        // a page that is only a little taller than the screen keeps its header (hiding it would make it bounce)
-        if (bd.scrollHeight - bd.clientHeight < hh * 2 + 40) { show(); acc = 0; return; }
         if (y <= 8) { show(); acc = 0; return; }
         acc = (dy > 0) === (acc > 0) ? acc + dy : dy;
-        if (acc > 24 && y > 80) { hide(); acc = 0; } else if (acc < -24) { show(); acc = 0; }
+        if (acc > 10 && y > 16) { hide(); acc = 0; } else if (acc < -10) { show(); acc = 0; }
       }, { passive: true });
-      function hide(){
-        if (el.classList.contains('hd-hide')) return;
-        var safe = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-safe-pad')) || 0;
-        hd.style.marginTop = -(hd.getBoundingClientRect().height - safe) + 'px';
-        el.classList.add('hd-hide'); quietUntil = Date.now() + 380;
-      }
-      function show(){ if (!el.classList.contains('hd-hide')) return; hd.style.marginTop = ''; el.classList.remove('hd-hide'); quietUntil = Date.now() + 380; }
+      function hide(){ if (!el.classList.contains('hd-hide')) el.classList.add('hd-hide'); }
+      function show(){ if (el.classList.contains('hd-hide')) el.classList.remove('hd-hide'); }
     })();
     pages.push(api);
     // Desktop: the same breadcrumb header as every other desktop page (Parent | Page, thin line under it)
@@ -520,6 +526,7 @@
         (m.project ? infoRow(ic('star'), 'Project', { text: m.project.length > 26 ? m.project.slice(0, 25) + '...' : m.project }, "CW.showProject('" + cid + "')") : '') +
         infoRow(ic('doc'), 'Group document', '', "CW.openGroupDoc('" + cid + "')") +
         (m.workId ? infoRow(ic('hand'), 'Hand in for the group', { id: 'cw-gstat', text: '' }, "CW.handInGroup('" + cid + "')") : '') +
+        (pm ? infoRow(ic('share'), 'Share to ' + (pm.name || 'the collaboration'), '', "CW.shareGroupWork('" + cid + "')") : '') +
         (pm ? infoRow(people(22), 'Back to ' + (pm.name || 'the collaboration'), '', "CW.openChat('" + m.parentId + "')") : '') +
         '</div>';
     }
@@ -764,8 +771,8 @@
     var works = [], subs = [];
     async function load(){
       loading(p);
-      var r = await sb().from('collab_work').select('id,kind,title,due_at,closed,mode,points,questions,created_at').eq('collab_id', cid).order('created_at', { ascending: false });
-      works = r.data || [];
+      var r = await sb().from('collab_work').select('id,kind,title,due_at,closed,mode,points,questions,settings,created_at').eq('collab_id', cid).order('created_at', { ascending: false });
+      works = (r.data || []).filter(function(w){ return !(w.settings && w.settings.general); });
       var s = await sb().from('collab_submissions').select('work_id,user_id,group_id,status,score,max_score').eq('collab_id', cid);
       subs = s.data || [];
       draw();
@@ -1443,7 +1450,7 @@
           if (g.members.length) notify(g.members.map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: g.id, workId: w.id || null, title: w.title, pushTitle: "You're in " + g.name, message: "You're in " + g.name + (w.general ? ' (' + w.title + ')' : ' for "' + w.title + '"') + (hasTopic ? ': ' + g.project : '') });
         }
         p.close();
-        if (w.id) {
+        if (w.id && !w.general) {
           await postCard(cid, w, st.how === 'choose' ? 'Choose your group for this one' : 'Groups are ready. Open it to see yours.');
           if (st.how === 'choose') notify(mems.map(function(x){ return x.otherUserId; }), { type: 'cw_new', collabId: cid, workId: w.id, title: w.title, pushTitle: 'Choose your group', message: 'Pick a group for "' + w.title + '"' });
         } else {
@@ -1475,6 +1482,8 @@
     var admin = CW.isAdmin(cid);
     var p = page({ title: 'Groups', foot: admin ? [{ label: 'Make groups', run: function(){ CW.makeGroups(cid, function(){ p.close(); CW.openGroups(cid, workId); }); } }] : null });
     loading(p);
+    if (workId === 'null' || workId === 'undefined') workId = null;
+    try { if (await upgradeSets(cid, await loadGroups(cid, true))) {} } catch (e) {}
     var groups = (await loadGroups(cid, true)).filter(function(g){ return !workId || g.work_id === workId; });
     var ids = groups.map(function(g){ return g.id; });
     var mm = ids.length ? await sb().from('collaboration_members').select('collab_id,user_id,name,role,photo').in('collab_id', ids) : { data: [] };
@@ -1501,7 +1510,7 @@
         var lead = mem.find(function(x){ return x.user_id === g.leader; });
         var bits = []; if (g.project && g.project !== works[g.work_id] && g.project !== g.group_set) bits.push(g.project); if (lead) bits.push('Leader: ' + first(lead.name)); if (st) bits.push(st);
         if (tab === 'all' && sets.length > 1) bits.unshift(setOf(g));
-        html += '<button class="cw-grow" data-g="' + g.id + '"><span class="cw-gic">' + people(22) + '</span><span class="cw-gm"><b>' + esc(g.name) + (s && s.late ? '<span class="cw-tag">Late</span>' : '') + '</b>' + (bits.length ? '<small>' + esc(bits.join('. ')) + '</small>' : '') + '<span class="cw-gav">' + stack(mem) + '</span></span><span class="cw-ra">' + ic('arrow', 16, 2.4) + '</span></button>';
+        html += '<button class="cw-grow" data-g="' + g.id + '"><span class="cw-gm"><b>' + esc(g.name) + (s && s.late ? '<span class="cw-tag">Late</span>' : '') + '</b>' + (bits.length ? '<small>' + esc(bits.join('. ')) + '</small>' : '') + '<span class="cw-gav">' + stack(mem) + '</span></span><span class="cw-ra">' + ic('arrow', 16, 2.4) + '</span></button>';
       });
       p.body.innerHTML = html;
       p.body.querySelectorAll('[data-t]').forEach(function(b){ b.onclick = function(){ tab = b.dataset.t; draw(); }; });
@@ -1575,6 +1584,37 @@
     } }]);
   }
 
+  // The hidden assignment behind a set of general groups: it is what a group hands in to, and what the admins grade
+  async function setWork(cid, name){
+    try {
+      var r = await sb().from('collab_work').insert({ collab_id: cid, kind: 'assignment', title: String(name || 'Groups').slice(0, 140), instructions: '', points: 100, mode: 'groups', questions: [], settings: { general: true, fileKind: 'doc' }, created_by: me().id }).select('id,points').single();
+      return r.error ? null : r.data;
+    } catch (e) { return null; }
+  }
+  // Groups made before that existed get it the first time an admin opens Groups
+  async function upgradeSets(cid, groups){
+    if (!CW.isAdmin(cid)) return false;
+    var bySet = {};
+    groups.forEach(function(g){ if (!g.work_id && g.group_set) (bySet[g.group_set] = bySet[g.group_set] || []).push(g); });
+    var names = Object.keys(bySet); if (!names.length) return false;
+    var my = me().id;
+    for (var i = 0; i < names.length; i++) {
+      var w = await setWork(cid, names[i]); if (!w) continue;
+      for (var j = 0; j < bySet[names[i]].length; j++) {
+        var g = bySet[names[i]][j];
+        await sb().from('collaborations').update({ work_id: w.id }).eq('id', g.id);
+        g.work_id = w.id;
+        var fid = null;
+        try { var files = window.LW && LW.listFiles ? await LW.listFiles(g.id, true) : []; var d = (files || []).filter(function(f){ return f.convo_id === g.id; }).pop(); fid = d ? d.id : null; } catch (e) {}
+        await sb().from('collab_submissions').insert({ work_id: w.id, collab_id: cid, user_id: my, group_id: g.id, file_id: fid, status: 'working' });
+      }
+    }
+    groupCache[cid] = null;
+    if (typeof loadMyCollaborations === 'function') { try { await loadMyCollaborations(); } catch (e) {} }
+    return true;
+  }
+  CW.upgradeSets = upgradeSets;
+
   // Make groups from the Groups page: general groups, or groups for a piece of work
   CW.makeGroups = async function(cid, done){
     if (!CW.isAdmin(cid)) return;
@@ -1595,7 +1635,8 @@
       var name = String(st.name || '').trim().slice(0, 60);
       if (st.kind === 'general') {
         if (!name) { toast('Give these groups a name'); return; }
-        p.close(); setupGroups(cid, { id: null, title: name, general: true, settings: { fileKind: 'doc' } }, done);
+        var bw = await setWork(cid, name);
+        p.close(); setupGroups(cid, { id: bw ? bw.id : null, title: name, general: true, kind: 'assignment', points: bw ? bw.points : 100, settings: { fileKind: 'doc', general: true } }, done);
         return;
       }
       if (!works.length) { p.close(); CW.openNew(cid, done); return; }
@@ -1705,9 +1746,26 @@
     var s = await groupSub(gid); var el = document.getElementById('cw-gstat'); if (!el) return;
     el.textContent = !s ? '' : s.status === 'working' ? 'Not yet' : s.status === 'handed_in' ? 'Handed in' : 'Returned';
   }
+  // Share something the group made to the main collaboration (everyone there can see it)
+  CW.shareGroupWork = async function(gid){
+    var m = meta(gid); if (!m || !m.parentId || !window.LW) return;
+    var pm = meta(m.parentId) || {};
+    var files = [];
+    try { files = await LW.listFiles(gid, true); } catch (e) {}
+    if (!files.length) { toast('Nothing to share yet. Start a document in the group first.'); return; }
+    var go = async function(f){
+      var ok = await LW.shareTo(f.id, m.parentId, 'view');
+      if (!ok) { toast("It couldn't be shared"); return; }
+      await LW.postCard(m.parentId, f, m.name + ' shared their work');
+      toast('Shared to ' + (pm.name || 'the collaboration'));
+    };
+    if (files.length === 1) { var ok1 = await LW.confirm('Share to ' + (pm.name || 'the collaboration') + '?', 'Everyone there can open "' + (files[0].title || 'the document') + '". They can look at it but not change it.', 'Share'); if (ok1) go(files[0]); return; }
+    var sh = LW.sheet({ title: 'Share to ' + (pm.name || 'the collaboration'), html: '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 10px">Everyone there can open it and look at it.</div><div class="lw-list">' + files.map(function(f, i){ return '<button class="lw-li" data-i="' + i + '"><span style="flex:1;min-width:0"><b style="display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(f.title || 'Untitled') + '</b></span></button>'; }).join('') + '</div>' });
+    sh.body.querySelectorAll('[data-i]').forEach(function(b){ b.onclick = function(){ sh.close(); go(files[+b.dataset.i]); }; });
+  };
   CW.handInGroup = async function(gid, after){
     var s = await groupSub(gid);
-    if (!s) { toast('There is nothing to hand in for this group'); return; }
+    if (!s) { toast('Your admin needs to open Groups once before work can be handed in here'); return; }
     if (s.status !== 'working') { toast(s.status === 'returned' ? 'This was already marked' : 'Your group already handed this in'); return; }
     var w = await sb().from('collab_work').select('title,closed').eq('id', s.work_id).maybeSingle();
     if (w.data && w.data.closed) { toast('This is closed'); return; }
@@ -1744,6 +1802,12 @@
       var pm = meta(m.parentId);
       slot.innerHTML = '<button class="cw-bar" data-gdoc><span class="cw-bi">' + ic('doc', 20) + '</span><span class="cw-bm"><b>' + esc(m.name) + ' document</b><small>Only ' + esc(m.name) + ' and the admins can see this' + (pm ? ', inside ' + esc(pm.name || '') : '') + '</small></span><span class="cw-ra">' + ic('arrow', 15, 2.4) + '</span></button>';
       slot.querySelector('[data-gdoc]').onclick = function(){ CW.openGroupDoc(cid); };
+      // quick actions for the group: share to the collaboration, hand in the final work
+      var acts = document.createElement('div'); acts.className = 'cw-gacts';
+      acts.innerHTML = '<button type="button" data-gshare>' + ic('share', 16) + '<span>Share to ' + esc((pm && pm.name) || 'the collaboration') + '</span></button>' + (m.workId ? '<button type="button" data-ghand>' + ic('hand', 16) + '<span>Hand in</span></button>' : '');
+      slot.appendChild(acts);
+      acts.querySelector('[data-gshare]').onclick = function(){ CW.shareGroupWork(cid); };
+      var hb = acts.querySelector('[data-ghand]'); if (hb) hb.onclick = function(){ CW.handInGroup(cid); };
       return;
     }
     var groups;
@@ -1752,10 +1816,13 @@
     var admin = CW.isAdmin(cid), html = '';
     if (groups.length) {
       if (admin) {
-        var last = groups[groups.length - 1], same = groups.filter(function(g){ return g.work_id === last.work_id; });
-        var title = cardCache['t' + last.work_id];
-        if (!title) { try { var wr = await sb().from('collab_work').select('title').eq('id', last.work_id).maybeSingle(); title = cardCache['t' + last.work_id] = (wr.data && wr.data.title) || 'Group work'; } catch (e) { title = 'Group work'; } }
-        html = '<button class="cw-bar" data-gall="' + last.work_id + '"><span class="cw-bi">' + people(20) + '</span><span class="cw-bm"><b>Groups: ' + esc(title) + '</b><small>' + same.length + ' groups. Tap to see each one</small></span><span class="cw-ra">' + ic('arrow', 15, 2.4) + '</span></button>';
+        var last = groups[groups.length - 1];
+        var setKey = function(g){ return g.group_set || g.work_id || ''; };
+        var same = groups.filter(function(g){ return setKey(g) === setKey(last); });
+        var title = last.group_set || (last.work_id ? cardCache['t' + last.work_id] : '') || '';
+        if (!title && last.work_id) { try { var wr = await sb().from('collab_work').select('title').eq('id', last.work_id).maybeSingle(); title = cardCache['t' + last.work_id] = (wr.data && wr.data.title) || 'Group work'; } catch (e) { title = 'Group work'; } }
+        if (!title) title = 'Groups';
+        html = '<button class="cw-bar" data-gall="' + (last.work_id || '') + '"><span class="cw-bi">' + people(20) + '</span><span class="cw-bm"><b>Groups: ' + esc(title) + '</b><small>' + same.length + ' groups. Tap to see each one</small></span><span class="cw-ra">' + ic('arrow', 15, 2.4) + '</span></button>';
       } else {
         var mine = groups.filter(function(g){ var gm = meta(g.id); return gm && (gm.members || []).some(function(x){ return x.mine; }); });
         if (!mine.length) mine = groups.filter(function(g){ return meta(g.id); });
@@ -1767,7 +1834,7 @@
     if (!force && sig === lastPaint) return;
     lastPaint = sig; slot.dataset.k = 'p:' + cid;
     slot.innerHTML = html;
-    var a = slot.querySelector('[data-gall]'); if (a) a.onclick = function(){ CW.openGroups(cid, a.dataset.gall); };
+    var a = slot.querySelector('[data-gall]'); if (a) a.onclick = function(){ CW.openGroups(cid, a.dataset.gall || null); };
     var b = slot.querySelector('[data-gone]'); if (b) b.onclick = function(){ CW.openGroupChat(b.dataset.gone); };
   }
   CW.paintBars = paintBars;

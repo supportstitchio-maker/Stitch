@@ -4502,6 +4502,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           if (convoRecording) stopConvoVoiceNote(false);
           if (activeConvoId) { markGroupConvoMessagesRead(activeConvoId); saveUserStateNow(); }
           if (activeConvoId && window.__convoNewAnchor) delete window.__convoNewAnchor[activeConvoId];
+          // Leaving a group's chat goes back to its collaboration, not to Messages
+          try {
+            const gm = activeConvoId && convoMeta[activeConvoId];
+            if (gm && gm.parentId && convoMeta[gm.parentId]) { const pid = gm.parentId; setTimeout(() => openConversation(pid), 0); if (!fromPopState) return; }
+          } catch (e) {}
           const openedOutside = convoOpenedOutsideMessaging;
           convoOpenedOutsideMessaging = false;
           // Always land on the Messaging tab for a chat opened from outside Messaging (e.g. tapping
