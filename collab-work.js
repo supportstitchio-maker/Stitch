@@ -280,10 +280,9 @@
     ['work', 'Create tasks and quizzes'],
     ['report', 'See the class report'],
     ['present', 'Present slides and share screen', 'In calls'],
-    ['board', 'Draw on the whiteboard', 'In calls'],
-    ['record', 'Record calls', 'Saved to the chat']
+    ['board', 'Draw on the whiteboard', 'In calls']
   ];
-  var PHRASE = { messages: 'send messages', calls: 'start calls', schedule: 'schedule calls', livefiles: 'make live files', livetasks: 'give tasks', media: 'share media and documents', pin: 'pin messages', add: 'add people', edit: 'change the name, photo or description', work: 'set work', present: 'present or share their screen', board: 'draw on the whiteboard', record: 'record calls' };
+  var PHRASE = { messages: 'send messages', calls: 'start calls', schedule: 'schedule calls', livefiles: 'make live files', livetasks: 'give tasks', media: 'share media and documents', pin: 'pin messages', add: 'add people', edit: 'change the name, photo or description', work: 'set work', present: 'present or share their screen', board: 'draw on the whiteboard' };
   function permDefault(m, k){
     if (k === 'messages' || k === 'calls' || k === 'livefiles' || k === 'media' || k === 'board') return 'everyone';
     if (k === 'present') return m.parentId ? 'everyone' : 'admins';

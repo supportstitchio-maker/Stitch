@@ -1,10 +1,10 @@
 /* =====================================================================
    Call tools: everything the Spaces live lectures had, inside normal and
    collaboration calls. Present slides (PDF / PowerPoint), shared whiteboard,
-   screen sharing, recording (saved to the chat), slides and resources,
+   screen sharing, slides and resources,
    reactions, comments, raise hand and mute everyone.
    Everything travels on the call's own signalling channel (kind "ct_*").
-   Collaborations: who may present, draw or record comes from Member permissions,
+   Collaborations: who may present or draw comes from Member permissions,
    and every incoming signal is checked against the sender's permissions.
    ===================================================================== */
 (function(){
@@ -78,12 +78,11 @@
       strokes: [], live: {}, lastBy: null,
       tool: 'pen', color: '#111827', width: 3,
       screenStream: null, screenPeer: null, screenAddedTo: {},
-      recBy: null, rec: null,
       floats: []
     };
   }
   st = fresh();
-  function ensureConvo(){ var c = cid(); if (st.convo !== c) { var keepRec = st.rec; st = fresh(); st.convo = c; st.rec = keepRec; } }
+  function ensureConvo(){ var c = cid(); if (st.convo !== c) { st = fresh(); st.convo = c; } }
 
   function mineView(){ return st.owner === 'me'; }
   function viewOn(){ return st.view !== 'grid' && !st.hidden; }
@@ -98,7 +97,6 @@
     };
     var isVideo = callState.type === 'video';
     var canFlip = isVideo && callLocalStream && !callState.camOff && !callState.mediaError && !st.screenStream;
-    var recMine = !!st.rec;
     var muteAll = false; try { muteAll = callCanMuteAll(); } catch (e) {}
     var muted = false; try { muted = !!callEveryoneMuted; } catch (e) {}
     return '<div class="cu-bsheet ct-sheet">' +
@@ -110,7 +108,6 @@
         tile('present', st.view === 'slides' && mineView() ? 'Stop presenting' : 'Present slides', 'closeCallMoreSheet();CT.present()', st.view === 'slides' && mineView()) +
         tile('board', st.view === 'board' ? 'Close whiteboard' : 'Whiteboard', 'closeCallMoreSheet();CT.board()', st.view === 'board') +
         tile('screen', st.screenStream ? 'Stop sharing' : 'Share screen', 'closeCallMoreSheet();CT.shareScreen()', !!st.screenStream) +
-        tile('rec', recMine ? 'Stop recording' : 'Record', 'closeCallMoreSheet();CT.record()', recMine, recMine) +
         tile('file', 'Slides and resources', 'closeCallMoreSheet();CT.resources()') +
         tile('comment', 'Comments', 'closeCallMoreSheet();CT.comment()') +
         tile('notes', 'Call notes', 'closeCallMoreSheet();openCallNotes()') +
@@ -150,7 +147,6 @@
     var right = '';
     if (mineView() || (isAdminHere() && st.view !== 'screen')) right += '<button class="ct-tb" onclick="CT.stopView()">Stop</button>';
     right += '<button class="ct-tb ct-tb-g" onclick="CT.hide()" title="Show people">' + ic('people', 17) + '</button>';
-    if (st.rec || st.recBy) right = '<span class="ct-recin"><span></span>REC</span>' + right;
     return '<div class="ct-top"><div class="ct-top-l"><span class="ct-live"></span><span class="ct-lbl">' + esc(label) + '</span>' + (sub ? '<span class="ct-sub">' + esc(sub) + '</span>' : '') + '</div><div class="ct-top-r">' + right + '</div></div>';
   }
 
@@ -161,7 +157,10 @@
     var pos = s.type === 'pdf' ? s.cur : s.cur + 1, total = s.type === 'pdf' ? s.total : s.slides.length;
     var stage = '';
     if (s.type === 'pdf') stage = '<canvas id="ct-slide-canvas" class="ct-slide"></canvas>';
-    else {
+    else if (s.type === 'live') {
+      var ls = s.slides[s.cur] || s.slides[0] || { html: '' };
+      stage = '<div class="ct-deck" id="ct-deck" style="aspect-ratio:' + s.w + '/' + s.h + '"><div class="ct-deck-in" style="width:' + s.w + 'px;height:' + s.h + 'px">' + ls.html + '</div></div>';
+    } else {
       var sl = s.slides[s.cur] || s.slides[0];
       if (sl && sl.html && s.w && typeof pptxSlideStageHtml === 'function') stage = '<div class="ct-pptx">' + pptxSlideStageHtml(sl, s.w, s.h) + '</div>';
       else stage = '<div class="ct-slide ct-fallback"><h4>' + esc(sl ? sl.title : '') + '</h4>' + (sl && sl.bullets && sl.bullets.length ? '<ul>' + sl.bullets.map(function(b){ return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
@@ -223,10 +222,6 @@
     var scr = $('call-screen'); if (!scr) return;
     ensureConvo();
     scr.classList.toggle('ct-on', viewOn());
-    // REC chip sits at the top of the call screen while anyone records
-    var chip = $('ct-rec'), recOn = !!(st.rec || st.recBy);
-    if (recOn && !chip) { chip = document.createElement('div'); chip.id = 'ct-rec'; chip.className = 'ct-rec'; chip.innerHTML = '<span></span>REC'; scr.appendChild(chip); }
-    else if (!recOn && chip) chip.remove();
     if (!viewOn()) return;
     var strip = scr.querySelector('.ct-strip');
     if (strip && strip.dataset.sig !== stripSig()) { var tmp = document.createElement('div'); tmp.innerHTML = stripHTML(); strip.replaceWith(tmp.firstChild); }
@@ -240,7 +235,7 @@
       if (stream && !off && st.screenPeer !== pid) { if (v.srcObject !== stream) v.srcObject = stream; t.classList.add('vid'); }
       else { v.srcObject = null; t.classList.remove('vid'); }
     });
-    if (st.view === 'slides') renderPdf();
+    if (st.view === 'slides') { renderPdf(); fitDeck(); }
     if (st.view === 'board') initBoard();
     if (st.view === 'screen') {
       var v = $('ct-screen-video');
@@ -304,6 +299,17 @@
       '<div class="lw-list"><button class="lw-li" data-pick><span class="lw-li-ic">' + ic('upload', 20) + '</span><span style="flex:1">Choose a PDF or PowerPoint<small>From your device. Everyone follows your slides.</small></span></button></div>' +
       (files.length ? '<div class="ct-shead">From this chat</div><div class="lw-list">' + files.map(function(f, i){ return '<button class="lw-li" data-f="' + i + '"><span class="lw-li-ic">' + ic('file', 20) + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.name) + '</span></button>'; }).join('') + '</div>' : '') });
     s.body.querySelector('[data-pick]').onclick = function(){ s.close(); pickDeck(); };
+    // Decks made in Stittch in this chat come first
+    (async function(){
+      var decks = [];
+      try { decks = ((await LW.listFiles(cid())) || []).filter(function(f){ return f.kind === 'slides' && !f.restrict_to; }).slice(0, 12); } catch (e) {}
+      if (s.closed || !decks.length) return;
+      var box = document.createElement('div');
+      box.innerHTML = '<div class="ct-shead">Slides made in Stittch</div><div class="lw-list">' + decks.map(function(f, i){ return '<button class="lw-li" data-d="' + i + '"><span class="lw-li-ic">' + ic('present', 20) + '</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(f.title || 'Untitled slides') + '<small>Live slides</small></span></button>'; }).join('') + '</div>';
+      var first = s.body.querySelector('.lw-list');
+      first.parentNode.insertBefore(box, first.nextSibling);
+      box.querySelectorAll('[data-d]').forEach(function(b){ b.onclick = function(){ s.close(); presentLive(decks[+b.dataset.d]); }; });
+    })();
     s.body.querySelectorAll('[data-f]').forEach(function(b){ b.onclick = function(){ s.close(); presentFromUrl(files[+b.dataset.f]); }; });
   };
 
@@ -344,7 +350,7 @@
     announceSlides();
   }
 
-  function slidesPayload(){ var s = st.slides; return s && st.slidesUrl ? { url: st.slidesUrl, name: s.name, ext: s.ext, cur: s.cur } : null; }
+  function slidesPayload(){ var s = st.slides; if (!s || !st.slidesUrl) return null; if (s.type === 'live') return { live: s.fileId, name: s.name, ext: 'live', cur: s.cur }; return { url: st.slidesUrl, name: s.name, ext: s.ext, cur: s.cur }; }
   function announceSlides(to){
     var p = slidesPayload(); if (!p) return;
     send(Object.assign({ kind: 'ct_view', view: 'slides', name: myName(), slides: p }, to ? { to: to } : {}));
@@ -359,6 +365,33 @@
     send({ kind: 'ct_page', cur: n });
     clearTimeout(pageRetry); pageRetry = setTimeout(function(){ if (st.slides && mineView()) send({ kind: 'ct_page', cur: st.slides.cur }); }, 1200);
   };
+
+  function fitDeck(){
+    var s = st.slides, deck = $('ct-deck'), box = $('ct-slide-box'); if (!s || s.type !== 'live' || !deck || !box) return;
+    var k = Math.max(0.1, Math.min((box.clientWidth - 8) / s.w, (box.clientHeight - 8) / s.h));
+    deck.style.width = (s.w * k) + 'px'; deck.style.height = (s.h * k) + 'px';
+    var inner = deck.firstChild; if (inner) inner.style.transform = 'scale(' + k + ')';
+  }
+
+  // A deck made in Stittch: every device draws it itself from the live file, so only the file id travels
+  async function openLiveDeck(fileId, name){
+    if (!window.LW || !LW.fileState) throw new Error('Live files are still loading. Try again.');
+    await LW.kindModule('slides');
+    var stt = await LW.fileState(fileId);
+    if (!stt || stt.kind !== 'slides') throw new Error('Could not open that deck');
+    var Y = window.LWV.Y, doc = new Y.Doc();
+    Y.applyUpdate(doc, stt.seed);
+    var deck = LW.renderDeck(doc); doc.destroy();
+    if (!deck.slides.length) throw new Error('That deck has no slides yet');
+    return { type: 'live', slides: deck.slides, w: deck.w, h: deck.h, cur: 0, name: name || 'Slides', ext: 'live', fileId: fileId };
+  }
+  async function presentLive(f){
+    try { st.slides = await openLiveDeck(f.id, f.title); } catch (e) { toast((e && e.message) || 'Could not open that deck'); return; }
+    st.slidesUrl = 'live:' + f.id;
+    setView('slides', 'me', myName());
+    announceSlides();
+  }
+  CT.presentLive = function(fileId, title){ if (!active() || !guard('present')) return; presentLive({ id: fileId, title: title }); };
 
   var pdfTask = null, pdfAgain = false;
   async function renderPdf(){
@@ -381,6 +414,7 @@
   }
 
   async function receiveSlides(p, entry, from){
+    if (p && p.live && !p.url) p.url = 'live:' + String(p.live).replace(/[^\w-]/g, '');
     if (!p || !p.url) return;
     if (st.slidesUrl === p.url && st.slides) {
       if (typeof p.cur === 'number' && p.cur !== st.slides.cur) { st.slides.cur = p.cur; }
@@ -392,9 +426,14 @@
     if (st.slidesLoading === p.url) return;
     st.slidesLoading = p.url;
     try {
-      var url = typeof chatMediaResolve === 'function' ? await chatMediaResolve(p.url) : p.url;
-      var res = await fetch(url); if (!res.ok) throw new Error('download failed');
-      var deck = await openDeck(await res.arrayBuffer(), p.ext === 'pdf' ? 'pdf' : 'pptx', p.name || 'Slides');
+      var deck;
+      if (p.url.indexOf('live:') === 0) deck = await openLiveDeck(p.url.slice(5), String(p.name || 'Slides').slice(0, 120));
+      else {
+        if (!/^https:\/\//.test(p.url)) throw new Error('bad link');
+        var url = typeof chatMediaResolve === 'function' ? await chatMediaResolve(p.url) : p.url;
+        var res = await fetch(url); if (!res.ok) throw new Error('download failed');
+        deck = await openDeck(await res.arrayBuffer(), p.ext === 'pdf' ? 'pdf' : 'pptx', p.name || 'Slides');
+      }
       if (st.slidesUrl !== p.url) return;
       if (typeof st.pendingPage === 'number') { deck.cur = st.pendingPage; st.pendingPage = null; } else if (typeof p.cur === 'number') deck.cur = p.cur;
       deck.url = p.url; st.slides = deck;
@@ -613,130 +652,6 @@
   }
 
   /* =====================================================================
-     Recording: the stage (slides, board, screen or the people) plus everyone's
-     voices, saved into this chat when it stops or the call ends.
-     ===================================================================== */
-  function compositor(){
-    var cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720;
-    var g = cv.getContext('2d');
-    var vids = {};
-    function vidFor(key, stream){
-      var v = vids[key];
-      if (!v) { v = vids[key] = document.createElement('video'); v.muted = true; v.playsInline = true; v.autoplay = true; }
-      if (v.srcObject !== stream) { v.srcObject = stream; try { v.play(); } catch (e) {} }
-      return v;
-    }
-    function fit(src, sw, sh, x, y, w, h){ if (!sw || !sh) return; var s = Math.min(w / sw, h / sh), dw = sw * s, dh = sh * s; try { g.drawImage(src, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); } catch (e) {} }
-    function wrapText(t, x, y, maxW, lh){ var words = String(t || '').split(/\s+/), line = ''; words.forEach(function(wd){ var test = line ? line + ' ' + wd : wd; if (g.measureText(test).width > maxW && line) { g.fillText(line, x, y); line = wd; y += lh; } else line = test; }); if (line) g.fillText(line, x, y); return y + lh; }
-    function people(){
-      var list = [{ key: 'me', name: myName(), stream: callLocalStream, off: callState.camOff || callState.type !== 'video' }];
-      try { Object.keys(callPeers).forEach(function(pid){ var e = callPeers[pid]; if (e && e.connected) list.push({ key: pid, name: peerName(e), stream: e.stream, off: e.camOff }); }); } catch (e) {}
-      var n = list.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols), gap = 12, tw = (1280 - gap * (cols + 1)) / cols, th = (720 - gap * (rows + 1)) / rows;
-      list.forEach(function(p, i){
-        var x = gap + (i % cols) * (tw + gap), y = gap + Math.floor(i / cols) * (th + gap);
-        g.fillStyle = '#2f2f32'; g.fillRect(x, y, tw, th);
-        var hasV = p.stream && !p.off && p.stream.getVideoTracks().length;
-        if (hasV) { var v = vidFor(p.key, p.stream); fit(v, v.videoWidth, v.videoHeight, x, y, tw, th); }
-        else { g.fillStyle = '#4b5563'; g.beginPath(); g.arc(x + tw / 2, y + th / 2 - 10, Math.min(tw, th) / 6, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.font = '600 ' + Math.round(Math.min(tw, th) / 8) + 'px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(initials(p.name), x + tw / 2, y + th / 2 - 10); }
-        g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x + 10, y + th - 38, Math.min(tw - 20, 16 + p.name.length * 11), 28); g.fillStyle = '#fff'; g.font = '500 16px Inter, sans-serif'; g.fillText(p.name, x + 18, y + th - 19);
-      });
-    }
-    function draw(){
-      g.fillStyle = '#121212'; g.fillRect(0, 0, 1280, 720);
-      if (st.view === 'slides' && st.slides) {
-        var s = st.slides, c = $('ct-slide-canvas');
-        if (s.type === 'pdf' && c && c.width) fit(c, c.width, c.height, 0, 0, 1280, 720);
-        else if (s.type === 'pptx') {
-          var sl = s.slides[s.cur];
-          g.fillStyle = '#fff'; g.fillRect(80, 60, 1120, 600);
-          if (sl) { g.fillStyle = '#111827'; g.font = '600 50px Inter, sans-serif'; var y = wrapText(sl.title, 130, 150, 1020, 62) + 20; g.font = '34px Inter, sans-serif'; g.fillStyle = '#374151'; (sl.bullets || []).slice(0, 8).forEach(function(b){ y = wrapText('\u2022  ' + b, 140, y, 1000, 44) + 6; }); }
-        }
-      } else if (st.view === 'board') {
-        var bw = 960, bh = 720; g.save(); g.translate(160, 0); drawBoardTo(g, bw, bh); g.restore();
-      } else if (st.view === 'screen') {
-        var ss = st.screenPeer === 'me' ? st.screenStream : (callPeers[st.screenPeer] && callPeers[st.screenPeer].stream);
-        if (ss) { var v = vidFor('screen', ss); fit(v, v.videoWidth, v.videoHeight, 0, 0, 1280, 720); }
-      } else people();
-      g.fillStyle = '#ef4444'; g.beginPath(); g.arc(30, 30, 7, 0, Math.PI * 2); g.fill();
-    }
-    draw();
-    var timer = setInterval(draw, 100);
-    return { stream: cv.captureStream(12), cleanup: function(){ clearInterval(timer); Object.keys(vids).forEach(function(k){ try { vids[k].srcObject = null; } catch (e) {} }); } };
-  }
-
-  function syncAudio(){
-    var r = st.rec; if (!r) return;
-    var add = function(key, stream){
-      if (!stream || r.src[key] === stream) return;
-      var tr = stream.getAudioTracks(); if (!tr.length) return;
-      try { var n = r.ctx.createMediaStreamSource(new MediaStream(tr)); n.connect(r.dest); r.src[key] = stream; } catch (e) {}
-    };
-    try { add('me', callLocalStream); } catch (e) {}
-    try { Object.keys(callPeers).forEach(function(pid){ var e = callPeers[pid]; if (e && e.stream) add(pid, e.stream); }); } catch (e) {}
-  }
-
-  CT.record = function(){
-    if (!active()) return;
-    ensureConvo();
-    if (st.rec) { stopRecording(true); return; }
-    if (!guard('record')) return;
-    if (st.recBy) { toast(firstName(st.recBy) + ' is already recording'); return; }
-    if (typeof MediaRecorder === 'undefined') { toast('Recording is not supported in this browser'); return; }
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      var ctx = new AC(), dest = ctx.createMediaStreamDestination();
-      var comp = compositor();
-      var out = new MediaStream(dest.stream.getAudioTracks().concat(comp.stream.getVideoTracks()));
-      var mimes = ['video/mp4;codecs=avc1,mp4a', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
-      var mime = mimes.find(function(m){ try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
-      var opts = { videoBitsPerSecond: 700000, audioBitsPerSecond: 64000 }; if (mime) opts.mimeType = mime;
-      var rec = new MediaRecorder(out, opts);
-      st.rec = { recorder: rec, chunks: [], ctx: ctx, dest: dest, src: {}, comp: comp, mime: rec.mimeType || mime, started: Date.now(), convo: cid(), timer: null };
-      rec.ondataavailable = function(e){ if (e.data && e.data.size && st.rec) st.rec.chunks.push(e.data); };
-      syncAudio();
-      st.rec.timer = setInterval(syncAudio, 3000);
-      rec.start(2000);
-      send({ kind: 'ct_rec', on: true, name: myName() });
-      toast('Recording. Everyone can see it.');
-      paint();
-      try { updateCallMoreSheet(); } catch (e) {}
-    } catch (e) {
-      st.rec = null;
-      toast('Could not start recording');
-    }
-  };
-
-  function stopRecording(save){
-    var r = st.rec; if (!r) return Promise.resolve();
-    st.rec = null;
-    clearInterval(r.timer);
-    send({ kind: 'ct_rec', on: false });
-    try { paint(); updateCallMoreSheet(); } catch (e) {}
-    return new Promise(function(resolve){
-      var finish = function(){
-        try { r.comp.cleanup(); } catch (e) {}
-        try { r.ctx.close(); } catch (e) {}
-        var blob = r.chunks.length ? new Blob(r.chunks, { type: (r.mime || 'video/webm').split(';')[0] }) : null;
-        if (save && blob && blob.size > 4096) saveRecording(blob, r).then(resolve, resolve); else resolve();
-      };
-      r.recorder.onstop = finish;
-      try { if (r.recorder.state !== 'inactive') r.recorder.stop(); else finish(); } catch (e) { finish(); }
-    });
-  }
-
-  async function saveRecording(blob, r){
-    var ext = /mp4/.test(blob.type) ? 'mp4' : 'webm';
-    var mins = Math.max(1, Math.round((Date.now() - r.started) / 60000));
-    var d = new Date(r.started);
-    var nm = 'Call recording ' + d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(':', '.') + '.' + ext;
-    var file; try { file = new File([blob], nm, { type: blob.type }); } catch (e) { file = blob; file.name = nm; }
-    try { pushInAppNotification('Saving the recording', 'Keep Stittch open until it is in the chat.'); } catch (e) {}
-    var ok = false;
-    try { ok = await postFileToConvo(r.convo, file, 'Call recording, ' + mins + ' min'); } catch (e) {}
-    try { pushInAppNotification(ok ? 'Recording saved' : 'Recording not saved', ok ? 'It is in the chat for everyone to watch.' : 'The upload failed. Check your connection.'); } catch (e) {}
-  }
-
-  /* =====================================================================
      Slides and resources: documents and media shared in this chat
      ===================================================================== */
   function chatFiles(){
@@ -861,12 +776,6 @@
         if (!(st.owner === from || userIsAdmin(uid))) return;
         st.strokes = []; st.live = {}; drawBoard();
         return;
-      case 'ct_rec':
-        if (p.on && !userCan(uid, 'record')) return;
-        st.recBy = p.on ? name : null;
-        if (p.on) toast(firstName(name) + ' started recording');
-        paint();
-        return;
       case 'ct_react':
         if (REACTS.indexOf(p.icon) < 0) return;
         addFloat({ k: 'r', id: String(p.id || uid8()).slice(0, 40), icon: p.icon, name: name });
@@ -900,7 +809,6 @@
       else if (st.view === 'board') send({ kind: 'ct_view', view: 'board', name: myName(), strokes: st.strokes.slice(-500), to: pid });
       else if (st.view === 'screen') { pushScreenTo(pid); send({ kind: 'ct_view', view: 'screen', name: myName(), to: pid }); }
     } else if (st.view === 'screen' && st.screenStream) pushScreenTo(pid);
-    if (st.rec) send({ kind: 'ct_rec', on: true, name: myName(), to: pid });
   };
 
   // Someone left: drop whatever they were running
@@ -914,10 +822,9 @@
     }
   };
 
-  // The call is ending: stop sharing, save any recording, forget the rest
+  // The call is ending: stop sharing and forget the rest
   CT.end = function(convo){
     if (st.screenStream) stopScreen(true);
-    if (st.rec) stopRecording(true);
     try { CT.closeComment(); } catch (e) {}
     st = fresh();
     bd = null;
@@ -950,6 +857,10 @@
       '.ct-slide{background:#fff;border-radius:14px;corner-shape:squircle;box-shadow:0 8px 30px rgba(0,0,0,.12);max-width:100%;max-height:100%}' +
       '.ct-fallback{width:100%;aspect-ratio:16/9;padding:24px;color:#111827;overflow:auto}.ct-fallback h4{font-family:Gendy,Inter,sans-serif;font-size:22px;margin:0 0 12px}.ct-fallback ul{padding-left:20px;font-size:14px;line-height:1.6;list-style:disc}' +
       '.ct-pptx{width:100%;height:100%;min-height:0;display:flex}' +
+      '.ct-deck{position:relative;overflow:hidden;border-radius:14px;corner-shape:squircle;box-shadow:0 8px 30px rgba(0,0,0,.12);background:#fff;max-width:100%}' +
+      '.ct-deck-in{position:absolute;left:0;top:0;transform-origin:0 0}' +
+      '.ct-deck .sd-ph .sd-tx:empty::before{content:none}' +
+      '.ct-deck .sd-tx ul{list-style:disc}.ct-deck .sd-tx ol{list-style:decimal}' +
       '.ct-wait{color:var(--cu-sub);font-size:14px}' +
       '.ct-nav{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13.5px;color:var(--cu-fg);flex-shrink:0}' +
       '.ct-nb{width:38px;height:38px;border-radius:12px;corner-shape:squircle;background:var(--cu-soft);color:var(--cu-fg);display:flex;align-items:center;justify-content:center}' +
@@ -970,14 +881,9 @@
       '.ct-mini b{position:absolute;left:6px;bottom:4px;font-size:10.5px;font-weight:600;color:var(--cu-fg);max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ct-mini.vid b{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}' +
       '.ct-mini i{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;background:#f59e0b;color:#fff;display:flex;align-items:center;justify-content:center}' +
       '.ct-back{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;z-index:6;display:flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:12px;corner-shape:squircle;background:#1e90ff;color:#fff;font-size:13.5px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18)}body.dark-mode .ct-back{background:#2f2f32;color:#f2f2f2}' +
-      '.ct-rec{position:absolute;top:calc(var(--top-safe-pad,0px) + 64px);right:14px;z-index:7;display:flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:9px;corner-shape:squircle;background:rgba(239,68,68,.12);color:#ef4444;font-size:11.5px;font-weight:700;letter-spacing:.04em;pointer-events:none}' +
-      '.lc-desk .ct-rec{top:70px}' +
       '.lc-desk .ct-wrap{padding:4px 22px 112px 274px}' +
       '.lc-desk .ct-back{bottom:110px;left:calc(50% + 126px)}' +
       '.lc-desk .ct-lbl{max-width:30vw}' +
-      '#call-screen.ct-on #ct-rec{display:none}' +
-      '.ct-recin{display:flex;align-items:center;gap:5px;height:32px;padding:0 9px;border-radius:10px;corner-shape:squircle;background:rgba(239,68,68,.12);color:#ef4444;font-size:11.5px;font-weight:700;letter-spacing:.04em}.ct-recin span{width:7px;height:7px;border-radius:50%;background:#ef4444;animation:ctBlink 1.2s infinite}' +
-      '.ct-rec span{width:7px;height:7px;border-radius:50%;background:#ef4444;animation:ctBlink 1.2s infinite}@keyframes ctBlink{50%{opacity:.3}}' +
       '.ct-floats{position:fixed;right:14px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;max-width:240px}' +
       '.ct-float{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:16px;corner-shape:squircle;background:var(--cu-sheet,#fff);color:var(--cu-fg);box-shadow:0 6px 20px rgba(0,0,0,.14);animation:ctUp .3s ease-out}' +
       '.ct-fe{font-size:24px;line-height:1;width:30px;text-align:center}.ct-float b{font-size:12px;font-weight:600}' +

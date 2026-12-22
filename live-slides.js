@@ -119,6 +119,19 @@
     return '<div style="position:absolute;inset:0;background:' + bg + (img ? ' url(' + esc(img) + ') center/cover' : '') + '"></div>' + band + els(id).map(function(e){ return elHTML(e, th, opt); }).join('');
   }
 
+  // Draws every slide of a deck from a Yjs doc that is not open in the editor (used to present a deck in a call)
+  LW.renderDeck = function(doc){
+    var kd = ydoc, km = meta, ks = slides;
+    ydoc = doc; meta = doc.getMap('meta'); slides = doc.getArray('slides');
+    try {
+      addCss();
+      return { w: W, h: H, slides: ids().map(function(id){
+        var t = els(id).filter(function(e){ return e.type === 'text'; }).map(function(e){ return textOf(e.html); });
+        return { id: id, html: slideHTML(id, { live: true }), title: t[0] || '', bullets: t.slice(1, 7), bg: sl(id).get('bg') || theme().bg };
+      }) };
+    } finally { ydoc = kd; meta = km; slides = ks; }
+  };
+
   /* ---------- the stage ---------- */
   function fit(){
     var wrap = ctx.body.querySelector('.sd-stagewrap'), st = ctx.body.querySelector('.sd-stage'), host = ctx.body.querySelector('.sd-host'); if (!wrap || !st) return;
