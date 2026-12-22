@@ -4081,7 +4081,7 @@ window.addEventListener('online', () => { realOfflineCheck(); });
       var bar = document.createElement('div');
       bar.setAttribute('data-upload-bar', '1');
       bar.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:99px;background:rgba(30,144,255,.18);overflow:hidden;pointer-events:none;z-index:5;transition:opacity .25s';
-      bar.innerHTML = '<div data-bar style="height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#1e90ff,#4169e1)"></div>';
+      bar.innerHTML = '<div data-bar style="height:100%;width:0;border-radius:99px;background:linear-gradient(#1e90ff,#1e90ff)"></div>';
       var c = { id: lastPick.id, el: lastPick.el, wrap: bar, bar: bar.firstChild, host: null, t0: Date.now(),
                 T: Math.min(40000, Math.max(2500, size / 200)), real: null, shown: 0, end: 0, state: 'run' };
       c.set = function (p) { if (typeof p === 'number') c.real = Math.max(0, Math.min(100, p)); };

@@ -1943,7 +1943,7 @@ try {
         let courseSearchQuery = '';
         let courseFilter = 'all';   // all | mine | live | free | paid
         const COURSE_FALLBACK_GRADS = [
-          'linear-gradient(135deg,#1e90ff,#4169e1)', 'linear-gradient(135deg,#10b981,#0e7490)',
+          'linear-gradient(#1e90ff,#1e90ff)', 'linear-gradient(135deg,#10b981,#0e7490)',
           'linear-gradient(135deg,#f59e0b,#ef4444)', 'linear-gradient(135deg,#8b5cf6,#4169e1)',
           'linear-gradient(135deg,#334155,#0f172a)', 'linear-gradient(135deg,#ec4899,#8b5cf6)',
         ];
@@ -2248,7 +2248,7 @@ try {
         }
 
         // Cover themes used when a course has no picture or theme of its own (brand blues only)
-        const CX_COVER_FALLBACKS = ['linear-gradient(135deg,#1E90FF,#4169E1)', 'linear-gradient(135deg,#0A2540,#2f4fb0 60%,#1E90FF)', 'linear-gradient(135deg,#2f4fb0,#0f6fd1)', 'linear-gradient(135deg,#0f6fd1,#4fa4ff)'];
+        const CX_COVER_FALLBACKS = ['linear-gradient(#1e90ff,#1e90ff)', 'linear-gradient(135deg,#0A2540,#2f4fb0 60%,#1E90FF)', 'linear-gradient(135deg,#2f4fb0,#0f6fd1)', 'linear-gradient(135deg,#0f6fd1,#4fa4ff)'];
         function courseCardHTML(c, tag){
           const enrolled = enrolledCourseIds.includes(c.id);
           const mgr = canManageCourse(c);
@@ -2871,7 +2871,7 @@ try {
             check: sv(34, 2.6) + '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
             play: '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
             lock: '<svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
-            quiz: '<svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',
+            quiz: sv(34, 2.1) + '<rect x="5" y="4.5" width="14" height="16.5" rx="3"/><path d="M9.5 3h5v3h-5z"/><path d="M8.6 13.4l2.4 2.4 4.4-4.8"/></svg>',   // clipboard with a tick: a graded quiz
             award: sv(38) + '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>'
           };
           let y = 4, k = 0, html = '';
@@ -4593,7 +4593,7 @@ try {
                     <span class="ar-h" style="margin:0;color:var(--pri);">Question ${i + 1} of ${total}</span>
                     <button onclick="${o.mark}" aria-label="${isMk ? 'Unmark for review' : 'Mark for review'}" class="ar-chip ${isMk ? 'on' : ''}" style="padding:.45rem .6rem;line-height:0;${isMk ? 'color:#dc2626;border-color:#dc2626;background:rgba(220,38,38,.08);' : ''}">${Icon('bookmark','w-4 h-4 inline-block')}</button>
                   </div>
-                  <div class="ar-bar mb-4"><i style="width:${Math.round((i + 1) / total * 100)}%;background:linear-gradient(90deg,#4169e1,#1e90ff)"></i></div>
+                  <div class="ar-bar mb-4"><i style="width:${Math.round((i + 1) / total * 100)}%;background:linear-gradient(#1e90ff,#1e90ff)"></i></div>
                   <div class="text-lg font-semibold leading-snug mb-5 cq-q">${escapeHtml(q.text || '')}</div>
                   ${opts}
                   ${o.warn ? `<div class="text-xs mt-1" style="color:#b91c1c;font-weight:600;">${Icon('alertTriangle','w-3.5 h-3.5 inline-block mr-1 -mt-0.5')}${o.warn}</div>` : ''}

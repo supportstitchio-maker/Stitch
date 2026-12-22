@@ -1918,7 +1918,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           return `
             <div class="mb-5">
               <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">${title}</div>
-              <div class="rounded-2xl divide-y px-4" style="border:1px solid rgba(30,144,255,0.09);background-image:linear-gradient(135deg, rgba(30,144,255,0.09) 0%, rgba(65,105,225,0.09) 100%);background-color:#ffffff;">${rowsHtml}</div>
+              <div class="rounded-2xl divide-y px-4" style="border:1px solid rgba(30,144,255,0.09);background-image:linear-gradient(rgba(30,144,255,0.09),rgba(30,144,255,0.09));background-color:#ffffff;">${rowsHtml}</div>
             </div>`;
         }
 

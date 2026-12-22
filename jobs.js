@@ -5201,7 +5201,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         function careerStartResumeBarHTML(){
           const total = careerStartResumeUploadPhases.length * 1000;
           const el = Math.max(0, Date.now() - careerStartResumeUploadStart);
-          return `<div style="height:4px;border-radius:99px;background:rgba(30,144,255,.18);overflow:hidden;margin-top:8px;"><div style="height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#1e90ff,#4169e1);transform-origin:left;transform:scaleX(0);animation:cvBarFill ${total}ms cubic-bezier(.7,0,.9,.6) forwards;animation-delay:-${el}ms;"></div></div>`;
+          return `<div style="height:4px;border-radius:99px;background:rgba(30,144,255,.18);overflow:hidden;margin-top:8px;"><div style="height:100%;width:100%;border-radius:99px;background:linear-gradient(#1e90ff,#1e90ff);transform-origin:left;transform:scaleX(0);animation:cvBarFill ${total}ms cubic-bezier(.7,0,.9,.6) forwards;animation-delay:-${el}ms;"></div></div>`;
         }
         function careerStartResumePickerHTML(){
           const fileName = careerStartDraft.resumeFileName;
@@ -5600,7 +5600,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             @keyframes ciFill{to{width:var(--ci-fill)}}
             @keyframes ciPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
             @keyframes ciPulse{0%{box-shadow:none}100%{box-shadow:none}}
-            .ci-hero{position:relative;height:236px;border-radius:28px;overflow:hidden;background:linear-gradient(160deg,rgba(30,144,255,.12),rgba(65,105,225,.10));box-shadow:inset 0 0 0 1px rgba(65,105,225,.14);}
+            .ci-hero{position:relative;height:236px;border-radius:28px;overflow:hidden;background:linear-gradient(rgba(30,144,255,.12),rgba(30,144,255,.12));box-shadow:inset 0 0 0 1px rgba(65,105,225,.14);}
             .ci-card{position:absolute;background:var(--pill-fill,#fff);color:var(--pill-text,#1f2937);border-radius:18px;box-shadow:0 8px 22px rgba(30,80,200,.16);animation:ciRise .5s ease-out both;}
             .ci-line{height:6px;border-radius:9999px;background:rgba(128,128,128,.28);}
             .ci-chip{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:7px 12px 7px 8px;border-radius:9999px;background:var(--pill-fill,#fff);color:var(--pill-text,#1f2937);font-size:12.5px;font-weight:600;box-shadow:0 2px 10px rgba(30,80,200,.14);}
@@ -5761,7 +5761,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               .ci2-dots{display:flex;justify-content:center;gap:8px;margin:24px 0 22px;}
               .ci2-dot{height:6px;width:6px;border-radius:9999px;background:rgba(128,128,128,0.35);}
               .ci2-dot.on{width:22px;background:#1e90ff !important;}
-              .ci2-btn{width:100%;height:56px;border:0;border-radius:9999px;background:linear-gradient(135deg,#1e90ff,#4169e1);color:#fff;font-family:'Montserrat',system-ui,sans-serif;font-weight:700;font-size:17px;cursor:pointer;box-shadow:none;}
+              .ci2-btn{width:100%;height:56px;border:0;border-radius:9999px;background:linear-gradient(#1e90ff,#1e90ff);color:#fff;font-family:'Montserrat',system-ui,sans-serif;font-weight:700;font-size:17px;cursor:pointer;box-shadow:none;}
             </style>
             <div class="ci2-wrap">
               <div class="ci2-top">

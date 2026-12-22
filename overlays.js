@@ -5188,7 +5188,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const nbPills = hasPinned ? `<div class="op-pills" style="margin:0 0 6px;"><button class="op-pill op-tab${window.__nbFilter !== 'pinned' ? ' on' : ''}" onclick="window.__nbFilter='all';renderClassAnnouncementsTab()">All</button><button class="op-pill op-tab${window.__nbFilter === 'pinned' ? ' on' : ''}" onclick="window.__nbFilter='pinned';renderClassAnnouncementsTab()">Pinned</button></div>` : '';
           const stitchCard = (sc.k === 'all' && typeof latestAppNotice !== 'undefined' && latestAppNotice && latestAppNotice.message) ? `
             <div class="nstitch mb-4" onclick="openAppNoticeDetail()">
-              <div class="flex items-center justify-center flex-shrink-0" style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#1e90ff,#4169e1);color:#fff;">${NotifIcon('bell','w-5 h-5')}</div>
+              <div class="flex items-center justify-center flex-shrink-0" style="width:46px;height:46px;border-radius:50%;background:linear-gradient(#1e90ff,#1e90ff);color:#fff;">${NotifIcon('bell','w-5 h-5')}</div>
               <div class="flex-1 min-w-0">
                 <div class="text-[12px]" style="color:#1e90ff;font-family:'Gendy','Montserrat',sans-serif;">From Stittch</div>
                 <div class="font-extrabold text-[15px] truncate nrow-t">${escapeHtml(latestAppNotice.title || 'Notice')}</div>

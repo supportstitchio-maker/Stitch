@@ -10368,7 +10368,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             .cu-bar-inner{width:100%;max-width:560px;flex-wrap:wrap;justify-content:space-around;gap:10px 4px;padding:14px 12px 14px;border-radius:30px;background:var(--cu-sheet);border:1px solid var(--cu-line);box-shadow:0 12px 36px rgba(30,60,140,.18);}
             body.dark-mode .cu-bar-inner{box-shadow:none;}
             .cu-ctl-btn{background:var(--cu-soft);}
-            .cu-ctl.on .cu-ctl-btn{background:linear-gradient(135deg,#1e90ff,#4169e1);color:#fff;}
+            .cu-ctl.on .cu-ctl-btn{background:linear-gradient(#1e90ff,#1e90ff);color:#fff;}
             .cu-bar:not(.cu-bar-incoming) .cu-ctl.end{flex:0 0 100%;flex-direction:row;justify-content:center;align-items:center;gap:10px;height:50px;margin-top:4px;border-radius:999px;background:#ef4444;color:#fff;box-shadow:0 8px 18px rgba(239,68,68,.35);}
             .cu-bar:not(.cu-bar-incoming) .cu-ctl.end .cu-ctl-btn{width:auto;height:auto;background:transparent;}
             .cu-bar:not(.cu-bar-incoming) .cu-ctl.end .cu-ctl-btn svg{width:22px;height:22px;}

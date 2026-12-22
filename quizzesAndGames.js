@@ -460,7 +460,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
             </div>
             <div class="ar-h">In the lobby</div>
             <div class="ar-lobby-row">
-              <span class="ar-lobby-av" style="background:linear-gradient(135deg,#1e90ff,#4169e1);">${escapeHtml(String(me).charAt(0).toUpperCase() || 'Y')}</span>
+              <span class="ar-lobby-av" style="background:linear-gradient(#1e90ff,#1e90ff);">${escapeHtml(String(me).charAt(0).toUpperCase() || 'Y')}</span>
               <b>${escapeHtml(me)}</b><em class="ar-lobby-tag">Host</em>
             </div>
             <div class="ar-lobby-row wait">
@@ -2009,7 +2009,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
                     <span class="ar-h" style="margin:0;color:var(--pri);">Question ${examQIndex + 1} of ${total}</span>
                     <button onclick="toggleExamMark()" aria-label="${examMarked[examQIndex] ? 'Unmark for review' : 'Mark for review'}" class="ar-chip ${examMarked[examQIndex] ? 'on' : ''}" style="padding:.45rem .6rem;line-height:0;${examMarked[examQIndex] ? 'color:#dc2626;border-color:#dc2626;background:rgba(220,38,38,.08);' : ''}">${Icon('bookmark','w-4 h-4 inline-block')}</button>
                   </div>
-                  <div class="ar-bar mb-4"><i style="width:${Math.round((examQIndex + 1) / total * 100)}%;background:linear-gradient(90deg,#4169e1,#1e90ff)"></i></div>
+                  <div class="ar-bar mb-4"><i style="width:${Math.round((examQIndex + 1) / total * 100)}%;background:linear-gradient(#1e90ff,#1e90ff)"></i></div>
                   <div class="text-lg font-semibold leading-snug mb-5 cq-q">${escapeHtml(q.text)}</div>
                   ${opts}
                   <div class="text-xs mt-1" style="color:#b91c1c;font-weight:600;">${Icon('alertTriangle','w-3.5 h-3.5 inline-block mr-1 -mt-0.5')}Stay on this tab. Leaving ends the ${isChallenge ? 'challenge' : 'test'} and locks in your score.</div>
@@ -2188,7 +2188,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
             return `<div class="ar-card mb-4 text-center" style="background:var(--soft);border:0;">
               <div class="font-bold mb-1">Waiting for your friend to finish…</div>
               <div class="text-sm" style="color:var(--sub)">Your score (${correct}/${total}) is locked in. We'll reveal the winner as soon as they submit.</div>
-              <div class="ar-bar mt-3"><i style="width:40%;background:linear-gradient(90deg,#4169e1,#1e90ff);animation:arIn 1s ease infinite alternate"></i></div></div>`;
+              <div class="ar-bar mt-3"><i style="width:40%;background:linear-gradient(#1e90ff,#1e90ff);animation:arIn 1s ease infinite alternate"></i></div></div>`;
           }
           const won = correct > challengeOpponentScore, tied = correct === challengeOpponentScore;
           return arVsHTML({

@@ -212,7 +212,7 @@
   .ws-pg h2{font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:26px;line-height:1.2;color:#4169e1;margin:0}
   .ws-pg-sub0{font-size:13.5px;line-height:1.5;color:var(--ws-sub);margin-top:6px}
   .ws-pg-trk{height:3px;border-radius:99px;background:rgba(128,128,128,.22);margin:22px 0 9px;overflow:hidden}
-  .ws-pg-trk i{display:block;height:100%;width:4%;border-radius:99px;background:linear-gradient(90deg,#1e90ff,#4169e1);transition:width .4s}
+  .ws-pg-trk i{display:block;height:100%;width:4%;border-radius:99px;background:linear-gradient(#1e90ff,#1e90ff);transition:width .4s}
   .ws-pg-meta{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ws-sub)}
   .ws-pg-meta b{color:var(--ws-ink);font-weight:700}
   .ws-pg-steps{list-style:none;margin:24px 0 0;padding:0}
@@ -432,7 +432,7 @@
     .wd-h1{font-family:'Gendy','Montserrat',sans-serif;font-size:40px;font-weight:700;line-height:1.1;color:#1e90ff;margin:0}
     .wd-h1 em{font-style:normal;font-weight:inherit;color:inherit}
     .wd-sub{margin:10px 0 0;color:var(--ws-sub);font-size:15px}
-    .wd-cta{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 26px;border:0;border-radius:16px;background:linear-gradient(135deg,#1e90ff,#4169e1);color:#fff;font-family:'Gendy','Montserrat',sans-serif;font-weight:700;font-size:15px;box-shadow:none;flex-shrink:0;transition:transform .2s ease,filter .2s ease}
+    .wd-cta{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 26px;border:0;border-radius:16px;background:linear-gradient(#1e90ff,#1e90ff);color:#fff;font-family:'Gendy','Montserrat',sans-serif;font-weight:700;font-size:15px;box-shadow:none;flex-shrink:0;transition:transform .2s ease,filter .2s ease}
     .wd-acts{display:flex;align-items:center;gap:12px;flex-shrink:0}
     .wd-cta.wd-cta-alt{background:var(--ws-card,#fff);color:#1e90ff;border:1.5px solid #1e90ff;box-shadow:none}
     body.dark-mode .wd-cta.wd-cta-alt{background:transparent;color:#4da3ff;border-color:#4da3ff}
@@ -515,7 +515,7 @@
   html body .ws-navy.ws-navy *{color:#fff !important}
   /* Desktop only: Continue / Join pills use the nav bar's selected-pill colour (blue gradient in light mode, flat blue in dark mode) */
   @media (min-width:1100px){
-    html body .ws-navy.ws-navy.ws-navy,html body #ws-sheet .ws-navy.ws-navy.ws-navy,html body .ws-tile.ws-t2.ws-t2{background:linear-gradient(135deg,#1e90ff,#4169e1) !important;background-image:linear-gradient(135deg,#1e90ff,#4169e1) !important;color:#fff !important;border:0 !important;box-shadow:none !important}
+    html body .ws-navy.ws-navy.ws-navy,html body #ws-sheet .ws-navy.ws-navy.ws-navy,html body .ws-tile.ws-t2.ws-t2{background:linear-gradient(#1e90ff,#1e90ff) !important;background-image:linear-gradient(#1e90ff,#1e90ff) !important;color:#fff !important;border:0 !important;box-shadow:none !important}
     html body.dark-mode .ws-navy.ws-navy.ws-navy,html body.dark-mode #ws-sheet .ws-navy.ws-navy.ws-navy,html body.dark-mode .ws-tile.ws-t2.ws-t2{background:#2f5db3 !important;background-image:none !important;box-shadow:none !important}
   }
   @media (hover:hover){html body.dark-mode .ws-navy.ws-navy:hover,html body .ws-navy.ws-navy:hover{filter:brightness(1.15)}}
@@ -1033,11 +1033,13 @@
     if (view === 'courses' || view === 'tutor') return { k: view };
     return { k: view === 'spaces' ? 'space' : 'all' };
   };
-  // The warm cream and brown theme (ws-theme.css) is on while the Workspace tab is open, and on any course page,
+  // The warm cream and brown theme (ws-theme.css, light mode only) is on while the Workspace tab is open, and on any course page,
   // however the course was opened (Home, a link, a profile), so courses always look the same.
   function wsWarmSync(){
     var tab = -1; try { tab = currentTab; } catch (e) {}
     var on = tab === 2 || !!document.querySelector('#overlay:not(.hidden) :is(.cxp, [class^="cx-"], [class*=" cx-"], [class^="cxs-"], [class*=" cxs-"])');
+    // A creator's own course page (stats, Content, Preview as a student) keeps the app's usual colours
+    if (document.querySelector('#overlay:not(.hidden) [onclick^="startCoursePreview"]')) on = false;
     document.body.classList.toggle('ws-warm', on);
   }
   window.wsWarmSync = wsWarmSync;
