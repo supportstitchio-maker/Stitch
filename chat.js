@@ -1963,11 +1963,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             }
             return `
               <div class="inbox-empty empty-center w-full px-8 text-center">
-                <div class="collab-empty">
-                  <div class="ce-stack"><i class="ce-a">${Icon('bookOutline', 'w-6 h-6')}</i><i class="ce-b">${Icon('users', 'w-7 h-7')}</i><i class="ce-c">${Icon('commentOutline', 'w-6 h-6')}</i></div>
-                  <b>No collaborations yet</b>
-                  <p>Team up with classmates on a project, a study group or an assignment. Everyone gets their own chat and shared space.</p>
-                  <button type="button" onclick="openNewCollaboration()" class="ce-btn" aria-label="Create a collaboration">${Icon('plus', 'w-5 h-5')}<span>New collaboration</span></button>
+                <div class="collab-empty2">
+                  <button type="button" class="ce2-faces" onclick="openNewCollaboration()" aria-label="Create a collaboration"><span class="ce2-av"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 20c1.2-3.6 3.6-5.4 6.5-5.4s5.3 1.8 6.5 5.4"/></svg></span><span class="ce2-av"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 20c1.2-3.6 3.6-5.4 6.5-5.4s5.3 1.8 6.5 5.4"/></svg></span><span class="ce2-av"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 20c1.2-3.6 3.6-5.4 6.5-5.4s5.3 1.8 6.5 5.4"/></svg></span><span class="ce2-av ce2-plus">${Icon('plus', 'w-6 h-6')}</span></button>
+                  <b>Your teams live here</b>
+                  <p>Make a collaboration for a project, a study group or an assignment. Everyone gets one chat and shared files.</p>
+                  <button type="button" onclick="openNewCollaboration()" class="ce2-btn" aria-label="Create a collaboration">${Icon('plus', 'w-5 h-5')}<span>New collaboration</span></button>
                 </div>
               </div>`;
           }
@@ -13144,3 +13144,26 @@ window.addEventListener('resize', function(){
 
 
 // (The drag-to-resize handle on the chat list was removed: the list keeps one fixed width.)
+
+// New collaboration (name step and contacts step): the Next / Create button sits just above the phone keyboard while you type,
+// instead of being hidden behind it (the page lets the keyboard cover content, so the footer is lifted by the keyboard height).
+(function(){
+  function ncLift(){
+    const feet = document.querySelectorAll('.nc-foot');
+    if (!feet.length) return;
+    const ae = document.activeElement;
+    const typing = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable));
+    let inset = 0;
+    if (typing) {
+      const vv = window.visualViewport;
+      if (vv) inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      const vk = navigator.virtualKeyboard;
+      if (vk && vk.boundingRect) inset = Math.max(inset, Math.round(vk.boundingRect.height || 0));
+    }
+    feet.forEach(function(f){ f.style.marginBottom = inset > 40 ? inset + 'px' : ''; f.style.paddingBottom = inset > 40 ? '10px' : ''; });
+  }
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', ncLift); window.visualViewport.addEventListener('scroll', ncLift); }
+  if (navigator.virtualKeyboard) navigator.virtualKeyboard.addEventListener('geometrychange', ncLift);
+  document.addEventListener('focusin', function(){ setTimeout(ncLift, 60); setTimeout(ncLift, 350); });
+  document.addEventListener('focusout', function(){ setTimeout(ncLift, 60); setTimeout(ncLift, 350); });
+})();
