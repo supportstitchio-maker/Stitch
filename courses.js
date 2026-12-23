@@ -2797,13 +2797,13 @@ try {
               ${mods || `<div class="cx-empty" style="margin-bottom:12px;">No modules yet. Add the first one below.</div>`}
               ${finals.length ? `<div class="cx-mod"><div class="hd"><span style="flex:1;"><b>Final project</b></span></div><div class="rows">${finals.map(it => cxLessonRow(c, it, { plain: true })).join('')}</div></div>` : ''}
               <div class="cx-sec"><h3>Add</h3></div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                <button onclick="openEngageAddModule('${c.id}')" class="cx-pill">Module</button>
-                <button onclick="openEngageAddItem('${c.id}','video')" class="cx-pill">Video</button>
-                <button onclick="openEngageAddItem('${c.id}','reading')" class="cx-pill">Reading</button>
-                <button onclick="openEngageAddItem('${c.id}','gradedQuiz')" class="cx-pill">Quiz</button>
-                <button onclick="openEngageAddItem('${c.id}','assignment')" class="cx-pill">Assignment</button>
-                <button onclick="openEngageAddItem('${c.id}','project')" class="cx-pill">Project</button>
+              <div class="cx-addpills">
+                <button type="button" onclick="openEngageAddModule('${c.id}')" class="cx-addpill"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg><span>Module</span></button>
+                <button type="button" onclick="openEngageAddItem('${c.id}','video')" class="cx-addpill"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/></svg><span>Video</span></button>
+                <button type="button" onclick="openEngageAddItem('${c.id}','reading')" class="cx-addpill"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Reading</span></button>
+                <button type="button" onclick="openEngageAddItem('${c.id}','gradedQuiz')" class="cx-addpill"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/></svg><span>Quiz</span></button>
+                <button type="button" onclick="openEngageAddItem('${c.id}','assignment')" class="cx-addpill"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Assignment</span></button>
+                <button type="button" onclick="openEngageAddItem('${c.id}','project')" class="cx-addpill"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Project</span></button>
               </div>`;
           }
           return `

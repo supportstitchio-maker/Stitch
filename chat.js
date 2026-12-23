@@ -5835,7 +5835,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           const timeStr = then.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
           if (diffDays <= 0) return `last seen today at ${timeStr}`;
           if (diffDays === 1) return `last seen yesterday at ${timeStr}`;
-          if (diffDays < 7) return `last seen ${then.toLocaleDateString(undefined, { weekday: 'long' })} at ${timeStr}`;
+          if (diffDays < 7) return `last seen ${then.toLocaleDateString(undefined, { weekday: (window.innerWidth >= 1100 ? 'long' : 'short') })} at ${timeStr}`; // short day on phones so AM/PM still fits
           return `last seen ${then.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: then.getFullYear() === now.getFullYear() ? undefined : 'numeric' })} at ${timeStr}`;
         }
 
