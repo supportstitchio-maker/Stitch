@@ -1,5 +1,5 @@
 // Only offline.html is cached
-const OFFLINE_CACHE = 'stitch-offline-v913';
+const OFFLINE_CACHE = 'stitch-offline-v915';
 const OFFLINE_URL = '/offline.html';
 
 // Runtime cache for user-uploaded media (profile photos, post/glimpse images & videos,
@@ -7,6 +7,56 @@ const OFFLINE_URL = '/offline.html';
 const MEDIA_CACHE = 'stitch-media-v1';
 const MEDIA_CACHE_MAX_ENTRIES = 1000;
 
+
+// The app's own scripts and styles (the ones named with ?v=) and the last good copy of the page, kept on the phone so
+// opening the app does not wait for the network.
+const APP_CACHE = 'stitch-app-v1';
+const PAGE_WAIT = 2500;   // on a slow connection, open the saved page after this long
+
+async function appFile(event){
+  const req = event.request, cache = await caches.open(APP_CACHE);
+  const hit = await cache.match(req.url);
+  if (hit) {
+    // Freshly deployed files are checked again in the background for two days, in case a file was uploaded after the page
+    // that names it. A changed file is used the next time the app opens.
+    const age = Date.now() - Date.parse(hit.headers.get('date') || 0);
+    if (!(age > 172800000)) event.waitUntil((async () => {
+      await new Promise((r) => setTimeout(r, 8000));
+      try {
+        const res = await fetch(req.url, { cache: 'no-cache' });
+        if (res.ok && res.headers.get('etag') !== hit.headers.get('etag')) await cache.put(req.url, res);
+      } catch (e) {}
+    })());
+    return hit;
+  }
+  const res = await fetch(req);
+  if (res.ok && res.type === 'basic') {
+    const copy = res.clone(), path = new URL(req.url).pathname;
+    event.waitUntil((async () => {
+      try {
+        const old = (await cache.keys()).filter((k) => new URL(k.url).pathname === path && k.url !== req.url);
+        await cache.put(req.url, copy);
+        await Promise.all(old.map((k) => cache.delete(k)));
+      } catch (e) {}
+    })());
+  }
+  return res;
+}
+
+async function appPage(event){
+  const cache = await caches.open(APP_CACHE);
+  const live = fetch(event.request, { cache: 'no-store' }).then((res) => {
+    if (res.ok && !res.redirected && res.type === 'basic') {
+      const copy = res.clone();
+      event.waitUntil(cache.put('/', copy).catch(() => {}));
+    }
+    return res;
+  });
+  const saved = await cache.match('/');
+  if (!saved) return live;
+  event.waitUntil(live.catch(() => {}));
+  return Promise.race([live, new Promise((r) => setTimeout(() => r(saved), PAGE_WAIT))]);
+}
 
 self.addEventListener('install', (event) => {
   // Keep a copy of the offline page so it can be shown when the network is down.
@@ -23,7 +73,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((names) =>
       Promise.all(
         names
-          .filter((n) => n !== OFFLINE_CACHE && n !== MEDIA_CACHE && n !== 'stitch-prefs')
+          .filter((n) => n !== OFFLINE_CACHE && n !== MEDIA_CACHE && n !== APP_CACHE && n !== 'stitch-prefs')
           .map((n) => caches.delete(n))
       )
     ).then(() => self.clients.claim())
@@ -72,7 +122,7 @@ self.addEventListener('fetch', (event) => {
   // Page navigations: always load live
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req, { cache: 'no-store' }).catch(async () => {
+      (new URL(req.url).pathname === '/' ? appPage(event) : fetch(req, { cache: 'no-store' })).catch(async () => {
         try {
           const cache = await caches.open(OFFLINE_CACHE);
           const offline = await cache.match(OFFLINE_URL);
@@ -82,6 +132,15 @@ self.addEventListener('fetch', (event) => {
       })
     );
     return;
+  }
+
+  // The app's own versioned scripts and styles
+  if (req.method === 'GET') {
+    const u = new URL(req.url);
+    if (u.origin === self.location.origin && /^\/[\w.-]+\.(js|css)$/.test(u.pathname) && u.searchParams.has('v')) {
+      event.respondWith(appFile(event));
+      return;
+    }
   }
 
   // Media (avatars, post photos/videos, etc): cache-first for instant + offline

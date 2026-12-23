@@ -2734,7 +2734,7 @@ let userPoints = 0;
             if (authTransitionDotTimer) { clearInterval(authTransitionDotTimer); authTransitionDotTimer = null; }
             const desk = skeletonMode !== 'plain' && typeof isDesktopLayout === 'function' && isDesktopLayout();
             el.classList.toggle('skel-desktop-mode', desk);
-            el.innerHTML = skeletonMode === 'plain' ? '' : (desk ? desktopShellSkeletonHTML() : feedSkeletonHTML());
+            el.innerHTML = skeletonMode === 'plain' ? '' : window.stitchBS.page();
             el.classList.remove('hidden');
             return;
           }
@@ -3357,6 +3357,7 @@ let userPoints = 0;
         async function restoreSessionIfSignedIn(){
           try { return await restoreSessionIfSignedInInner(); }
           finally {
+            window.__stitchRestored = true;   // the opening skeleton in index.html waits for this
             if (window.__stitchInstalledBoot) {
               // Whatever happened, the early cover and hidden pages must not stay stuck
               try { hideAuthTransitionLoading(true); } catch (e) {}
@@ -3532,7 +3533,7 @@ let userPoints = 0;
             const waited = Date.now() - splashT0;
             if (!splashDoneAt && (splashAnim ? splashAnim.playState === 'finished' : waited > 2600)) splashDoneAt = Date.now();
             const done = splashDoneAt && Date.now() - splashDoneAt >= 180;
-            if ((done && window.__stitchCssReady && window.__stitchBgReady) || waited > 5500) dismissSplash();
+            if ((done && window.__stitchCssReady && window.__stitchBgReady) || waited > (window.__stitchCssReady ? 5500 : 30000)) dismissSplash();
             else setTimeout(liftSplash, 50);
           };
           liftSplash();

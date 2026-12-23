@@ -5263,7 +5263,7 @@ body.dark-mode .nrow-in.sel{ background:#1d2740 !important; }
   /* top strip: sits straight on the page background */
   #dtop{ display:flex; position:fixed; top:0; left:0; right:0; height:var(--dtop-h); align-items:center; gap:14px; padding:0 24px; z-index:60; background:transparent; pointer-events:none; }
   #dtop > *{ pointer-events:auto; }
-  .dtop-logo{ height:26px; width:auto; cursor:pointer; margin-right:26px; }
+  .dtop-logo{ height:32px; width:auto; cursor:pointer; margin-right:26px; }
   body.dark-mode .dtop-logo{ filter:brightness(0) invert(1); }
   .dtop-search{ display:flex; align-items:center; gap:10px; width:340px; height:42px; padding:0 16px; border-radius:999px; border:0; background:#fff; color:#94a3b8; font-size:14px; text-align:left; box-shadow:0 2px 10px rgba(30,60,140,.06); transition:box-shadow .2s ease, transform .2s ease; }
   .dtop-search:hover{ box-shadow:0 4px 16px rgba(30,60,140,.12); }
