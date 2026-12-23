@@ -420,7 +420,7 @@ let appPrefs = {
             { id: 'feed-report', q: 'How do I report inappropriate content?', a: "Tap the three-dot menu on any post, story, or message and choose Report. Our team reviews every report and takes action on content that breaks our Terms of Service." },
           ]},
           { category: 'Spaces & Messaging', items: [
-            { id: 'class-join', q: 'How do I join or create a space?', a: "Go to the Workspace tab and tap Join Space to enter a space code from your moderator, or Create Space if you're setting one up yourself." },
+            { id: 'class-join', q: 'How do I join or create a space?', a: "Open Messages, tap Collaborations and find Spaces. Tap Join to enter a space code from your moderator, or Create if you're setting one up yourself." },
             { id: 'msg-calls', q: 'Are voice and video calls private?', a: 'Calls connect directly between users (peer-to-peer) and are never recorded or stored on our servers.' },
           ]},
           { category: 'Practice Tests & Past Papers', items: [

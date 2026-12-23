@@ -9,7 +9,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         // ---- Inbox search + filter menu ----
         function activateInboxSearch(){
+          if (inboxSearchActive) return;
           inboxSearchActive = true;
+          sxNewMode = '';
           renderInboxTab();
           const inp = document.getElementById('inbox-search-input');
           if (inp) inp.focus();
@@ -18,6 +20,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           inboxSearchActive = false;
           inboxSearchQuery = '';
           inboxCollabSearchResults = [];
+          sxNewMode = '';
           renderInboxTab();
         }
         function onInboxSearchInput(val){
@@ -28,84 +31,27 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           scheduleInboxCollabSearch();
         }
 
+        // The menu button on Messages: a small drop menu right under it (sxMenu lives in tutor-chat.js)
         function toggleInboxFilterMenu(){
-          if (inboxFilterMenuOpen) {
-            closeInboxFilterMenuDom();
-          } else {
-            openInboxFilterMenuDom();
-          }
+          if (sxMenuClose()) return;
+          sxMenu(document.getElementById('inbox-filter-btn'), [
+            ['pin', 'Pinned', () => toggleInboxViewFilter('pinned'), inboxViewFilter === 'pinned' ? 'on' : ''],
+            ['check', 'Select chats', () => { selectMode = true; selectedConvos.clear(); renderInboxTab(); }]
+          ]);
         }
 
-        function openInboxFilterMenuDom(){
-          closeInboxFilterMenuDom();
-          inboxFilterMenuOpen = true;
-          // Bottom sheet that pulls up from below, same look as the Career Space menu.
-          const wrap = document.createElement('div');
-          wrap.innerHTML = inboxFilterMenuHTML();
-          while (wrap.firstElementChild) document.body.appendChild(wrap.firstElementChild);
-          // the desktop styling is applied a moment after the menu is added, so place it once that has happened
-          requestAnimationFrame(positionInboxFilterDropdown);
-          setTimeout(positionInboxFilterDropdown, 60);
-        }
-
-        // Desktop: the menu drops down right under the three dots (phones keep the pull-up sheet).
-        function positionInboxFilterDropdown(){
-          const btn = document.getElementById('inbox-filter-btn');
-          const dd = document.getElementById('inbox-filter-dropdown');
-          if (!btn || !dd) return;
-          if (!(window.matchMedia && window.matchMedia('(min-width:1100px) and (hover:hover) and (pointer:fine)').matches)) return;
-          const r = btn.getBoundingClientRect();
-          if (!r.width && !r.height) return;
-          const w = dd.offsetWidth || 272, h = dd.offsetHeight || 220;
-          const vw = window.innerWidth, vh = window.innerHeight;
-          let left = r.right - w;                                  // right edge lines up with the dots
-          left = Math.max(12, Math.min(left, vw - w - 12));
-          let top = r.bottom + 8;                                  // just below the dots
-          if (top + h > vh - 12) top = Math.max(12, r.top - h - 8);
-          dd.style.setProperty('left', left + 'px', 'important');
-          dd.style.setProperty('top', top + 'px', 'important');
-        }
-
-        function closeInboxFilterMenuDom(){
-          inboxFilterMenuOpen = false;
-          const dropdown = document.getElementById('inbox-filter-dropdown');
-          const backdrop = document.getElementById('inbox-filter-backdrop');
-          if (dropdown) dropdown.remove();
-          if (backdrop) backdrop.remove();
-          const screenEl = document.getElementById('screen');
-          if (screenEl && screenEl._inboxFilterScrollCloser) {
-            screenEl.removeEventListener('scroll', screenEl._inboxFilterScrollCloser);
-            screenEl._inboxFilterScrollCloser = null;
-          }
-        }
+        function closeInboxFilterMenuDom(){ sxMenuClose(); }
 
         function setInboxViewFilter(val){
           inboxViewFilter = val;
           closeInboxFilterMenuDom();
-          const listEl = document.getElementById('inbox-list');
-          if (listEl) listEl.innerHTML = inboxContent();
+          if (val === 'pinned' && inboxFilter === 'requests') inboxFilter = 'general';
+          renderInboxTab();
         }
         // Tapping the active filter again turns it off (back to all messages).
         function toggleInboxViewFilter(val){
           setInboxViewFilter(inboxViewFilter === val ? 'all' : val);
         }
-        function inboxFilterMenuHTML(){
-          const row = (onclick, icon, label, active) => `
-            <button onclick="${onclick}" class="w-full flex items-center gap-4 px-6 py-4 text-left text-base font-semibold ${active ? '' : 'text-gray-800'}" style="background:transparent;${active ? `color:${NAVY};` : ''}">
-              ${sheetRowIconSpan(icon)}
-              <span style="font-family:'Montserrat',system-ui,sans-serif;font-weight:500;font-size:15px;">${label}</span>
-            </button>`;
-          return `
-            <div id="inbox-filter-backdrop" onclick="closeInboxFilterMenuDom()" ontouchmove="event.preventDefault()" style="position:fixed;inset:0;z-index:11000;background:rgba(0,0,0,.5);"></div>
-            <div id="inbox-filter-dropdown" class="bg-white" style="position:fixed;left:0;right:0;bottom:0;z-index:11001;border-radius:24px 24px 0 0;padding:10px 0 calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.18);animation:shareSheetSlideUp .22s cubic-bezier(0.16,1,0.3,1);max-width:640px;margin:0 auto;">
-              <div style="width:40px;height:4px;border-radius:3px;background:#d1d5db;margin:2px auto 10px;"></div>
-              ${row("closeInboxFilterMenuDom();openOverlay('newMessage')", 'edit', 'New', false)}
-              ${row("closeInboxFilterMenuDom();openUnreadSheet()", 'comment', 'Unread', false)}
-              ${row("toggleInboxViewFilter('pinned')", 'pin', 'Pinned', inboxViewFilter === 'pinned')}
-              ${row("closeInboxFilterMenuDom();selectMode=true;selectedConvos.clear();renderInboxTab()", 'check', 'Select chats', false)}
-            </div>`;
-        }
-
         // ---- Unread: a pull-up sheet (opened from the Messages menu), same behaviour as Notifications ----
         function unreadSheetOpen(){ return !!document.getElementById('unread-sheet-wrap'); }
         function openUnreadSheet(){
@@ -203,6 +149,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               out.push({ type: 'stitch/glimpse', name: '', authorName: String(a.authorName || '').slice(0, 80), caption: String(a.caption || '').slice(0, 200), thumbnail: safeChatUrl(a.thumbnail) || undefined, mediaUrl: safeChatUrl(a.mediaUrl) || undefined, mediaType: a.mediaType === 'video' ? 'video' : (a.mediaUrl ? 'image' : undefined), bg });
               return;
             }
+            if (c.type === 'stitch/tutor') { out.push({ type: 'stitch/tutor', name: '' }); return; }   // an answer from Stittch Tutor in a collaboration
             if (c.type === 'stitch/livefile') {
               // A live document, spreadsheet or slides shared in the chat (opened by live.js)
               const fid = String(a.fileId || '');
@@ -1172,8 +1119,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <div class="text-xs text-gray-400 truncate">${count} member${count === 1 ? '' : 's'}${g.description ? ' · ' + escapeHtml(g.description) : ''}</div>
               </div>
               ${joined
-                ? `<button onclick="openConversation('${gid}')" class="text-xs font-semibold rounded-full px-4 py-2 flex-shrink-0" style="color:${NAVY};border:1.5px solid ${NAVY};">Open</button>`
-                : `<button ${joining ? 'disabled' : ''} onclick="joinGeneralCollab('${gid}')" class="text-xs font-semibold rounded-full px-4 py-2 text-white flex-shrink-0" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);${joining ? 'opacity:.6;' : ''}">${joining ? 'Joining...' : 'Join'}</button>`}
+                ? `<button onclick="openConversation('${gid}')" class="sx-pill flex-shrink-0">Open</button>`
+                : `<button ${joining ? 'disabled' : ''} onclick="joinGeneralCollab('${gid}')" class="sx-pill on flex-shrink-0" style="${joining ? 'opacity:.6;' : ''}">${joining ? 'Joining...' : 'Join'}</button>`}
             </div>`;
         }
 
@@ -1361,9 +1308,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 ${window.innerWidth >= 1100
                   ? `<div class="ws-hdr ws-hdr-s ws-hdr-inbox"><div class="ws-crumb"><button type="button" onclick="switchTab(0)">Feed</button><i>|</i><b>Messages</b></div></div>`
                   : `<h1 id="inbox-username-el" class="mg-title text-base font-bold font-display grad-text whitespace-nowrap">Messages</h1>`}
-                <div class="mg-duo flex-shrink-0">
-                  <button onclick="closeInboxFilterMenuDom();openOverlay('newMessage')" title="New message" aria-label="New message"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
-                  <i aria-hidden="true"></i>
+                <div class="mg-duo mg-duo1 flex-shrink-0">
                   <button id="inbox-filter-btn" onclick="toggleInboxFilterMenu()" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 6.5h14M5 12h8M5 17.5h14"/></svg></button>
                 </div>
               `}
@@ -1372,19 +1317,22 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         // "General" counts unread direct chats and collaborations
         function generalUnreadCount(){
-          return [...primaryConvos, ...collabConvos].filter(c => c.unread && !c.read).reduce((n, c) => n + (c.unreadCount || 1), 0);
+          return [...primaryConvos, ...collabConvos].filter(c => c.unread && !c.read).reduce((n, c) => n + (c.unreadCount || 1), 0) + (window.TC ? TC.unread() : 0);
         }
 
         function inboxFilterBarRowHTML(){
           const pill = (key, label, on, onclick) => `<button onclick="${onclick}" ${on ? 'data-pill-active="1"' : ''} class="filter-pill flex-shrink-0 ${on ? 'on' : ''}">${label}</button>`;
           const out = [];
+          const unreadOn = inboxViewFilter === 'unread';
           inboxFilters.forEach(([key,label,count]) => {
             const effectiveCount = key === 'requests' ? requestConvos.length
               : key === 'collaborations' ? collabConvos.filter(c => c.unread && !c.read).reduce((n, c) => n + (c.unreadCount || 1), 0)
-              : key === 'general' ? generalUnreadCount()
+              : key === 'general' ? 0
               : count;
-            const on = inboxFilter === key;
+            const on = !unreadOn && inboxFilter === key;
             out.push(pill(key, `${label}${effectiveCount ? ` <span class="mg-pc">${effectiveCount > 99 ? '99+' : effectiveCount}</span>` : ''}`, on, `inboxFilterTab('${key}')`));
+            // Unread sits right after General and carries the count of new messages
+            if (key === 'general') { const u = generalUnreadCount(); out.push(pill('unread', `Unread${u ? ` <span class="mg-pc">${u > 99 ? '99+' : u}</span>` : ''}`, unreadOn, "inboxFilterTab('unread')")); }
           });
           return out.join('');
         }
@@ -1446,6 +1394,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
           // Remember how far the filter pills were scrolled so a re-render doesn't snap them back to "General"
           const prevPillRowEl = document.getElementById('inbox-filterbar-row');
           const prevPillScrollLeft = prevPillRowEl ? prevPillRowEl.scrollLeft : null;
+          // Typing in the search bar must survive a background refresh
+          const searchEl = document.getElementById('inbox-search-input'), searchCaret = searchEl && document.activeElement === searchEl ? searchEl.selectionStart : null;
           document.getElementById('screen').innerHTML = `
             <div id="inbox-titlebar" class="sticky top-0 z-20 px-5 pb-3 border-b border-gray-100" style="padding-top:var(--top-safe-pad);background:#f9fafb;">
               ${inboxTitlebarRowHTML()}
@@ -1453,10 +1403,10 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             </div>
             <div id="inbox-searchbar" class="sticky z-10 bg-gray-50 px-5 pt-4" style="padding-bottom:8px;">
               ${(inboxSearchActive || window.innerWidth >= 1100) ? `
-                <div class="mg-search">
+                <div class="mg-search${inboxSearchActive ? ' sx-on' : ''}">
                   ${Icon('search','w-4 h-4')}
-                  <input id="inbox-search-input" type="text" value="${escapeHtml(inboxSearchQuery)}" oninput="onInboxSearchInput(this.value)" placeholder="${window.innerWidth >= 1100 ? 'Search chats' : 'Search people and collaborations'}" class="flex-1 min-w-0 bg-transparent outline-none text-gray-800" autocomplete="off">
-                  <button onclick="deactivateInboxSearch()" class="text-xs font-semibold flex-shrink-0" style="color:${NAVY};">Cancel</button>
+                  <input id="inbox-search-input" onfocus="activateInboxSearch()" type="text" value="${escapeHtml(inboxSearchQuery)}" oninput="onInboxSearchInput(this.value)" placeholder="${window.innerWidth >= 1100 && !inboxSearchActive ? 'Search chats' : 'Search people and collaborations'}" class="flex-1 min-w-0 bg-transparent outline-none text-gray-800" autocomplete="off">
+                  ${inboxSearchActive ? `<button onclick="deactivateInboxSearch()" class="sx-cancel text-xs font-semibold flex-shrink-0" style="color:${NAVY};">Cancel</button>` : ''}
                 </div>
               ` : `
                 <button onclick="activateInboxSearch()" class="mg-search text-left">
@@ -1464,12 +1414,14 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 </button>
               `}
             </div>
-            <div id="inbox-filterbar" class="sticky z-10 bg-gray-50 px-5 pb-3 border-b border-gray-100">
+            <div id="inbox-filterbar" class="sticky z-10 bg-gray-50 px-5 pb-3 border-b border-gray-100${inboxSearchActive ? ' sx-off' : ''}">
               <div class="mg-pills pill-bleed flex gap-2 overflow-x-auto no-scrollbar pb-1" id="inbox-filterbar-row">${inboxFilterBarRowHTML()}</div>
             </div>
             <div class="mg-list" id="inbox-list">${inboxContent()}</div>`;
           stickBarsStack(['inbox-titlebar','inbox-searchbar','inbox-filterbar']);
           setupInboxBarsHide();
+          if (searchCaret !== null && inboxSearchActive) { const si = document.getElementById('inbox-search-input'); if (si) { si.focus(); try { si.setSelectionRange(searchCaret, searchCaret); } catch (e) {} } }
+          sxFabs();
           restoreInboxPillScroll(prevPillScrollLeft, inboxPillNudge); inboxPillNudge = false;
           if (prevInboxScrollTop) {
             const restoredScreenEl = document.getElementById('screen');
@@ -1850,9 +1802,9 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function inboxFilterTab(key){
           // "Meetings" shows Live / Scheduled + your meetings right here under the tab (no extra page)
           if (key === 'meetings') key = 'general';
-          inboxFilter = key;
+          inboxFilter = key === 'unread' ? 'general' : key;
           inboxPillNudge = true;
-          inboxViewFilter = 'all';
+          inboxViewFilter = key === 'unread' ? 'unread' : 'all';
           renderInboxTab();
         }
 
@@ -1912,18 +1864,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         function inboxContent(){
           purgeTestAccountForeignConvos();
-          if (inboxSearchActive && inboxSearchQuery.trim()){
-            const q = inboxSearchQuery.trim().toLowerCase();
-            const results = convoArrays().flat().filter(c => c.name.toLowerCase().includes(q));
-            const myIds = new Set(collabConvos.map(c => c.id));
-            const publicResults = inboxCollabSearchResults.filter(g => !myIds.has(g.id));
-            const publicHTML = publicResults.length ? `
-              <div class="px-5 pt-4 pb-1 text-[11px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Public collaborations</div>
-              ${publicResults.map(generalCollabRowHTML).join('')}` : '';
-            return (results.length || publicResults.length)
-              ? results.map(c => convoRow(c)).join('') + publicHTML
-              : `<div class="inbox-empty bg-white p-8 text-center text-gray-400 text-sm">No results found for "${escapeHtml(inboxSearchQuery)}".</div>`;
-          }
+          // The search bar is open: the space under it shows people, new chats and results (tutor-chat.js)
+          if (inboxSearchActive) return sxSearchHTML(inboxSearchQuery);
           const applyView = (arr) => {
             if (inboxViewFilter === 'unread') return arr.filter(c => c.unread && !c.read);
             if (inboxViewFilter === 'pinned') return arr.filter(c => c.pinned);
@@ -1939,7 +1881,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const generalSeen = new Set();
             const generalAll = [...primaryConvos, ...collabConvos].filter(c => c && !generalSeen.has(c.id) && generalSeen.add(c.id));
             const list = sortConvosByRecentActivity(applyView(generalAll.filter(c => !(c.meeting || isMeetingConvo(c.id)))));
-            return list.length ? list.map(c => convoRow(c)).join('') : emptyState('Your inbox is empty', 'Tap the menu in the top right corner to start messaging your contacts. Your conversations will show up here.', 'No messages.');
+            return sxWithTutorRow(list) || emptyState('Your inbox is empty', 'Tap the menu in the top right corner to start messaging your contacts. Your conversations will show up here.', 'No messages.');
           }
           if (inboxFilter === 'requests') {
             const incoming = applyView(requestConvos);
@@ -1958,13 +1900,14 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             if (!generalCollabsLoaded && !generalCollabsLoading) loadGeneralCollabs();
             const list = applyView(collabConvos);
             const discoverHTML = inboxViewFilter === 'all' ? discoverCollabsSectionHTML() : '';
-            if (list.length) return list.map(c => convoRow(c)).join('') + discoverHTML;
+            const spacesPart = inboxViewFilter === 'all' ? sxSpacesHTML() : '';
+            if (list.length) return list.map(c => convoRow(c)).join('') + spacesPart + discoverHTML;
             if (discoverHTML && inboxViewFilter === 'all') {
               return `
                 <div class="bg-white px-5 pt-6 pb-4 flex flex-col items-center text-center">
                   <button type="button" onclick="openNewCollaboration()" class="ce-btn" aria-label="Create a collaboration">${Icon('plus', 'w-5 h-5')}<span>New collaboration</span></button>
                   <div class="text-sm text-gray-400" style="max-width:280px;line-height:1.5;margin-top:12px;">Start your own, or join one below</div>
-                </div>${discoverHTML}`;
+                </div>${spacesPart}${discoverHTML}`;
             }
             if (inboxViewFilter === 'pinned') {
               return `<div class="inbox-empty bg-white p-8 text-center text-gray-400 text-sm">${emptyLabel('No collaborations yet.')}</div>`;
@@ -1977,7 +1920,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                   <p>Make a collaboration for a project, a study group or an assignment. Everyone gets one chat and shared files.</p>
                   <button type="button" onclick="openNewCollaboration()" class="ce2-btn" aria-label="Create a collaboration">${Icon('plus', 'w-5 h-5')}<span>New collaboration</span></button>
                 </div>
-              </div>`;
+              </div>${spacesPart}`;
           }
           return `
             <div class="inbox-empty bg-white p-8 text-center text-gray-400 text-sm">${emptyLabel('No general messages.')}</div>`;
@@ -2035,6 +1978,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const msgs = conversationMessages[c.id] || [];
             const last = msgs[msgs.length - 1];
             if (!last || last.from === 'system') return '';
+            if ((last.attachments || []).some(a => a && a.type === 'stitch/tutor')) return 'Stittch Tutor: ';
             if (last.from === 'me') return 'You: ';
             const meta = convoMeta[c.id] || c;
             const mem = last.fromUser ? (meta.members || []).find(m => m && m.otherUserId === last.fromUser) : null;
@@ -3108,6 +3052,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         // Marks every message sent to me in this conversation as read on the server.
         async function markGroupConvoMessagesRead(convoId){
+          if (convoId === 'stittch-tutor') return;
           const sb = getSupabaseClient();
           const myId = await getCurrentUserId();
           if (!sb || !myId) return;
@@ -4616,30 +4561,17 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         }
 
         // ---- Conversation options menu (favorite/mute/block/delete) ----
+        // A drop menu under the three dots, on phones and on desktop
         function toggleConvoOptionsMenu(){
-          const menu = document.getElementById('convo-options-menu');
-          const backdrop = document.getElementById('convo-options-menu-backdrop');
-          if (!menu) return;
-          const opening = menu.classList.contains('hidden');
-          menu.classList.toggle('hidden');
-          if (backdrop) backdrop.classList.toggle('hidden');
-          const log = document.getElementById('convo-log');
-          if (log && log._convoOptionsScrollCloser) {
-            log.removeEventListener('scroll', log._convoOptionsScrollCloser);
-            log._convoOptionsScrollCloser = null;
-          }
-          if (opening && log) {
-            const anchor = log.scrollTop;
-            let armed = false;
-            setTimeout(() => { armed = true; }, 300);
-            const onScroll = () => {
-              if (armed && Math.abs(log.scrollTop - anchor) > 4) {
-                closeConvoOptionsMenuThen();
-              }
-            };
-            log.addEventListener('scroll', onScroll, { passive: true });
-            log._convoOptionsScrollCloser = onScroll;
-          }
+          if (sxMenuClose()) return;
+          const meta = activeConvoMetaSafe(activeConvoId);
+          const group = meta && meta.icon === 'users' && !meta.isMeeting;
+          const items = [group ? ['info', 'Collaboration info', () => openConvoProfile()] : ['user', 'Contact details', () => openConvoProfile()]];
+          if (group) items.push(['video', 'Call select people', () => groupCallPickPeople()], ['cal', 'Schedule meeting', () => groupScheduleCall()]);
+          items.push(['search', 'Search in chat', () => openConvoSearch()], ['trash', 'Clear chat', () => clearConvoChat()], '-');
+          const reported = isConvoReported(activeConvoId);
+          items.push(['flag', reported ? 'Reported' : 'Report', reported ? null : () => reportConvo(), 'red'], ['block', isConvoBlocked(meta) ? 'Unblock' : 'Block', () => toggleBlockConvoContact(), 'red']);
+          sxMenu(document.querySelector('.cv-wa-acts button[title="More"]'), items);
         }
 
 
@@ -4854,7 +4786,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const m = /(^|\s)@([^\s@]*)$/.exec(el.value.slice(0, caret));
             if (!m) { closeConvoMentionPop(); return; }
             const q = m[2].toLowerCase();
-            const items = [{ label: 'all', sub: 'Notify everyone in this group', all: true }];
+            const items = [{ label: 'Tutor', sub: 'Ask Stittch Tutor' }, { label: 'all', sub: 'Notify everyone in this group', all: true }];
             (meta.members || []).forEach(mem => { if (mem && !mem.mine && mem.name) items.push({ label: mem.name, mem }); });
             convoMentionItems = items.filter(it => !q || it.label.toLowerCase().indexOf(q) !== -1);
             if (!convoMentionItems.length) { closeConvoMentionPop(); return; }
@@ -4894,7 +4826,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
             const meta = convoMeta[activeConvoId];
             const h = String(html == null ? '' : html);
             if (!meta || meta.icon !== 'users' || h.indexOf('@') === -1) return h;
-            const names = ['all', 'everyone'];
+            const names = ['all', 'everyone', 'Tutor'];
             (meta.members || []).forEach(m => { if (m && m.name) names.push(String(m.name)); });
             names.sort((a, b) => b.length - a.length);
             const alt = names.map(n => escapeHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
@@ -5841,8 +5773,6 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         function conversationHTML(){
           const meta = activeConvoMetaSafe(activeConvoId);
-          const blocked = isConvoBlocked(meta);
-          const reported = isConvoReported(activeConvoId);
           return `
             <div class="cv-tg-head cv-wa-head flex items-center flex-shrink-0" style="padding-top:calc(var(--top-safe-pad) + 6px);padding-bottom:6px;padding-left:2px;padding-right:2px;gap:2px;">
               <button onclick="closeConversationOverlay()" aria-label="Back" class="cv-wa-back">${gradIcon(IconBold('back','w-5 h-5'))}</button>
@@ -5860,17 +5790,6 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <button onclick="toggleConvoOptionsMenu()" title="More" aria-label="More" class="cv-act">${gradIcon('<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><circle cx="12" cy="5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.35" fill="currentColor" stroke="none"/></svg>')}</button>
               </div>
             </div>
-            <div id="convo-options-menu-backdrop" class="hidden convo-sheet-scrim" onclick="closeConvoOptionsMenuThen()" style="position:fixed;inset:0;z-index:25;"></div>
-            <div id="convo-options-menu" class="hidden bg-white convo-sheet" style="position:fixed;left:0;right:0;bottom:0;z-index:30;">
-                  <div class="convo-sheet-grabber"></div>
-                  <button onclick="closeConvoOptionsMenuThen(() => openConvoProfile())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${(meta && meta.icon === 'users' && !meta.isMeeting) ? Icon('users','w-4 h-4') : Icon('user','w-4 h-4')} <span>${(meta && meta.icon === 'users' && !meta.isMeeting) ? 'Collaboration info' : 'Contact details'}</span></button>
-                  ${(meta && meta.icon === 'users' && !meta.isMeeting) ? `<button onclick="closeConvoOptionsMenuThen(() => groupCallPickPeople())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('users','w-4 h-4')} <span>Call select people</span></button>
-                  <button onclick="closeConvoOptionsMenuThen(() => groupScheduleCall())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('calendar','w-4 h-4')} <span>Schedule meeting</span></button>` : ''}
-                  <button onclick="closeConvoOptionsMenuThen(() => openConvoSearch())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('search','w-4 h-4')} <span>Search in chat</span></button>
-                  <button onclick="closeConvoOptionsMenuThen(() => clearConvoChat())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-gray-800 border-b border-gray-100">${Icon('trash','w-4 h-4')} <span>Clear chat</span></button>
-                  <button onclick="${reported ? '' : `closeConvoOptionsMenuThen(() => reportConvo())`}" ${reported ? 'disabled' : ''} class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium border-b border-gray-100 ${reported ? 'text-gray-400' : 'text-red-500'}">${Icon('flag','w-4 h-4')} <span>${reported ? 'Reported' : 'Report'}</span></button>
-                  <button onclick="closeConvoOptionsMenuThen(() => toggleBlockConvoContact())" class="w-full flex items-center gap-3 text-left px-5 py-4 text-[15px] font-medium text-red-500">${Icon('block','w-4 h-4')} <span>${blocked ? 'Unblock' : 'Block'}</span></button>
-                </div>
             ${convoConnectBannerHTML()}
             <div id="convo-pinned-bar" class="flex-shrink-0">${convoPinnedBarHTML()}</div>
             <div id="lw-live-slot" class="flex-shrink-0"></div>
@@ -6465,6 +6384,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               }
               return separator + `<div class="flex justify-center"><div class="text-[11px] text-gray-400 bg-gray-50 rounded-full px-3 py-1">${escapeHtml(m.text)}</div></div>`;
             }
+            if ((m.attachments || []).some(f => f && f.type === 'stitch/tutor')) return separator + TC.groupBubbleHTML(m, mi === msgs.length - 1, timeLabel);
             const sharedPosts = (m.attachments || []).filter(f => f.type === 'stitch/post');
             const sharedChallenges = (m.attachments || []).filter(f => f.type === 'stitch/challenge');
             const glimpseReplies = (m.attachments || []).filter(f => f.type === 'stitch/glimpse');

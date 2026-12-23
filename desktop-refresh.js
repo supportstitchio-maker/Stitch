@@ -117,7 +117,7 @@
   onDesk('renderFlashModal', function(old){
     old(); var r = document.getElementById('flashModalContent'); if (!r) return null;
     var h = r.querySelector('.fc-head'); if (h) { h.removeAttribute('style'); h.className = 'fc-head dr-fch'; var go = 'closeFlashModal()';
-      h.innerHTML = '<div class="ws-crumb dr-crumb"><button type="button" onclick="' + go + '">Workspace</button><i>|</i><button type="button" onclick="' + go + '">Flashcards</button><i>|</i><b>' + esc(currentDeckKey === 'all' ? 'All resources' : (currentDeck && currentDeck.name) || 'Study') + '</b></div>' + (fcDone ? '' : '<em>' + (fcPos + 1) + ' of ' + fcQueue.length + '</em><em id="fcTimer">' + fcFmtTime(Date.now() - fcStartedAt) + '</em><button type="button" onclick="fcEnd()" class="dr-b2">End</button>'); }
+      h.innerHTML = '<div class="ws-crumb dr-crumb"><button type="button" onclick="' + go + '">Messages</button><i>|</i><button type="button" onclick="' + go + '">Flashcards</button><i>|</i><b>' + esc(currentDeckKey === 'all' ? 'All resources' : (currentDeck && currentDeck.name) || 'Study') + '</b></div>' + (fcDone ? '' : '<em>' + (fcPos + 1) + ' of ' + fcQueue.length + '</em><em id="fcTimer">' + fcFmtTime(Date.now() - fcStartedAt) + '</em><button type="button" onclick="fcEnd()" class="dr-b2">End</button>'); }
     var a = r.querySelector('.fc-actions'); if (!a || fcDone) return null;
     a.className = 'fc-actions dr-fca';
     a.innerHTML = '<button type="button" onclick="fcMark(false)">Again</button><button type="button" onclick="MR.ws.almost()">Almost</button><button type="button" onclick="flipStudyCard()"><span id="fcFlipLabel">' + (cardFlipped ? 'Show term' : 'Show answer') + '</span></button><button type="button" class="go" onclick="fcMark(true)">Got it</button>';

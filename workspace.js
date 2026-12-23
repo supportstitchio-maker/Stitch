@@ -785,7 +785,7 @@
   }
 
   /* ---------- Shared pieces ---------- */
-  var view = 'home';           // home | spaces | courses | tutor
+  var view = 'courses';        // courses | spaces (the tutor is a conversation in Messages: tutor-chat.js)
   var PAL = [['#1fa463','#0e8a55'],['#3b6fe0','#2a4fc4'],['#f7774a','#ee5f36'],['#8b6cf0','#6a4fd8'],['#14a3b8','#0d7f94'],['#e0488c','#c02f72']];
   function pal(c){
     var t = ((c.subject || '') + ' ' + (c.name || '')).toLowerCase(), i;
@@ -834,7 +834,7 @@
   /* Desktop breadcrumb for a space's pages: Workspace | Spaces | Space name (| People) */
   function spaceCrumb(cls, last, nameFn){
     var sep = '<i>|</i>', nm = E(String(cls && cls.name || 'Space')), pre = 'if(wsCloseNotices())return;';
-    return '<div class="ws-crumb"><button type="button" onclick="' + pre + 'wsExitTo(\'home\')">Workspace</button>' + sep + '<button type="button" onclick="' + pre + 'wsExitTo(\'spaces\')">Spaces</button>' + sep +
+    return '<div class="ws-crumb"><button type="button" onclick="' + pre + 'wsExitTo(\'home\')">Messages</button>' + sep + '<button type="button" onclick="' + pre + 'wsExitTo(\'spaces\')">Spaces</button>' + sep +
       (last ? '<button type="button" onclick="' + (nameFn || 'wsCTab(\'dashboard\')') + '">' + nm + '</button>' + sep + '<b>' + E(last) + '</b>' : '<b>' + nm + '</b>') + '</div>';
   }
   window.wsSpaceCrumb = spaceCrumb;
@@ -854,11 +854,12 @@
     /* the bell is replaced by a three-dots menu (Notice Board with its unread count, quick actions) on every Workspace page;
        a page that already has its own More button keeps the bell beside it */
     var bareBell = bell, homeBare = (!moreBtn && title === 'Workspace');
-    if (!moreBtn) bell = dotsBtn(homeBare ? 0 : n, title);
+    if (title === 'Quiz') bell = '';   /* a quiz page has the timer only */
+    else if (!moreBtn) bell = dotsBtn(homeBare ? 0 : n, title);
     else if (title === 'Stittch Tutor' && mrOn()) bell = MR.ws.mic();   /* phones: talk to the tutor from the header */
     var go = 'if(wsCloseNotices())return;' + (backFn || 'wsLeave()'), cb = function(t){ return '<button type="button" onclick="' + go + '">' + E(t) + '</button>'; }, sep = '<i>|</i>';
-    var crumb = '<div class="ws-crumb">' + (title === 'Workspace' ? cb('Workspace') + sep + '<b>Overview</b>'
-      : (view === 'tutor' && title !== 'Stittch Tutor' ? cb('Workspace') + sep + cb('Stittch Tutor') + sep + '<b>' + E(title) + '</b>' : cb('Workspace') + sep + '<b>' + E(title) + '</b>')) + '</div>';
+    var crumb = '<div class="ws-crumb">' + (title === 'Workspace' ? cb('Feed') + sep + '<b>Overview</b>'
+      : (view === 'tutor' && title !== 'Stittch Tutor' ? cb('Messages') + sep + cb('Stittch Tutor') + sep + '<b>' + E(title) + '</b>' : cb(title === 'Spaces' || title === 'Quiz' ? 'Messages' : 'Feed') + sep + (title === 'Quiz' ? cb('Stittch Tutor') + sep : '') + '<b>' + E(title) + '</b>')) + '</div>';
     var gapC = (view === 'tutor' || (typeof wsLayerBase !== 'undefined' && wsLayerBase)) ? ' ws-hdr-gap' : '';
     return '<div class="ws-hdr ws-hdr-s' + (extraCls ? ' ' + extraCls : '') + (moreBtn ? ' ws-hdr-m' : '') + (homeBare ? ' ws-hdr-hb' : '') + gapC + '">' + crumb + backBtn(backFn || 'wsLeave()') +
       '<div class="ws-hdr-t"><b>' + E(title) + '</b></div>' +
@@ -887,8 +888,7 @@
     return '';
   }
   function dock(){
-    var d = function(k, ic){ return '<button class="' + ((view === k || (k === 'home' && view === 'spaces')) ? 'on' : '') + '" onclick="wsGo(\'' + k + '\')" aria-label="' + k + '">' + (mrOn() ? MR.ws.dock(k) : I(ic, 24)) + '</button>'; };
-    return '<div id="study-fab-wrap" class="ws-dock">' + d('home','home') + d('tutor','board') + d('courses','courses') + fab() + '</div>';
+    var f = fab(); return f ? '<div id="study-fab-wrap" class="ws-dock ws-dock-fab">' + f + '</div>' : '';   /* the Workspace tabs are gone: only the Create a course button is left */
   }
   function spaceName(){ return 'Workspace'; }
   /* Back stack: every page you open from another remembers where you came from, so the back arrow
@@ -992,7 +992,7 @@
     if (window.__modalPopPending) { window.__modalPopPending = false; return false; }
     try { if (typeof modalBackStack !== 'undefined' && modalBackStack.length) return false; } catch(x){}
     if (OV.on) { e.stopImmediatePropagation(); ovClose(true); return true; }
-    if (LV.on) { e.stopImmediatePropagation(); lvEnd(true); return true; }
+    if (LV.on && !LV.inline) { e.stopImmediatePropagation(); lvEnd(true); return true; }
     if (wsLayerBase && !overlayUp()) {
       e.stopImmediatePropagation();
       if (layerStep()) { try { history.pushState({ wsLayer: 1 }, ''); } catch(x){} render(); }
@@ -1018,12 +1018,7 @@
       if (lp && lp.view === 'tutor' && lp.sub === 'chat') { popNav(); return; }
       T.sub = 'chat'; render(); return;
     }
-    /* Tutor, Courses and the Spaces list step back to the Workspace home first; only the home's arrow exits */
-    if (view !== 'home') {
-      nav.length = 0;
-      if (wsPushed > 0) { var m = wsPushed; wsPushed = 0; swallowPop(1); try { history.go(-m); } catch(e){} }
-      view = 'home'; render(); var hs = $('screen'); if (hs) hs.scrollTop = 0; return;
-    }
+    if (view === 'spaces') { view = 'courses'; switchTab(3); try { inboxFilterTab('collaborations'); } catch(e){} return; }
     /* On the Workspace home itself the arrow simply exits it: no previous-page lookup */
     nav.length = 0;
     if (wsPushed > 0) { var n = wsPushed; wsPushed = 0; swallowPop(1); try { history.go(-n); } catch(e){} }
@@ -1055,7 +1050,7 @@
     function watch(){ var ov = document.getElementById('overlay'), sh = document.getElementById('app-shell'); if (!ov) { setTimeout(watch, 500); return; } var mo = new MutationObserver(q); mo.observe(ov, { childList: true, attributes: true, attributeFilter: ['class'] }); if (sh) mo.observe(sh, { attributes: true, attributeFilter: ['class'] }); q(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
   })();
-  window.wsGo = function(k){ if (document.body.classList.contains('ws-focus')) { document.body.classList.remove('ws-focus'); var fx = document.getElementById('ws-focus-x'); if (fx) fx.remove(); } if (wsLayerBase) layerClose(false); view = k; if (k === 'tutor') T.sub = 'chat'; render(); var s = $('screen'); if (s) s.scrollTop = 0; railMark(); };
+  window.wsGo = function(k){ if (document.body.classList.contains('ws-focus')) { document.body.classList.remove('ws-focus'); var fx = document.getElementById('ws-focus-x'); if (fx) fx.remove(); } if (k === 'tutor') { if (window.TC) TC.open(); return; } if (wsLayerBase) layerClose(false); view = k === 'spaces' ? 'spaces' : 'courses'; if (typeof currentTab !== 'undefined' && currentTab !== 2) { var keepV = view; switchTab(2); view = keepV; } render(); var s = $('screen'); if (s) s.scrollTop = 0; railMark(); };
   /* Desktop rail: highlight the Workspace page that is showing (Home, Tutor or Courses) */
   function wsCredits(){
     try {
@@ -2302,13 +2297,12 @@
         setTimeout(function(){ wsLeaveGuard = 0; }, 1500);
       }
       closeOverlay();
-      /* Land on the Workspace tab, not the feed */
-      try { if (typeof switchTab === 'function') switchTab(2); } catch(e){}
-      if (target && target !== 'home') setTimeout(function(){ try { window.wsGo(target); } catch(e){} }, 60);
+      /* Spaces live under Messages > Collaborations */
+      try { switchTab(3); inboxFilterTab('collaborations'); } catch(e){}
     };
     var c = (typeof curCls === 'function') ? curCls() : null;
     var nm = c && (c.name || c.title);
-    var msg = (nm ? 'Leave "' + nm + '"? ' : '') + 'You can join anytime from the Workspace.';
+    var msg = (nm ? 'Leave "' + nm + '"? ' : '') + 'You can join anytime from Messages.';
     if (typeof openLeaveClassModal === 'function') { openLeaveClassModal(go, 'Leave this space?', msg); var me = document.getElementById('leaveClassModalMessage'); if (me) me.style.whiteSpace = 'pre-line'; }
     else go();
   }
@@ -2769,7 +2763,7 @@
     if (!T.msgs.length) return ttDesk();
     return T.msgs.map(msgHTML).join('');
   }
-  function chatLog(){ var l = $('ws-chatlog'); if (l) { l.innerHTML = chatBody(); var s = $('screen'); if (s) s.scrollTop = s.scrollHeight; } }
+  function chatLog(){ if (window.TC && TC.paint) TC.paint(); var l = $('ws-chatlog'); if (l) { l.innerHTML = chatBody(); var s = $('screen'); if (s) s.scrollTop = s.scrollHeight; } }
   window.wsAsk = function(q){ var i = $('ws-in'); if (i) i.value = q; wsSend(); };
   /* ----- Composer: paperclip, auto-growing box, mic that turns into send (same behaviour as the Stittch Bot chat) ----- */
   var REC = null, recBase = '';
@@ -2932,7 +2926,7 @@
   }
   function wsPersistChat(){
     try {
-      var msgs = T.msgs.filter(function(x){ return !x.busy; }).slice(-80).map(function(x){ var o = { role: x.r === 'u' ? 'user' : 'bot', text: x.t || '' }; if (x.d) o.d = x.d; if (x.err) o.err = 1; if (x.src && x.src.length) o.src = x.src; return o; });
+      var msgs = T.msgs.filter(function(x){ return !x.busy; }).slice(-80).map(function(x){ var o = { role: x.r === 'u' ? 'user' : 'bot', text: x.t || '' }; if (x.d) o.d = x.d; if (x.err) o.err = 1; if (x.src && x.src.length) o.src = x.src; if (x.at) o.at = x.at; if (x.card) o.card = x.card; if (x.voice) o.voice = x.voice; if (x.file) o.file = x.file; if (x.say) o.say = 1; return o; });
       if (!msgs.some(function(x){ return x.role === 'user'; })) return;
       var list = sessList(), cur = T.sid ? list.filter(function(x){ return x.id === T.sid; })[0] : null;
       if (cur) { cur.messages = msgs; cur.at = Date.now(); }
@@ -2963,9 +2957,9 @@
   window.wsHistory = function(){ pushNav(); T.hq = ''; T.sub = 'history'; render(); var sc = $('screen'); if (sc) sc.scrollTop = 0; };
   window.wsNewChat = function(){ wsStopMic(); if (T.busy) return; if (T.sub === 'history') { nav.pop(); syncBack(); } T.msgs = []; T.sid = null; T.title = ''; T.sub = 'chat'; render(); };
   window.wsOpenChat = function(id){
-    var x = sessList().filter(function(k){ return k.id === id; })[0]; if (!x || T.busy) return; pushNav();
-    T.msgs = (x.messages || []).map(function(m){ return { r: m.role === 'user' ? 'u' : 'a', t: m.text || '', d: m.d || null, err: !!m.err, src: m.src || null }; });
-    T.sid = id; T.title = sessTitle(x); T.sub = 'chat'; view = 'tutor'; render(); chatLog();
+    var x = sessList().filter(function(k){ return k.id === id; })[0]; if (!x || T.busy) return;
+    T.msgs = (x.messages || []).map(function(m){ return { r: m.role === 'user' ? 'u' : 'a', t: m.text || '', d: m.d || null, err: !!m.err, src: m.src || null, at: m.at || null, card: m.card || null, voice: m.voice || null, file: m.file || null, say: !!m.say }; });
+    T.sid = id; T.title = sessTitle(x); T.sub = 'chat'; chatLog();
   };
   window.wsDelChat = function(id){
     if (!window.confirm('Delete this chat?')) return;
@@ -3014,8 +3008,8 @@
     home:     ['home', 'Workspace home', "wsGo('home')"]
   };
   var WS_MENUS = {
-    'Workspace': [['practice', 'arena', 'focus']],
-    'Spaces':    [['practice', 'arena', 'focus']],
+    'Workspace': [['notice']],
+    'Spaces':    [['notice']],
     'Courses':   [['newcourse'], ['notice']],
     'Library':   [['upload', 'paste']],
     'Resources': [['upload', 'paste']],
@@ -4489,6 +4483,9 @@
 
   function render(){
     var s = $('screen'); if (!s) return;
+    if (window.TC && TC.paint) TC.paint();
+    try { if (currentTab !== 2) return; } catch(e){}   /* only the Courses tab is drawn from here */
+    if (view !== 'spaces') view = 'courses';
     wsWarmSync();
     if (wsLayerBase && layerOK() && LAYER_SUBS.indexOf(T.sub) >= 0) { layerRender(); return; }
     var oldIn = $('ws-in'); if (oldIn) T.draft = oldIn.value;
@@ -4505,6 +4502,12 @@
     var fab = $('study-fab-btn'); if (fab) fab.remove();
     railMark();
   }
+  /* What the Stittch Tutor chat (tutor-chat.js) uses from here */
+  window.WSX = { T: T, srcs: srcs, readable: readable, matList: matList, matsOf: matsOf, makeMats: makeMats, nm: nm, chatCtx: chatCtx, SYS: SYS, SUMSYS: SUMSYS, DIAG_FMT: DIAG_FMT, stripDiag: stripDiag, jparse: jparse,
+    normDiag: normDiag, saveDiagram: saveDiagram, diagHTML: diagHTML, rich: rich, plain: plain, persist: wsPersistChat, sessList: sessList, sessTitle: sessTitle, saveNow: wsSaveDeleteNow, genSummary: genSummary, genExtras: genExtras, sumKey: sumKey,
+    savedSums: savedSums, SAVED_KEY: SAVED_KEY, lget: lget, lset: lset, costOf: costOf, tk: tk, loadCosts: loadCosts, toBank: toBank, ovFromServer: function(k, o){ return ovFromServer(k, o); }, ovVisual: function(v){ return ovVisual(v); }, ovSavedLoad: ovSavedLoad,
+    say: function(t, o, d){ return say(t, o, d); }, sayStop: function(t){ sayStop(t); }, stopSay: stopSay, prefs: function(){ return LP; }, hostB: function(){ return tutorOf(LP.voice).g === 'f' ? 'marcus' : 'ava'; }, ovStyle: function(){ return OV_STYLE[LP.style] || 'friendly'; },
+    SR: function(){ return SRX(); }, liveLevel: function(){ return vmLevel(); }, liveOn: function(){ return LV.on; }, liveStop: function(){ if (LV.on) window.lvOrb(); }, firstName: firstName, fileToBase64: function(f){ return fileToBase64(f); }, credits: wsCredits, classes: classes, saveFile: function(b, n){ return wsSaveFile(b, n); } };
   window.renderStudy = function(){ render(); };
 
   /* Header guard: a page never keeps two back/bell rows, and the Workspace header hides when a page is open on top */
@@ -4706,7 +4709,7 @@
     return hit / w.length >= 0.6;
   }
   function lvSet(st, cap){
-    LV.st = st; orbSet(st);
+    LV.st = st; orbSet(st); if (LV.inline && window.TC) TC.liveState(st, cap);
     var s = $('lv-st'); if (s) s.textContent = LV.muted && st !== 'speak' && st !== 'think' ? 'Mic is muted' : LVST[st];
     if (cap != null) { var y = $('lv-you'); if (y) y.textContent = cap; }
   }
@@ -4758,12 +4761,12 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
     try { out = await ask(lvPrompt(), (list.length ? 'SOURCES:\n' + ctx(list) + '\n' : '') + 'CONVERSATION SO FAR:\n' + hist + '\n\nSTUDENT SAID: ' + q); }
     catch(e){
       if (my !== LV.tok || !LV.on) return; LV.carry = '';
-      var msg = (e && e.message) || 'Something went wrong.'; lvSet('listen', ''); lvTutorText(msg); return;
+      var msg = (e && e.message) || 'Something went wrong.'; lvSet('listen', ''); lvTutorText(msg); if (LV.inline) toast('Stittch Tutor', msg); return;
     }
     if (my !== LV.tok || !LV.on) return;
     out = plain(out) || 'Sorry, say that once more.'; LV.carry = '';
     LV.hist.push({ r: 'u', t: q }, { r: 'a', t: out });
-    try { T.msgs.push({ r: 'u', t: q }, { r: 'a', t: out }); if (!T.title) { T.title = q.slice(0, 42); lset('ws-tutor-last', { title: T.title }); } wsPersistChat(); chatLog(); wsCredits(); } catch(e){}
+    try { T.msgs.push({ r: 'u', t: q, at: Date.now() }, { r: 'a', t: out, at: Date.now() }); if (!T.title) { T.title = q.slice(0, 42); lset('ws-tutor-last', { title: T.title }); } wsPersistChat(); chatLog(); wsCredits(); } catch(e){}
     lvTrPaint(); lvSpeak(out);
   }
   function lvSpeak(text){
@@ -4804,10 +4807,20 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
     else { lvListen(); if (LV.st === 'idle') lvSet('listen', ''); else lvSet(LV.st); }
   };
   window.lvTr = function(){ LV.showTr = !LV.showTr; var d = $('ws-live'), b = $('lv-txt'); if (d) d.classList.toggle('txt', LV.showTr); if (b) b.classList.toggle('on', LV.showTr); lvTrPaint(); };
+  /* Talk inside the Stittch Tutor chat: no page of its own, the chat shows the listening bar */
+  window.lvInline = function(){
+    if (LV.on) return true;
+    if (!SRX()) { toast('Voice is not available', 'This browser cannot listen. Try Chrome or Safari, or type your question.'); return false; }
+    try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch(e){}
+    LV = { on: true, inline: true, rec: null, st: 'idle', muted: false, tok: 0, pend: '', interim: '', timer: null, spk: null, said: '', carry: '', showTr: false,
+      hist: T.msgs.filter(function(m){ return m.t && !m.busy && !m.err; }).slice(-6).map(function(m){ return { r: m.r, t: plain(m.t).slice(0, 600) }; }) };
+    vmStart(); lvListen(); lvSet('listen', ''); return true;
+  };
   function lvEnd(fromPop){
+    var wasIn = !!LV.inline; LV.inline = false;
     fsPop(fromPop === true);
     LV.on = false; LV.tok++; clearTimeout(LV.timer); var r = LV.rec; LV.rec = null; if (r) { try { r.abort(); } catch(e){} }
-    sayStop(LV.spk); LV.spk = null; vmStop(); vzStop(); VZ.mode = ''; var d = $('ws-live'); if (d) d.remove();
+    sayStop(LV.spk); LV.spk = null; vmStop(); vzStop(); VZ.mode = ''; var d = $('ws-live'); if (d) d.remove(); if (wasIn && window.TC) TC.liveEnd();
   }
   window.lvEnd = lvEnd;
   document.addEventListener('visibilitychange', function(){ if (document.hidden) { if (LV.on) lvEnd(); if (OV.on && OV.playing) ovPause(); } });

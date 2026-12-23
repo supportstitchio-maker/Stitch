@@ -957,7 +957,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           const questions = shuffleArray(kindPool)
             .slice(0, Math.max(1, Math.min(kindPool.length, mockConfig.count === 'All' ? Infinity : parseInt(mockConfig.count, 10), currentPlanLimit('questions'))))
             .map(shuffleMcqOptions);
-          examTest = { title: 'Mock Test', questions };
+          examTest = { title: 'Quiz', questions };
           examContext = 'test';
           examTimerSeconds = 60;
           examTimeLeft = currentExamTimerSeconds();
@@ -2015,11 +2015,11 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
                   <div class="text-xs mt-1" style="color:#b91c1c;font-weight:600;">${Icon('alertTriangle','w-3.5 h-3.5 inline-block mr-1 -mt-0.5')}Stay on this tab. Leaving ends the ${isChallenge ? 'challenge' : 'test'} and locks in your score.</div>
                   <div class="ar-cardnav">
                     <button onclick="examGoBack()" class="ar-btn ${examQIndex === 0 ? 'opacity-40 pointer-events-none' : ''}">Back</button>
-                    <button onclick="examGoNext(false)" class="ar-btn p">${examQIndex === total - 1 ? 'Submit test' : 'Next'}</button>
+                    <button onclick="examGoNext(false)" class="ar-btn p">${examQIndex === total - 1 ? 'Submit' : 'Next'}</button>
                   </div>
                 </div>
                 <aside class="ar-side ar-card">
-                  <div class="ar-h">${isChallenge ? 'Challenge' : 'Mock test'} progress</div>
+                  <div class="ar-h">${isChallenge ? 'Challenge' : 'Quiz'} progress</div>
                   <div class="flex items-center justify-between text-sm mb-1"><b>${answered}/${total}</b><span style="color:var(--sub)">answered</span></div>
                   <div class="ar-bar mb-4"><i style="width:${Math.round(answered / total * 100)}%;background:var(--ok)"></i></div>
                   <div class="ar-pal mb-4">${arNums()}</div>
@@ -2030,7 +2030,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
             </div>
             </div>
             <div class="ar-root ar-foot"><div class="ar-foot-in">
-              ${flowBarHTML({ id: 'exam-foot', step: examQIndex + 1, total, counter: (examQIndex + 1) + ' / ' + total, backFn: 'examGoBack()', goFn: 'examGoNext(false)', goLabel: 'Next', lastLabel: 'Submit test' })}
+              ${flowBarHTML({ id: 'exam-foot', step: examQIndex + 1, total, counter: (examQIndex + 1) + ' / ' + total, backFn: 'examGoBack()', goFn: 'examGoNext(false)', goLabel: 'Next', lastLabel: 'Submit' })}
             </div></div>`;
         }
 

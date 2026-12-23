@@ -617,8 +617,7 @@
     },
     ask: function(){
       var r = findCourseItem(), t = r && r.item ? 'Explain "' + r.item.title + '" from ' + r.course.title : '';
-      closeOverlay(); switchTab(2);
-      setTimeout(function(){ wsGo('tutor'); setTimeout(function(){ var i = document.getElementById('ws-in'); if (i && t) { i.value = t; if (window.wsGrow) wsGrow(); } }, 120); }, 120);
+      closeOverlay(); if (window.TC) TC.open(t);
     },
     almost: function(){
       if (fcDone || fcBusy) return;

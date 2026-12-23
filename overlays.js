@@ -54,6 +54,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           courseAddResource: (fromPopState) => { if (fromPopState) overlayHistoryPushed = false; cancelCourseResourcePage(); },
           examTake: (fromPopState) => {
             if (typeof examStage !== 'undefined' && examStage === 'result') { closeOverlay(fromPopState); return; }
+            // The back press used up this page's history step: put it back, because the quiz stays open behind the question
+            if (fromPopState) { try { history.pushState({ stitchOverlay: 'examTake' }, ''); } catch (e) {} }
             if (typeof examExit === 'function') examExit(true);
             else closeOverlay(fromPopState);
           },
@@ -571,8 +573,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const isClassroomTab = currentTab === 2;
           const bottomNavEl = document.getElementById('bottom-nav');
           const classroomNavEl = document.getElementById('classroom-nav');
-          if (bottomNavEl) bottomNavEl.style.display = isClassroomTab ? 'none' : '';
-          if (classroomNavEl) classroomNavEl.style.display = isClassroomTab ? '' : 'none';
+          if (bottomNavEl) bottomNavEl.style.display = '';
+          if (classroomNavEl) classroomNavEl.style.display = 'none';
           if (overlayHistoryPushed) {
             overlayHistoryPushed = false;
             if (!fromPopState) {
@@ -587,7 +589,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           }
           // Closing a page re-draws the Workspace underneath without replaying its slide-in (that
           // replay looked like the whole app blinking)
-          if (currentTab === 2) { window.__studyNoSlide = true; try { renderStudy(); } finally { window.__studyNoSlide = false; } openRightPanel('notes'); }
+          if (currentTab === 2) { window.__studyNoSlide = true; try { renderStudy(); } finally { window.__studyNoSlide = false; } }
           if (currentTab === 0 && typeof setupFeedVideoAutoplay === 'function') {
             const feedListEl = document.getElementById('feed-list');
             if (feedListEl) setupFeedVideoAutoplay(feedListEl);
@@ -838,7 +840,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           return `
             <div class="w-full px-5 relative" style="padding-top:var(--top-safe-pad);padding-bottom:calc(0.75rem + 10px);">
               <div class="flex items-center justify-between">
-                <button onclick="if(window.wsConfirmExitSpace){wsConfirmExitSpace()}else{openLeaveClassModal(function(){closeOverlay();switchTab(2)}, 'Leave this space?', 'Leave this space? You can join anytime from the Workspace.')}" title="Leave space" class="hdr-circ">${gradIcon(IconBold('back','w-5 h-5'))}</button>
+                <button onclick="if(window.wsConfirmExitSpace){wsConfirmExitSpace()}else{openLeaveClassModal(function(){closeOverlay();switchTab(3)}, 'Leave this space?', 'Leave this space? You can join anytime from Messages.')}" title="Leave space" class="hdr-circ">${gradIcon(IconBold('back','w-5 h-5'))}</button>
                 <h1 class="nm-wrap nm-left text-base font-bold font-display" style="flex:1 1 0;min-width:0;margin:0 12px;text-align:left;"><span class="nm-inner grad-text">${escapeHtml(title)}</span></h1>
                 <button onclick="toggleClassDetailMenu()" class="hdr-circ">${gradIcon(Icon('menuDrop','w-6 h-6'))}</button>
               </div>
@@ -4367,6 +4369,14 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             openJobDetail(n.jobId);
             return;
           }
+          if (n.route === 'tutor' && window.TC) {
+            n.read = true;
+            queueSaveUserState();
+            refreshNotifBadge();
+            closeOverlay();
+            TC.open();
+            return;
+          }
           if (n.route === 'payments' && typeof openPayments === 'function') {
             n.read = true;
             queueSaveUserState();
@@ -5266,7 +5276,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const ov = document.getElementById('overlay');
           ov.innerHTML = `
             <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50 nb-page">
-              <div class="notif-wrap nb-head"><div class="nb-crumb"><button type="button" onclick="closeOverlay();if(window.wsGo)wsGo('home')">Workspace</button><i>|</i><b>Notice Board</b></div>${menuOverlayHeader('Notice Board', noticeBoardMenuOpen, 'toggleNoticeBoardMenu', notifActionsDropdownHTML('handleNoticeAction', { align: 'right', sheetToggle: 'toggleNoticeBoardMenu' }), { dotsMenuIcon: true, titleSize: 'text-base', deskBack: true, backFn: 'noticeBoardBack' })}</div>
+              <div class="notif-wrap nb-head"><div class="nb-crumb"><button type="button" onclick="noticeBoardBack()">Messages</button><i>|</i><b>Notice Board</b></div>${menuOverlayHeader('Notice Board', noticeBoardMenuOpen, 'toggleNoticeBoardMenu', notifActionsDropdownHTML('handleNoticeAction', { align: 'right', sheetToggle: 'toggleNoticeBoardMenu' }), { dotsMenuIcon: true, titleSize: 'text-base', deskBack: true, backFn: 'noticeBoardBack' })}</div>
               <div class="p-5 notif-wrap">
                 ${noticeBoardBodyHTML()}
               </div>
