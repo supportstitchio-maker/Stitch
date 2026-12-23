@@ -7180,6 +7180,7 @@
           if (!chips.some(c => c[0] === feedNewsFilter) && !/^(photo|video|text)$/.test(feedNewsFilter)) feedNewsFilter = 'all';
           return `
             <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="filter-pill fn-fp${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
+            <div class="fn-kindline" id="fn-kindline" style="display:none;"><button type="button" class="fk-name" onclick="openNewsKindSheet()" aria-haspopup="menu"><span aria-live="polite"></span></button><button type="button" class="fk-step" onclick="newsKindStep(-1)" aria-label="Previous kind"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="fk-step" onclick="newsKindStep(1)" aria-label="Next kind"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
             <div class="fn-chips fn-subchips no-scrollbar" id="fn-subchips" style="display:none;"></div>
             ${leads.length ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top story</h3></div><div class="fn-leadstrip no-scrollbar${leads.length === 1 ? ' fn-single' : ''}" onscroll="newsLeadStripScroll(this)">${leads.map(feedNewsLeadHTML).join('')}</div>${leads.length > 1 ? `<div class="fn-dots-row">${leads.map((l, n) => `<span class="fn-dot${n === 0 ? ' on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
             ${rest.length ? `<div class="fn-sec fn-sec-latest"><h3>Latest</h3></div>` : ''}
@@ -7240,8 +7241,18 @@
           list.querySelectorAll('.fn-fp:not(.fn-sub)').forEach(c => c.classList.toggle('on', c.getAttribute('data-f') === f));
           // Second row of pills under Academic / Research / Articles: Essay, Report, Research paper, Opinion...
           const subRow = list.querySelector('#fn-subchips');
+          const kinds = newsKindDef();
+          // Phone: a line under the pills names the kind you are reading, with arrows to move up and down between them
+          const line = list.querySelector('#fn-kindline');
+          if (line) {
+            line.classList.toggle('show', !!kinds);
+            if (kinds) {
+              const now = newsKindChoices(kinds).find(c => c[0] === feedNewsSub);
+              line.querySelector('.fk-name span').textContent = now ? now[1] : '';
+            }
+          }
           if (subRow) {
-            const def = f.indexOf('type:') === 0 ? postTypeDef(f.slice(5)) : null;
+            const def = kinds;
             if (def && def.subs.length) {
               subRow.style.display = '';
               subRow.innerHTML = [['', 'All ' + def.pill.toLowerCase()]].concat(def.subs).map(c => `<button type="button" class="filter-pill fn-fp fn-sub${feedNewsSub === c[0] ? ' on' : ''}" onclick="newsFeedSetSub('${c[0]}')">${escapeHtml(c[1])}</button>`).join('');
@@ -7250,6 +7261,29 @@
               subRow.innerHTML = '';
             }
           }
+        }
+        // The group you are looking at, if it has smaller kinds to choose from (Academic, Articles)
+        function newsKindDef(){
+          const def = String(feedNewsFilter).indexOf('type:') === 0 ? postTypeDef(feedNewsFilter.slice(5)) : null;
+          return def && def.subs.length ? def : null;
+        }
+        function newsKindChoices(def){ return [['', 'All ' + def.pill.toLowerCase()]].concat(def.subs); }
+        function newsKindStep(d){
+          const def = newsKindDef();
+          if (!def) return;
+          const all = newsKindChoices(def), i = all.findIndex(c => c[0] === feedNewsSub);
+          newsFeedSetSub(all[(i + d + all.length) % all.length][0]);
+        }
+        function closeNewsKindSheet(){ const m = document.getElementById('fn-kinds'); if (m) m.remove(); }
+        function openNewsKindSheet(){
+          closeNewsKindSheet();
+          const def = newsKindDef();
+          if (!def) return;
+          const w = document.createElement('div');
+          w.id = 'fn-kinds'; w.className = 'fn-kinds';
+          w.innerHTML = '<div class="fk-bg" onclick="closeNewsKindSheet()" ontouchmove="event.preventDefault()"></div><div class="fk-sheet" role="menu"><i class="fk-grab"></i>' +
+            newsKindChoices(def).map(c => `<button type="button" role="menuitemradio" aria-checked="${feedNewsSub === c[0]}" class="${feedNewsSub === c[0] ? 'on' : ''}" onclick="closeNewsKindSheet();newsFeedSetSub('${c[0]}')"><span>${escapeHtml(c[1])}</span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg></button>`).join('') + '</div>';
+          document.body.appendChild(w);
         }
         function newsFeedSetFilter(f){ if ((f || 'all') !== feedNewsFilter) feedNewsSub = ''; feedNewsFilter = f || 'all'; newsFeedApplyFilters(); }
         function newsFeedSetSub(sub){ feedNewsSub = sub || ''; newsFeedApplyFilters(); }

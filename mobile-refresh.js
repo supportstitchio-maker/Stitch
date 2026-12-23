@@ -164,7 +164,7 @@
   var tabBar = function(tabs, on, fn){ return tabs.map(function(t){ return '<button type="button" onclick="' + fn + '(\'' + t[0] + '\')" class="mr-tab' + (on === t[0] ? ' on' : '') + '">' + t[1] + '</button>'; }).join(''); };
   onPhone('profileTabsHTML', function(){ return tabBar([['posts', 'Posts'], ['reposts', 'Reposts'], ['saved', 'Saved']], profileTab, 'profileTabSwitch'); });
   onPhone('profileScreenHTML', function(old, ov){
-    return old(ov).replace('>My Network<', '>Network<').replace(/(<button onclick="openOverlay\('profileMenu'\)")/, '<button type="button" onclick="openOverlay(\'profileQR\')" class="mr-qr" aria-label="My QR code">' + ic('qr', 23, 1.6) + '</button>$1');
+    return old(ov).replace('>My Network<', '>Network<');
   });
   onPhone('personProfileTabsHTML', function(){
     // Courses only shows for someone who teaches one, never what they are taking

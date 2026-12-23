@@ -186,6 +186,18 @@ body.mr.mr.mr #overlay .mr-post .cs-hl,body.mr.mr.mr .mr-post .cs-hl,html body.m
 body.mr.mr.mr #overlay .shx-search:not(#_),body.mr.mr.mr .shx-search:not(#_):not(#__){border-radius:14px!important;corner-shape:round!important}
 /* Feed header: search, plus and bell are as tall as the logo and sit on the same line */
 body.mr.mr.mr #mr-top-search svg:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){width:22px!important;height:22px!important;min-width:0!important}body.mr.mr.mr #topbar-create-icon:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________),body.mr.mr.mr #topbar-create-icon svg:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){width:24.5px!important;height:24.5px!important}body.mr.mr.mr #topbar-icons .notif-bell-icon:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________),body.mr.mr.mr #topbar-icons .notif-bell-icon svg:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){width:21.5px!important;height:21.5px!important}
+
+/* Feed: the smaller kinds (Essay, Report, Opinion...) sit on one line under the pills on the phone, not a second row of pills */
+body.mr.mr.mr #feed-list .fn-subchips{display:none!important}
+body.mr.mr.mr .fn-kinds{position:fixed;inset:0;z-index:11000}body.mr.mr.mr .fk-bg{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+body.mr.mr.mr .fk-sheet{position:absolute;left:0;right:0;bottom:0;max-width:640px;max-height:80vh;overflow-y:auto;margin:0 auto;background:var(--mbg);border-radius:24px 24px 0 0;padding:10px 0 calc(18px + env(safe-area-inset-bottom,0px));animation:shareSheetSlideUp .22s cubic-bezier(.16,1,.3,1)}
+body.mr.mr.mr .fk-grab{display:block;width:40px;height:4px;border-radius:3px;background:#d1d5db;margin:2px auto 10px}body.mr.mr.mr.dark-mode .fk-grab{background:#48484c}
+body.mr.mr.mr .fk-sheet button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;padding:0 24px;text-align:left;font:400 17px/1.35 var(--mg);color:var(--mi)}
+body.mr.mr.mr .fk-sheet button svg{visibility:hidden}body.mr.mr.mr .fk-sheet button.on{color:var(--mb)}body.mr.mr.mr .fk-sheet button.on svg{visibility:visible}
+@media(prefers-reduced-motion:reduce){body.mr.mr.mr .fk-sheet{animation:none}}
+body.mr.mr.mr #feed-list .fn-kindline.show{display:flex!important;align-items:center;margin:-14px 0 4px;padding:0 9px 0 20px}
+body.mr.mr.mr .fk-name{flex:1;min-width:0;height:44px;text-align:left;font:400 19px/1.3 var(--mg);color:var(--mi)}body.mr.mr.mr .fk-name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.mr.mr.mr .fk-step{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mb)}body.mr.mr.mr .fk-step:active{opacity:.55}body.mr.mr.mr.dark-mode .fk-step{color:var(--mi)}
 /* Shared parts */
 body.mr.mr.mr .mr-sec{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 6px;font:400 19px/1.35 var(--mg);color:var(--mi)}body.mr.mr.mr .mr-sec button{font:600 14px var(--mn);color:var(--mb)}body.mr.mr.mr .mr-sec span{font:400 13.5px var(--mn);color:var(--mm)}
 body.mr.mr.mr .mr-pad{margin:20px 20px 4px}body.mr.mr.mr .mr-pg{padding:4px 20px 60px}
@@ -203,7 +215,7 @@ body.mr.mr.mr #career-searchbar,body.mr.mr.mr #career-filterbar,body.mr.mr.mr #i
 body.mr.mr.mr #jobs-content{padding:0 20px 120px!important}
 body.mr.mr.mr #jobs-content>.mr-sec:first-child{margin-top:8px}
 body.mr.mr.mr .mr-job{display:flex;align-items:flex-start;gap:14px;padding:15px 0!important;border-bottom:1px solid var(--ml)!important}
-body.mr.mr.mr .mr-job .tx{flex:1;min-width:0}body.mr.mr.mr .mr-job .t{font:600 15.5px/1.35 var(--mn);color:var(--mi)}body.mr.mr.mr .mr-job .s{font:400 13.5px/1.45 var(--mn);color:var(--mm);margin-top:2px}body.mr.mr.mr .mr-job .d{font:500 13px/1.4 var(--mn);color:var(--mm);margin-top:4px}body.mr.mr.mr .mr-job .d.soon{color:var(--mb)}body.mr.mr.mr .mr-job .b{margin-top:4px}
+body.mr.mr.mr .mr-job .tx{flex:1;min-width:0}body.mr.mr.mr .mr-job .t{font:400 16px/1.35 var(--mn);color:var(--mi)}body.mr.mr.mr .mr-job .s{font:400 13.5px/1.45 var(--mn);color:var(--mm);margin-top:2px}body.mr.mr.mr .mr-job .d{font:500 13px/1.4 var(--mn);color:var(--mm);margin-top:4px}body.mr.mr.mr .mr-job .d.soon{color:var(--mb)}body.mr.mr.mr .mr-job .b{margin-top:4px}
 body.mr.mr.mr .mr-job .opp-card-save{color:#8a95a5!important}body.mr.mr.mr .mr-job .opp-card-save.is-saved{color:var(--mb)!important}
 body.mr.mr.mr .op-pg .op-title{font:700 21px/1.3 var(--mo)!important;letter-spacing:-.3px;color:var(--mi)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.mr.mr.mr .op-pg .op-title+.op-sub{font:500 15px/1.5 var(--mn)!important;color:var(--mx)!important}

@@ -44,7 +44,7 @@ body.dr.dr.dr .seg i{flex:1;height:6px;border-radius:3px;background:var(--mav)}
 body.dr.dr.dr .seg i.on{background:var(--mb)}
 body.dr.dr.dr .mr-job{display:flex;align-items:flex-start;gap:14px;padding:15px 0!important;border-bottom:1px solid var(--ml)!important}
 body.dr.dr.dr .mr-job .tx{flex:1;min-width:0}
-body.dr.dr.dr .mr-job .t{font:600 15.5px/1.35 var(--mn);color:var(--mi)}
+body.dr.dr.dr .mr-job .t{font:400 16px/1.35 var(--mn);color:var(--mi)}
 body.dr.dr.dr .mr-job .s{font:400 13.5px/1.45 var(--mn);color:var(--mm);margin-top:2px}
 body.dr.dr.dr .mr-job .d{font:500 13px/1.4 var(--mn);color:var(--mm);margin-top:4px}
 body.dr.dr.dr .mr-job .d.soon{color:var(--mb)}
@@ -449,4 +449,7 @@ body.dr.dr.dr .dr-next .pr{position:relative;display:flex;align-items:center;gap
 body.dr.dr.dr #editProfileModalContent{max-width:none!important;padding-left:20px!important;padding-right:20px!important}body.dr.dr.dr #editProfileModalContent .ov-dcrumb-hdr:not(#_){padding:18px 20px 12px!important;margin:0 -20px 18px!important}
 body.dr.dr.dr .mr-up:not(#_){height:36px;padding:0 17px;border:1px solid #1e90ff;border-radius:14px;background:rgba(30,144,255,.08);color:#1e90ff;font:700 13px var(--mg)}@supports (corner-shape:squircle){body.dr.dr.dr .mr-up:not(#_){corner-shape:squircle}}
 body.dr.dr.dr .mr-epf:not(#_){flex-direction:row!important}body.dr.dr.dr .mr-epf #edit-profile-cancel-btn{order:2}
+
+body.dr.dr.dr .mr-job .t{font-weight:400!important}
+body.dr.dr.dr .opp-sticky-bar .jb-pill{padding:0 26px!important;white-space:nowrap}
 }
