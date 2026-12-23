@@ -666,6 +666,12 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           // No page open on top: back from Profile / Messaging / Career / Workspace goes to the feed
           if (tabHistoryPushed) {
             tabHistoryPushed = false;
+            // Phones: Courses opens from Opportunities, so back returns there first, then to the feed
+            if (typeof currentTab !== 'undefined' && currentTab === 2 && window.innerWidth < 1100) {
+              switchTab(1, true);
+              try { history.pushState({ stitchTab: 1 }, ''); tabHistoryPushed = true; } catch (e) {}
+              return;
+            }
             if (typeof currentTab !== 'undefined' && currentTab !== 0) switchTab(0, true);
           }
         });

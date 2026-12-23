@@ -671,7 +671,7 @@
     host.appendChild(d);
   }
   // Course tabs stay on one line and scroll sideways
-  function tabsRow(){ var f = M() && document.querySelector('#overlay .mr-path'); if (!f) return; var p = document.querySelector('#overlay .filter-pill'); if (p && p.parentNode) p.parentNode.classList.add('mr-tabsrow'); }
+  function tabsRow(){ if (!M() || currentOverlayKind !== 'courseDetail') return; var p = document.querySelector('#overlay .filter-pill'); if (p && p.parentNode) p.parentNode.classList.add('mr-tabsrow'); }
   window.MR.after = function(){ contBtn(); tabsRow(); };
 
   /* Lesson */

@@ -73,7 +73,7 @@ body.mr.mr.mr .sa-root .mr-sbar .sa-nact svg{width:21px!important;height:21px!im
 body.mr.mr.mr .sa-root .mr-sbar .post-liked,body.mr.mr.mr .sa-root .mr-sbar .sa-save.on{color:var(--mb)!important}
 /* New post */
 body.mr.mr.mr #create-post-footer{position:static!important;opacity:1!important;transform:none!important;padding:0!important;width:auto!important;pointer-events:auto!important;background:none!important}
-body.mr.mr.mr #create-post-footer #post-submit-btn{width:auto!important;min-width:0!important;height:38px!important;padding:0 16px!important;border-radius:12px!important;background:var(--mp)!important;color:#fff!important;font:400 14.5px var(--mg)!important;opacity:.45;box-shadow:none!important;transform:none!important}
+body.mr.mr.mr #create-post-footer #post-submit-btn{width:auto!important;min-width:0!important;height:32px!important;padding:0 14px!important;border-radius:11px!important;background:var(--mp)!important;color:#fff!important;font:400 14.5px var(--mg)!important;opacity:.45;box-shadow:none!important;transform:none!important}
 body.mr.mr.mr #create-post-footer.is-ready #post-submit-btn{opacity:1}
 body.mr.mr.mr .mr-post{padding:6px 20px 24px!important;background:var(--mbg)!important}
 body.mr.mr.mr .mr-post .cs-types{gap:8px!important}

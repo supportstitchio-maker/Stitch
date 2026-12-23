@@ -2236,7 +2236,7 @@
         <img src="${STITCH_WORDMARK_GRADIENT}" alt="Stittch" style="height:19px;width:auto;object-fit:contain;">
       </div>
       <div class="flex items-center gap-4" id="topbar-icons">
-        <button onclick="morphPlusIcon('topbar-create-icon');openOverlay('create')" class="hover:text-blue-300"><span id="topbar-create-icon" class="plus-morph-icon">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none"><line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>')}</span></button>
+        <button onclick="morphPlusIcon('topbar-create-icon');openOverlay('create')" aria-label="New post" class="hover:text-blue-300"><span id="topbar-create-icon" class="plus-morph-icon">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none"><line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>')}</span></button>
         <button id="notif-bell-btn" onclick="openOverlay('notifications')" aria-label="Notifications" class="relative flex items-center justify-center"><span class="notif-bell-icon" style="display:inline-flex;transform-origin:50% 10%;">${gradIcon(navLineIcon('bellOutline','w-6 h-6'))}</span>${unreadNotifCount() ? `<span id="notif-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">${unreadNotifCount()}</span>` : ''}</button>
       </div>
     </div>
@@ -2496,10 +2496,9 @@
         <button onclick="homeTabTap()" class="flex flex-col items-center nav-flat-item" id="nav-0" aria-label="Feed">${NavIcon('feed','feed','w-6 h-6')}<span class="nav-pill-label">Feed</span></button>
         <button onclick="tabTap(1)" class="flex flex-col items-center nav-flat-item" id="nav-1" aria-label="Opportunities">${NavIcon('bulb','bulb','w-7 h-7')}<span class="nav-pill-label">Jobs</span></button>
         <button onclick="tabTap(3)" class="flex flex-col items-center relative nav-flat-item" id="nav-3" aria-label="Messaging"><span class="relative">${NavIcon('messages','messages','w-6 h-6')}${unreadMessageCount() ? `<span id="nav3-msg-badge" class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center">${unreadMessageCount()}</span>` : ''}</span><span class="nav-pill-label">Chats</span></button>
-        <button onclick="tabTap(4)" class="flex flex-col items-center nav-flat-item nav-prof-in" id="nav-4" aria-label="Profile"><span id="nav-4-icon" class="inline-flex">${navProfileIconHTML(undefined, true)}</span></button>
       </div>
-      <!-- Courses sits on its own round pill to the right; Profile is the last tab inside the bar -->
-      <button onclick="switchTab(2)" class="nav-flat-item nav-ws-solo" id="nav-2" aria-label="Courses"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6.5C10.3 5.2 8 4.7 4.5 5v12.5c3.5-.3 5.8.2 7.5 1.5 1.7-1.3 4-1.8 7.5-1.5V5c-3.5-.3-5.8.2-7.5 1.5zM12 6.5V19"/></svg><span class="nav-pill-label">Courses</span></button>
+      <!-- Feed, Opportunities and Messages share the bar; Profile has the round spot. Courses live under Opportunities -->
+      <button onclick="tabTap(4)" class="flex flex-col items-center nav-flat-item" id="nav-4" aria-label="Profile"><span id="nav-4-icon" class="inline-flex">${navProfileIconHTML(undefined, true)}</span></button>
     </div>
   </div>
 
@@ -3058,7 +3057,7 @@
             document.body.classList.remove('notif-nav-float');
             [0, 1, 2, 3, 4].forEach(i => {
               const el = document.getElementById('nav-' + i);
-              if (el) el.classList.toggle('nav-on', currentOverlayKind === 'conversation' ? i === 3 : (typeof currentTab !== 'undefined' && currentTab === i));
+              if (el) el.classList.toggle('nav-on', currentOverlayKind === 'conversation' ? i === 3 : (typeof currentTab !== 'undefined' && (currentTab === 2 ? (window.__navFor2 || 1) : currentTab) === i));
             });
             syncNotifSheetScrim(sheetOn);
           } catch (e) {}

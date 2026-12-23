@@ -2030,7 +2030,8 @@ try {
           x.beginPath(); x.moveTo(dX - 150, sy); x.lineTo(dX + 150, sy); x.stroke();
           x.fillStyle = '#6b7280'; x.font = '400 20px Montserrat, sans-serif'; x.fillText('Chief Executive Officer', sX, sy + 38);
           x.fillStyle = NAVYD; x.font = '700 26px Montserrat, sans-serif';
-          x.fillText(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), dX, sy - 14);
+          const doneOn = (courseAllItems(c) || []).reduce((n, it) => Math.max(n, courseItemDoneAt(it)), 0);   // the day the last lesson was finished
+          x.fillText(new Date(doneOn || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), dX, sy - 14);
           x.fillStyle = '#6b7280'; x.font = '400 20px Montserrat, sans-serif'; x.fillText('Date of completion', dX, sy + 38);
           // small Stittch logo + wordmark sitting just above the certificate number
           if (lw0) { const lh = 32, lw = lw0.width * lh / lw0.height; x.drawImage(lw0, CX - lw / 2, H - 62 - 22 - lh, lw, lh); }
@@ -2055,7 +2056,21 @@ try {
           const url = URL.createObjectURL(blob);
           const fname = 'Stittch-certificate-' + (c.title || 'course').replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40) + '.png';
           window.__certBlob = { blob, fname };
-          let m = document.getElementById('cert-modal'); if (m) m.remove();
+          let m = document.getElementById('cert-modal'); if (m) { if (certBack) return; m.remove(); }
+          if (window.innerWidth < 1100) {
+            // Phones: the certificate is a page of its own
+            const grade = courseGradeOf(c).avg, when = (courseAllItems(c) || []).reduce((n, it) => Math.max(n, courseItemDoneAt(it)), 0);
+            m = document.createElement('div'); m.id = 'cert-modal'; m.className = 'cert-page';
+            m.innerHTML = `<div class="cert-top"><button type="button" onclick="closeCourseCertificate()" aria-label="Back">${gradIcon(IconBold('back', 'w-5 h-5'))}</button><b>Certificate</b></div>
+              <div class="cert-body"><img src="${url}" alt="Certificate for ${escapeHtml(c.title || 'this course')}">
+                <h2>${escapeHtml(c.title || 'Course')}</h2><p>${escapeHtml(stitchOrgName(c.org))}</p>
+                ${canManageCourse(c) ? '' : `<dl>${when ? `<div><dt>Finished</dt><dd>${new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</dd></div>` : ''}${grade === null || grade === undefined ? '' : `<div><dt>Grade</dt><dd>${grade}%</dd></div>`}</dl>`}</div>
+              <div class="cert-foot"><button type="button" onclick="shareCourseCertificate()">Share</button><button type="button" class="go" onclick="downloadCourseCertificate()">Download</button></div>`;
+            document.body.appendChild(m);
+            certBack = false;
+            if (typeof pushModalBackHandler === 'function') { certBack = true; pushModalBackHandler(fp => closeCourseCertificate(fp)); }
+            return;
+          }
           m = document.createElement('div'); m.id = 'cert-modal';
           m.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:16px;';
           m.innerHTML = `<div style="background:#fff;border-radius:28px;padding:16px;width:100%;max-width:640px;max-height:100%;overflow:auto;">
@@ -2067,6 +2082,12 @@ try {
               </div></div>`;
           m.addEventListener('click', e => { if (e.target === m) m.remove(); });
           document.body.appendChild(m);
+        }
+        let certBack = false;
+        function closeCourseCertificate(fromPop){
+          const m = document.getElementById('cert-modal'); if (!m) return;
+          m.remove();
+          if (certBack) { certBack = false; popModalBackHandler(fromPop === true); }
         }
         function downloadCourseCertificate(){
           const b = window.__certBlob; if (!b) return;
@@ -3111,7 +3132,7 @@ try {
         function toggleCourseWiAll(cid){ courseWiAll[cid] = !courseWiAll[cid]; rerenderCourseDetail(); }
 
         function courseDiscoverHTML(c, total){
-          const isLive = c.deliveryType === 'live';
+          const isLive = c.deliveryType === 'live', phone = window.innerWidth < 1100;
           const mods = c.modules || [];
           const tab = (courseDetailTab === 'syllabus' || courseDetailTab === 'resources') ? courseDetailTab : 'overview';
           const tint = cxCoverTint(c);
@@ -3167,9 +3188,14 @@ try {
           }
           return `
             <div class="flex-1 flex flex-col overflow-hidden relative cx-detail-root">
-              <button onclick="${coursePreviewAsStudent ? 'exitCoursePreview()' : 'overlayGoBack()'}" aria-label="Back" class="cx-detail-back absolute flex items-center justify-center rounded-full" style="top:14px;left:16px;width:40px;height:40px;z-index:30;background:#ffffff;box-shadow:0 2px 10px rgba(11,31,63,.18);color:#1e90ff;">${Icon('arrowLeft', 'w-5 h-5')}</button>
+              ${phone ? '' : `<button onclick="${coursePreviewAsStudent ? 'exitCoursePreview()' : 'overlayGoBack()'}" aria-label="Back" class="cx-detail-back absolute flex items-center justify-center rounded-full" style="top:14px;left:16px;width:40px;height:40px;z-index:30;background:#ffffff;box-shadow:0 2px 10px rgba(11,31,63,.18);color:#1e90ff;">${Icon('arrowLeft', 'w-5 h-5')}</button>`}
               <div class="flex-1 overflow-y-auto no-scrollbar" style="padding:0 20px 120px;">
                 <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr" style="margin-left:-20px;margin-right:-20px;"><div class="ws-crumb">${courseDeskCrumb(c.id).map((x, i, a) => (i === a.length - 1 || !x[1]) ? `<b>${x[0]}</b>` : `<button type="button" onclick="${x[1]}">${x[0]}</button>`).join('<i>|</i>')}</div></div>
+                ${phone ? `
+                <div class="ov-sticky-wrap crs-top" style="margin:0 -20px;">${overlayHeader('', '20px', coursePreviewAsStudent ? 'exitCoursePreview()' : 'overlayGoBack()', null, { hideOnScroll: true })}</div>
+                <h1 class="crs-name">${escapeHtml(c.title)}</h1>
+                <div class="crs-by"><button type="button" onclick="openCourseEnrolledPeople('${c.id}')">${escapeHtml(stitchOrgName(c.org))}</button>
+                  <span>${[mods.length + (mods.length === 1 ? ' module' : ' modules'), totMin ? courseMinutesLabel(totMin) : '', (c.enrolledCount || 0) + ' enrolled', coursePriceLabel(c), isLive ? 'Live sessions' : ''].filter(Boolean).map(x => escapeHtml(x)).join(', ')}</span></div>` : `
                 <div class="cx-detail-gap" style="height:64px;"></div>
                 <div class="cx-hero cx-t-${tint}${photo ? '' : ' cx-hero-plain'}" style="min-height:${photo ? '220px' : '0'};display:flex;flex-direction:column;">
                   ${photo ? `<img class="photo" src="${escapeHtml(photo)}" alt=""><div class="shade"></div>` : ''}
@@ -3179,7 +3205,7 @@ try {
                     <button onclick="openCourseEnrolledPeople('${c.id}')" class="sub" style="display:block;text-align:left;">by ${escapeHtml(stitchOrgName(c.org))}</button>
                   </div>
                 </div>
-                <div class="cx-stats">${stats.map(([v, l, t]) => `<div class="cx-stat cx-t-${t}"><small>${l}</small><b>${escapeHtml(v)}</b></div>`).join('')}</div>
+                <div class="cx-stats">${stats.map(([v, l, t]) => `<div class="cx-stat cx-t-${t}"><small>${l}</small><b>${escapeHtml(v)}</b></div>`).join('')}</div>`}
                 <div class="op-pills cx-tabs">${tabBtn('overview', 'Overview')}${tabBtn('syllabus', 'Syllabus')}${tabBtn('resources', 'Resources')}</div>
                 ${body}
               </div>
@@ -14610,7 +14636,7 @@ try {
           plannerSheetClose();
           const wrap = document.createElement('div');
           wrap.id = 'planner-sheet';
-          wrap.style.cssText = 'position:fixed;inset:0;z-index:5000;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,0.45);';
+          wrap.style.cssText = 'position:fixed;inset:0;z-index:5000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,0.45);';
           wrap.onclick = function(e){ if (e.target === wrap) plannerSheetClose(); };
           wrap.innerHTML = `<div class="planner-sheet" style="width:100%;max-width:480px;max-height:92%;overflow-y:auto;background:#fff;border-radius:28px 28px 0 0;padding:20px 22px calc(env(safe-area-inset-bottom, 0px) + 24px);">
             <div style="width:40px;height:5px;border-radius:9px;background:#e5e7eb;margin:0 auto 14px;"></div>

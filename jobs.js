@@ -1,4 +1,4 @@
-const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships','Internships'],['courses','Courses'],['scholarships','Scholarships'],['others','Others']];
+const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Internships'],['courses','Courses'],['scholarships','Scholarships'],['others','Others']];
         let careerSearchActive = false;
         let careerSearchQuery = '';
 
@@ -2853,6 +2853,34 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
         function careerListOrEmpty(list, title, hint){
           return list.length ? list.map(jobCard).join('') : careerEmptyHTML(title, hint);
         }
+        // Phones: Opportunities > Courses. Your own courses come first with progress and the next lesson, then the ones to join
+        function myCoursesList(){
+          const mine = c => enrolledCourseIds.includes(c.id) || (!!c.createdBy && c.createdBy === currentUserId);
+          const rank = c => !enrolledCourseIds.includes(c.id) ? 2 : coursePctOf(c) === 100 ? 1 : 0;
+          const last = c => (courseAllItems(c) || []).reduce((n, it) => Math.max(n, courseItemDoneAt(it)), 0);
+          return visibleCourses().filter(mine).sort((a, b) => rank(a) - rank(b) || last(b) - last(a));
+        }
+        // A plain card: name, what comes next, and how far you are. The first one can also carry Continue
+        function myCourseCardHTML(c, first){
+          const joined = enrolledCourseIds.includes(c.id), pct = joined ? coursePctOf(c) : 0, done = joined && pct === 100;
+          const next = joined && !done ? courseNextItem(c) : null, id = escapeForJsAttr(c.id);
+          const sub = !joined ? 'You teach this, ' + (c.enrolledCount || 0) + ' enrolled' : done ? 'Completed' : next ? (pct ? 'Next: ' : 'Start with: ') + (next.title || 'your next lesson') : stitchOrgName(c.org);
+          const act = done ? `<button type="button" onclick="event.stopPropagation();openCourseCertificate('${id}')">Certificate</button>`
+            : first && next ? `<button type="button" onclick="event.stopPropagation();openCourseItemDetail('${id}','${escapeForJsAttr(next.id)}')">${pct ? 'Continue' : 'Start'}</button>` : '';
+          return `<div class="myc" role="button" tabindex="0" onclick="openCourseDetail('${id}')">
+            <div class="myc-in"><div class="myc-tx"><b>${escapeHtml(c.title || 'Untitled')}</b><small>${escapeHtml(sub)}</small></div>${act}</div>
+            ${joined && !done ? `<div class="myc-pr"><i><u style="width:${pct}%"></u></i><em>${pct}%</em></div>` : ''}
+          </div>`;
+        }
+        function phoneCoursesHTML(){
+          const mine = myCoursesList(), ids = mine.map(c => c.id);
+          const more = exploreCourseCards().filter(j => !ids.includes(j.courseId || j.id));
+          const head = (t, right) => `<div class="myc-h"><h2>${t}</h2>${right || ''}</div>`;
+          if (!mine.length) return careerListOrEmpty(more);
+          return head('My courses', mine.length > 1 ? `<button type="button" onclick="switchTab(2)">See all ${mine.length}</button>` : '') +
+            `<div class="myc-one">${myCourseCardHTML(mine[0], true)}</div>` +
+            (more.length ? head('Find a course') + careerListOrEmpty(more) : '');
+        }
         function jobsContent(){
           const q = careerSearchQuery.trim().toLowerCase();
           if (q) {
@@ -2869,7 +2897,7 @@ const jobsTabs = [['all','All'],['opportunities','Opportunities'],['internships'
           }
           if (jobsSub === 'opportunities') return careerListOrEmpty(jobsData.opportunities.filter(j => !isOpportunityDeadlinePassed(j)));
           if (jobsSub === 'internships') return careerListOrEmpty(jobsData.internships.filter(j => !isOpportunityDeadlinePassed(j)));
-          if (jobsSub === 'courses') return careerListOrEmpty(exploreCourseCards());
+          if (jobsSub === 'courses') return window.innerWidth < 1100 ? phoneCoursesHTML() : careerListOrEmpty(exploreCourseCards());
           if (jobsSub === 'scholarships') {
             const scholarships = jobsData.scholarships.filter(j => !isOpportunityDeadlinePassed(j));
             return careerListOrEmpty(scholarships);

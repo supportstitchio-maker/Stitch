@@ -1022,7 +1022,7 @@
     /* On the Workspace home itself the arrow simply exits it: no previous-page lookup */
     nav.length = 0;
     if (wsPushed > 0) { var n = wsPushed; wsPushed = 0; swallowPop(1); try { history.go(-n); } catch(e){} }
-    switchTab(0);
+    switchTab(window.innerWidth < 1100 ? 1 : 0);
   };
   // tells the notice board which page you're on
   window.wsNoticeScope = function(){
@@ -1981,7 +1981,15 @@
   }
   function crsIsCreator(){ try { return !!canCreateCourses(); } catch(e){ return false; } }
   function crsPct(c){ try { return coursePctOf(c); } catch(e){ return 0; } }
+  function phoneCrsList(){
+    var f = kFilter, l = f === 'archived' ? allCourses.filter(function(c){ return c.archived && c.createdBy && c.createdBy === myId(); }) : myCoursesList();
+    l = l.filter(function(c){ var e = crsEnrolled(c), p = crsPct(c); if (f === 'archived') return !!c.archived; if (c.archived && !e) return false;
+      return f === 'enrolled' ? e && p < 100 : f === 'completed' ? e && p === 100 : f === 'teaching' ? !!(c.createdBy && c.createdBy === myId()) : true; });
+    var none = f === 'completed' ? 'Finish a course and it shows here with its certificate.' : f === 'enrolled' ? 'No course in progress.' : f === 'all' ? 'You have not joined a course yet.' : 'Nothing here yet.';
+    return l.length ? l.map(function(c){ return myCourseCardHTML(c, false); }).join('') : '<div class="myc-none">' + none + (f === 'all' || f === 'enrolled' ? '<button type="button" onclick="wsLeave()">Find a course</button>' : '') + '</div>';
+  }
   function crsListHTML(){
+    if (window.innerWidth < 1100 && typeof myCoursesList === 'function') return phoneCrsList();
     var l = crsList();
     var empty = '<div class="ws-blk" style="text-align:center;color:var(--ws-sub);padding:28px">' + (allCrs().length ? 'No courses match that.' : 'No courses yet.') + '</div>';
     if (!crsIsCreator()) {
@@ -1997,11 +2005,16 @@
     }
     return l.length ? l.map(crsCard).join('') : empty;
   }
-  function crsChips(){ return (crsIsCreator() ? [['all','All'],['enrolled','Enrolled'],['teaching','Teaching'],['archived','Archived']] : [['all','All'],['enrolled','Enrolled'],['completed','Completed']]).map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (kFilter === x[0] ? 'on' : '') + '" onclick="wsKFilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join(''); }
+  function crsChips(){ return (window.innerWidth < 1100 ? [['all','All'],['enrolled','In progress'],['completed','Completed']].concat(crsIsCreator() ? [['teaching','Teaching'],['archived','Archived']] : []) : crsIsCreator() ? [['all','All'],['enrolled','Enrolled'],['teaching','Teaching'],['archived','Archived']] : [['all','All'],['enrolled','Enrolled'],['completed','Completed']]).map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (kFilter === x[0] ? 'on' : '') + '" onclick="wsKFilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join(''); }
   window.wsKFilter = function(k){ kFilter = k; var l = $('ws-klist'), c = $('ws-kchips'); if (l) l.innerHTML = crsListHTML(); if (c) c.innerHTML = crsChips(); };
   window.wsKSearch = function(v){ kQuery = v || ''; var l = $('ws-klist'); if (l) l.innerHTML = crsListHTML(); };
   var kLoaded = false;
   function coursesHTML(){
+    /* Phones: only your own courses live here; finding new ones is in Opportunities > Courses */
+    if (window.innerWidth < 1100 && typeof myCoursesList === 'function') {
+      if (!kLoaded && !allCrs().length && typeof loadCoursesRemote === 'function') { kLoaded = true; loadCoursesRemote().then(function(){ if (view === 'courses') render(); }); }
+      return header('Courses', '', 'wsLeave()').replace(/(>\s*)Courses(\s*<)/g, '$1My courses$2').replace(/(<h[12][^>]*>)([\s\S]*?)<\/(h[12])>/, '$1My courses</$3>') + '<div class="ws-chips" id="ws-kchips">' + crsChips() + '</div><div id="ws-klist">' + crsListHTML() + '</div>';
+    }
     if (!kLoaded && !allCrs().length && typeof loadCoursesRemote === 'function') { kLoaded = true; loadCoursesRemote().then(function(){ if (view === 'courses') render(); }); }
     var n = allCrs().length;
     return header('Courses', n + (n === 1 ? ' course' : ' courses'), 'wsLeave()') +
