@@ -74,7 +74,7 @@
   /* ---------- Career ---------- */
   onDesk('careerAnalyticsHTML', function(old){ return headed(S.careerAnalyticsHTML(old), [['Opportunities', 'closeOverlay()'], ['Career Space', "openOverlay('careerMenu')"], ['Analytics']]); });
   onDesk('savedItemsHTML', function(old){ return headed(S.savedItemsHTML(old), [['Settings', "openOverlay('profileMenu')"], ['Saved']]); });
-  onDesk('renderJobMarket', function(old){ old(); var b = document.getElementById('career-dashes-btn'); if (b) b.innerHTML = ic('grid', 21); return null; });
+  onDesk('renderJobMarket', function(old){ old(); var b = document.getElementById('career-dashes-btn'); if (b) b.innerHTML = ic('dotsV', 24); return null; });
 
   /* ---------- Messages ---------- */
   onDesk('conversationHTML', S.conversationHTML);
@@ -89,45 +89,7 @@
     return html.replace(/(<button id="(?:call|meeting)-more-btn")/, b + '$1');
   });
 
-  /* ---------- Workspace home ---------- */
   window.DR = { on: D, D: D };
-  function toolCard(go, i, a, b){ return '<button type="button" class="dr-tool" onclick="' + go + '">' + ic(i, 22) + '<b>' + a + '</b><small>' + b + '</small></button>'; }
-  function plur(n, w){ return n + ' ' + w + (n === 1 ? '' : 's'); }
-  DR.home = function(html, nm, last, nSrc){
-    try {
-      var t = T(html), q = function(s){ return t.content.querySelector(s); }, st = [].map.call(t.content.querySelectorAll('.wd-stat'), function(x){ return [x.querySelector('b').textContent, x.getAttribute('onclick')]; });
-      var k = null; try { k = MR.continueCourse(); } catch (e) {}
-      var cards = 0; try { uploadedResources.forEach(function(r){ cards += (r.flashcards || []).length; }); } catch (e) {}
-      var notes = 0; try { notes = (userNotes || []).length; } catch (e) {}
-      var pair = q('.wd-pair'), rec = pair && pair.lastElementChild, chats = q('.wd-chats .wd-card');
-      var bit = function(i, l){ return st[i] ? '<button type="button" onclick="' + st[i][1] + '"><b>' + esc(st[i][0]) + '</b><small>' + l + '</small></button>' : ''; };
-      return '<div class="ws-dsk-only wd dr-home"><h1 class="dr-h1">' + (nm ? 'Hello, ' + esc(nm) : 'Hello') + '</h1><p class="dr-sub">' + (k ? 'Pick up where you stopped.' : 'What will you study today?') + '</p>' +
-        '<div class="dr-top"><div class="dr-cont">' + MR.wave + '<div class="r"><div><b>' + esc(k ? k.c.title : 'Find a course') + '</b><small>' + (k ? 'Next: ' + esc(k.p.next.title || 'Lesson') + (k.p.next.duration ? ', ' + esc(k.p.next.duration) : '') : 'Short lessons, a quiz and a certificate') + '</small></div>' +
-          '<button type="button" class="dr-b1" onclick="' + (k ? "openCourseItemDetail('" + k.c.id + "','" + k.p.next.id + "')" : "wsGo('courses')") + '">' + (k ? 'Continue' : 'See courses') + '</button></div>' +
-          (k ? '<div class="pr"><i><u style="width:' + k.p.pct + '%"></u></i><em>' + k.p.pct + '%</em></div>' : '') + '</div>' +
-        '<div class="dr-today"><span>Today</span><div>' + bit(0, 'focused') + bit(1, 'courses') + bit(3, 'questions') + '</div></div></div>' +
-        '<div class="mr-sec">Stittch Tutor</div><div class="dr-tut">' + ic('cap', 22) + '<button type="button" class="t" onclick="wsContinue()">' + esc(last ? 'Continue: ' + last.title : nSrc ? 'Ask about your own notes. ' + plur(nSrc, 'source') + ' ready.' : 'Ask about your own notes. Add a file to start.') + '</button>' +
-          '<button type="button" onclick="wsOpenSub(\'summary\')">Summary</button><button type="button" onclick="wsTalk()">Talk</button><button type="button" onclick="wsOpenSub(\'diagrams\')">Diagram</button><button type="button" class="go" onclick="wsContinue()">Ask</button></div>' +
-        '<div class="mr-sec">Study tools</div><div class="dr-tools">' +
-          toolCard('wsSources()', 'folder', 'Resources', nSrc ? plur(nSrc, 'file') : 'Add your files') + toolCard('wsQuiz()', 'quiz', 'Quiz', 'Mock test, marked') + toolCard("wsOpenSub('flashcards')", 'cards', 'Flashcards', cards ? plur(cards, 'card') + ' to review' : 'Made from your notes') + toolCard('wsPractice()', 'ptest', 'Practice tests', 'Timed or at your pace') +
-          toolCard('wsNotes()', 'notes', 'Notes', notes ? plur(notes, 'note') : 'Write your own') + toolCard('wsFocusTimer()', 'timer', 'Focus timer', (st[0] ? parseInt(st[0][0], 10) || 0 : 0) + ' minutes today') + toolCard("wsOpenSub('video')", 'circlePlay', 'Video lesson', 'Narrated slides') + toolCard("wsOpenSub('saved')", 'bookmark', 'Saved', 'All you have made') + '</div>' +
-        '<div class="dr-pair">' + (rec ? '<div>' + rec.innerHTML + '</div>' : '') + (chats ? '<div>' + chats.innerHTML + '</div>' : '') + '</div></div>';
-    } catch (e) { console.warn('Desktop design: home', e); return html; }
-  };
-  // The loading screen has the same blocks in the same places as the page above
-  onDesk('classroomDeskCoverHTML', function(old){
-    var t = T(old()), w = t.content.querySelector('.wd'); if (!w) return;
-    var b = function(wd, h, x){ return '<span class="sk" style="display:block;width:' + wd + ';height:' + h + 'px;border-radius:' + (x || 8) + 'px"></span>'; };
-    var row = '<div class="wd-row">' + b('42px', 42, 13) + '<div class="wd-row-t">' + b('52%', 15) + '<div style="height:6px"></div>' + b('38%', 12) + '</div></div>';
-    w.className = 'ws-dsk-only wd dr-home'; w.style.pointerEvents = 'none';
-    w.innerHTML = '<div class="dr-h1">' + b('230px', 38, 11) + '</div><div class="dr-sub">' + b('190px', 16) + '</div><div class="dr-top"><div class="dr-cont"><div class="r"><div>' + b('240px', 24) + '<div style="height:7px"></div>' + b('300px', 15) + '</div>' + b('124px', 46, 15) + '</div><div class="pr"><i></i>' + b('32px', 14) + '</div></div>' +
-      '<div class="dr-today"><span>' + b('54px', 15) + '</span><div>' + ('<button tabindex="-1">' + b('46px', 28) + '<div style="height:8px"></div>' + b('58px', 13) + '</button>').repeat(3) + '</div></div></div>' +
-      '<div class="mr-sec">' + b('130px', 22) + '</div><div class="dr-tut">' + b('22px', 22, 7) + '<div class="t">' + b('300px', 16) + '</div>' + b('90px', 40, 12) + b('70px', 40, 12) + b('88px', 40, 12) + b('62px', 40, 12) + '</div>' +
-      '<div class="mr-sec">' + b('112px', 22) + '</div><div class="dr-tools">' + ('<div class="dr-tool">' + b('22px', 22, 7) + '<b>' + b('58%', 15) + '</b>' + b('72%', 13) + '</div>').repeat(8) + '</div>' +
-      '<div class="dr-pair">' + ('<div><div class="wd-card-h"><div>' + b('150px', 22) + '</div></div>' + row + row + row + '</div>').repeat(2) + '</div>';
-    return t.innerHTML;
-  });
-
   /* ---------- Course: how far you are across the top, the path centred under it ---------- */
   onDesk('coursePawPathHTML', function(old, c, next){
     var p = MR.courseProg(c), on = enrolledCourseIds.indexOf(c.id) > -1;

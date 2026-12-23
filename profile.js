@@ -1226,13 +1226,16 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           }
         }
 
+        // Globe: a website. Used beside every link on a profile.
+        const PROFILE_LINK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.700 3.800 9s-1.300 6.400-3.800 9c-2.500-2.600-3.800-5.700-3.800-9s1.300-6.400 3.800-9z"/></svg>';
+
         function profileLinksHTML(links, opts){
           const list = Array.isArray(links) ? links.filter(l => l && l.url) : [];
           if (!list.length) return '';
           const align = (opts && opts.center) ? 'justify-center' : '';
           return `<div class="flex flex-wrap gap-2 mb-4 ${align}">${list.map(l => `
-            <a href="${escapeForJsAttr(l.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="inline-flex items-center gap-1.5 text-xs font-semibold pl-2.5 pr-3 py-1.5 rounded-full" style="background:rgba(10,37,64,0.08);color:${NAVY};">
-              ${Icon('link','w-3 h-3')}${escapeHtml(profileLinkDisplayLabel(l.url))}
+            <a href="${escapeForJsAttr(l.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="pf-link">
+              ${PROFILE_LINK_ICON}<span>${escapeHtml(profileLinkDisplayLabel(l.url))}</span>
             </a>`).join('')}</div>`;
         }
 
@@ -1241,9 +1244,9 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           return `
             <div class="flex flex-wrap gap-2 mb-3">
               ${list.map(l => `
-                <span class="inline-flex items-center gap-1.5 text-xs font-semibold pl-2.5 pr-1.5 py-1.5 rounded-full" style="background:rgba(10,37,64,0.08);color:${NAVY};">
-                  ${Icon('link','w-3 h-3')}${escapeHtml(profileLinkDisplayLabel(l.url))}
-                  <button type="button" onclick="removeProfileLink('${escapeForJsAttr(l.id)}')" class="w-4 h-4 flex items-center justify-center rounded-full" style="background:rgba(65,105,225,0.18);">${Icon('close','w-2.5 h-2.5')}</button>
+                <span class="pf-link">
+                  ${PROFILE_LINK_ICON}<span>${escapeHtml(profileLinkDisplayLabel(l.url))}</span>
+                  <button type="button" onclick="removeProfileLink('${escapeForJsAttr(l.id)}')" aria-label="Remove link">${Icon('close','w-2.5 h-2.5')}</button>
                 </span>`).join('')}
               <button type="button" onclick="toggleAddProfileLinkRow()" class="inline-flex items-center gap-1.5 text-xs font-semibold px-1 py-1.5" style="color:${ROYAL};">${Icon('plus','w-3 h-3')}Add link</button>
             </div>

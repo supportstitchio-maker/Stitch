@@ -16896,3 +16896,11 @@ html body.dark-mode .cx-addpill:not(#_):not(#__):active{ background:#2a2a2d !imp
 html body:not(.dark-mode) [style*="gradient"][style*="#1e90ff" i][style*="#4169e1" i],
 html body:not(.dark-mode) [style*="gradient"][style*="rgb(30, 144, 255)"][style*="rgb(65, 105, 225)"]{ background-image:linear-gradient(#1e90ff,#1e90ff) !important; }
 html body:not(.dark-mode) :is(button,a)[style*="background:#4169e1" i], html body:not(.dark-mode) :is(.shx-primary,.shx-badge,.mt-row.mt-all,.nt-new,.nc-ck-on){ background-color:#1e90ff !important; }
+
+/* ===== Profile links: plain link with a globe, no pill behind it (own profile, other profiles, edit page, phone and desktop) ===== */
+html body .pf-link:not(#_):not(#__){ display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:4px 0 !important; background:none !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; color:#1e90ff !important; font-weight:600 !important; font-size:14px !important; text-decoration:none; }
+html body .pf-link:not(#_):not(#__) > span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body .pf-link:not(#_):not(#__) > svg{ width:16px; height:16px; flex:none; }
+html body .pf-link:not(#_):not(#__) > button{ display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; margin:-4px 0; flex:none; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; color:#64748b !important; }
+html body .pf-link:not(#_):not(#__) > button svg{ width:13px; height:13px; }
+html body.dark-mode .pf-link:not(#_):not(#__) > button{ color:#a1a1aa !important; }

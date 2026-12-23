@@ -240,7 +240,7 @@
   onPhone('careerListOrEmpty', function(old, list){ return list.length ? grouped(list) : undefined; });
   onPhone('renderJobMarket', function(old){
     old();
-    var b = document.getElementById('career-dashes-btn'); if (b) b.innerHTML = ic('grid', 22);
+    var b = document.getElementById('career-dashes-btn'); if (b) b.innerHTML = ic('dotsV', 24);
     return null;
   });
 
@@ -563,22 +563,6 @@
   window.MR.ws = {
     mic: function(){ return '<button class="ws-circ" onclick="wsTalk()" aria-label="Talk to the tutor">' + ic('mic', 22) + '</button>'; },
     dock: hw,
-    home: function(nm, last, nSrc){
-      var k = null; try { k = continueCourse(); } catch (e) {}
-      return '<div class="ws-mob-only mr-home"><h1 class="mr-hello">' + (nm ? 'Hello, ' + esc(nm) : 'Hello') + '</h1><div class="mr-hsub">' + (k ? 'Pick up where you stopped.' : 'What will you study today?') + '</div>' +
-        (k ? '<button type="button" class="mr-cont-card" onclick="openCourseItemDetail(\'' + k.c.id + '\',\'' + k.p.next.id + '\')">' + WAVE + '<span class="r"><span class="tx"><b>' + esc(k.c.title) + '</b><small>Next: ' + esc(k.p.next.title || 'Lesson') + '</small></span><span class="pl">' + ic('play', 22) + '</span></span><span class="pr"><i><u style="width:' + k.p.pct + '%"></u></i><em>' + k.p.pct + '%</em></span></button>'
-          : '<button type="button" class="mr-cont-card" onclick="wsGo(\'courses\')">' + WAVE + '<span class="r"><span class="tx"><b>Find a course</b><small>Short lessons, a quiz and a certificate</small></span><span class="pl">' + ic('right', 22) + '</span></span></button>') +
-        '<div class="mr-sec">Stittch Tutor</div><div class="mr-tut"><button type="button" class="t" onclick="wsContinue()"><span class="cp">' + ic('cap', 22) + '</span><span class="tx"><b>' + esc(last ? last.title : 'Ask about your own notes') + '</b><small>' + (last ? 'Continue where you stopped' : nSrc ? nSrc + (nSrc === 1 ? ' source' : ' sources') + ' ready' : 'Add a file and start asking') + '</small></span>' + ic('chev', 18) + '</button>' +
-        '<div class="a"><button type="button" onclick="wsOpenSub(\'summary\')">' + ic('lines', 18) + 'Summary</button><button type="button" onclick="wsTalk()">' + ic('mic', 18) + 'Talk</button><button type="button" onclick="wsOpenSub(\'diagrams\')">' + ic('flow', 18) + 'Diagram</button></div></div>' +
-        '<div class="mr-sec">Study tools</div><div class="ws-tools">' + tool('wsSources()', 'folder', 'Resources') + tool('wsQuiz()', 'quiz', 'Quiz') + tool("wsOpenSub('flashcards')", 'cards', 'Flashcards') + tool('wsPractice()', 'ptest', 'Practice tests') + tool('wsNotes()', 'notes', 'Notes') + tool('wsFocusTimer()', 'timer', 'Focus timer') + '</div></div>';
-    },
-    homeSkeleton: function(nm, t){
-      var b = function(w, h, r){ return '<span class="sk" style="display:block;width:' + w + 'px;height:' + h + 'px;border-radius:' + r + 'px"></span>'; };
-      return '<div class="ws-mob-only sk-ws-mob mr-home"><h1 class="mr-hello">' + t(nm ? 'Hello, ' + nm : 'Hello') + '</h1><div class="mr-hsub">' + t('Pick up where you stopped.') + '</div>' +
-        '<div class="mr-cont-card"><span class="r"><span class="tx"><b>' + t('Introduction to it') + '</b><small>' + t('Next: the next lesson here') + '</small></span>' + b(44, 44, 22) + '</span><span class="pr"><i></i><em>' + t('20%') + '</em></span></div>' +
-        '<div class="mr-sec">' + t('Stittch Tutor') + '</div><div class="mr-tut"><div class="t">' + b(44, 44, 22) + '<span class="tx"><b>' + t('Ask about your own notes') + '</b><small>' + t('2 sources ready') + '</small></span></div><div class="a">' + ['Summary', 'Talk', 'Diagram'].map(function(x){ return '<button tabindex="-1">' + t(x) + '</button>'; }).join('') + '</div></div>' +
-        '<div class="mr-sec">' + t('Study tools') + '</div><div class="ws-tools">' + ['Resources', 'Quiz', 'Flashcards', 'Practice tests', 'Notes', 'Focus timer'].map(function(x){ return '<div class="ws-tool mr-tool">' + b(22, 22, 7) + '<span>' + t(x) + '</span></div>'; }).join('') + '</div></div>';
-    },
     studio: function(o){
       var tk = function(n){ return n + (Number(n) === 1 ? ' token' : ' tokens'); }, bal = balance();
       var t = function(k, i, cost, a, b){ return '<button type="button" class="mr-st" onclick="wsOpenSub(\'' + k + '\')"><span class="h">' + ic(i, 23) + '<em>' + cost + '</em></span><b>' + a + '</b><small>' + b + '</small></button>'; };
@@ -631,7 +615,6 @@
       var x = libSrc.find(function(s){ return String(s.id) === id; }), go = function(){ wsDelSrc(id); };
       if (typeof openConfirmModal === 'function') openConfirmModal('Delete this file?', (x ? x.name : 'This file') + ' will be removed from your tutor.', 'Delete', go); else go();
     },
-    speak: function(){ var o = document.getElementById('ws-orb'); if (!o) return; if (o.classList.contains('speak') || o.classList.contains('muted')) lvOrb(); else lvMute(); },
     ask: function(){
       var r = findCourseItem(), t = r && r.item ? 'Explain "' + r.item.title + '" from ' + r.course.title : '';
       closeOverlay(); switchTab(2);
@@ -647,18 +630,6 @@
     start: function(){ mockTestResourceLabel = null; startMockTest(pace); }
   };
 
-  /* Live tutor: the picture stays as it is; Text, Speak and End are the three buttons */
-  new MutationObserver(function(ms){
-    ms.forEach(function(m){ [].forEach.call(m.addedNodes, function(d){
-      if (d.nodeType !== 1 || d.id !== 'ws-live') return;
-      d.classList.add('mr-live');   // same three buttons on the desktop
-      d.querySelector('.lv-btns').innerHTML = '<button type="button" onclick="lvTr()"><i>' + ic('captions', 23) + '</i><span>Text</span></button>' +
-        '<button type="button" class="sp" onclick="MR.ws.speak()"><i>' + ic('mic', 30) + '</i><span>Speak</span></button><button type="button" onclick="lvEnd()"><i>' + ic('x', 23) + '</i><span>End</span></button><span id="lv-mute" hidden></span>';
-      var orb = d.querySelector('#ws-orb'), lab = d.querySelector('.sp span'), sp = d.querySelector('.sp i');
-      var upd = function(){ var mu = d.querySelector('#lv-mute').classList.contains('on'); orb.classList.toggle('muted', mu); lab.textContent = mu ? 'Muted' : 'Speak'; var h = mu ? 'micOff' : 'mic'; if (sp.dataset.h !== h) { sp.dataset.h = h; sp.innerHTML = ic(h, 30); } };
-      new MutationObserver(upd).observe(d, { attributes: true, subtree: true, attributeFilter: ['class'] }); upd();
-    }); });
-  }).observe(document.body, { childList: true });
 
   /* Notes and Focus timer pages are added to the body: same header as every other page */
   /* ---------- Course path: same paws, names always on the right ---------- */

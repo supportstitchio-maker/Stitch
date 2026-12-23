@@ -1084,11 +1084,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const chip = (on, label, fn) => `<button type="button" class="cs-pill cs-type${on ? ' on' : ''}" onclick="${fn}">${escapeHtml(label)}</button>`;
           return `
             <div class="cs-lab"><span>What are you posting?</span><span class="cs-lab-r">required</span></div>
-            <div class="cs-types">${POST_TYPES.map(t => chip(composeType === t.key, t.label, `composePickType('${t.key}')`)).join('')}</div>
-            ${def ? `<div class="cs-help">${escapeHtml(def.hint)}</div>` : '<div class="cs-help">Pick one so students can find your post under the right pill.</div>'}
-            ${def && def.subs.length ? `
-              <div class="cs-lab" style="margin-top:12px;"><span>Kind of ${escapeHtml(def.label.toLowerCase())}</span><span class="cs-lab-r">optional</span></div>
-              <div class="cs-types">${def.subs.map(x => chip(composeSub === x[0], x[1], `composePickSub('${x[0]}')`)).join('')}</div>` : ''}
+            <div class="cs-types">${NEWS_GROUPS.map(g => chip(newsGroupOf(composeType) === g[0], g[0] === 'article' ? 'Article' : g[1], `composePickType('${g[0]}')`)).join('')}</div>
+            ${def ? `<div class="cs-help">${escapeHtml(def.hint)}</div>` : '<div class="cs-help">Pick one so people can find your post.</div>'}
             <div id="compose-type-suggest"></div>`;
         }
         function composeRenderTypePicker(){
@@ -1098,7 +1095,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           composeRefreshPostBtn();
         }
         function composePickType(key){
-          if (composeType === key) { composeType = ''; composeSub = ''; }
+          if (newsGroupOf(composeType) === key) { composeType = ''; composeSub = ''; }
           else { composeType = key; composeSub = ''; }
           composeRenderTypePicker();
         }
@@ -1109,7 +1106,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function composeUseSuggestion(){
           const sg = composeSuggestedType();
           if (!sg) return;
-          composeType = sg.type; composeSub = sg.sub || '';
+          composeType = newsGroupOf(sg.type); composeSub = '';
           composeRenderTypePicker();
         }
         function composeSuggestedType(){
@@ -1123,9 +1120,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!el) return;
           const sg = composeType ? null : composeSuggestedType();
           if (!sg) { el.innerHTML = ''; return; }
-          const def = postTypeDef(sg.type);
-          const sub = sg.sub && def.subs.find(x => x[0] === sg.sub);
-          el.innerHTML = `<button type="button" class="cs-suggest" onclick="composeUseSuggestion()">Looks like ${escapeHtml(sub ? sub[1] : def.label)}. Tap to use it</button>`;
+          const g = NEWS_GROUPS.find(x => x[0] === newsGroupOf(sg.type));
+          if (!g) { el.innerHTML = ''; return; }
+          el.innerHTML = `<button type="button" class="cs-suggest" onclick="composeUseSuggestion()">Looks like ${g[0] === 'article' ? 'an article' : g[0] === 'news' ? 'news' : 'academic work'}. Tap to use it</button>`;
         }
 
         function composeRefreshPostBtn(){

@@ -6869,8 +6869,8 @@
         // Chosen by the writer when posting; the feed pills filter by it. Academic writing, Research and
         // Articles are divided further (Essay, Report, Research paper, Opinion...).
         const POST_TYPES = [
-          { key: 'news', label: 'News', pill: 'News', hint: 'Campus and student news, announcements, events', subs: [] },
-          { key: 'academic', label: 'Academic writing', pill: 'Academic', hint: 'Essays, reports, assignments and coursework', subs: [
+          { key: 'news', label: 'News', pill: 'News', hint: 'Campus news, student life, announcements and events', subs: [] },
+          { key: 'academic', label: 'Academic writing', pill: 'Academic', hint: 'Essays, research, coursework and study tips', subs: [
             ['essay', 'Essay'], ['report', 'Report'], ['case', 'Case study'], ['review', 'Literature review'], ['thesis', 'Thesis']
           ] },
           { key: 'research', label: 'Research', pill: 'Research', hint: 'Papers, findings, data and proposals', subs: [
@@ -6882,6 +6882,9 @@
           { key: 'tips', label: 'Study tips', pill: 'Study tips', hint: 'How to study, revise and get ahead', subs: [] },
           { key: 'life', label: 'Student life', pill: 'Student life', hint: 'Life on and around campus', subs: [] }
         ];
+        // What readers and writers pick from. The older kinds still work and sit under one of these three
+        const NEWS_GROUPS = [['news', 'News'], ['academic', 'Academic'], ['article', 'Articles']];
+        function newsGroupOf(type){ return ({ research: 'academic', tips: 'academic', life: 'news' })[type] || type; }
         function postTypeDef(key){ return POST_TYPES.find(t => t.key === key) || null; }
         function postTypeLabel(post){
           const def = post && postTypeDef(post.postType);
@@ -7168,20 +7171,9 @@
         function feedNewsBodyHTML(posts){
           const leads = newsPickLeads(posts);
           const rest = posts.filter(p => leads.indexOf(p) === -1).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
-          // News-style filters. Only the ones that would show something appear, so there are no dead pills.
-          const dayAgo = Date.now() - 86400000;
-          const has = fn => posts.some(p => !p.uploading && fn(p));
           const chips = [['all', 'All']];
-          // Always shown, even when nothing matches yet (the list then says "No stories match yet")
-          chips.push(['today', 'Today']);
-          // Popular sits right after Today, before News
-          if (has(p => ((Number(p.likes) || 0) + (Number(p.comments) || 0) + (Number(p.reposts) || 0)) > 0)) chips.push(['popular', 'Popular']);
-          // What the post is: News, Academic, Research... (always shown, like Today)
-          // Study tips and Student life are not shown as pills (posts can still be written with those types)
-          POST_TYPES.filter(t => t.key !== 'tips' && t.key !== 'life').forEach(t => chips.push(['type:' + t.key, t.pill]));
-          chips.push(['discussed', 'Discussed']);
-          if (has(p => !p.mine && !isPostAuthorStranger(p))) chips.push(['network', 'My network']);
-          if (has(p => p.saved)) chips.push(['saved', 'Saved']);
+          // Four simple pills. Each one gathers the smaller kinds of post (see NEWS_GROUPS), so nothing is hidden from the feed
+          NEWS_GROUPS.forEach(g => chips.push(['type:' + g[0], g[1]]));
           // The main word is not a pill: it is a hashtag on the post (see postHashtags), so people find it by searching
           // Hashtags (including main words) are not pills: they live in the system for search and hashtag feeds
           // If the pill you had picked is gone (say you unsaved your last saved story), go back to All
@@ -7223,7 +7215,7 @@
             if (f === 'photo' || f === 'video' || f === 'text') ok = kind === f;
             else if (f === 'today' || f === 'verified' || f === 'discussed' || f === 'popular' || f === 'network' || f === 'saved' || f === 'mine') ok = flags.indexOf(f) > -1;
             else if (f.indexOf('type:') === 0) {
-              ok = (el.getAttribute('data-type') || '') === f.slice(5);
+              ok = newsGroupOf(el.getAttribute('data-type') || '') === f.slice(5);
               if (ok && feedNewsSub) ok = (el.getAttribute('data-sub') || '') === feedNewsSub;
             }
             else if (f.indexOf('topic:') === 0) ok = (el.getAttribute('data-topic') || '') === f.slice(6);
