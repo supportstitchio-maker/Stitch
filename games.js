@@ -3497,15 +3497,20 @@ let userPoints = 0;
         } else {
           // One splash for every launch: short, and only lifted once the stylesheet and the Welcome backdrop are in,
           // so the fade always lands on a finished screen.
-          const splashWait = 2850;   // the clap (1.5s), the slide + wordmark fly-in (to 2.6s), then a brief hold
           const splashT0 = Date.now();
           window.__stitchBgReady = true;   // no Welcome backdrop image to wait for
+          // The last thing to move is the full stop. Lift a beat after it has landed, however late the first paint was.
+          const splashEnd = document.querySelector('#app-splash .spl-stop');
+          const splashAnim = splashEnd && splashEnd.getAnimations ? splashEnd.getAnimations()[0] : null;
+          let splashDoneAt = 0;
           const liftSplash = () => {
             const waited = Date.now() - splashT0;
-            if ((window.__stitchCssReady && (window.__stitchBgReady || waited > 2900)) || waited > 4500) dismissSplash();
-            else setTimeout(liftSplash, 60);
+            if (!splashDoneAt && (splashAnim ? splashAnim.playState === 'finished' : waited > 2100)) splashDoneAt = Date.now();
+            const done = splashDoneAt && Date.now() - splashDoneAt >= 250;
+            if ((done && window.__stitchCssReady && window.__stitchBgReady) || waited > 4500) dismissSplash();
+            else setTimeout(liftSplash, 50);
           };
-          setTimeout(liftSplash, splashWait);
+          liftSplash();
         }
 
         window.onload = async function(){

@@ -6,7 +6,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
 
 (function(){
   'use strict';
-  var TID = 'stittch-tutor', AV = 'data:image/png;base64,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', NAME = 'Stittch Tutor';
+  var TID = 'stittch-tutor', AV = 'data:image/png;base64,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', NAME = 'Stittch Tutor';
   function $(i){ return document.getElementById(i); }
   function E(s){ return escapeHtml(String(s == null ? '' : s)); }
   function J(s){ return escapeForJsAttr(String(s == null ? '' : s)); }
@@ -94,7 +94,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   function face(c){ return '<span class="sx-ci sx-face">' + avatarInnerHTML(c, 'w-6 h-6') + '</span>'; }
   function lab(t){ return '<div class="sx-lab">' + t + '</div>'; }
   function starters(){
-    return row(tav(46), NAME, 'Study with your own notes', 'sxGo(\'tutor\')') + row(circ(Icon('users', 'w-6 h-6')), 'New collaboration', 'Work on something together', 'sxGo(\'collab\')') +
+    return row(tav(46), NAME, 'Study with your own notes', 'sxGo(\'tutor\')') + row(circ(ic('note', 22)), DR.name, 'Text yourself. Only you can see it', 'sxGo(\'drafts\')') + row(circ(Icon('users', 'w-6 h-6')), 'New collaboration', 'Work on something together', 'sxGo(\'collab\')') +
       row(circ(ic('call', 22)), 'New call', 'Voice or video', 'sxGo(\'call\')') + row(circ(ic('cal', 22)), 'Schedule a meeting', 'Pick a day and time', 'sxGo(\'meet\')');
   }
   function peopleHTML(q){
@@ -112,6 +112,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     var h = '<div class="sx-find">';
     if (NAME.toLowerCase().indexOf(l) >= 0) h += lab('Chats') + row(tav(46), NAME, 'Your study tutor', 'sxGo(\'tutor\')') + chats.map(chatHit).join('');
     else if (chats.length) h += lab('Chats') + chats.map(chatHit).join('');
+    if (/^(dra|note|mys|me$|pers)/.test(l)) h += lab('Your space') + row(circ(ic('note', 22)), DR.name, 'Text yourself. Only you can see it', 'sxGo(\'drafts\')');
     if (pub.length) h += lab('Collaborations you can join') + pub.map(function(g){ var n = Number(g.member_count) || 0, busy = joiningGeneralCollabIds.has(g.id);
       return row(g.photo ? '<span class="sx-ci sx-face"><img alt="" src="' + E(safeChatUrl(String(g.photo))) + '"></span>' : circ(Icon('users', 'w-6 h-6')), E(g.name || 'Collaboration'), n + ' member' + (n === 1 ? '' : 's'), '', '<button type="button" class="sx-pill on" ' + (busy ? 'disabled ' : '') + 'onclick="event.stopPropagation();joinGeneralCollab(\'' + J(g.id) + '\')">' + (busy ? 'Joining...' : 'Join') + '</button>'); }).join('');
     return h + lab('Ask') + row(tav(46), 'Ask Stittch Tutor', '\u201c' + E(q) + '\u201d', 'sxAsk()') + '</div>';
@@ -126,6 +127,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     after(function(){
       leaveSearch();
       if (k === 'tutor') TC.open();
+      else if (k === 'drafts') DR.open();
       else if (k === 'collab') openNewCollaboration();
       else if (k === 'meet') { meetingKindFromMeetings = false; meetingInline = true; chooseMeetingKind('scheduled'); }
     });
@@ -207,7 +209,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     var at = lastInfo().at, k = 0;
     while (k < list.length && list[k].pinned) k++;
     if (at) while (k < list.length && (Number(list[k]._actAt) || Number(list[k]._lastMsgAt) || 0) > at) k++;
-    rows.splice(k, 0, tutorRow()); return rows.join('');
+    rows.splice(k, 0, tutorRow()); if (inboxViewFilter !== 'unread') DR.place(rows, list, k); return rows.join('');
   };
 
   /* ================= PART 2: Stittch Tutor ================= */
@@ -715,4 +717,126 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     var rec = (mt.members || []).filter(function(x){ return !x.mine && x.otherUserId; }), r = await Promise.all(rec.map(function(x){ return sendMessageRemote(id, x.otherUserId, out, null, null, att, m.localId); }));
     if (r.length && r.some(function(x){ return !x; })) toast('The answer may not have reached everyone', 'Check your connection.');
   }
+  /* ================= Drafts: a chat with yourself =================
+     Notes, links, photos, files and voice notes you send to yourself. Nothing here is a message to anyone: it is kept in your own
+     saved account data (user_state, readable only by you) under personalDrafts, so it follows you to your other devices. */
+  var DR = window.DR = (function(){
+    var ID = 'my-drafts', NM = 'Drafts', gone = {}, known = {}, owner = '', pulled = '';
+    function uid(){ return attempt(function(){ return _cachedAuthUser ? String(_cachedAuthUser.id) : ''; }, '') || ''; }
+    function msgs(){ return conversationMessages[ID] || (conversationMessages[ID] = []); }
+    function on(){ return attempt(function(){ return activeConvoId === ID; }, false); }
+    function ready(){ var m = convoMeta[ID]; if (!m || !m.self) convoMeta[ID] = { icon: 'user', avatarBg: '', name: NM, username: NM, photo: null, preview: '', self: true, pinnedMsg: m && m.pinnedMsg }; msgs(); if (!owner) owner = uid(); return convoMeta[ID]; }
+    /* what gets saved: no file contents, only links to uploaded files. Something still uploading waits for the next save */
+    function pack(m){
+      var o = { t: m.time, l: m.localId || String(m.time), x: m.text || '' }, bad = false;
+      if (m.edited) o.e = m.edited; if (m.starred) o.s = 1;
+      if (m.voice) { if (/^https?:/.test(String(m.voice.src))) o.v = { src: m.voice.src, duration: m.voice.duration || 0 }; else bad = true; }
+      var a = (m.attachments || []).map(function(f){ if (!f) return null; var c = {}; Object.keys(f).forEach(function(k){ if (k !== 'file' && k !== 'dataUrl' && typeof f[k] !== 'function') c[k] = f[k]; }); return c.url || /^stitch\//.test(String(c.type)) ? c : null; }).filter(Boolean);
+      if (a.length) o.a = a; else if ((m.attachments || []).length) bad = true;
+      return bad && !o.x ? null : o;
+    }
+    function unpack(o){ var m = { from: 'me', text: String(o.x || ''), time: Number(o.t) || Date.now(), localId: String(o.l), read: true }; if (o.e) m.edited = o.e; if (o.s) m.starred = true; if (o.v) m.voice = sanitizeChatVoice(o.v); if (Array.isArray(o.a)) m.attachments = sanitizeChatAttachments(o.a); return m; }
+    /* anything that was here and now is not was deleted: remembered, so an older copy on another device does not bring it back */
+    function data(){ var now = {}; msgs().forEach(function(m){ if (m) now[m.localId || String(m.time)] = 1; }); Object.keys(known).forEach(function(k){ if (!now[k]) gone[k] = 1; }); known = now; return { m: msgs().filter(function(m){ return m && m.from === 'me'; }).map(pack).filter(Boolean).slice(-3000), gone: Object.keys(gone).slice(-3000) }; }
+    /* two devices: keep everything from both, minus what was deleted on either, and the newest edit of each */
+    function merge(d){
+      if (!d) return false; var before = JSON.stringify(data()), by = {};
+      (Array.isArray(d.gone) ? d.gone : []).forEach(function(k){ gone[k] = 1; });
+      msgs().forEach(function(m){ if (m) by[m.localId || String(m.time)] = m; });
+      (Array.isArray(d.m) ? d.m : []).forEach(function(o){ if (!o || !o.l) return; var h = by[o.l]; if (!h) by[o.l] = unpack(o); else { if ((o.e || 0) > (h.edited || 0)) { h.text = String(o.x || ''); h.edited = o.e; } if (o.a && !(h.attachments || []).some(function(f){ return f && f.url; })) h.attachments = sanitizeChatAttachments(o.a); } });
+      conversationMessages[ID] = Object.keys(by).filter(function(k){ return !gone[k]; }).map(function(k){ return by[k]; }).sort(function(a, b){ return (a.time || 0) - (b.time || 0); });
+      return JSON.stringify(data()) !== before;
+    }
+    async function pull(){
+      var u = uid(), sb = getSupabaseClient(); if (!u || !sb) return;
+      try {
+        var r = await sb.from(USER_STATE_TABLE).select('drafts:data->personalDrafts').eq('user_id', u).maybeSingle();
+        if (r.error || uid() !== u) return; pulled = u;
+        if (merge(r.data && r.data.drafts)) { refreshConvoLogIfOpen(ID); listLook(); }
+      } catch (e) {}
+    }
+    async function save(){ await pull(); queueSaveUserState(); }
+    function listLook(){ if (attempt(function(){ return currentTab === 3 && !inboxSearchActive; }, false)) { var l = $('inbox-list'); if (l) l.innerHTML = inboxContent(); } }
+
+    over('collectUserState', function(old){
+      var s = old(), c = Object.assign({}, s.conversationMessages), k = Object.assign({}, s.convoMeta); delete c[ID]; delete k[ID];
+      s.conversationMessages = c; s.convoMeta = k; s.personalDrafts = data(); return s;
+    });
+    over('applyUserState', function(old, a){
+      var u = uid(), same = owner && owner === u, mine = same ? msgs() : []; if (same) data(); else { gone = {}; known = {}; }
+      var r = old(); if (!a[0]) return r;
+      conversationMessages[ID] = mine; owner = u; ready(); merge(a[0].personalDrafts); if (on()) refreshConvoLogIfOpen(ID); return r;
+    });
+
+    /* files and voice notes go to your own folder in private storage, which only you can open */
+    async function keepFiles(m, up){
+      try { var got = await up(); if (got) { save(); refreshConvoLogIfOpen(ID); return; } } catch (e) {}
+      toast('Not saved to your account', 'Check your connection, then send it again.');
+    }
+    over('sendConvoMessage', function(old){
+      if (!on()) return old(); ready(); var n = msgs().length, f = pendingConvoAttachments.slice(), r = old(), m = msgs()[n]; if (!m) return r;
+      if (f.length) keepFiles(m, async function(){ var u = await getCurrentUserId(), got = u ? await uploadConvoAttachmentsToStorage(f, 'me-' + u) : []; if (got.length) m.attachments = got; return got.length === f.length; }); else save();
+      return r;
+    });
+    over('sendConvoVoiceNote', function(old, a){
+      if (!on()) return old(); ready(); var n = msgs().length, r = old(), m = msgs()[n], b = a[2];
+      if (m && b) keepFiles(m, async function(){ var u = await getCurrentUserId(), url = u ? await uploadConvoVoiceToStorage(b, 'me-' + u) : null; if (url) m.voice = { src: url, duration: a[1] }; return url; });
+      return r;
+    });
+    over('forwardMessageTargets', function(old){ var l = old(); if (forwardMessageSource && forwardMessageSource.convoId === ID) return l; return [Object.assign({ id: ID }, ready())].concat(l); });
+    over('forwardMessageTo', function(old, a){ var r = old(); if (a[0] === ID) save(); return r; });
+
+    over('canDeleteMessageForEveryone', function(old){ return on() || messageActionConvoId === ID ? false : old(); });
+    over('msgSelAskDelete', function(old){ var r = old(), d = $('msg-select-dialog'); if (on() && d) { var s = d.querySelector('.msg-sel-dlg-sub'), b = d.querySelector('.soft'); if (s) s.textContent = 'This can\u2019t be undone.'; if (b) { b.textContent = 'Delete'; b.className = 'msg-sel-dlg-btn danger'; } } return r; });
+    over('messageMenuRows', function(old){ var l = old(); if (messageActionConvoId !== ID) return l; return l.filter(function(x){ return !/^(Message info|Pin|Unpin)$/.test(x.label); }).map(function(x){ return x.label === 'Delete for me' ? Object.assign({}, x, { label: 'Delete' }) : x; }); });
+    over('messageReactionRowHTML', function(old){ return messageActionConvoId === ID || on() ? '' : old(); });
+    over('canEditMessage', function(old, a){ var m = a[0]; if (m && msgs().indexOf(m) >= 0) return !!m.text && !m.voice && !(m.attachments || []).length; return old(); });
+    over('editMessageRemote', function(old, a){ if (a[0] === ID) { save(); return Promise.resolve(true); } return old(); });
+
+    /* the chat screen */
+    over('avatarInnerHTML', function(old, a){ return a[0] && a[0].self ? '<span class="sx-me">' + ic('note', 22) + '</span>' : old(); });
+    over('convoReadTicksHTML', function(old){ return on() ? '' : old(); });
+    over('convoLastSeenText', function(old, a){ return a[0] && a[0].self ? 'Only you can see this' : old(); });
+    over('startCall', function(old, a){ if (a[0] === ID) return; return old(); });
+    over('openPersonProfileForConvo', function(old, a){ if (a[0] === ID) return; return old(); });
+    over('openConvoProfile', function(old){ if (on()) { openConvoMediaLinksDocs(); return; } return old(); });
+    over('notifyConvoTyping', function(old){ if (on()) return; return old(); });
+    over('conversationHTML', function(old){
+      if (!on()) return old(); ready();
+      return old().replace(/<button (?:type="button" )?onclick="startCall\(activeConvoId,'(?:audio|video)'\)"[\s\S]*?<\/button>/g, '').replace('cv-wa-head', 'cv-wa-head dr-head').replace('cv-attach-sheet', 'cv-attach-sheet dr-att').replace('placeholder="Message"', 'placeholder="Text yourself"');
+    });
+    over('convoLogHTML', function(old){
+      if (!on() || msgs().length) return old();
+      return '<div class="sx-mee"><span class="sx-me">' + ic('note', 30) + '</span><b>Your own space</b><p>Text yourself anything: a thought, a link, a photo, a file or a voice note. Only you can see it.</p></div>';
+    });
+    over('convoMediaLinksDocsHTML', function(old){ var h = old(); return on() ? h.replace(/No documents shared with Drafts yet\./, 'No documents yet.').replace('No photos or videos shared yet.', 'No photos or videos yet.') : h; });
+    over('toggleConvoOptionsMenu', function(old){
+      if (!on()) return old(); if (sxMenuClose()) return;
+      sxMenu(document.querySelector('.cv-wa-acts button[title="More"]'), [['search', 'Search in chat', function(){ openConvoSearch(); }], ['pic', 'Media, links and docs', function(){ openConvoMediaLinksDocs(); }], '-', ['trash', 'Clear drafts', msgs().length ? function(){
+        openAppConfirmModal('Clear your drafts?', 'Everything in this chat will be removed from all your devices. This can\'t be undone.', 'Clear', function(){ data(); conversationMessages[ID] = []; refreshConvoLogIfOpen(ID); listLook(); queueSaveUserState(); });
+      } : null, 'red']]);
+    });
+
+    function last(){ var l = attempt(msgs, []); return l[l.length - 1]; }
+    function text(m){ if (!m) return 'Text yourself. Only you can see it'; if (m.text) return meetingChatParse(m.text).body; if (m.voice) return '\ud83c\udfa4 Voice message'; var a = (m.attachments || [])[0]; return !a ? '' : /^image\//.test(a.type || '') ? '\ud83d\udcf7 Photo' : /^stitch\//.test(a.type || '') ? convoAttachmentPreviewText(m.attachments, true, '') : '\ud83d\udcce ' + (a.name || 'File'); }
+    function rowHTML(){
+      var m = last(), act = on() && attempt(function(){ return $('app-shell').classList.contains('messaging-split'); }, false);
+      return '<div class="mg-row sx-trow flex items-center gap-4 px-5 cursor-pointer' + (act ? ' convo-active' : '') + '" onclick="DR.open()"><div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"><span class="sx-me">' + ic('note', 22) + '</span></div>' +
+        '<div class="mg-mid flex-1 min-w-0"><div class="font-semibold text-sm text-gray-700">' + NM + '</div><div class="text-xs text-gray-500 truncate">' + previewWithIconHTML(text(m)) + '</div></div>' +
+        '<div class="flex flex-col items-end gap-1 flex-shrink-0"><div class="mg-time text-[11px]">' + (m ? formatRequestTime(m.time) : '') + '</div></div></div>';
+    }
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden && on()) pull(); });
+    return {
+      name: NM, id: ID, pull: pull,
+      open: function(){ ready(); if (currentTab !== 3) switchTab(3); openConversation(ID); pull(); },
+      /* newest first like any chat; with nothing in it yet it waits just under Stittch Tutor */
+      place: function(rows, list, tk){
+        var m = last(), k = 0; if (uid() && pulled !== uid()) { pulled = uid(); setTimeout(pull, 0); }
+        if (!m) { rows.splice(tk + 1, 0, rowHTML()); return; }
+        while (k < list.length && list[k].pinned) k++;
+        while (k < list.length && (Number(list[k]._actAt) || Number(list[k]._lastMsgAt) || 0) > m.time) k++;
+        var tAt = lastInfo().at, p = k + (tk < k || (tk === k && (!tAt || tAt > m.time)) ? 1 : 0); rows.splice(p, 0, rowHTML());
+      }
+    };
+  })();
 })();

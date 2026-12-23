@@ -1998,7 +1998,7 @@ try {
           x.strokeStyle = 'rgba(30,144,255,0.45)'; x.lineWidth = 2; x.strokeRect(36, 36, W - 72, H - 72);
           x.strokeStyle = 'rgba(30,144,255,0.25)'; x.lineWidth = 1.2; x.strokeRect(50, 50, W - 100, H - 100);
           x.textBaseline = 'alphabetic'; x.textAlign = 'center';
-          const lw0 = (await courseCertLoadImg('assets/stittch-logo.png')) || (await courseCertLoadImg('assets/stitch-wordmark.png'));
+          const lw0 = (await courseCertLoadImg('assets/stittch-logo.png?v=7')) || (await courseCertLoadImg('assets/stitch-wordmark.png?v=8'));
           x.save(); x.translate(0, -90);
           // heading
           x.fillStyle = '#1e90ff'; let hs = 92; x.font = hs + 'px Gendy, Montserrat, sans-serif';
@@ -2034,7 +2034,7 @@ try {
           x.fillText(new Date(doneOn || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), dX, sy - 14);
           x.fillStyle = '#6b7280'; x.font = '400 20px Montserrat, sans-serif'; x.fillText('Date of completion', dX, sy + 38);
           // small Stittch logo + wordmark sitting just above the certificate number
-          if (lw0) { const lh = 32, lw = lw0.width * lh / lw0.height; x.drawImage(lw0, CX - lw / 2, H - 62 - 22 - lh, lw, lh); }
+          if (lw0) { const lh = 42, lw = lw0.width * lh / lw0.height; x.drawImage(lw0, CX - lw / 2, H - 62 - 22 - lh, lw, lh); }
           x.fillStyle = '#9ca3af'; x.font = '400 17px Montserrat, sans-serif';
           x.fillText('Certificate no. ' + String(c.id).slice(-6).toUpperCase() + '-' + name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase(), CX, H - 62);
           return cv;

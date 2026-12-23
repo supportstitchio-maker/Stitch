@@ -384,6 +384,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           else if (kind === 'myContacts') { ov.innerHTML = myContactsHTML(); if (typeof refreshAllContactPhotos === 'function') refreshAllContactPhotos(); }
           else if (kind === 'newCollaboration') ov.innerHTML = newCollaborationHTML();
           else if (kind === 'forwardMessage') ov.innerHTML = forwardMessageHTML();
+          else if (kind === 'editMessage') { ov.innerHTML = editMessageHTML(); editMessageAfterOpen(); }
           else if (kind === 'profileAnalytics') ov.innerHTML = profileAnalyticsHTML();
           else if (kind === 'careerAnalytics') ov.innerHTML = careerAnalyticsHTML();
           else if (kind === 'careerMenu') ov.innerHTML = careerMenuPageHTML();

@@ -1,5 +1,5 @@
 // Only offline.html is cached
-const OFFLINE_CACHE = 'stitch-offline-v905';
+const OFFLINE_CACHE = 'stitch-offline-v913';
 const OFFLINE_URL = '/offline.html';
 
 // Runtime cache for user-uploaded media (profile photos, post/glimpse images & videos,
@@ -191,7 +191,7 @@ self.addEventListener('push', (event) => {
     // The sender's profile picture when there is one (data.avatar), then a post thumbnail, then the logo
     // No large icon when there is no sender picture: the app logo already shows as the notification's app icon, so repeating it on the right looked doubled
     icon: (payload.data && (payload.data.avatar || payload.data.thumb)) || undefined,
-    badge: '/assets/badge-96.png?v=2',
+    badge: '/assets/badge-96.png?v=7',
     vibrate: isCall ? [400, 200, 400, 200, 400, 200, 400] : [150],
   };
 
