@@ -135,7 +135,7 @@
   .ws-srcs .filter-pill{color:#1e90ff !important;border:1.5px solid #1e90ff !important;background:transparent !important}
   .ws-srcs .filter-pill svg{color:#1e90ff;stroke:#1e90ff}
   /* Sheet buttons: the app's blues (dodger blue to royal blue), squircle corners */
-  #ws-sheet .ws-cta,#ws-sheet .ws-btn{background:#111111 !important;color:#ffffff !important;box-shadow:none !important}body.dark-mode #ws-sheet .ws-cta,body.dark-mode #ws-sheet .ws-btn{background:#3a3a3a !important;color:#ffffff !important;box-shadow:none !important}
+  #ws-sheet .ws-cta,#ws-sheet .ws-btn{background:#1e90ff !important;color:#ffffff !important;box-shadow:none !important}body.dark-mode #ws-sheet .ws-cta,body.dark-mode #ws-sheet .ws-btn{background:#3a3a3a !important;color:#ffffff !important;box-shadow:none !important}
   @supports (corner-shape:squircle){#ws-sheet .ws-btn,#ws-sheet .ws-cta{corner-shape:squircle;border-radius:999px}}
   .ws-hdr-sub{margin:-6px 0 12px;text-align:left;font-size:11px;line-height:1.2}
   .ws-dot{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#ef4444}
@@ -196,8 +196,8 @@
   body.dark-mode .ws-live-call .call-min-card .text-gray-900{color:var(--ws-ink) !important}
   body.dark-mode .ws-live-call .call-min-card .text-gray-500,body.dark-mode .ws-live-call .call-min-card .call-min-actions button{color:var(--ws-sub) !important}
   .ws-live{position:relative;margin:12px 0 16px;background:var(--ws-bg);border-radius:20px;box-shadow:0 8px 24px rgba(11,31,63,.14);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .ws-btn{background:#111111;color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:10px 22px}
-  .ws-cta{display:block;width:100%;background:#111111;color:#fff;font-weight:700;border-radius:999px;padding:16px;text-align:center;font-size:15px;margin:14px 0}
+  .ws-btn{background:#1e90ff;color:#fff;font-weight:700;font-size:14px;border-radius:999px;padding:10px 22px}
+  .ws-cta{display:block;width:100%;background:#1e90ff;color:#fff;font-weight:700;border-radius:999px;padding:16px;text-align:center;font-size:15px;margin:14px 0}
   body.dark-mode .ws-cta{background:#3a3a3a}
   .ws-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ws-line);cursor:pointer}
   .ws-ft{width:42px;height:42px;border-radius:12px;color:#fff;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -3335,7 +3335,7 @@
   body.dark-mode .qz-pill.on{background:rgba(30,144,255,.16);border-color:#1e90ff;color:#60a5fa}
   @supports (corner-shape:squircle){.qz-pill{corner-shape:squircle;border-radius:28px}}
   .qz-more{margin-top:14px}
-  .qz-cta{width:100%;height:50px;border:0;background:#111111;color:#fff;font-family:'Gendy','Montserrat',sans-serif;font-weight:700;font-size:16px;border-radius:25px;cursor:pointer}
+  .qz-cta{width:100%;height:50px;border:0;background:#1e90ff;color:#fff;font-family:'Gendy','Montserrat',sans-serif;font-weight:700;font-size:16px;border-radius:25px;cursor:pointer}
   .qz-cta:disabled{opacity:.5;cursor:default}
   @supports (corner-shape:squircle){.qz-cta{corner-shape:squircle;border-radius:36px}}
   .qz-sticky{position:sticky;bottom:12px;z-index:5;margin-top:18px}

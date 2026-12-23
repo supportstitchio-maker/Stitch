@@ -2085,7 +2085,6 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         function qrPillHTML(kind, icon, label, onclick, primary){
           return `
             <button type="button" data-qr="${kind}" onclick="${onclick}" class="flow-pill qr-pill ${primary ? 'flow-pill-go qr-share' : 'flow-pill-back'}">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${QR_PILL_PATHS[icon]}</svg>
               <span class="qr-lbl">${label}</span>
             </button>`;
         }
@@ -2123,7 +2122,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           const hint = mine ? 'Anyone can scan this to open<br>your profile on Stittch' : 'Scan this to open<br>this profile on Stittch';
           return `
             <div class="flex-1 flex flex-col overflow-y-auto" style="background:${t.page};">
-              ${overlayHeader(title, '20px', null, null, { deskCrumb: [['Profile', 'overlayGoBack()'], [title]] })}
+              ${overlayHeader(title, '20px', null, null, { close: true, deskCrumb: [['Profile', 'overlayGoBack()'], [title]] })}
               <div class="flex-1 flex flex-col items-center px-6" style="padding-top:44px;">
                 <div id="${codeId}" role="img" aria-label="${mine ? 'Your Stittch profile QR code' : 'Stittch profile QR code'}" class="relative flex items-center justify-center" style="width:288px;height:288px;max-width:100%;margin:0 auto;">
                   <div class="qr-skel skel-shimmer" aria-hidden="true"></div>

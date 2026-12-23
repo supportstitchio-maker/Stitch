@@ -5311,7 +5311,7 @@ body.dark-mode .nrow-in.sel{ background:#1d2740 !important; }
   /* sun / moon pair */
   #dnav-themepair{ display:flex; flex-direction:column; gap:4px; }
   #desktop-nav .dn-th{ width:46px; height:42px; border-radius:14px !important; }
-  body:not(.dark-mode) #desktop-nav #dnav-theme-light, body.dark-mode #desktop-nav #dnav-theme-dark{ background:#0f172a !important; color:#fff !important; box-shadow:none; transform:none; }
+  body:not(.dark-mode) #desktop-nav #dnav-theme-light, body.dark-mode #desktop-nav #dnav-theme-dark{ background:#1e90ff !important; color:#fff !important; box-shadow:none; transform:none; }
   body.dark-mode #desktop-nav #dnav-theme-dark{ background:#3a3a3a !important; }
   #desktop-nav .dnav-profile{ width:50px; height:50px !important; min-height:0 !important; padding:0 !important; border-radius:50% !important; background:transparent !important; display:flex; align-items:center; justify-content:center; }
   #desktop-nav .dnav-profile:hover{ background:transparent !important; transform:scale(1.06); }
@@ -7248,7 +7248,7 @@ body.dark-mode .filter-pill.on, html.dark-mode .filter-pill.on{ border-color:#1e
 .sp-still{ background:#fff !important; color:#111827 !important; border:1px solid rgba(0,0,0,0.06) !important; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.18) !important; }
 .sp-still b{ color:#111827; font-weight:600; }
 .sp-still span span{ color:#6b7280; opacity:1; }
-.sp-still .sp-go{ background:#111827; color:#fff; }
+.sp-still .sp-go{ background:#1e90ff; color:#fff; }
 body.dark-mode .sp-still, html.dark-mode .sp-still{ background:#1e1e1e !important; color:#fff !important; border:1px solid rgba(255,255,255,0.08) !important; box-shadow:0 10px 30px rgba(0,0,0,0.5) !important; }
 body.dark-mode .sp-still b, html.dark-mode .sp-still b{ color:#fff; }
 body.dark-mode .sp-still span span, html.dark-mode .sp-still span span{ color:#9a9a9a; }
@@ -8010,10 +8010,10 @@ body:not(.dark-mode) .mh-act.mh-act:not(.out), body.dark-mode .mh-act.mh-act:not
   background:#1e90ff !important; color:#fff !important; border-color:transparent !important; box-shadow:none !important; }
 
 body.dark-mode .ws-btn{ background:#3a3a3a; color:#fff; }
-/* Join / Return / Start pills on call and live cards: black (grey in dark mode), same as the workspace */
-.ws-btn, .ws-cta{ background:#111111; color:#fff; }
-.call-min-card button[style*="background:#1e90ff"], #call-minimized-banner button[style*="background:#1e90ff"], #lecture-inline-panel button[style*="background:#1e90ff"]{ background:#111111 !important; color:#fff !important; }
-.call-min-card button[style*="rgba(30,144,255"]{ background:rgba(17,17,17,0.08) !important; color:#111111 !important; }
+/* Join / Return / Start pills on call and live cards: blue (grey in dark mode), same as the workspace */
+.ws-btn, .ws-cta{ background:#1e90ff; color:#fff; }
+.call-min-card button[style*="background:#1e90ff"], #call-minimized-banner button[style*="background:#1e90ff"], #lecture-inline-panel button[style*="background:#1e90ff"]{ background:#1e90ff !important; color:#fff !important; }
+.call-min-card button[style*="rgba(30,144,255"]{ background:rgba(30,144,255,0.12) !important; color:#1e90ff !important; }
 body.dark-mode .ws-cta{ background:#3a3a3a; }
 body.dark-mode .call-min-card button[style*="background:#1e90ff"], body.dark-mode #call-minimized-banner button[style*="background:#1e90ff"], body.dark-mode #lecture-inline-panel button[style*="background:#1e90ff"]{ background:#3a3a3a !important; color:#fff !important; }
 body.dark-mode .call-min-card button[style*="rgba(30,144,255"]{ background:rgba(255,255,255,0.1) !important; color:#f2f2f2 !important; }
@@ -13484,24 +13484,23 @@ html body.dark-mode .ds-chip.on{ box-shadow:none !important; border-color:#1e90f
   html body .hdr-circ:hover:not(#_), html body .ai-header-pill:hover, html body .ai-header-pill-group:hover{ box-shadow:none !important; }
 }
 
-/* ===== Black vs blue rule =====
-   Blue = brand, selected, active (nav, chips, Continue pills).
-   Black = the one main action on calm, task-style screens: flashcards, quizzes, bottom-sheet confirm buttons.
+/* ===== Button colours =====
+   Blue = brand, selected, active, and the one main action on every screen. No black buttons.
    Secondary buttons on those screens are outlined. Grey (#3a3a3a) in dark mode, like the other black buttons. */
-html body .sheet-pill.sheet-pill-go{ background:#111111 !important; color:#fff !important; box-shadow:none; }
-html body .sheet-pill.sheet-pill-go:active{ background:#000 !important; box-shadow:none; }
-@media (hover:hover){ html body .sheet-pill.sheet-pill-go:hover{ background:#262626 !important; } }
+html body .sheet-pill.sheet-pill-go{ background:#1e90ff !important; color:#fff !important; box-shadow:none; }
+html body .sheet-pill.sheet-pill-go:active{ background:#1678d8 !important; box-shadow:none; }
+@media (hover:hover){ html body .sheet-pill.sheet-pill-go:hover{ background:#1a85ee !important; } }
 html body.dark-mode .sheet-pill.sheet-pill-go{ background:#3a3a3a !important; color:#fff !important; }
 html body.dark-mode .sheet-pill.sheet-pill-go:active{ background:#2a2a2a !important; }
 
-.ink-btn{ background:#111111; color:#fff; box-shadow:none; transition:transform .12s ease, background-color .12s ease; }
-.ink-btn:active{ transform:scale(.98); background:#000; }
+.ink-btn{ background:#1e90ff; color:#fff; box-shadow:none; transition:transform .12s ease, background-color .12s ease; }
+.ink-btn:active{ transform:scale(.98); background:#1678d8; }
 body.dark-mode .ink-btn{ background:#3a3a3a; }
 
 /* Per-deck / per-quiz "Study" and "Start" buttons: outlined, so only the big button is solid black */
 @media (max-width:1099px){
-  html body .ws-btn.ws-btn-ghost{ background:transparent !important; color:#111111 !important; border:1.5px solid #111111 !important; box-shadow:none !important; }
-  html body .ws-btn.ws-btn-ghost:active{ background:rgba(17,17,17,.06) !important; }
+  html body .ws-btn.ws-btn-ghost{ background:transparent !important; color:#1e90ff !important; border:1.5px solid #1e90ff !important; box-shadow:none !important; }
+  html body .ws-btn.ws-btn-ghost:active{ background:rgba(30,144,255,.1) !important; }
   html body.dark-mode .ws-btn.ws-btn-ghost{ background:transparent !important; color:#f2f2f2 !important; border-color:rgba(255,255,255,.4) !important; }
   html body.dark-mode .ws-btn.ws-btn-ghost:active{ background:rgba(255,255,255,.08) !important; }
 }
@@ -14940,7 +14939,7 @@ body.dark-mode .cxq-card .nt{ color:#d1d5db; }
 .cxq-card .nt .cxq-grade{ display:flex; align-items:center; gap:10px; }
 .cxq-card .nt .cxq-grade .cxq-in{ width:110px; margin-bottom:10px; }
 .cxq-card .nt .cxq-grade em{ font-style:normal; font-size:13px; color:#6b7a90; margin-bottom:10px; }
-.cxq-card .nt .cxq-save{ width:100%; padding:11px 0; border-radius:12px; background:#111827; color:#fff; font-family:'Gendy','Montserrat',sans-serif; font-size:15px; }
+.cxq-card .nt .cxq-save{ width:100%; padding:11px 0; border-radius:12px; background:#1e90ff; color:#fff; font-family:'Gendy','Montserrat',sans-serif; font-size:15px; }
 @supports (corner-shape:squircle){ .cxq-card .nt .cxq-save{ border-radius:20px; corner-shape:squircle; } }
 body.dark-mode .cxq-card .nt .cxq-in{ border-color:#2f2f32 !important; color:#f2f2f2; }
 body.dark-mode .cxq-card .nt .cxq-save{ background:#f2f2f2; color:#111827; }

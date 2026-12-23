@@ -59,7 +59,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         function careerIconsHTML(){
           const on = jobsSub === 'saved';
           return `<button type="button" id="career-saved-btn" onclick="careerSavedTap()" aria-label="Saved" title="Saved" aria-pressed="${on}">${careerIc('<path d="m18 20-6-3.6L6 20V5.500a1.500 1.500 0 0 1 1.500-1.500h9a1.500 1.500 0 0 1 1.500 1.500z"/>', on)}</button>
-            <button type="button" id="career-post-btn" onclick="careerPostTap()" aria-label="Post an opportunity" title="Post an opportunity">${careerIc('<path d="M12 5v14M5 12h14"/>')}</button>
+            <button type="button" id="career-post-btn" onclick="morphPlusIcon('career-plus-icon');careerPostTap()" aria-label="Post an opportunity" title="Post an opportunity"><span id="career-plus-icon" class="plus-morph-icon is-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span></button>
             ${careerMenuPaidItemHTML().trim() ? `<button type="button" id="career-dashes-btn" onclick="toggleCareerMenu()" aria-label="More" title="More">${careerIc('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>')}</button>` : ''}`;
         }
         function careerIconsSync(){ const w = document.getElementById('career-icons'); if (w) w.innerHTML = careerIconsHTML(); }

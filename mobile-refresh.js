@@ -161,7 +161,20 @@
   });
 
   /* ---------- Profiles ---------- */
-  var tabBar = function(tabs, on, fn){ return tabs.map(function(t){ return '<button type="button" onclick="' + fn + '(\'' + t[0] + '\')" class="mr-tab' + (on === t[0] ? ' on' : '') + '">' + t[1] + '</button>'; }).join(''); };
+  // Posts, Reposts, Saved (and Teaches) are icons; the names stay as labels for screen readers and on hover
+  var TI = {
+    posts: '<rect x="3.500" y="3.500" width="17" height="17" rx="2"/><path d="M9.200 3.500v17M14.800 3.500v17M3.500 9.200h17M3.500 14.800h17"/>',
+    reposts: '<path d="M14.800 2.800 18 6l-3.200 3.200"/><path d="M5 13V9.500A3.500 3.500 0 0 1 8.500 6H18"/><path d="M9.200 21.200 6 18l3.200-3.200"/><path d="M19 11v3.500a3.500 3.500 0 0 1-3.500 3.500H6"/>',
+    saved: '<path d="M18.500 20.500 12 15.600l-6.500 4.900V5a1.500 1.500 0 0 1 1.500-1.500h10A1.500 1.500 0 0 1 18.500 5z"/>',
+    courses: '<path d="m2.500 9 9.500-4.500L21.500 9 12 13.500z"/><path d="M6.500 11v5c1.500 1.500 3.300 2.200 5.500 2.200s4-.7 5.500-2.200v-5M21.500 9v5.500"/>'
+  };
+  // the open tab is drawn solid, like a pressed button
+  var TON = {
+    posts: [0, 1, 2].map(function(r){ return [0, 1, 2].map(function(c){ return '<rect x="' + (3 + c * 6.5) + '" y="' + (3 + r * 6.5) + '" width="5" height="5" rx="1" fill="currentColor" stroke="none"/>'; }).join(''); }).join(''),
+    saved: TI.saved.replace('<path', '<path fill="currentColor"')
+  };
+  var tabIc = function(k, on){ return '<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ((on && TON[k]) || TI[k]) + '</svg>'; };
+  var tabBar = function(tabs, on, fn){ return tabs.map(function(t){ return '<button type="button" onclick="' + fn + '(\'' + t[0] + '\')" class="mr-tab mr-ti' + (on === t[0] ? ' on' : '') + '" aria-label="' + t[1] + '" title="' + t[1] + '" aria-pressed="' + (on === t[0]) + '">' + tabIc(t[0], on === t[0]) + '</button>'; }).join(''); };
   onPhone('profileTabsHTML', function(){ return tabBar([['posts', 'Posts'], ['reposts', 'Reposts'], ['saved', 'Saved']], profileTab, 'profileTabSwitch'); });
   onPhone('profileScreenHTML', function(old, ov){
     return old(ov).replace('>My Network<', '>Network<');
@@ -194,7 +207,7 @@
     var mail = String(Icon('mail', 'w-4 h-4')), was = old; old = function(q){ return was(q).split(mail + ' Message').join(ic('sms', 18) + ' Message'); };   // the app's messaging icon, not an envelope
     if (!p.connected) return old(p);
     var c = convoArrays().flat().find(function(x){ return x.otherUserId && String(x.otherUserId) === String(p.id); }); if (!c) return old(p);
-    return old(p).replace(/(<button onclick="togglePersonProfileMenu\(\)")/, '<button type="button" class="hdr-circ mr-pcall" onclick="startCall(\'' + escapeForJsAttr(c.id) + '\',\'audio\')" aria-label="Call">' + ic('phone', 20) + '</button>$1');
+    return old(p).replace(/(<button id="pp-more-btn")/, '<button type="button" class="hdr-circ mr-pcall" onclick="startCall(\'' + escapeForJsAttr(c.id) + '\',\'audio\')" aria-label="Call">' + ic('phone', 20) + '</button>$1');
   });
 
   /* ---------- Notifications: Accept and Decline in words ---------- */

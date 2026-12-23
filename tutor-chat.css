@@ -100,7 +100,7 @@ body.dark-mode .tc-card{color:#d9dde3}
 .tc-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.tc-pc{font:400 28px/1 var(--sx-g);color:var(--sx-blue)}
 .tc-bar{height:5px;border-radius:9px;background:#e3f0fe;margin:10px 0 12px;overflow:hidden}body.dark-mode .tc-bar{background:#3a3a3d}.tc-bar i{display:block;height:5px;border-radius:9px;background:var(--sx-prog);transition:width .25s}
 .tc-flip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:190px;padding:18px;border:1px solid var(--sx-line);border-radius:26px;background:var(--sx-card);text-align:center;color:var(--sx-ink)}
-.tc-flip span{font:400 26px/1.25 var(--sx-g);overflow-wrap:anywhere}.tc-flip.back span{font:400 15.5px/1.5 var(--sx-i)}
+.tc-flip span{font:400 19px/1.35 var(--sx-g);overflow-wrap:anywhere}.tc-flip.back span{font:400 14.5px/1.5 var(--sx-i)}
 .tc-acts{display:flex;gap:8px;margin-top:12px}
 .tc-bt{flex:1 1 auto;min-width:0;white-space:nowrap;padding:10px 6px;border-radius:16px;background:var(--sx-soft);color:#1f2937;font:600 13.5px/1.2 var(--sx-g);text-align:center;border:0}body.dark-mode .tc-bt{color:#f2f2f2}
 html:not(#_):not(#__) body .tc-bt.b{background:var(--sx-fill)!important;color:#fff!important}.tc-bt:disabled{opacity:.65}
@@ -240,3 +240,23 @@ html:not(#_):not(#__):not(#___):not(#____) body.dark-mode #overlay .mr-node.cur>
 html:not(#_):not(#__):not(#___):not(#____) body.dark-mode #overlay .mr-node.cur>i path{stroke:currentColor!important}
 }
 html:not(#_):not(#__):not(#___):not(#____) body.dark-mode #edit-msg-save{background:#38383b!important;color:#fff!important}
+.tc-flip span.lg{font-size:16.5px}
+/* Profile tabs as icons */
+.mr-tab.mr-ti{display:inline-flex!important;align-items:center;justify-content:center}
+.mr-tab.mr-ti svg{display:block;width:25px;height:25px;stroke-width:1.5}
+.mr-tab.mr-ti.on svg{stroke-width:2}
+@media (min-width:1100px){html body .mr-tab.mr-ti.mr-ti.mr-ti.mr-ti{padding:9px 16px 11px;margin-right:14px}}
+html:not(#_):not(#__) body.dark-mode .mr-tab.mr-ti{color:#8e8e93!important}
+html:not(#_):not(#__) body.dark-mode .mr-tab.mr-ti.on{color:#fff!important}
+/* short bar under the open one */
+html:not(#_):not(#__) body .mr-tab.mr-ti{position:relative;box-shadow:none!important}
+html:not(#_):not(#__) body .mr-tab.mr-ti.on::after{content:'';position:absolute;left:50%;bottom:-1px;width:70px;height:2.5px;margin-left:-35px;border-radius:2px;background:currentColor}
+@media (min-width:1100px){html:not(#_):not(#__) body .mr-tab.mr-ti.on::after{width:44px;margin-left:-22px}}
+/* Someone else's profile: X in line with the photo; the block icon is red once they are blocked */
+html:not(#_):not(#__) body .pp-mhdr .pp-x{margin-left:-7px!important}
+html:not(#_):not(#__):not(#___) body #pp-more-btn.is-blk{color:#ef4444!important}
+html:not(#_):not(#__):not(#___) body #pp-more-btn.is-blk svg{color:#ef4444!important;stroke:#ef4444!important}
+html:not(#_):not(#__) body #profile-tab-content>.text-center{padding:44px 0!important}
+/* Jobs: the same plus as the feed */
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) body #career-plus-icon,html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) body #career-plus-icon svg{width:24.5px!important;height:24.5px!important}
+

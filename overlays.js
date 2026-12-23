@@ -726,7 +726,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           return `${deskCrumbHTML}
             <div class="flex-shrink-0 w-full ov-sticky-head${opts.deskCrumb ? ' ov-has-dcrumb' : ''}${opts.deskBig ? ' ov-desk-big' : ''}"${padStyle}${opts.hideOnScroll ? ' data-hos="1"' : (opts.hideOnScroll === false ? ' data-hos-off="1"' : '')}>
               <div class="max-w-2xl mx-auto px-5${pbClass} flex items-center gap-4"${pbStyle}>
-                <button onclick="${backAction || 'overlayGoBack()'}">${gradIcon(IconBold(icon || 'back','w-5 h-5'))}</button>
+                <button onclick="${backAction || 'overlayGoBack()'}"${opts.close ? ' aria-label="Close" class="ov-x"' : ''}>${gradIcon(opts.close ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>' : IconBold(icon || 'back','w-5 h-5'))}</button>
                 <div class="font-semibold ${titleSize} font-display grad-text${titleClass}">${title}</div>
               </div>
             </div>`;
@@ -3558,7 +3558,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             document.body.appendChild(host);
             // Desktop: open right under the three dots that were tapped (not wherever the page happens to put it)
             try {
-              const dots = document.querySelector('[aria-label="More"][onclick*="togglePersonProfileMenu"]');
+              const dots = document.getElementById('pp-more-btn');
               const sheet = host.querySelector('[style*="z-index:11001"]');
               if (dots && sheet && typeof window.dskAnchorMenu === 'function') window.dskAnchorMenu(sheet, dots);
             } catch (e) {}
@@ -3575,6 +3575,16 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (isPersonProfileBlocked(p)) unblockAccount(p.name);
           else blockAccount(p.name, p.icon, p.avatarBg, p.photo, p.id);
           renderPersonProfile();
+        }
+
+        // The block icon beside Connect / Message. It always asks first. Someone in your network gets a short menu instead: Block, or
+        // only remove them. Sharing is the QR button at the top.
+        function personProfileBlockTap(){
+          const p = viewedProfile;
+          if (!p) return;
+          const blocked = isPersonProfileBlocked(p), first = String(p.name || 'this person').split(' ')[0];
+          if (p.connected) { togglePersonProfileMenu(); return; }
+          openAppConfirmModal((blocked ? 'Unblock ' : 'Block ') + first + '?', blocked ? 'They will be able to find and message you again.' : 'You will not see each other\u2019s posts, and they cannot message you.', blocked ? 'Unblock' : 'Block', togglePersonProfileBlock);
         }
 
         // ---- LinkedIn-style pill row: Connect/Message/Pending on the left, a round "..." dots
@@ -3599,7 +3609,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           return `
             <div id="person-profile-action-row" class="flex items-center gap-2 mb-4 relative">
               ${pills}
-              <button onclick="togglePersonProfileMenu()" aria-label="More" class="hdr-circ" style="color:#374151;">${IconBold('dots','w-5 h-5')}</button>
+              <button id="pp-more-btn" onclick="personProfileBlockTap()" aria-label="${isPersonProfileBlocked(p) ? 'Unblock' : 'Block'}" title="${isPersonProfileBlocked(p) ? 'Unblock' : 'Block'}" class="hdr-circ${isPersonProfileBlocked(p) ? ' is-blk' : ''}" style="color:#374151;"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.700 5.700 12.600 12.600"/></svg></button>
             </div>`;
         }
 
@@ -3612,8 +3622,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             { onclick: "togglePersonProfileMenu(); togglePersonProfileBlock();", icon: 'block', label: blocked ? 'Unblock' : 'Block', cls: 'text-red-500' }
           ];
           if (p.connected) {
-            rows.push({ onclick: "togglePersonProfileMenu(); removeConnectionWithViewedProfile();", icon: 'trash', label: 'Remove', cls: 'text-red-500' });
+            rows.push({ onclick: "togglePersonProfileMenu(); removeConnectionWithViewedProfile();", icon: 'trash', label: 'Remove from network', cls: 'text-red-500' });
           }
+          rows.shift();   // Share: the QR button at the top does that
           return classMenuSheetHTML('togglePersonProfileMenu', rows);
         }
 
@@ -3687,7 +3698,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             <div class="flex-1 overflow-y-auto" aria-hidden="true">
               <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${sh('64px', 14)}<i>|</i>${sh('110px', 14)}</div></div>
               <div class="px-5 pb-3 flex items-center gap-1 relative pp-mhdr" style="padding-top:var(--top-safe-pad);">
-                <button onclick="overlayGoBack()" class="w-10 h-10 flex items-center justify-center">${gradIcon(IconBold('back','w-5 h-5'))}</button>
+                <button onclick="overlayGoBack()" aria-label="Close" class="w-10 h-10 flex items-center justify-center pp-x">${gradIcon('<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>')}</button>
               </div>
               <div class="p-5">
                 <div class="flex items-center gap-5 mb-4">
@@ -3739,7 +3750,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               try { const act = document.querySelector('#desktop-nav #dnav-main-list .dnav-item.dnav-active'); const lab = act && act.querySelector('.dside-label'); section = (lab && lab.textContent.trim()) || (act && act.getAttribute('title')) || section; } catch (e) {}
               return `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="overlayGoBack()">${escapeHtml(section)}</button><i>|</i><b>${escapeHtml(p.name || 'Stittch member')}</b></div></div>
               <div class="px-5 pb-3 flex items-center gap-1 relative pp-mhdr" style="padding-top:var(--top-safe-pad);">
-                <button onclick="overlayGoBack()" class="w-10 h-10 flex items-center justify-center">${gradIcon(IconBold('back','w-5 h-5'))}</button>
+                <button onclick="overlayGoBack()" aria-label="Close" class="w-10 h-10 flex items-center justify-center pp-x">${gradIcon('<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>')}</button>
               </div>`;
             })()}
             <div class="p-5">
