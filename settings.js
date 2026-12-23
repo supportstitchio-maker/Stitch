@@ -250,7 +250,7 @@ let appPrefs = {
               `Stittch is a community, study and career platform for students. It includes spaces and courses, study notes, flashcards, quizzes and exams, a feed with short-lived "glimpses" (stories), messaging, voice and video calls, an AI study assistant called Stittch Bot, Stittch Tutor (a study workspace that answers from your own sources and draws diagrams), an Opportunities and Career Space for internships, courses and jobs, and paid features such as tokens, rewards and Stittch Pro, described in section 7.`
             ]],
             ['2. Eligibility', [
-              `To use Stittch you must be at least 16 years old, provide accurate information when you sign up, have a working email address, and not have been previously suspended or removed from the Service. If you are under 18, you confirm that you have your parent or guardian's permission to use Stittch where the law requires it.`,
+              `To use Stittch you must be at least 13 years old, provide accurate information when you sign up, have a working email address, and not have been previously suspended or removed from the Service. If you are under 18, you confirm that you have your parent or guardian's permission to use Stittch where the law requires it.`,
               `If you use Stittch on behalf of a school, business or organisation, you confirm that you have authority to accept these Terms for it.`
             ]],
             ['3. Your Account', [
@@ -360,7 +360,7 @@ let appPrefs = {
               `If you are not happy with how we handle your data, please contact us first. You also have the right to complain to the Data Protection Commission of Ghana.`
             ]],
             ['11. Children', [
-              `Stittch is for people aged 16 and over. We do not knowingly collect data from anyone younger. If you think a child under 16 has an account, email ${E} and we will delete it.`
+              `Stittch is for people aged 13 and over. We do not knowingly collect data from anyone younger. If you think a child under 13 has an account, email ${E} and we will delete it.`
             ]],
             ['12. Cookies, Local Storage and Analytics', [
               `We use your browser or device storage to keep you signed in and to remember your settings. We use PostHog for product analytics. It stores an identifier in your browser or device storage and records events such as sign-ins, payments and feature use. It does not use autocapture, identifies you only by an internal account ID (not your name or email), and masks inputs. Session replay is blocked on sensitive screens such as chat, calls, ID verification, payouts, CV and career pages, enrolment forms, settings and sign-in. We respect your browser's Do Not Track setting. We do not use advertising or cross-site tracking cookies.`,

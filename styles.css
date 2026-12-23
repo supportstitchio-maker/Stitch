@@ -1462,7 +1462,7 @@
           height:100%;
           width:0%;
           border-radius:9999px;
-          background:linear-gradient(135deg, var(--a-dodger), var(--a-royal));
+          background:var(--a-dodger);
           transition:width .25s ease;
         }
         body.dark-mode #auth-gate .auth-progress-seg{ background:rgba(255,255,255,0.14); }
@@ -1544,7 +1544,7 @@
           font-size:14.5px;
           letter-spacing:.01em;
           color:#fff;
-          background:linear-gradient(135deg, var(--a-dodger), var(--a-royal));
+          background:var(--a-dodger);
           cursor:pointer;
           box-shadow:none;
           transition:transform .08s ease, box-shadow .08s ease, filter .08s ease;
@@ -2067,7 +2067,7 @@
     --royal-dark:#2f4fb0;
     --dodger-light:#4fa4ff;
     --dodger-dark:#0f6fd1;
-    --brand-grad:linear-gradient(120deg,var(--dodger) 0%,var(--royal) 55%,var(--royal-dark) 100%);
+    --brand-grad:linear-gradient(var(--dodger),var(--dodger));
     --brand-grad-soft:linear-gradient(120deg,var(--dodger-light) 0%,var(--royal-light) 60%,var(--royal) 100%);
     --brand-grad-deep:linear-gradient(135deg,var(--navy) 0%,var(--royal-dark) 45%,var(--dodger-dark) 100%);
     --brand-mesh:
@@ -3240,7 +3240,7 @@ body.dark-mode #auth-gate.auth-compact-mode:not(.auth-verify-mode){
     height:100%;
     width:0%;
     border-radius:9999px;
-    background:linear-gradient(90deg, var(--a-dodger), var(--a-royal));
+    background:var(--a-dodger);
     transition:width .3s ease;
   }
   body.dark-mode #auth-gate .auth-stepbar-track{ background:rgba(255,255,255,0.16); }
@@ -16890,3 +16890,9 @@ html body .cx-addpill:not(#_):not(#__):active{ background:#f3f4f6 !important; }
 html body.dark-mode .cx-addpill:not(#_):not(#__){ border-color:#3a3a3d !important; color:#f2f2f2 !important; }
 html body.dark-mode .cx-addpill:not(#_):not(#__) svg{ color:#d4d4d8; }
 html body.dark-mode .cx-addpill:not(#_):not(#__):active{ background:#2a2a2d !important; }
+
+/* ===== One blue: anything still drawn with the Dodger to Royal blue gradient is plain Dodger blue (phone and desktop, light mode).
+   Dark mode keeps its own dark grey buttons. background-image only, so sizes, borders and text clipping are left alone ===== */
+html body:not(.dark-mode) [style*="gradient"][style*="#1e90ff" i][style*="#4169e1" i],
+html body:not(.dark-mode) [style*="gradient"][style*="rgb(30, 144, 255)"][style*="rgb(65, 105, 225)"]{ background-image:linear-gradient(#1e90ff,#1e90ff) !important; }
+html body:not(.dark-mode) :is(button,a)[style*="background:#4169e1" i], html body:not(.dark-mode) :is(.shx-primary,.shx-badge,.mt-row.mt-all,.nt-new,.nc-ck-on){ background-color:#1e90ff !important; }

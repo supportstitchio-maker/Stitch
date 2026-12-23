@@ -838,13 +838,16 @@
       (last ? '<button type="button" onclick="' + (nameFn || 'wsCTab(\'dashboard\')') + '">' + nm + '</button>' + sep + '<b>' + E(last) + '</b>' : '<b>' + nm + '</b>') + '</div>';
   }
   window.wsSpaceCrumb = spaceCrumb;
-  var WS_TRIG = { 'Workspace':'menu', 'Spaces':'plus', 'Courses':'dots', 'Library':'dotsh', 'Flashcards':'sliders', 'Quiz':'target', 'Summary':'ringdots', 'Saved':'menur', 'Diagrams':'dotgrid' };
+  var WS_TRIG = { 'Workspace':'menu', 'Spaces':'plus', 'Courses':'dots', 'Library':'dotsh', 'Resources':'menu', 'Flashcards':'sliders', 'Quiz':'target', 'Summary':'ringdots', 'Saved':'menur', 'Diagrams':'dotgrid' };
   function dotsBtn(n, key){
     /* the unread dot only shows on pages whose menu actually has the Notice Board in it */
     var hasNotice = (WS_MENUS[key] || [['home', 'tutor'], ['notice']]).some(function(g){ return g.indexOf('notice') >= 0; });
     if (!hasNotice || key === 'Courses' || key === 'Stittch Tutor') n = 0;
     return '<button class="ws-circ ws-hdr-dots" onclick="wsHomeMenu(event,\'' + String(key || '').replace(/[^\w ]/g, '') + '\')" aria-label="' + (key === 'Spaces' ? 'Create or join a space' : 'More options') + '" aria-haspopup="menu">' + I(WS_TRIG[key] || 'menu', 22) + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
   }
+  /* Phone design (mobile-refresh.js): only below 1100px and only when that file loaded */
+  function mrOn(){ return !!(window.MR && MR.ws && MR.on()); }
+  function drOn(){ return !!(window.DR && MR.ws && DR.on()); }   /* the desktop design */
   function header(title, sub, backFn, extraCls, moreBtn){
     var n = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0;
     var bell = '<button class="ws-circ" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
@@ -852,6 +855,7 @@
        a page that already has its own More button keeps the bell beside it */
     var bareBell = bell, homeBare = (!moreBtn && title === 'Workspace');
     if (!moreBtn) bell = dotsBtn(homeBare ? 0 : n, title);
+    else if (title === 'Stittch Tutor' && mrOn()) bell = MR.ws.mic();   /* phones: talk to the tutor from the header */
     var go = 'if(wsCloseNotices())return;' + (backFn || 'wsLeave()'), cb = function(t){ return '<button type="button" onclick="' + go + '">' + E(t) + '</button>'; }, sep = '<i>|</i>';
     var crumb = '<div class="ws-crumb">' + (title === 'Workspace' ? cb('Workspace') + sep + '<b>Overview</b>'
       : (view === 'tutor' && title !== 'Stittch Tutor' ? cb('Workspace') + sep + cb('Stittch Tutor') + sep + '<b>' + E(title) + '</b>' : cb('Workspace') + sep + '<b>' + E(title) + '</b>')) + '</div>';
@@ -883,7 +887,7 @@
     return '';
   }
   function dock(){
-    var d = function(k, ic){ return '<button class="' + ((view === k || (k === 'home' && view === 'spaces')) ? 'on' : '') + '" onclick="wsGo(\'' + k + '\')" aria-label="' + k + '">' + I(ic, 24) + '</button>'; };
+    var d = function(k, ic){ return '<button class="' + ((view === k || (k === 'home' && view === 'spaces')) ? 'on' : '') + '" onclick="wsGo(\'' + k + '\')" aria-label="' + k + '">' + (mrOn() ? MR.ws.dock(k) : I(ic, 24)) + '</button>'; };
     return '<div id="study-fab-wrap" class="ws-dock">' + d('home','home') + d('tutor','board') + d('courses','courses') + fab() + '</div>';
   }
   function spaceName(){ return 'Workspace'; }
@@ -1740,7 +1744,7 @@
   /* ---------- Home ---------- */
   function homeHTML(){
     var cs = classes(), last = lget('ws-tutor-last', null), nm = firstName();
-    return header('Workspace', '', '', 'ws-hdr-home') + homeDesk(cs, last, nm) + '<div class="ws-mob-only">' +
+    return header('Workspace', '', '', 'ws-hdr-home') + (drOn() ? DR.home(homeDesk(cs, last, nm), nm, last, srcs().length) : homeDesk(cs, last, nm)) + (mrOn() ? MR.ws.home(nm, last, srcs().length) : '<div class="ws-mob-only">' +
       '<h1 class="ws-h1 font-display">' + (nm ? 'Hello, ' + E(nm) : 'Hello') + '</h1><div class="ws-sub">' + E(wsQuote()) + '</div>' +
 
       '<div class="ws-h2">Continue with Stittch Tutor</div>' +
@@ -1752,7 +1756,7 @@
       '<button class="ws-tool" onclick="wsOpenSub(\'flashcards\')"><span class="i" style="color:#f7774a">' + I('card', 22) + '</span>Flashcards</button>' +
       '<button class="ws-tool" onclick="wsPractice()"><span class="i" style="color:#8b6cf0">' + I('ptest', 22) + '</span>Practice tests</button>' +
       '<button class="ws-tool" onclick="wsNotes()"><span class="i" style="color:#f59e0b">' + I('file', 22) + '</span>Notes</button>' +
-      '<button class="ws-tool" onclick="wsFocusTimer()"><span class="i" style="color:#1e90ff">' + I('focus', 22) + '</span>Focus timer</button></div>' + '</div>';
+      '<button class="ws-tool" onclick="wsFocusTimer()"><span class="i" style="color:#1e90ff">' + I('focus', 22) + '</span>Focus timer</button></div>' + '</div>');
   }
 
   /* Phone loading skeleton for the Workspace home, built from the same markup and classes as the real
@@ -1762,6 +1766,7 @@
     var t = function(txt){ return '<span class="sk sk-txt">' + E(txt) + '</span>'; };
     var hdr = header('Workspace', '', '', 'sk-ws-hdr');
     var tool = function(label){ return '<div class="ws-tool" style="pointer-events:none"><span class="i"><span class="sk" style="display:block;width:22px;height:22px;border-radius:7px"></span></span>' + t(label) + '</div>'; };
+    if (mrOn()) return hdr + MR.ws.homeSkeleton(nm, t);
     return hdr + '<div class="ws-mob-only sk-ws-mob">' +
       '<h1 class="ws-h1 font-display">' + t(nm ? 'Hello, ' + nm : 'Hello') + '</h1><div class="ws-sub">' + t('The work you do in silence will make') + '</div>' +
       '<div class="ws-h2">' + t('Continue with Stittch Tutor') + '</div>' +
@@ -2743,6 +2748,7 @@
   /* ----- Chat ----- */
   function msgHTML(m, i){
     if (m.r === 'u') return '<div class="ws-bub">' + E(m.t) + '</div>';
+    if (mrOn() || drOn()) return MR.ws.answer(m, i, i === T.msgs.length - 1, m.busy ? '' : rich(m.t), m.d ? diagHTML(m.d) : '');
     if (m.busy) return '<div class="ws-ans"><b class="ws-ans-name">Stittch Tutor</b><div class="ws-dots" style="margin-top:8px"><span></span><span></span><span></span></div></div>';
     return '<div class="ws-ans"><b class="ws-ans-name">Stittch Tutor</b>' + rich(m.t) +
       (m.d && diagHTML(m.d) ? '<div class="ws-blk" style="margin-top:8px">' + diagHTML(m.d) + '<div style="font-size:11px;color:#1e90ff;font-weight:600;margin-top:4px">Illustration \u00b7 ' + E(m.d.title) + '</div></div>' : '') +
@@ -2890,7 +2896,7 @@
     i.value = ''; T.draft = ''; wsGrow(); T.busy = true; if (!T.msgs.length) { T.title = q.slice(0, 42); lset('ws-tutor-last', { title: T.title }); }
     var wasDeep = !!T.deep; T.deep = false; updateDeep();
     T.msgs.push({ r: 'u', t: q }); var m = { r: 'a', busy: true, t: '' }; T.msgs.push(m); chatLog();
-    var list = readable();
+    var list = readable(); m.src = list.map(function(x){ return x.name; });   /* the [1], [2] in the answer point at these files */
     /* Earlier turns go as real chat messages (last 16), not pasted into the question */
     var prior = T.msgs.slice(0, -2).filter(function(x){ return !x.busy && !x.err && x.t; }).slice(-16)
       .map(function(x){ return { role: x.r === 'u' ? 'user' : 'assistant', content: x.t }; });
@@ -2927,7 +2933,7 @@
   }
   function wsPersistChat(){
     try {
-      var msgs = T.msgs.filter(function(x){ return !x.busy; }).slice(-80).map(function(x){ var o = { role: x.r === 'u' ? 'user' : 'bot', text: x.t || '' }; if (x.d) o.d = x.d; if (x.err) o.err = 1; return o; });
+      var msgs = T.msgs.filter(function(x){ return !x.busy; }).slice(-80).map(function(x){ var o = { role: x.r === 'u' ? 'user' : 'bot', text: x.t || '' }; if (x.d) o.d = x.d; if (x.err) o.err = 1; if (x.src && x.src.length) o.src = x.src; return o; });
       if (!msgs.some(function(x){ return x.role === 'user'; })) return;
       var list = sessList(), cur = T.sid ? list.filter(function(x){ return x.id === T.sid; })[0] : null;
       if (cur) { cur.messages = msgs; cur.at = Date.now(); }
@@ -2959,7 +2965,7 @@
   window.wsNewChat = function(){ wsStopMic(); if (T.busy) return; if (T.sub === 'history') { nav.pop(); syncBack(); } T.msgs = []; T.sid = null; T.title = ''; T.sub = 'chat'; render(); };
   window.wsOpenChat = function(id){
     var x = sessList().filter(function(k){ return k.id === id; })[0]; if (!x || T.busy) return; pushNav();
-    T.msgs = (x.messages || []).map(function(m){ return { r: m.role === 'user' ? 'u' : 'a', t: m.text || '', d: m.d || null, err: !!m.err }; });
+    T.msgs = (x.messages || []).map(function(m){ return { r: m.role === 'user' ? 'u' : 'a', t: m.text || '', d: m.d || null, err: !!m.err, src: m.src || null }; });
     T.sid = id; T.title = sessTitle(x); T.sub = 'chat'; view = 'tutor'; render(); chatLog();
   };
   window.wsDelChat = function(id){
@@ -3013,6 +3019,7 @@
     'Spaces':    [['practice', 'arena', 'focus']],
     'Courses':   [['newcourse'], ['notice']],
     'Library':   [['upload', 'paste']],
+    'Resources': [['upload', 'paste']],
     'Flashcards':[['quiz', 'summary']],
     'Quiz':      [['flash', 'summary']],
     'Summary':   [['savesum', 'dlsum']],
@@ -3128,6 +3135,7 @@
   };
   function libraryHTML(){
     var s = srcs(), n = s.length;
+    if (mrOn() || drOn()) return subHeaderT('Resources', '') + MR.ws.library(s);
     var h = subHeaderT('Library', n ? n + (n === 1 ? ' source' : ' sources') + ' your tutor learns from' : 'Add the material your tutor learns from');
     h += '<div class="ws-srcs"><div style="height:0"></div>' +
       (n ? s.map(function(x){ var k = (x.ext || 'doc');
@@ -3187,6 +3195,7 @@
     loadCosts();
     var PR = { summary: tk(costOf('chat')), diagrams: tk(costOf('chat')), cheat: tk(costOf('chat')), flashcards: costOf('ai_generate') + ' / source', practice: costOf('ai_generate') + ' / source', talk: costOf('talk') + ' / reply', video: tk(costOf('video_overview')), saved: 'Free' };
     var t = function(k, ic, c, bg, a, b){ return '<button class="ws-st" style="--tc:' + c + '" onclick="wsOpenSub(\'' + k + '\')"><span class="ic">' + I(ic, 22) + '</span>' + (PR[k] ? costPill(PR[k], k === 'saved') : '') + '<span><b>' + a + '</b><small>' + b + '</small></span></button>'; };
+    if (mrOn() || drOn()) return MR.ws.studio({ chat: costOf('chat'), gen: costOf('ai_generate'), talk: costOf('talk'), video: costOf('video_overview'), sources: srcs().length, saved: savedSums().length + T.diagrams.length + (T.ovs || []).length });
     return '<div class="ws-h2" style="margin-top:6px">Studio</div><div class="ws-stu">' +
       t('summary', 'lines', '#14804a', 'rgba(31,164,99,.14)', 'Summary', 'Key points in 1 min') + t('diagrams', 'tree', '#1673cc', 'rgba(30,144,255,.13)', 'Diagrams', 'Illustrated concepts') +
       t('saved', 'folder', '#6a4fd8', 'rgba(139,108,240,.15)', 'Saved', (function(){ ovSavedLoad(false); var n = (T.ovs || []).length, a = savedSums().length + T.diagrams.length; var bits = [], ps = function(k, w){ if (k) bits.push(k + ' ' + w + (k === 1 ? '' : 's')); }; ps(savedSums().length, 'summary'.replace(/y$/, '')); ps(T.diagrams.length, 'illustration'); ps(n, 'overview'); bits = bits.map(function(b){ return b.replace(/^(\d+) summar(s?)$/, function(m, k, pl){ return k + (pl ? ' summaries' : ' summary'); }); }); return (a + n) ? bits.slice(0, 2).join(' \u00b7 ') + (bits.length > 2 ? ' +' : '') : 'Summaries, illustrations, overviews'; })()) + t('flashcards', 'card', '#c4481f', 'rgba(247,119,74,.16)', 'Flashcards', cards ? cards + ' cards \u00b7 ' + decks + ' decks' : 'Made from your sources') + t('practice', 'pen', '#a0690a', 'rgba(245,158,11,.17)', 'Quiz', (cc.q ? cc.q + ' questions' : 'Mock tests from sources')) + t('cheat', 'book', '#b4286f', 'rgba(224,72,140,.14)', 'Quick revision', 'Everything on one page') +
@@ -3274,7 +3283,7 @@
     var hd = subHeader('Flashcards'), h = '', l = matList(), c = counts();
     if (!l.length) return hd + '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">Add a source to make flashcards.</div><button class="ws-cta" onclick="wsSources()">Add sources</button>';
     /* sources bar removed: every upload is used */
-    h += '<div class="ws-cc ws-fc-card" style="background:linear-gradient(160deg,#f7774a,#ee5f36);min-height:150px;margin-bottom:6px" onclick="' + (c.cards ? 'wsStudyDeck(\'*\')' : '') + '">' + motif({ name: 'cards' }, 3, 'md') + '<h3>' + (c.cards ? c.cards + ' cards ready' : 'Making your cards') + '</h3><p>' + (c.cards ? 'Swipe to sort what you know. Tap to start.' : 'Terms and definitions from your sources') + '</p>' + (busyAny() ? '<div class="ws-dots"><span style="background:#fff"></span><span style="background:#fff"></span><span style="background:#fff"></span></div>' : '') + '</div>';
+    h += '<div class="ws-cc ws-fc-card' + (mrOn() || drOn() ? ' ws-crs' : '') + '" style="background:linear-gradient(160deg,#f7774a,#ee5f36);min-height:150px;margin-bottom:6px" onclick="' + (c.cards ? 'wsStudyDeck(\'*\')' : '') + '">' + motif({ name: 'cards' }, 3, 'md') + '<h3>' + (c.cards ? c.cards + ' cards ready' : 'Making your cards') + '</h3><p>' + (c.cards ? 'Swipe to sort what you know. Tap to start.' : 'Terms and definitions from your sources') + '</p>' + (busyAny() ? '<div class="ws-dots"><span style="background:#fff"></span><span style="background:#fff"></span><span style="background:#fff"></span></div>' : '') + '</div>';
     h += '<div class="ws-h2" style="margin-top:16px">Decks</div>' + srcRows('cards');
     if (c.cards) h += '<div class="ws-fl-actions-wrap" style="margin-top:14px"><button class="ws-cta" style="margin:6px 0" onclick="wsStudyDeck(\'*\')">Study all ' + c.cards + ' cards</button><button class="filter-pill" onclick="wsRemake()">' + I('refresh', 14) + ' Write new cards</button><button class="filter-pill" onclick="wsOpenSub(\'practice\')">Practice quiz</button></div>';
     return hd + '<div class="ws-fl-page">' + h + '</div>';
@@ -3745,6 +3754,7 @@
       }
       tools = tools.replace('wsRegenSum()', 'wsRegenExtras()');
     }
+    if (mrOn() || drOn()) return MR.ws.summary(h, mode, s, k.list.map(function(x){ return x.name; }), readMin(s), isSaved(s));
     return '<div class="ws-sumpg">' + h + tools + from + '</div>';
   }
 
@@ -5307,7 +5317,7 @@
         return;
       }
       if (sh.classList.contains('rp-collapsed') && !sh.classList.contains('call-fullscreen')) sh.classList.remove('rp-collapsed');
-      if (!sh.classList.contains('right-panel-open') && !sh.classList.contains('messaging-split') && !sh.classList.contains('call-fullscreen') && !sh.classList.contains('nav-hidden') && typeof openRightPanel === 'function') openRightPanel('discover', false);
+      if (!sh.classList.contains('right-panel-open') && !sh.classList.contains('messaging-split') && !sh.classList.contains('dr-split') && !sh.classList.contains('call-fullscreen') && !sh.classList.contains('nav-hidden') && typeof openRightPanel === 'function') openRightPanel('discover', false);
     } catch(e){}
   };
   /* react the moment the Workspace opens or closes (no half-second jump), and keep the old safety poll */
