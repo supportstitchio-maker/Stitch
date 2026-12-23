@@ -293,7 +293,7 @@
           const L = 'M3.7 15.6H6.4C9.8 15.6 12 13.2 12 8.9', R = 'M20.3 15.6H17.6C14.2 15.6 12 13.2 12 8.9';
           const m = (id, inner) => `<mask id="${k}${id}" maskUnits="userSpaceOnUse" x="-2" y="-2" width="28" height="28">${inner}</mask>`;
           const st = (d, w, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-          return `<svg viewBox="0 0 24 24" class="${cls || ''}" fill="none" aria-hidden="true"><defs>`
+          return `<svg data-mi="1" viewBox="0 0 24 24" class="${cls || ''}" fill="none" aria-hidden="true"><defs>`
             + m('Rt', st(R, 6, '#fff')) + m('Rn', st(R, 3.5, '#fff')) + m('Lt', st(L, 6, '#fff'))
             + m('mL', st(L, 6, '#fff') + st(L, 3.5, '#000') + `<g mask="url(#${k}Rt)">${st(L, 6, '#000')}</g>`)
             + m('mR', st(R, 6, '#fff') + st(R, 3.5, '#000') + `<g mask="url(#${k}Lt)">${st(R, 6, '#000')}</g>`)

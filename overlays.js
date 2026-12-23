@@ -5283,7 +5283,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const ov = document.getElementById('overlay');
           ov.innerHTML = `
             <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50 nb-page">
-              <div class="notif-wrap nb-head"><div class="nb-crumb"><button type="button" onclick="noticeBoardBack()">Messages</button><i>|</i><b>Notice Board</b></div>${menuOverlayHeader('Notice Board', noticeBoardMenuOpen, 'toggleNoticeBoardMenu', notifActionsDropdownHTML('handleNoticeAction', { align: 'right', sheetToggle: 'toggleNoticeBoardMenu' }), { dotsMenuIcon: true, titleSize: 'text-base', deskBack: true, backFn: 'noticeBoardBack' })}</div>
+              <div class="notif-wrap nb-head"><div class="nb-crumb"><button type="button" onclick="noticeBoardBack()">Messaging</button><i>|</i><b>Notice Board</b></div>${menuOverlayHeader('Notice Board', noticeBoardMenuOpen, 'toggleNoticeBoardMenu', notifActionsDropdownHTML('handleNoticeAction', { align: 'right', sheetToggle: 'toggleNoticeBoardMenu' }), { dotsMenuIcon: true, titleSize: 'text-base', deskBack: true, backFn: 'noticeBoardBack' })}</div>
               <div class="p-5 notif-wrap">
                 ${noticeBoardBodyHTML()}
               </div>

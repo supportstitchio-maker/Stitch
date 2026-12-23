@@ -1,4 +1,4 @@
-const inboxFilters = [['general','General',0],['collaborations','Collaborations',0],['requests','Requests',3]];
+const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],['requests','Requests',3]];
         let selectMode = false;
         let selectedConvos = new Set();
         let inboxMenuOpen = false;
@@ -1265,7 +1265,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
 
         // ---- Inbox tab render (primary/requests/collabs) ----
         function newMessageHTML(){
-          const gradientBg = `background:rgba(10,37,64,0.5);`;
+          const gradientBg = `background:rgba(0,0,0,0.5);`;
           // Same header as the other pages: back arrow + title on phones, the "Messaging | Select network" breadcrumb bar on desktop; search icon on the right
           // The header sits inside the scrolling list (display:contents wrapper), so it slides away and back like other pages
           const header = `
@@ -1306,8 +1306,8 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <button onclick="toggleInboxActionsMenu()" class="w-10 h-10 flex items-center justify-center">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.35" fill="currentColor" stroke="none"/></svg>')}</button>
               ` : `
                 ${window.innerWidth >= 1100
-                  ? `<div class="ws-hdr ws-hdr-s ws-hdr-inbox"><div class="ws-crumb"><button type="button" onclick="switchTab(0)">Feed</button><i>|</i><b>Messages</b></div></div>`
-                  : `<h1 id="inbox-username-el" class="mg-title text-base font-bold font-display grad-text whitespace-nowrap">Messages</h1>`}
+                  ? `<div class="ws-hdr ws-hdr-s ws-hdr-inbox"><div class="ws-crumb"><button type="button" onclick="switchTab(0)">Feed</button><i>|</i><b>Messaging</b></div></div>`
+                  : `<h1 id="inbox-username-el" class="mg-title text-base font-bold font-display grad-text whitespace-nowrap">Messaging</h1>`}
                 <div class="mg-duo mg-duo1 flex-shrink-0">
                   <button id="inbox-filter-btn" onclick="toggleInboxFilterMenu()" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 6.5h14M5 12h8M5 17.5h14"/></svg></button>
                 </div>
@@ -5239,7 +5239,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
               @media (prefers-reduced-motion: reduce){.cp-rise{animation:none;}}
             </style>
             <div id="convo-profile-scroll" ${embed ? '' : 'onscroll="mgCpHeadScroll(this)"'} class="mg-cp ${embed ? '' : 'flex-1 overflow-y-auto'}" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;">
-              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Collaboration info' : 'Contact info'}</div>${isGroup ? '<span style="width:40px;flex-shrink:0"></span>' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div><div class="cp-dcrumb"><div class="cp-crumb"><button type="button" onclick="closeConvoProfile()">${escapeHtml(meta.name || 'Messages')}</button><i>|</i><b>${isGroup ? 'Collaboration info' : 'Contact info'}</b></div>${isGroup ? '' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div>`}
+              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Collaboration info' : 'Contact info'}</div>${isGroup ? '<span style="width:40px;flex-shrink:0"></span>' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div><div class="cp-dcrumb"><div class="cp-crumb"><button type="button" onclick="closeConvoProfile()">${escapeHtml(meta.name || 'Messaging')}</button><i>|</i><b>${isGroup ? 'Collaboration info' : 'Contact info'}</b></div>${isGroup ? '' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div>`}
               <div class="p-5 ${window.__cpNoRise ? '' : 'cp-rise'}" style="padding-top:8px;${embed ? 'position:relative;' : ''}">
                 ${(embed && !isGroup) ? `<button onclick="toggleCpMenu(event, true)" aria-label="More" class="cp-float-more cp-press" style="top:12px;right:12px;">${cpDotsIcon()}</button>` : ''}
                 <div class="flex items-center gap-5 mb-4">
@@ -6816,11 +6816,11 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
         function editMessageHTML(){
           const t = editMsgTarget;
           const m = t && (conversationMessages[t.convoId] || []).find(x => x.time === t.time);
-          if (!m) return `<div class="flex-1 flex flex-col">${overlayHeader('Edit message', '20px')}<div class="text-sm text-gray-400 text-center" style="padding:60px 24px;">This message is no longer available.</div></div>`;
+          if (!m) return `<div class="flex-1 flex flex-col">${overlayHeader('Edit message', '20px', null, null, { deskCrumb: [['Messaging', 'overlayGoBack()'], ['Edit message']] })}<div class="text-sm text-gray-400 text-center" style="padding:60px 24px;">This message is no longer available.</div></div>`;
           const body = meetingChatParse(m.text).body;
           return `
             <div class="flex-1 flex flex-col" style="min-height:0;">
-              ${overlayHeader('Edit message', '20px')}
+              ${overlayHeader('Edit message', '20px', null, null, { deskCrumb: [['Messaging', 'overlayGoBack()'], ['Edit message']] })}
               <div class="flex-1 overflow-y-auto p-5 flex flex-col justify-end" style="opacity:.55;">
                 <div class="flex justify-end"><div class="cv-bub text-white px-4 py-2.5 text-sm" style="max-width:80%;background:var(--sent-bubble);border-radius:20px 20px 0 20px;word-break:break-word;white-space:pre-wrap;">${escapeHtml(body)}</div></div>
               </div>
@@ -11508,7 +11508,7 @@ const inboxFilters = [['general','General',0],['collaborations','Collaborations'
                 <button type="button" onclick="meetingNewBack()" class="nm-back" aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
                 <div class="nm-title">${scheduled ? 'Schedule meeting' : 'Live meeting'}</div>
               </div>
-              <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="meetingNewBack()">${postTo ? escapeHtml(postTo.name || 'Messages') : 'Messages'}</button><i>|</i><b>${scheduled ? 'Schedule meeting' : 'Live meeting'}</b></div></div>
+              <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="meetingNewBack()">${postTo ? escapeHtml(postTo.name || 'Messaging') : 'Messaging'}</button><i>|</i><b>${scheduled ? 'Schedule meeting' : 'Live meeting'}</b></div></div>
               <div class="nm-body no-scrollbar">
                 ${postTo ? `<div class="nm-note">The link goes into ${escapeHtml(postTo.name || 'the collaboration')} once it is scheduled. Everyone there can ask for a reminder.</div>` : ''}
                 <label class="nm-lbl" for="meeting-title-input">Title</label>

@@ -834,7 +834,7 @@
   /* Desktop breadcrumb for a space's pages: Workspace | Spaces | Space name (| People) */
   function spaceCrumb(cls, last, nameFn){
     var sep = '<i>|</i>', nm = E(String(cls && cls.name || 'Space')), pre = 'if(wsCloseNotices())return;';
-    return '<div class="ws-crumb"><button type="button" onclick="' + pre + 'wsExitTo(\'home\')">Messages</button>' + sep + '<button type="button" onclick="' + pre + 'wsExitTo(\'spaces\')">Spaces</button>' + sep +
+    return '<div class="ws-crumb"><button type="button" onclick="' + pre + 'wsExitTo(\'home\')">Messaging</button>' + sep + '<button type="button" onclick="' + pre + 'wsExitTo(\'spaces\')">Spaces</button>' + sep +
       (last ? '<button type="button" onclick="' + (nameFn || 'wsCTab(\'dashboard\')') + '">' + nm + '</button>' + sep + '<b>' + E(last) + '</b>' : '<b>' + nm + '</b>') + '</div>';
   }
   window.wsSpaceCrumb = spaceCrumb;
@@ -859,7 +859,7 @@
     else if (title === 'Stittch Tutor' && mrOn()) bell = MR.ws.mic();   /* phones: talk to the tutor from the header */
     var go = 'if(wsCloseNotices())return;' + (backFn || 'wsLeave()'), cb = function(t){ return '<button type="button" onclick="' + go + '">' + E(t) + '</button>'; }, sep = '<i>|</i>';
     var crumb = '<div class="ws-crumb">' + (title === 'Workspace' ? cb('Feed') + sep + '<b>Overview</b>'
-      : (view === 'tutor' && title !== 'Stittch Tutor' ? cb('Messages') + sep + cb('Stittch Tutor') + sep + '<b>' + E(title) + '</b>' : cb(title === 'Spaces' || title === 'Quiz' ? 'Messages' : 'Feed') + sep + (title === 'Quiz' ? cb('Stittch Tutor') + sep : '') + '<b>' + E(title) + '</b>')) + '</div>';
+      : (view === 'tutor' && title !== 'Stittch Tutor' ? cb('Messaging') + sep + cb('Stittch Tutor') + sep + '<b>' + E(title) + '</b>' : cb(title === 'Spaces' || title === 'Quiz' ? 'Messaging' : 'Feed') + sep + (title === 'Quiz' ? cb('Stittch Tutor') + sep : '') + '<b>' + E(title) + '</b>')) + '</div>';
     var gapC = (view === 'tutor' || (typeof wsLayerBase !== 'undefined' && wsLayerBase)) ? ' ws-hdr-gap' : '';
     return '<div class="ws-hdr ws-hdr-s' + (extraCls ? ' ' + extraCls : '') + (moreBtn ? ' ws-hdr-m' : '') + (homeBare ? ' ws-hdr-hb' : '') + gapC + '">' + crumb + backBtn(backFn || 'wsLeave()') +
       '<div class="ws-hdr-t"><b>' + E(title) + '</b></div>' +

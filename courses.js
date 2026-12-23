@@ -13027,7 +13027,7 @@ try {
           const nm = escapeHtml(String((cls && cls.name) || 'Space'));
           const back = "classDetailTab='classwork'; openOverlay('classDetail')";
           const pre = "if(typeof wsCloseNotices==='function'&&wsCloseNotices())return;";
-          const out = [['Messages', pre + "wsExitTo('home')"], ['Spaces', pre + "wsExitTo('spaces')"], [nm, back], ['Tasks', back]];
+          const out = [['Messaging', pre + "wsExitTo('home')"], ['Spaces', pre + "wsExitTo('spaces')"], [nm, back], ['Tasks', back]];
           if (withMenu) out.push(['New task', 'openClassworkCreateMenu()']);
           out.push([escapeHtml(last)]);
           return out;
@@ -13133,7 +13133,7 @@ try {
           const cls = myClasses.find(c => c.id === currentClassId);
           const nm = escapeHtml(String((cls && cls.name) || 'Space'));
           const pre = "if(typeof wsCloseNotices==='function'&&wsCloseNotices())return;";
-          return [['Messages', pre + "wsExitTo('home')"], ['Spaces', pre + "wsExitTo('spaces')"], [nm, 'discardAnnouncementDraft()'], ['Announcements', 'discardAnnouncementDraft()'], ['Stream']];
+          return [['Messaging', pre + "wsExitTo('home')"], ['Spaces', pre + "wsExitTo('spaces')"], [nm, 'discardAnnouncementDraft()'], ['Announcements', 'discardAnnouncementDraft()'], ['Stream']];
         }
 
         function newAnnouncementHTML(){
@@ -13650,7 +13650,7 @@ try {
                 const back = "classDetailTab='classwork'; openOverlay('classDetail')";
                 const crumbBtn = (t, fn) => `<button type="button" onclick="${fn}">${t}</button>`;
                 const menu = isTeacher ? `<button type="button" onclick="toggleClassworkDetailMenu()" class="ws-circ ws-more" aria-label="More options" style="margin-left:auto;">${Icon('menuBars','w-5 h-5')}</button>${classworkDetailMenuOpen ? classMenuSheetHTML('toggleClassworkDetailMenu', [{ onclick: 'deleteCurrentClasswork()', icon: 'trash', label: 'Delete', cls: 'text-red-500' }]) : ''}` : '';
-                return `<div class="cw-dhdr ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${crumbBtn('Messages', "if(typeof wsCloseNotices==='function'&&wsCloseNotices())return;wsExitTo('home')")}<i>|</i>${crumbBtn('Spaces', "if(typeof wsCloseNotices==='function'&&wsCloseNotices())return;wsExitTo('spaces')")}<i>|</i>${crumbBtn(nm, back)}<i>|</i>${crumbBtn('Tasks', back)}<i>|</i><b>${classworkTypeLabel(w.type)}</b></div>${menu}</div>`;
+                return `<div class="cw-dhdr ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${crumbBtn('Messaging', "if(typeof wsCloseNotices==='function'&&wsCloseNotices())return;wsExitTo('home')")}<i>|</i>${crumbBtn('Spaces', "if(typeof wsCloseNotices==='function'&&wsCloseNotices())return;wsExitTo('spaces')")}<i>|</i>${crumbBtn(nm, back)}<i>|</i>${crumbBtn('Tasks', back)}<i>|</i><b>${classworkTypeLabel(w.type)}</b></div>${menu}</div>`;
               })()}
               <div class="cw-mhdr">
               ${isTeacher ? `<div class="w-full px-5 relative" style="padding-top:var(--top-safe-pad);padding-bottom:20px;">

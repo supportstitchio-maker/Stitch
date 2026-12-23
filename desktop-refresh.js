@@ -72,14 +72,14 @@
   });
 
   /* ---------- Career ---------- */
-  onDesk('careerAnalyticsHTML', function(old){ return headed(S.careerAnalyticsHTML(old), [['Opportunities', 'closeOverlay()'], ['Career Space', "openOverlay('careerMenu')"], ['Analytics']]); });
+  onDesk('careerAnalyticsHTML', function(old){ return headed(S.careerAnalyticsHTML(old), [['Jobs', 'closeOverlay()'], ['Career Space', "openOverlay('careerMenu')"], ['Analytics']]); });
   onDesk('savedItemsHTML', function(old){ return headed(S.savedItemsHTML(old), [['Settings', "openOverlay('profileMenu')"], ['Saved']]); });
   onDesk('renderJobMarket', function(old){ old(); var b = document.getElementById('career-dashes-btn'); if (b) b.innerHTML = ic('dotsV', 24); return null; });
 
   /* ---------- Messages ---------- */
   onDesk('conversationHTML', S.conversationHTML);
-  onDesk('newCollabSelectHTML', function(old){ return headed(S.newCollabSelectHTML(old), [['Messages', 'closeOverlay()'], ['New collaboration']]); });
-  onDesk('newCollabNameHTML', function(old){ return headed(old(), [['Messages', 'closeOverlay()'], ['Select people', 'backToNewCollabSelect()'], ['Name it']]); });
+  onDesk('newCollabSelectHTML', function(old){ return headed(S.newCollabSelectHTML(old), [['Messaging', 'closeOverlay()'], ['New collaboration']]); });
+  onDesk('newCollabNameHTML', function(old){ return headed(old(), [['Messaging', 'closeOverlay()'], ['Select people', 'backToNewCollabSelect()'], ['Name it']]); });
 
   /* ---------- Calls: Share (or Invite in a meeting) joins the bar, More stays and opens its panel ---------- */
   onDesk('callControlsHTML', function(old){
@@ -117,7 +117,7 @@
   onDesk('renderFlashModal', function(old){
     old(); var r = document.getElementById('flashModalContent'); if (!r) return null;
     var h = r.querySelector('.fc-head'); if (h) { h.removeAttribute('style'); h.className = 'fc-head dr-fch'; var go = 'closeFlashModal()';
-      h.innerHTML = '<div class="ws-crumb dr-crumb"><button type="button" onclick="' + go + '">Messages</button><i>|</i><button type="button" onclick="' + go + '">Flashcards</button><i>|</i><b>' + esc(currentDeckKey === 'all' ? 'All resources' : (currentDeck && currentDeck.name) || 'Study') + '</b></div>' + (fcDone ? '' : '<em>' + (fcPos + 1) + ' of ' + fcQueue.length + '</em><em id="fcTimer">' + fcFmtTime(Date.now() - fcStartedAt) + '</em><button type="button" onclick="fcEnd()" class="dr-b2">End</button>'); }
+      h.innerHTML = '<div class="ws-crumb dr-crumb"><button type="button" onclick="' + go + '">Messaging</button><i>|</i><button type="button" onclick="' + go + '">Flashcards</button><i>|</i><b>' + esc(currentDeckKey === 'all' ? 'All resources' : (currentDeck && currentDeck.name) || 'Study') + '</b></div>' + (fcDone ? '' : '<em>' + (fcPos + 1) + ' of ' + fcQueue.length + '</em><em id="fcTimer">' + fcFmtTime(Date.now() - fcStartedAt) + '</em><button type="button" onclick="fcEnd()" class="dr-b2">End</button>'); }
     var a = r.querySelector('.fc-actions'); if (!a || fcDone) return null;
     a.className = 'fc-actions dr-fca';
     a.innerHTML = '<button type="button" onclick="fcMark(false)">Again</button><button type="button" onclick="MR.ws.almost()">Almost</button><button type="button" onclick="flipStudyCard()"><span id="fcFlipLabel">' + (cardFlipped ? 'Show term' : 'Show answer') + '</span></button><button type="button" class="go" onclick="fcMark(true)">Got it</button>';

@@ -94,7 +94,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   function face(c){ return '<span class="sx-ci sx-face">' + avatarInnerHTML(c, 'w-6 h-6') + '</span>'; }
   function lab(t){ return '<div class="sx-lab">' + t + '</div>'; }
   function starters(){
-    return row(tav(46), NAME, 'Study with your own notes', 'sxGo(\'tutor\')') + row(circ(ic('note', 22)), DR.name, 'Text yourself. Only you can see it', 'sxGo(\'drafts\')') + row(circ(Icon('users', 'w-6 h-6')), 'New collaboration', 'Work on something together', 'sxGo(\'collab\')') +
+    return row(tav(46), NAME, 'Study with your own notes', 'sxGo(\'tutor\')') + row('<span class="sx-ci sx-face"><span class="sx-me">' + ic('note', 22) + '</span></span>', DR.name, 'Text yourself. Only you can see it', 'sxGo(\'drafts\')') + row(circ(Icon('users', 'w-6 h-6')), 'New collaboration', 'Work on something together', 'sxGo(\'collab\')') +
       row(circ(ic('call', 22)), 'New call', 'Voice or video', 'sxGo(\'call\')') + row(circ(ic('cal', 22)), 'Schedule a meeting', 'Pick a day and time', 'sxGo(\'meet\')');
   }
   function peopleHTML(q){
@@ -112,7 +112,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     var h = '<div class="sx-find">';
     if (NAME.toLowerCase().indexOf(l) >= 0) h += lab('Chats') + row(tav(46), NAME, 'Your study tutor', 'sxGo(\'tutor\')') + chats.map(chatHit).join('');
     else if (chats.length) h += lab('Chats') + chats.map(chatHit).join('');
-    if (/^(dra|note|mys|me$|pers)/.test(l)) h += lab('Your space') + row(circ(ic('note', 22)), DR.name, 'Text yourself. Only you can see it', 'sxGo(\'drafts\')');
+    if (/^(dra|note|mys|me$|pers)/.test(l)) h += lab('Your space') + row('<span class="sx-ci sx-face"><span class="sx-me">' + ic('note', 22) + '</span></span>', DR.name, 'Text yourself. Only you can see it', 'sxGo(\'drafts\')');
     if (pub.length) h += lab('Collaborations you can join') + pub.map(function(g){ var n = Number(g.member_count) || 0, busy = joiningGeneralCollabIds.has(g.id);
       return row(g.photo ? '<span class="sx-ci sx-face"><img alt="" src="' + E(safeChatUrl(String(g.photo))) + '"></span>' : circ(Icon('users', 'w-6 h-6')), E(g.name || 'Collaboration'), n + ' member' + (n === 1 ? '' : 's'), '', '<button type="button" class="sx-pill on" ' + (busy ? 'disabled ' : '') + 'onclick="event.stopPropagation();joinGeneralCollab(\'' + J(g.id) + '\')">' + (busy ? 'Joining...' : 'Join') + '</button>'); }).join('');
     return h + lab('Ask') + row(tav(46), 'Ask Stittch Tutor', '\u201c' + E(q) + '\u201d', 'sxAsk()') + '</div>';

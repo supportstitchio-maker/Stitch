@@ -30,12 +30,12 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           return (careerSearchActive || window.innerWidth >= 1100) ? `
             <div class="w-full flex items-center gap-2.5 bg-gray-100 text-gray-500 rounded-full px-4 py-2.5 text-sm jb-pill">
               ${Icon('search','w-4 h-4')}
-              <input id="career-search-input" type="text" value="${escapeHtml(careerSearchQuery)}" oninput="onCareerSearchInput(this.value)" placeholder="Search opportunities, courses..." class="flex-1 min-w-0 bg-transparent outline-none text-gray-800" autocomplete="off">
+              <input id="career-search-input" type="text" value="${escapeHtml(careerSearchQuery)}" oninput="onCareerSearchInput(this.value)" placeholder="Search jobs, courses..." class="flex-1 min-w-0 bg-transparent outline-none text-gray-800" autocomplete="off">
               <button onclick="deactivateCareerSearch()" class="text-xs font-semibold flex-shrink-0" style="color:${NAVY};">Cancel</button>
             </div>
           ` : `
             <button onclick="activateCareerSearch()" class="w-full flex items-center gap-2.5 bg-gray-100 text-gray-500 rounded-full px-4 py-2.5 text-sm text-left jb-pill">
-              ${Icon('search','w-4 h-4')}<span>Search opportunities, courses...</span>
+              ${Icon('search','w-4 h-4')}<span>Search jobs, courses...</span>
             </button>
           `;
         }
@@ -54,6 +54,31 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           if (active) active.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
         }
 
+        // Top right of Opportunities: Saved and Post. The three dots only stay for people with course seller options
+        const careerIc = (d, fill) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+        function careerIconsHTML(){
+          const on = jobsSub === 'saved';
+          return `<button type="button" id="career-saved-btn" onclick="careerSavedTap()" aria-label="Saved" title="Saved" aria-pressed="${on}">${careerIc('<path d="m18 20-6-3.6L6 20V5.500a1.500 1.500 0 0 1 1.500-1.500h9a1.500 1.500 0 0 1 1.500 1.500z"/>', on)}</button>
+            <button type="button" id="career-post-btn" onclick="careerPostTap()" aria-label="Post an opportunity" title="Post an opportunity">${careerIc('<path d="M12 5v14M5 12h14"/>')}</button>
+            ${careerMenuPaidItemHTML().trim() ? `<button type="button" id="career-dashes-btn" onclick="toggleCareerMenu()" aria-label="More" title="More">${careerIc('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>')}</button>` : ''}`;
+        }
+        function careerIconsSync(){ const w = document.getElementById('career-icons'); if (w) w.innerHTML = careerIconsHTML(); }
+        let careerBeforeSaved = 'all';
+        // Tap once for your saved list, tap again to go back to where you were
+        function careerSavedTap(){
+          if (jobsSub === 'saved') { jobsSubTab(careerBeforeSaved); return; }
+          careerBeforeSaved = jobsSub || 'all'; jobsSubTab('saved');
+        }
+        // Does exactly what the Post / Apply to post row of the old menu did for this person
+        function careerPostTap(){
+          const st = currentUserPosterStatus;
+          if (isCurrentUserAdmin() || st === 'approved') openPostOpportunity();
+          else if (st === 'frozen') openAppAlertModal('Your poster access is frozen for now. Check your notifications or contact support for details.');
+          else if (st === 'blocked') openAppAlertModal('This account is not eligible to post opportunities.');
+          else if (st === 'pending') openAppAlertModal("An admin is reviewing your application to post. You'll get a notification once it's decided.");
+          else openPosterApplicationForm();
+        }
+
         // ---- Job market render + admin menu ----
         function renderJobMarket(){
           const prevCareerScreenEl = document.getElementById('screen');
@@ -63,8 +88,8 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           document.getElementById('screen').innerHTML = `
             <div id="career-titlebar" class="sticky top-0 z-20 px-5 pb-3 border-b border-gray-100" style="padding-top:var(--top-safe-pad);background:#f9fafb;">
               <div class="relative flex items-center justify-between">
-                <h1 class="text-base font-bold font-display grad-text whitespace-nowrap">Opportunities</h1>
-                <button id="career-dashes-btn" onclick="toggleCareerMenu()" aria-label="Career menu" class="h-10 flex items-center justify-end" style="width:32px;margin-right:-2px;">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 6.5h14M5 12h8M5 17.5h14"/></svg>')}</button>
+                <h1 class="text-base font-bold font-display grad-text whitespace-nowrap">Jobs</h1>
+                <div id="career-icons">${careerIconsHTML()}</div>
               </div>
             </div>
             <div id="career-searchbar" class="sticky z-10 bg-gray-50 px-5 pt-4" style="padding-bottom:8px;">
@@ -190,9 +215,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         function careerMenuDropdownInnerHTML(){
           return `
             <div style="width:40px;height:4px;border-radius:3px;background:#d1d5db;margin:2px auto 10px;"></div>
-            ${careerMenuRowHTML("closeCareerMenuThen(() => jobsSubTab('saved'))", 'bookmarkOutline', 'Saved')}
             ${CAREER_MATCH_ENABLED ? careerMenuRowHTML("closeCareerMenuThen(() => openCareerStartForm())", 'file', 'Match with CV') : ''}
-            ${careerMenuPostItemHTML()}
             ${careerMenuPaidItemHTML()}`;
         }
 
@@ -208,6 +231,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         // doesn't stay stale in the Career Space menu or the Apply to post overlay.
         function refreshPosterStatusUI(){
           if (typeof refreshProfilePosterButton === 'function') refreshProfilePosterButton();
+          careerIconsSync();
           const dropdown = document.getElementById('career-menu-dropdown');
           if (dropdown) dropdown.innerHTML = careerMenuDropdownInnerHTML();
           if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'careerMenu') {
@@ -261,7 +285,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         function careerMenuPageHTML(){
           return `
             <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader('Opportunities', '20px', null, null, { right: true, deskCrumb: [['Opportunities', 'closeOverlay()'], ['Career Space']] })}
+            ${overlayHeader('Opportunities', '20px', null, null, { right: true, deskCrumb: [['Jobs', 'closeOverlay()'], ['Career Space']] })}
             <div class="sp-wrap">
               <div class="ct-intro">Everything for your career in one place.</div>
               <div class="ct-grid">
@@ -1620,7 +1644,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             return `
               ${bg}
               <div class="flex-1 overflow-y-auto">
-              ${overlayHeader('Apply to post', '20px', null, null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', deskCrumb: [['Opportunities', "closeOverlay()"], ['Apply to post']] })}
+              ${overlayHeader('Apply to post', '20px', null, null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', deskCrumb: [['Jobs', "closeOverlay()"], ['Apply to post']] })}
               <div class="px-5" style="padding-top:18px;padding-bottom:50px;">
                 <div class="max-w-2xl mx-auto">
                   <div class="bg-rose-50 border border-rose-100 text-rose-600 rounded-2xl p-3 text-xs">${msg}</div>
@@ -1633,7 +1657,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             return `
               ${bg}
               <div class="flex-1 overflow-y-auto">
-              ${overlayHeader('Apply to post', '20px', null, null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', deskCrumb: [['Opportunities', "closeOverlay()"], ['Apply to post']] })}
+              ${overlayHeader('Apply to post', '20px', null, null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', deskCrumb: [['Jobs', "closeOverlay()"], ['Apply to post']] })}
               <div class="px-5" style="padding-top:18px;padding-bottom:50px;">
                 <div class="max-w-2xl mx-auto">
                   <div class="bg-amber-50 border border-amber-100 text-amber-700 rounded-2xl p-3 text-xs">Your application is already awaiting review -- you'll receive an update within 72 hours.</div>
@@ -1660,7 +1684,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             ${bg}
             <div id="poster-app-stage-scroll" class="flex-1 overflow-y-auto pa-flow op-newl">
             <div class="pa-sticky">
-            ${menuOverlayHeader(posterAppHeaderTitle(), false, 'togglePosterAppMenu', '', { center: true, menuIcon: 'dashesMid', shortDashes: false, backFn: 'posterAppExit', deskCrumb: [['Opportunities', "closeOverlay()"], ['Apply to post']] })}
+            ${menuOverlayHeader(posterAppHeaderTitle(), false, 'togglePosterAppMenu', '', { center: true, menuIcon: 'dashesMid', shortDashes: false, backFn: 'posterAppExit', deskCrumb: [['Jobs', "closeOverlay()"], ['Apply to post']] })}
             ${isWelcome ? '' : `<div class="px-5" style="padding-top:4px;padding-bottom:10px;"><div class="max-w-2xl mx-auto op-pg">
               <div class="op-step"><span class="op-pill op-tab on">Step ${stepNo} of ${stepPages.length}</span>${page.kicker ? `<span class="op-sub">${escapeHtml(page.kicker)}</span>` : ''}</div>
               <h2 class="pa-h2">${title}</h2>
@@ -2860,26 +2884,24 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           const last = c => (courseAllItems(c) || []).reduce((n, it) => Math.max(n, courseItemDoneAt(it)), 0);
           return visibleCourses().filter(mine).sort((a, b) => rank(a) - rank(b) || last(b) - last(a));
         }
-        // A plain card: name, what comes next, and how far you are. The first one can also carry Continue
-        function myCourseCardHTML(c, first){
-          const joined = enrolledCourseIds.includes(c.id), pct = joined ? coursePctOf(c) : 0, done = joined && pct === 100;
-          const next = joined && !done ? courseNextItem(c) : null, id = escapeForJsAttr(c.id);
-          const sub = !joined ? 'You teach this, ' + (c.enrolledCount || 0) + ' enrolled' : done ? 'Completed' : next ? (pct ? 'Next: ' : 'Start with: ') + (next.title || 'your next lesson') : stitchOrgName(c.org);
-          const act = done ? `<button type="button" onclick="event.stopPropagation();openCourseCertificate('${id}')">Certificate</button>`
-            : first && next ? `<button type="button" onclick="event.stopPropagation();openCourseItemDetail('${id}','${escapeForJsAttr(next.id)}')">${pct ? 'Continue' : 'Start'}</button>` : '';
-          return `<div class="myc" role="button" tabindex="0" onclick="openCourseDetail('${id}')">
-            <div class="myc-in"><div class="myc-tx"><b>${escapeHtml(c.title || 'Untitled')}</b><small>${escapeHtml(sub)}</small></div>${act}</div>
-            ${joined && !done ? `<div class="myc-pr"><i><u style="width:${pct}%"></u></i><em>${pct}%</em></div>` : ''}
+        // The course you are taking or teaching right now, in a white card like the quiz score card. Nothing current: no card.
+        function myCurrentCourses(){
+          return myCoursesList().filter(c => enrolledCourseIds.includes(c.id) ? coursePctOf(c) < 100 : !c.archived);
+        }
+        function myCourseCardHTML(c, total){
+          const taking = enrolledCourseIds.includes(c.id), pct = taking ? coursePctOf(c) : 0, done = taking && pct === 100, next = taking && !done ? courseNextItem(c) : null, id = escapeForJsAttr(c.id), n = c.enrolledCount || 0;
+          const bt = (label, fn, main) => `<button type="button" class="tc-bt${main ? ' b' : ''}" onclick="event.stopPropagation();${fn}">${label}</button>`;
+          const acts = (total > 1 ? bt('See all ' + total, 'switchTab(2)') : '') + (next ? bt(pct ? 'Continue' : 'Start', `openCourseItemDetail('${id}','${escapeForJsAttr(next.id)}')`, true) : '') + (done ? bt('Certificate', `openCourseCertificate('${id}')`) : '');
+          return `<div class="tc-card myc" role="button" tabindex="0" onclick="openCourseDetail('${id}')">
+            <div class="tc-h"><div class="myc-tx"><small>${done ? 'Completed' : taking ? 'You are taking' : 'You are teaching'}</small><h4>${escapeHtml(c.title || 'Untitled')}</h4><small>${taking ? (next ? escapeHtml('Next: ' + (next.title || 'your next lesson')) : escapeHtml(stitchOrgName(c.org))) : n + (n === 1 ? ' student' : ' students')}</small></div>${taking && !done ? `<span class="tc-pc">${pct}%</span>` : ''}</div>
+            ${acts ? `<div class="tc-acts">${acts}</div>` : ''}
           </div>`;
         }
         function phoneCoursesHTML(){
-          const mine = myCoursesList(), ids = mine.map(c => c.id);
+          const ids = myCoursesList().map(c => c.id), now = myCurrentCourses();
           const more = exploreCourseCards().filter(j => !ids.includes(j.courseId || j.id));
-          const head = (t, right) => `<div class="myc-h"><h2>${t}</h2>${right || ''}</div>`;
-          if (!mine.length) return careerListOrEmpty(more);
-          return head('My courses', mine.length > 1 ? `<button type="button" onclick="switchTab(2)">See all ${mine.length}</button>` : '') +
-            `<div class="myc-one">${myCourseCardHTML(mine[0], true)}</div>` +
-            (more.length ? head('Find a course') + careerListOrEmpty(more) : '');
+          if (!now.length) return careerListOrEmpty(more);
+          return myCourseCardHTML(now[0], ids.length) + (more.length ? `<div class="myc-h"><h2>Find a course</h2></div>` + careerListOrEmpty(more) : '');
         }
         function jobsContent(){
           const q = careerSearchQuery.trim().toLowerCase();
@@ -2910,7 +2932,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             const savedJobs = allExploreCards().filter(j => j.saved);
             return savedJobs.length
               ? savedJobs.map(jobCard).join('')
-              : careerEmptyHTML('No saved opportunities yet', 'Tap the bookmark icon on a listing to save it here');
+              : '<div class="myc-none">Nothing saved yet. Tap the bookmark on a listing to keep it here.</div>';
           }
           const appliedJobs = allJobs().filter(j => isJobApplied(j));
           return appliedJobs.length
@@ -2937,6 +2959,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
 
         function jobsSubTab(k){
           jobsSub = k;
+          careerIconsSync();
           const filterbar = document.getElementById('career-filterbar');
           if (filterbar) {
             const oldScroller = document.getElementById('career-tabs-scroller');
@@ -3144,7 +3167,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             return `<button data-report-chip="${escapeHtml(chip)}" onclick="setReportOppReasonChip('${escapeForJsAttr(chip)}')" class="w-full text-left text-sm jb-pill" style="${reportOppChipStyle(on)}"><span class="${on ? 'font-semibold grad-text' : 'text-gray-600'}">${escapeHtml(chip)}</span></button>`;
           }).join('');
           return `
-            ${overlayHeader('Report listing', '20px', null, null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Report listing']] })}
+            ${overlayHeader('Report listing', '20px', null, null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Report listing']] })}
             <div class="flex-1 overflow-y-auto px-5" style="padding-top:6px;padding-bottom:20px;">
               <div class="max-w-2xl mx-auto">
                 ${job ? `<div class="text-sm text-gray-500 mb-3 text-center">Reporting "<span class="font-semibold text-gray-800">${escapeHtml(job.title)}</span>"</div>` : ''}
@@ -3341,7 +3364,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             </div>` : '';
           return `
             <div class="flex-1 overflow-y-auto px-5 flex flex-col bg-white dash-page" style="padding-bottom:60px;">
-              <div class="flex-shrink-0 -mx-5" style="margin:0 -1.25rem 10px;">${overlayHeader('Dashboard', '20px', null, null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Dashboard']] })}</div>
+              <div class="flex-shrink-0 -mx-5" style="margin:0 -1.25rem 10px;">${overlayHeader('Dashboard', '20px', null, null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Dashboard']] })}</div>
               <div class="max-w-2xl mx-auto w-full flex flex-col flex-1">
                 ${pills}
                 ${body}
@@ -4194,7 +4217,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
 
         function jobDashboardHTML(){
           const job = findJob(jobDashboardViewingId);
-          if (!job) return `${overlayHeader('Overview', '20px', null, null, { deskCrumb: [['Opportunities', "jobDashboardBack()"], ['Overview']] })}<div class="p-5 text-center text-gray-400 text-sm">This listing is no longer available.</div>`;
+          if (!job) return `${overlayHeader('Overview', '20px', null, null, { deskCrumb: [['Jobs', "jobDashboardBack()"], ['Overview']] })}<div class="p-5 text-center text-gray-400 text-sm">This listing is no longer available.</div>`;
           const isCourse = job.type === 'Course';
           const people = (job.applicants || []).slice().sort((a, b) => (b.appliedAt || 0) - (a.appliedAt || 0));
           if (jobDashboardApplicantViewId) {
@@ -4222,7 +4245,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
               <div class="op-empty">${activeDef.empty}</div>`}`;
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
-              ${menuOverlayHeader(isCourse ? 'Overview' : 'Your listing', jobDashboardMenuOpen, 'toggleJobDashboardMenu', jobDashboardMenuDropdownHTML(job), {backFn: 'jobDashboardBack', titleSize: 'text-lg', shortDashes: true, menuEnd: true, deskCrumb: [['Opportunities', "jobDashboardBack()"], ['Overview']] })}
+              ${menuOverlayHeader(isCourse ? 'Overview' : 'Your listing', jobDashboardMenuOpen, 'toggleJobDashboardMenu', jobDashboardMenuDropdownHTML(job), {backFn: 'jobDashboardBack', titleSize: 'text-lg', shortDashes: true, menuEnd: true, deskCrumb: [['Jobs', "jobDashboardBack()"], ['Overview']] })}
               <div class="flex-1 overflow-y-auto px-5 pb-8">
                 <div class="op-pg" style="margin-top:6px;"><div class="op-title" style="font-size:21px;">${escapeHtml(job.title)}</div>
                   <div class="op-sub">${isCourse ? 'Course listing' : (isOpportunityDeadlinePassed(job) ? 'Closed, ' : 'Closes ') + escapeHtml((job.deadline || '').replace(/^Deadline\s+/i, '') || 'no deadline') + (!isOpportunityDeadlinePassed(job) && oppDaysLeftLabel(job) ? ', ' + escapeHtml(oppDaysLeftLabel(job)) : '')}</div></div>
@@ -4503,7 +4526,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
 
         function jobDetailHTML(){
           const job = findJob(activeJobId);
-          if (!job) return `${overlayHeader('Opportunity', '20px', null, null, { deskCrumb: [['Opportunities', "closeOverlay()"], ['Opportunity']] })}<div class="p-5 text-center text-gray-400 text-sm">${oppLoadingIds[activeJobId] ? 'Loading this listing...' : 'This listing is no longer available.'}</div>`;
+          if (!job) return `${overlayHeader('Opportunity', '20px', null, null, { deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })}<div class="p-5 text-center text-gray-400 text-sm">${oppLoadingIds[activeJobId] ? 'Loading this listing...' : 'This listing is no longer available.'}</div>`;
           const isCourse = job.type === 'Course';
           const isWebsiteJob = !isCourse && job.applyMethod === 'website' && !!job.website;
           const applyLabel = isCourse ? 'Enroll' : (isWebsiteJob ? 'Go to website' : 'Apply');
@@ -4519,8 +4542,8 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           return `
             <div class="flex-1 overflow-y-auto">
             ${canManage
-              ? menuOverlayHeader('Opportunity', jobDetailMenuOpen, 'toggleJobDetailMenu', jobDetailMenuDropdownHTML(job), {titleSize: 'text-lg', deskCrumb: [['Opportunities', "closeOverlay()"], ['Opportunity']] })
-              : overlayHeader('Opportunity', '20px', null, null, { hideOnScroll: true, right: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Opportunity']] })}
+              ? menuOverlayHeader('Opportunity', jobDetailMenuOpen, 'toggleJobDetailMenu', jobDetailMenuDropdownHTML(job), {titleSize: 'text-lg', deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })
+              : overlayHeader('Opportunity', '20px', null, null, { hideOnScroll: true, right: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })}
             <div class="px-5 op-pg" style="padding-top:20px;padding-bottom:50px;">
               ${(job.type === 'Course' && (job.coverImage || (job.courseId && (allCourses.find(x => x.id === job.courseId) || {}).photo))) ? `<img alt="Post image" src="${job.coverImage || (allCourses.find(x => x.id === job.courseId) || {}).photo}" class="w-full object-cover" style="height:190px;border-radius:24px;margin-bottom:16px;box-shadow:0 6px 18px rgba(15,35,90,0.18);" alt="">` : ''}
               <div class="mb-1">
@@ -5827,7 +5850,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `
             <div id="career-start-stage-scroll" class="flex-1 overflow-y-auto pa-flow">
             <div class="pa-sticky">
-            ${overlayHeader('Match with CV/Resume', '20px', 'careerStartBack()', null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', pb:'0px', deskCrumb: [['Opportunities', "closeOverlay()"], ['Match with CV']] })}
+            ${overlayHeader('Match with CV/Resume', '20px', 'careerStartBack()', null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', pb:'0px', deskCrumb: [['Jobs', "closeOverlay()"], ['Match with CV']] })}
             <div class="px-5" style="padding-top:20px;padding-bottom:12px;"><div class="max-w-2xl mx-auto">
               <div class="pa-kick">Last step</div>
               <h2 class="pa-h2">Choose your plan</h2>
@@ -6085,7 +6108,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         function careerMatchesHeaderHTML(){
           return `
             <div class="relative flex-shrink-0 w-full">
-              ${overlayHeader('Match with CV', '20px', 'closeOverlay()', null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Match with CV']] })}
+              ${overlayHeader('Match with CV', '20px', 'closeOverlay()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Match with CV']] })}
               <button onclick="openCareerCvMenu()" aria-label="Menu" class="hdr-circ" style="position:absolute;right:20px;top:20px;">${gradIcon(Icon('menuList','w-6 h-6'))}</button>
             </div>`;
         }
@@ -6146,12 +6169,12 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         function careerAutoApplyHeaderHTML(){
           return `
             <div class="relative flex-shrink-0 w-full">
-              ${overlayHeader('Auto apply', '20px', 'overlayGoBack()', null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Auto apply']] })}
+              ${overlayHeader('Auto apply', '20px', 'overlayGoBack()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Auto apply']] })}
               <button onclick="openCareerAutoMenu()" aria-label="Menu" class="hdr-circ" style="position:absolute;right:20px;top:20px;">${gradIcon(Icon('menuList','w-6 h-6'))}</button>
             </div>`;
         }
         function careerSubPageHeaderHTML(title){
-          return overlayHeader(title, '20px', 'careerBackToAutoApply()', null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Auto apply', 'careerBackToAutoApply()'], [title]] });
+          return overlayHeader(title, '20px', 'careerBackToAutoApply()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Auto apply', 'careerBackToAutoApply()'], [title]] });
         }
         function careerBackToAutoApply(){ openOverlayFrom('careerMatches', 'careerAutoApply'); }
         function careerAutoMenuInnerHTML(){
@@ -6772,7 +6795,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         function careerCancelReasonHTML(){
           return `
             <div class="flex-1 overflow-y-auto aa-flow" style="padding-bottom:30px;">
-              ${overlayHeader('Why did you cancel?', '20px', 'careerCancelSkip()', null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Why did you cancel?']] })}
+              ${overlayHeader('Why did you cancel?', '20px', 'careerCancelSkip()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Why did you cancel?']] })}
               <div class="px-5" style="padding-top:18px;">
                 <div class="text-sm text-gray-500 text-center" style="margin-bottom:18px;">We're sorry to see you go. Pick the closest reason. It takes a few seconds and helps us improve.</div>
                 ${CAREER_CANCEL_GROUPS.map(g => `
@@ -6806,7 +6829,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const d = careerCancelDraft;
           return `
             <div class="flex-1 overflow-y-auto" style="padding-bottom:20px;">
-              ${overlayHeader('Tell us more', '20px', 'overlayGoBack()', null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Tell us more']] })}
+              ${overlayHeader('Tell us more', '20px', 'overlayGoBack()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Tell us more']] })}
               <div class="px-5" style="padding-top:18px;">
                 <div class="text-xs font-semibold text-gray-400" style="margin-bottom:10px;">${escapeHtml(d.label)}</div>
                 <div class="text-base font-semibold text-gray-800" style="margin-bottom:10px;">${escapeHtml(d.ask)}</div>
@@ -7077,7 +7100,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           }
           return `
             <div class="flex-1 overflow-y-auto aa-flow" style="padding-bottom:${floatHTML ? '150' : '30'}px;">
-              ${overlayHeader('Manage subscription', '20px', 'overlayGoBack()', null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Manage subscription']] })}
+              ${overlayHeader('Manage subscription', '20px', 'overlayGoBack()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Manage subscription']] })}
               <div class="px-5" style="padding-top:12px;"><div class="max-w-2xl mx-auto">${body}</div></div>
             </div>
             ${floatHTML ? `<div class="flow-float"><div class="max-w-2xl mx-auto" style="display:flex;flex-direction:column;">${floatHTML}</div></div>` : ''}`;
@@ -7131,7 +7154,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           };
           return `
             <div class="flex-1 overflow-y-auto" style="padding-bottom:30px;">
-              ${overlayHeader('Saved', '20px', 'overlayGoBack()', null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Saved']] })}
+              ${overlayHeader('Saved', '20px', 'overlayGoBack()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Saved']] })}
               <div class="px-5 op-pg" style="padding-top:6px;">
                 ${saved.length ? `${types.length > 1 ? `<div class="op-pills" style="margin:4px 0 6px;"><button class="op-pill op-tab${careerSavedFilter === 'all' ? ' on' : ''}" onclick="setCareerSavedFilter('all')">All ${saved.length}</button>${types.map(t => `<button class="op-pill op-tab${careerSavedFilter === t ? ' on' : ''}" onclick="setCareerSavedFilter('${t}')">${escapeHtml(plural(t))}</button>`).join('')}</div>` : ''}${list.map(row).join('')}` : `<div class="op-empty">Nothing saved yet. Tap the bookmark on a listing to keep it here.</div>`}
               </div>
@@ -7185,7 +7208,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             ${bg}
             <div id="career-start-stage-scroll" class="flex-1 overflow-y-auto pa-flow">
             <div class="pa-sticky">
-            ${overlayHeader('Match with CV/Resume', '20px', 'careerStartExit()', null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', pb:'0px', deskCrumb: [['Opportunities', "closeOverlay()"], ['Match with CV']] })}
+            ${overlayHeader('Match with CV/Resume', '20px', 'careerStartExit()', null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', pb:'0px', deskCrumb: [['Jobs', "closeOverlay()"], ['Match with CV']] })}
             <div class="w-full px-5" style="margin-top:12px;">
               <div class="max-w-2xl mx-auto" style="display:flex;gap:5px;">${segs}</div>
             </div>
@@ -8038,7 +8061,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const p = careerStartProfile;
           if (!p) {
             return `
-              ${overlayHeader('Match with CV', '20px', 'closeOverlay()', null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Match with CV']] })}
+              ${overlayHeader('Match with CV', '20px', 'closeOverlay()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Match with CV']] })}
               <div class="flex-1 overflow-y-auto px-5 pb-6">
                 <div class="bg-white rounded-3xl p-8 text-center text-gray-500 text-sm">No Career Profile yet -- fill out the quick quiz to get matched with opportunities.</div>
                 <button onclick="startCareerStartQuiz('careerMatches')" class="w-full font-semibold text-sm py-3 rounded-full text-white mt-4 jb-pill" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Get Started</button>
@@ -8403,10 +8426,10 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         let jobApplySent = null;
         function jobApplyHTML(){
           const job = findJob(activeApplyJobId);
-          if (!job) return `${overlayHeader('Apply', '20px', null, null, { deskCrumb: [['Opportunities', "closeOverlay()"], ['Apply']] })}<div class="p-5 text-center text-gray-400 text-sm">This listing is no longer available.</div>`;
+          if (!job) return `${overlayHeader('Apply', '20px', null, null, { deskCrumb: [['Jobs', "closeOverlay()"], ['Apply']] })}<div class="p-5 text-center text-gray-400 text-sm">This listing is no longer available.</div>`;
           const isCourse = job.type === 'Course';
           const busy = jobApplyPaymentBusy || jobApplySubmitBusy;
-          const header = menuOverlayHeader(isCourse ? 'Enroll' : 'Apply', false, 'toggleJobApplyMenu', '', { center: true, shortDashes: false, menuIcon: 'dashesMid', deskCrumb: [[isCourse ? 'Courses' : 'Opportunities', "closeOverlay()"], [isCourse ? 'Enroll' : 'Apply']] });
+          const header = menuOverlayHeader(isCourse ? 'Enroll' : 'Apply', false, 'toggleJobApplyMenu', '', { center: true, shortDashes: false, menuIcon: 'dashesMid', deskCrumb: [[isCourse ? 'Courses' : 'Jobs', "closeOverlay()"], [isCourse ? 'Enroll' : 'Apply']] });
           const mini = `<div class="op-row" style="padding-top:2px;"><span class="tx"><b>${escapeHtml(job.title)}</b><small>${isCourse ? escapeHtml(stitchOrgName(job.org)) : escapeHtml([job.org, (job.deadline || '').replace(/^Deadline\s+/i, 'closes ')].filter(Boolean).join(', '))}</small></span></div>`;
           const step = n => `<div class="op-step"><span class="op-pill op-tab on">Step ${n} of 3</span><span class="op-sub">${['Your details', 'Questions and documents', 'Check and send'][n - 1]}</span></div>`;
           const details = `${jobApplyFieldRow('Full name', 'fullName', 'e.g. Ama Konadu')}${jobApplyFieldRow('Email', 'email', 'e.g. you@email.com', 'email')}${jobApplyFieldRow('Phone', 'phone', 'e.g. 024 123 4567', 'tel')}${jobApplyDobRow()}${jobApplyFieldRow('Location', 'location', 'e.g. Accra, Ghana')}`;
@@ -9166,7 +9189,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `
             <div class="flex-1 overflow-y-auto pa-flow op-newl" onscroll="opNewlScroll(this)">
             <div class="pa-sticky">
-            ${menuOverlayHeader(isEditing ? 'Edit listing' : 'New listing', false, 'toggleNewOppMenu', '', { center: true, menuIcon: 'dashesMid', shortDashes: false, backFn: 'newOppBack', deskCrumb: [['Opportunities', 'closeOverlay()'], [isEditing ? 'Edit listing' : 'New listing']] })}
+            ${menuOverlayHeader(isEditing ? 'Edit listing' : 'New listing', false, 'toggleNewOppMenu', '', { center: true, menuIcon: 'dashesMid', shortDashes: false, backFn: 'newOppBack', deskCrumb: [['Jobs', 'closeOverlay()'], [isEditing ? 'Edit listing' : 'New listing']] })}
             <div class="px-5" style="padding-top:4px;padding-bottom:6px;"><div class="max-w-2xl mx-auto op-pg">
               <div class="op-step"><span class="op-pill op-tab on">Step ${pg + 1} of ${NEW_OPP_PAGES.length}</span><span class="op-sub">${meta.title}</span></div>
             </div></div>
@@ -9710,7 +9733,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const siteHtml = app.poster_business_website ? `<a href="${escapeHtml(app.poster_business_website)}" target="_blank" rel="noopener">${escapeHtml(app.poster_business_website)}</a>` : '';
           return `
             <div class="flex-1 overflow-y-auto cd-page">
-              <div>${overlayHeader('Creator details', '20px', 'closeAdminPosterDetail()', null, {center:true, pb: '10px', deskCrumb: [['Opportunities', "closeOverlay()"], ['Creator details']]})}</div>
+              <div>${overlayHeader('Creator details', '20px', 'closeAdminPosterDetail()', null, {center:true, pb: '10px', deskCrumb: [['Jobs', "closeOverlay()"], ['Creator details']]})}</div>
               <div class="cd-wrap">
                 <div class="cd-hero">
                   <div class="cd-avatar">${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="">` : Icon('user', 'w-9 h-9')}</div>
@@ -10274,7 +10297,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         // Phones: back arrow, menu button (opens the side panel) and the section name only.
         // Desktop keeps the breadcrumb header with the menu button on the right.
         function adminDashboardHeaderHTML(){
-          const crumb = `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="closeOverlay()">Opportunities</button><i>|</i><b id="admin-cur-section">${adminCurrentSectionLabel()}</b></div><button type="button" onclick="openAdminMenu()" aria-label="Open sections menu" class="admin-menu-btn flex items-center justify-center flex-shrink-0">${gradIcon(IconBold('dashes','w-5 h-5'))}</button></div>`;
+          const crumb = `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="closeOverlay()">Jobs</button><i>|</i><b id="admin-cur-section">${adminCurrentSectionLabel()}</b></div><button type="button" onclick="openAdminMenu()" aria-label="Open sections menu" class="admin-menu-btn flex items-center justify-center flex-shrink-0">${gradIcon(IconBold('dashes','w-5 h-5'))}</button></div>`;
           return `${crumb}
             <div class="flex-shrink-0 w-full admin-mhdr" style="padding-top:20px;">
               <div class="max-w-2xl mx-auto px-5 pb-3 flex items-center gap-3">
@@ -10469,7 +10492,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const trackedApplications = appliedJobs.filter(j => j.type !== 'Course');
           return `
             <div class="overflow-y-auto no-scrollbar flex-1 bg-gray-50">
-            ${overlayHeader('Analytics', '20px', null, null, { center: true, deskCrumb: [['Opportunities', "closeOverlay()"], ['Analytics']] })}
+            ${overlayHeader('Analytics', '20px', null, null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Analytics']] })}
             <div class="p-5 space-y-4">
               <div class="rounded-3xl p-5 stat-hero-pill class-hero-card">
                 <div class="text-xs text-blue-200 font-semibold uppercase tracking-wide">Applications sent</div>
