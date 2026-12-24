@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<title>Copy your Stittch code</title>
+<!-- Opened by the copy icon in the sign-in email: /copy.html#123456. The code stays after the #, so it is never sent to the server. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;background:#fff;color:#0a2540;font-family:Montserrat,system-ui,-apple-system,Roboto,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 22px 12vh}
+img{width:151px;height:auto;margin-bottom:38px}
+#code{font-size:44px;line-height:1.2;font-weight:700;letter-spacing:8px;padding-left:8px;color:#111;-webkit-user-select:all;user-select:all}
+#msg{margin:18px 0 26px;font-size:16px;line-height:1.5;color:#52637a;max-width:300px;min-height:48px}
+#msg b{display:block;color:#1e90ff;font-size:20px;font-weight:600;margin-bottom:2px}
+button{font:600 16px Montserrat,system-ui,Roboto,Arial,sans-serif;color:#fff;background:#1e90ff;border:0;border-radius:18px;padding:15px 34px;cursor:pointer}
+button:active{opacity:.85}
+.none #code,.none button{display:none}
+</style>
+</head>
+<body>
+<img src="/assets/stittch-email-logo.png" alt="Stittch">
+<div id="code"></div>
+<p id="msg" role="status"></p>
+<button type="button" id="btn">Copy code</button>
+<script>
+(function(){
+  var code = (location.hash.match(/^#(\d{6,8})$/) || [])[1] || '', msg = document.getElementById('msg'), btn = document.getElementById('btn');
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  if (!code) { document.body.className = 'none'; msg.textContent = 'Open this page from the copy icon in your Stittch email.'; return; }
+  document.getElementById('code').textContent = code;
+  function done(){ msg.innerHTML = '<b>Copied</b>Go back to Stittch and paste it.'; btn.textContent = 'Copy again'; }
+  function ask(){ msg.textContent = 'Tap the button to copy your code.'; }
+  function old(){ var t = document.createElement('textarea'); t.value = code; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(t); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); return ok; }
+  function copy(tapped){
+    if (!navigator.clipboard) { if (old()) done(); else if (tapped) msg.textContent = 'Hold the code to copy it.'; else ask(); return; }
+    navigator.clipboard.writeText(code).then(done, function(){ if (tapped && old()) done(); else if (tapped) msg.textContent = 'Hold the code to copy it.'; else ask(); });
+  }
+  btn.onclick = function(){ copy(true); };
+  ask(); copy(false);   /* most phones let the page copy at once; the others need one tap on the button */
+})();
+</script>
+</body>
+</html>

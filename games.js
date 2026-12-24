@@ -3284,6 +3284,14 @@ let userPoints = 0;
           if (m) { m.style.display = 'none'; m.classList.add('hidden'); }
           resetStitchPageTitle();
         }
+        // Links from emails: /?info=help, /?info=privacy, /?info=terms, /?info=contact open that page, signed in or not
+        function openInfoLink(){
+          let k = null;
+          try { const q = new URLSearchParams(window.location.search || ''); k = q.get('info'); if (!k) return; q.delete('info'); history.replaceState(null, '', window.location.pathname + (q.toString() ? '?' + q : '') + window.location.hash); } catch (e) { return; }
+          if (k === 'terms') authShowTerms(true);
+          else if (Object.prototype.hasOwnProperty.call(FOOTER_INFO_CONTENT, k)) openFooterInfo(k, true);
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openInfoLink); else openInfoLink();
         // The phone's sign-in window takes its top and bottom bar colour from the page's theme colour,
         // so in dark mode set it dark before leaving for Google / Apple (otherwise white bars show)
         function authDarkBarsBeforeRedirect(){
