@@ -2064,7 +2064,7 @@ try {
             m.innerHTML = `<div class="cert-top"><button type="button" onclick="closeCourseCertificate()" aria-label="Back">${gradIcon(IconBold('back', 'w-5 h-5'))}</button><b>Certificate</b></div>
               <div class="cert-body"><img src="${url}" alt="Certificate for ${escapeHtml(c.title || 'this course')}">
                 <h2>${escapeHtml(c.title || 'Course')}</h2><p>${escapeHtml(stitchOrgName(c.org))}</p>
-                ${canManageCourse(c) ? '' : `<dl>${when ? `<div><dt>Finished</dt><dd>${new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</dd></div>` : ''}${grade === null || grade === undefined ? '' : `<div><dt>Grade</dt><dd>${grade}%</dd></div>`}</dl>`}</div>
+                ${canManageCourse(c) ? '' : `<dl>${when ? `<div><dt>Finished</dt><dd>${new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</dd></div>` : ''}${grade === null || grade === undefined ? '' : `<div><dt>Grade</dt><dd>${grade}%</dd></div>`}</dl>${window.TUS ? `<div class="tus-cert">${TUS.img('yay')}</div>` : ''}`}</div>
               <div class="cert-foot"><button type="button" onclick="shareCourseCertificate()">Share</button><button type="button" class="go" onclick="downloadCourseCertificate()">Download</button></div>`;
             document.body.appendChild(m);
             certBack = false;
@@ -2936,7 +2936,7 @@ try {
           if (fresh) setTimeout(() => {
             const old = document.getElementById('cxp-done'); if (old) old.remove();
             const t = document.createElement('div'); t.id = 'cxp-done';
-            t.innerHTML = `<span class="ic">${sv(24, 2.6)}<path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>Lesson done</b><small>${total - doneN === 0 ? 'Your certificate is waiting' : total - doneN === 1 ? 'One more to go, then your certificate' : (total - doneN) + ' to go, keep walking'}</small></span>`;
+            t.innerHTML = `<span class="ic${window.TUS ? ' tus' : ''}">${window.TUS ? TUS.img('cheer-s') : ''}${sv(24, 2.6)}<path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>Lesson done</b><small>${total - doneN === 0 ? 'Your certificate is waiting' : total - doneN === 1 ? 'One more to go, then your certificate' : (total - doneN) + ' to go, keep walking'}</small></span>`;
             document.body.appendChild(t); requestAnimationFrame(() => t.classList.add('on'));
             setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400); }, 3200);
           }, 350);
@@ -4421,7 +4421,7 @@ try {
           queueSaveUserState(); openCourseItemDetail(cid, itemId);
         }
 
-        // One card for quiz starts, results and grades (the Stittch Tutor card shape): title and detail on the left,
+        // One card for quiz starts, results and grades (the Tus card shape): title and detail on the left,
         // a big number or icon on the right, a row of three cells, and an optional full-width action row.
         function cxqCardHTML(o){
           const cell = c => c.act ? c.act : `<div class="cell"><b>${c[0]}</b><span>${c[1]}</span></div>`;
@@ -4577,7 +4577,7 @@ try {
           el.id = 'cxs-done'; el.className = 'cxs-done';
           el.innerHTML = `
             <div class="cel">
-              <div class="medal"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
+              ${window.TUS ? TUS.party(pct === 100 ? 'yay' : q ? 'star' : 'cheer', pct === 100) : ''}<div class="medal"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
               <h2>${pct === 100 ? 'Course complete' : 'Lesson complete'}</h2>
               <p>${escapeHtml(it.title || 'This lesson')} is done.<br>${next && next.type === 'gradedQuiz' && pct !== 100 ? `Next is a quiz: ${escapeHtml(next.title || 'Quiz')}. You need ${coursePassMarkOf(next)}% to go on.` : pct === 100 ? 'You finished every lesson in this course.' : `You are ${pct}% through the course.`}</p>
               <div class="trio">${q ? box(q.right + '/' + q.total, 'Quiz score') : box(courseItemTypeLabel(it.type), 'Finished')}${box(courseMinutesLabel(courseItemMinutes(it)), 'Learned')}${box(String(left), left === 1 ? 'Lesson left' : 'Lessons left')}</div>
@@ -4798,6 +4798,7 @@ try {
           let body = '';
           if (tab === 'overview') {
             body = `
+              ${o.tus && window.TUS ? `<div class="tus-res">${TUS.img(o.tus)}</div>` : ''}
               ${o.card}
               ${o.extra || ''}
               <div class="mb-5" style="margin-top:14px;">
@@ -4865,7 +4866,7 @@ try {
             + (!ok ? `<button onclick="cqRetake()" class="sheet-pill sheet-pill-go">Retake</button>`
               : nx ? `<button onclick="courseLessonNext('${course.id}','${nx.id}')" class="sheet-pill sheet-pill-go">Continue</button>`
               : `<button onclick="cqRetake()" class="sheet-pill sheet-pill-go">Retake</button>`);
-          return qrResultHTML({ key: 'c-' + item.id, title: item.title, backFn: 'courseItemGoBack()', redraw: 'cqCourseRedraw', card, extra, footer, reveal,
+          return qrResultHTML({ tus: ok && (graded || pct >= 50) ? 'star' : 'front', key: 'c-' + item.id, title: item.title, backFn: 'courseItemGoBack()', redraw: 'cqCourseRedraw', card, extra, footer, reveal,
             qs: idxs.map((qi, k) => ({ text: all[qi].text, options: all[qi].options, correct: all[qi].correct, sel: answers[qi], marked: !!marks[k] })) });
         }
         function cqRetake(){
@@ -4886,7 +4887,7 @@ try {
           const extra = sub.remark ? `<div class="ar-card mt-3"><div class="ar-h">Remark from your teacher</div><div class="text-sm" style="line-height:1.6;">${escapeHtml(String(sub.remark))}</div></div>` : '';
           const qs = [];
           (w.questions || []).forEach((q, qi) => { const a = (sub.answers || [])[qi]; if (a === null || a === undefined) return; qs.push({ text: q.text, options: q.options, correct: q.correct, sel: a, marked: !!marks[qs.length] }); });
-          return qrResultHTML({ key: 's-' + w.id, title: w.title || 'Quiz', backFn: "classDetailTab='classwork'; openOverlay('classDetail')", redraw: 'cqSpaceRedraw', card, extra, reveal: true,
+          return qrResultHTML({ tus: (pm ? ok : pc >= 50) ? 'star' : 'front', key: 's-' + w.id, title: w.title || 'Quiz', backFn: "classDetailTab='classwork'; openOverlay('classDetail')", redraw: 'cqSpaceRedraw', card, extra, reveal: true,
             footer: `<button onclick="classDetailTab='classwork'; openOverlay('classDetail')" class="sheet-pill" style="flex:1;">Back to space</button>`, qs });
         }
         window.cqSpaceRedraw = function(){ cqRerender(classworkDetailHTML()); };
@@ -5016,7 +5017,7 @@ try {
                   const title = !graded ? 'Practice done' : ok ? 'You passed' : 'Not passed yet';
                   const sub = `${score} of ${questions.length} right${graded ? ', pass mark ' + pm + '%' : ''}`;
                   const st = c && graded ? courseCertStatus(c) : null;
-                  // Same shape as the Stittch Tutor card: title and detail, the score in the round button, then a row of three cells
+                  // Same shape as the Tus card: title and detail, the score in the round button, then a row of three cells
                   const act = !ok ? `<button onclick="retryCourseQuiz()" class="act">Retake</button>`
                     : nx && c ? `<button onclick="courseLessonNext('${c.id}','${nx.id}')" class="act">Continue</button>`
                     : c ? `<button onclick="openCourseDetail('${c.id}')" class="act">Finish</button>` : '<span></span>';

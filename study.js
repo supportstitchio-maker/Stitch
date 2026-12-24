@@ -566,7 +566,7 @@ let studyFabMenuOpen = false;
         }
         window.stitchLowTokens = stitchLowTokens;
 
-        // Stittch Tutor voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
+        // Tus voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
         // Charges the prices in token_costs on the server and saves each overview to tutor_overviews.
         async function callTutorMedia(payload){
           checkAiRateLimit();
@@ -635,7 +635,7 @@ let studyFabMenuOpen = false;
           }
         }
 
-        // Streaming chat for Stittch Tutor. Sends earlier turns as real `messages`, asks ai-proxy for a
+        // Streaming chat for Tus. Sends earlier turns as real `messages`, asks ai-proxy for a
         // server-sent-event stream ({ stream: true }) and calls opts.onDelta(textSoFar) as the answer arrives.
         // Resolves with the full text. Limit errors carry flags: err.chatLimit (+ err.limitWindow) or err.featureLimit.
         async function callClaudeChat(systemPrompt, userPrompt, opts){
@@ -663,7 +663,7 @@ let studyFabMenuOpen = false;
               // Not a stream: either an error from ai-proxy, or (rarely) a plain { text } answer.
               let data = null; try { data = await res.json(); } catch { data = null; }
               if (res.status === 429 && data && data.code === 'chat_limit') {
-                const e = new Error(data.error || "You've reached your Stittch Tutor limit. Please try again later.");
+                const e = new Error(String(data.error || "You've reached your Tus limit. Please try again later.").replace(/Stittch Tutor/g, 'Tus'));
                 e.chatLimit = true; e.limitWindow = data.window || 'daily';
                 throw e;
               }
@@ -1756,7 +1756,7 @@ let studyFabMenuOpen = false;
           { key: 'arena',       label: 'Challenge Arena games',         per: 'week',  free: 2, pro: 20, daily: 8 },
           { key: 'ai_generate', label: 'Uploads turned into questions', per: 'month', free: 3, pro: 30, daily: 5 }
         ];
-        // Stittch Tutor works like Stittch Bot: the free caps are the same as AI_PROMPT_LIMITS (30 a day, 150 a week, 500 a month).
+        // Tus works like Stittch Bot: the free caps are the same as AI_PROMPT_LIMITS (30 a day, 150 a week, 500 a month).
         // Each Pro plan shows only its own cap, like the other rows. Display only: the server enforces the real ones.
         const TUTOR_CAPS = {
           free: { daily: 30,  weekly: 150,  monthly: 500  },
@@ -1890,13 +1890,13 @@ let studyFabMenuOpen = false;
             </div>`;
           }).join('') + `<div class="pro4-row">
               <span class="pro4-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M6 17v-3h12v3"/></svg></span>
-              <div class="pro4-rm"><div class="pro4-rn">Stittch Tutor</div><div class="pro4-rs">Ask questions and study from your own sources. Free: ${TUTOR_CAPS.free[proPlanChoice] || TUTOR_CAPS.free.monthly} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</div></div>
+              <div class="pro4-rm"><div class="pro4-rn">Tus</div><div class="pro4-rs">Ask questions and study from your own sources. Free: ${TUTOR_CAPS.free[proPlanChoice] || TUTOR_CAPS.free.monthly} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</div></div>
               <span class="pro4-rv">${(TUTOR_CAPS.pro[proPlanChoice] || TUTOR_CAPS.pro.monthly).toLocaleString('en-US')} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</span>
             </div>`;
           const chosen = PRO_PLANS[proPlanChoice] || PRO_PLANS.monthly;
           const notes = { daily: '24 hours of Pro. No auto-renew.', weekly: '7 days of Pro. No auto-renew.', monthly: 'Pay month by month. Cancel any time.', yearly: 'About GH\u20b5' + Math.round(PRO_PLANS.yearly.price / 12) + ' a month. Billed once a year.' };
           const tiles = ['daily', 'weekly', 'monthly'].map(id => { const p = PRO_PLANS[id]; return `<button type="button" onclick="setProPlan('${id}')" class="pro4-tile${proPlanChoice === id ? ' on' : ''}"><span class="pro4-tn">${p.label}</span><span class="pro4-tp">GH\u20b5${p.price}</span><span class="pro4-tu">per ${p.unit}</span></button>`; }).join('');
-          const blurb = active ? 'Your plan is active until ' + escapeHtml(proPlanDateLabel(proState.expiresAt)) + '.' : (why ? why + ' Pro gives you about ten times more.' : 'About ten times more Practice, Challenge Arena and Stittch Tutor.');
+          const blurb = active ? 'Your plan is active until ' + escapeHtml(proPlanDateLabel(proState.expiresAt)) + '.' : (why ? why + ' Pro gives you about ten times more.' : 'About ten times more Practice, Challenge Arena and Tus.');
           return `
             ${proHeaderHTML(active ? 'Extend your plan' : 'Pro subscription')}
             <div class="pro4-card"><div class="pro4-price">GH\u20b5${chosen.price} <small>per ${chosen.unit}</small></div><div class="pro4-blurb">${blurb}</div></div>

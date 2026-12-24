@@ -271,3 +271,58 @@ html:not(#_):not(#__) body .ph-username{overflow:hidden;text-overflow:ellipsis;w
 html:not(#_):not(#__) body .ph-username .nm-inner{display:inline!important}
 @media (min-width:1100px){html:not(#_):not(#__) body .ph-username,html:not(#_):not(#__) body .ph-username .nm-inner{font-size:12.5px!important}}
 #desktop-right-panel .font-bold.text-base{overflow-wrap:anywhere}
+
+/* ================= Tus, the mascot ================= */
+.tus-i{display:block;max-width:none;pointer-events:none;user-select:none;-webkit-user-select:none}
+/* lesson path: he stands in for the check mark */
+html body.mr.mr.mr .mr-node.done.tus i,html body.dr.dr.dr .mr-node.done.tus i{background:#dcedff;position:relative}
+html body.mr.mr.mr.dark-mode .mr-node.done.tus i,html body.dr.dr.dr.dark-mode .mr-node.done.tus i{background:#2a2a2a}
+.mr-node.tus>i>svg{display:none!important}
+.mr-node.tus>i>.tus-i{position:absolute;left:50%;bottom:3px;width:80px;height:78px;margin-left:-40px;object-fit:contain;object-position:50% 100%}
+/* the paws walk to the next lesson, then it lights up */
+.cxp-paws .pw{transform-box:fill-box;transform-origin:center;animation:tusPaw .42s both}
+.cxp-paws .pr{fill:#1e90ff;transform-box:fill-box;transform-origin:center;opacity:0;animation:tusRip .56s both;translate:0 0}
+body.dark-mode .cxp-paws .pr{fill:#d4d4d8}
+@keyframes tusPaw{0%{opacity:0;transform:scale(2.1);animation-timing-function:cubic-bezier(.5,0,.9,.5)}45%{opacity:1;transform:scale(.78);animation-timing-function:ease-out}72%{opacity:1;transform:scale(1.14)}100%{opacity:1;transform:none}}
+@keyframes tusRip{0%,30%{opacity:0;transform:scale(.4)}42%{opacity:.28;transform:scale(.7)}100%{opacity:0;transform:scale(1.7)}}
+.mr-node.lit>i{position:relative;animation:tusLit .5s var(--d,1.5s) both}
+.mr-node.lit>i::after{content:"";position:absolute;inset:-3px;border-radius:26px;border:4px solid #1e90ff;opacity:0;pointer-events:none;animation:tusRing .65s calc(var(--d,1.5s) + .06s) both}
+body.dark-mode .mr-node.lit>i::after{border-color:#d4d4d8}
+@keyframes tusLit{0%{transform:none;background:var(--mf);border-color:var(--mf);color:#8d98a8}40%{transform:scale(1.12)}70%{transform:scale(.97)}100%{transform:none}}
+@keyframes tusRing{0%{opacity:0;transform:none}8%{opacity:.6}100%{opacity:0;transform:scale(1.4)}}
+/* "Lesson done" card */
+#cxp-done:has(.ic.tus):not(.on){transform:translateY(240%)}
+#cxp-done .ic.tus{position:relative;width:78px;background:none}
+#cxp-done .ic.tus>svg{display:none}
+#cxp-done .ic.tus>.tus-i{position:absolute;left:-4px;bottom:-10px;width:88px;height:86px;object-fit:contain;transform-origin:50% 100%;animation:tusJump 1.15s .3s both}
+/* lesson and course complete */
+.tusd{position:relative;width:210px;height:200px;flex:none}
+.cxs-done .tusd+.medal{display:none}
+.cxs-done .cel:has(.tusd){padding-top:calc(44px + env(safe-area-inset-top))}
+.tusd .halo{position:absolute;left:50%;bottom:6px;width:168px;height:168px;margin-left:-84px;border-radius:50%;background:#eaf4ff;animation:tusHalo .45s cubic-bezier(.2,1.4,.4,1) both}
+body.dark-mode .tusd .halo{background:#232323}
+.tusd .tus-i{position:absolute;left:50%;bottom:0;width:210px;height:186px;margin-left:-105px;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;animation:tusJump 1.15s .18s both}
+.tusd i{position:absolute;left:50%;top:56%;width:var(--w,9px);height:var(--h,9px);margin:-4px;border-radius:5px;background:var(--c);opacity:0;animation:tusBit 1.1s .42s cubic-bezier(.15,.8,.3,1) both}
+.tusd.end i{animation-duration:1.7s}
+@keyframes tusHalo{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes tusJump{0%{transform:scale(.2,.05);opacity:0}10%{opacity:1}30%{transform:translateY(-34px) scale(.95,1.08)}48%{transform:scale(1.1,.88)}64%{transform:translateY(-13px) scale(.98,1.03)}80%{transform:scale(1.04,.96)}100%{transform:none;opacity:1}}
+@keyframes tusBit{0%{transform:rotate(var(--a)) translateX(20px) scale(.3);opacity:0}25%{opacity:1}100%{transform:rotate(var(--a)) translateX(var(--d)) scale(1);opacity:1}}
+/* with quiz results, on the certificate page, and asleep when there is nothing new */
+.tus-res{display:flex;justify-content:center;margin:2px 0 14px}.tus-res .tus-i{height:138px;width:auto;animation:tusHalo .4s cubic-bezier(.2,1.3,.4,1) both}
+html body #cert-modal .tus-cert .tus-i{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+.tus-cert{display:flex;justify-content:center;margin:26px 0 8px}.tus-cert .tus-i{height:132px;width:auto}
+.tus-nap{display:flex;justify-content:center;margin-top:18px}.tus-nap .tus-i{height:160px;width:auto}
+.tus-res:empty,.tus-cert:empty,.tus-nap:empty{display:none}
+/* chats */
+html body.dark-mode #convo-mention-pop{background:#1e1e1e}
+/* the last two small black round buttons, light mode */
+html body:not(.dark-mode) .cv-chip-x,html:not(#_):not(#__) body:not(.dark-mode) #call-minimized-mute-btn{background:#1e90ff!important;color:#fff!important}
+#convo-composer-wrap.tus-on{position:relative}
+#tus-hov{position:absolute;left:24px;bottom:calc(100% - 12px);z-index:6;display:flex;align-items:center;gap:6px;pointer-events:none;animation:tusHalo .3s cubic-bezier(.2,1.4,.4,1) both;transform-origin:20% 100%}
+#tus-hov .tus-i{width:54px;height:56px;object-fit:contain}
+#tus-hov b{padding:8px 13px;border-radius:16px;background:var(--sx-card);border:1px solid var(--sx-line);color:var(--sx-blt);font:600 13px/1.25 var(--sx-g)}
+#convo-log-wrap:has(~#convo-composer-wrap.tus-on)>.tc-chips{visibility:hidden}
+#tus-hi{position:absolute;right:18px;top:52%;z-index:3;pointer-events:none;transition:opacity .2s,transform .25s;transform-origin:80% 100%}
+#tus-hi .tus-i{width:78px;height:78px;object-fit:contain}
+#tus-hi.off{opacity:0;transform:scale(.6) translateX(30px)}
+@media (prefers-reduced-motion:reduce){.cxp-paws .pw,.cxp-paws .pr,.mr-node.lit>i,.mr-node.lit>i::after,.tusd *,#cxp-done .tus-i,.tus-res .tus-i,#tus-hov{animation-duration:.01s!important;animation-delay:0s!important}}

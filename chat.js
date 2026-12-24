@@ -149,7 +149,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               out.push({ type: 'stitch/glimpse', name: '', authorName: String(a.authorName || '').slice(0, 80), caption: String(a.caption || '').slice(0, 200), thumbnail: safeChatUrl(a.thumbnail) || undefined, mediaUrl: safeChatUrl(a.mediaUrl) || undefined, mediaType: a.mediaType === 'video' ? 'video' : (a.mediaUrl ? 'image' : undefined), bg });
               return;
             }
-            if (c.type === 'stitch/tutor') { out.push({ type: 'stitch/tutor', name: '' }); return; }   // an answer from Stittch Tutor in a collaboration
+            if (c.type === 'stitch/tutor') { out.push({ type: 'stitch/tutor', name: '' }); return; }   // an answer from Tus in a collaboration
             if (c.type === 'stitch/livefile') {
               // A live document, spreadsheet or slides shared in the chat (opened by live.js)
               const fid = String(a.fileId || '');
@@ -1978,7 +1978,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const msgs = conversationMessages[c.id] || [];
             const last = msgs[msgs.length - 1];
             if (!last || last.from === 'system') return '';
-            if ((last.attachments || []).some(a => a && a.type === 'stitch/tutor')) return 'Stittch Tutor: ';
+            if ((last.attachments || []).some(a => a && a.type === 'stitch/tutor')) return 'Tus: ';
             if (last.from === 'me') return 'You: ';
             const meta = convoMeta[c.id] || c;
             const mem = last.fromUser ? (meta.members || []).find(m => m && m.otherUserId === last.fromUser) : null;
@@ -4781,13 +4781,14 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function convoMentionCheck(el){
           try {
             const meta = convoMeta[activeConvoId];
-            if (!meta || meta.icon !== 'users' || meta.isMeeting || !el) { closeConvoMentionPop(); return; }
+            if (!meta || meta.isMeeting || meta.self || activeConvoId === 'stittch-tutor' || !el) { closeConvoMentionPop(); return; }
             const caret = el.selectionStart == null ? el.value.length : el.selectionStart;
             const m = /(^|\s)@([^\s@]*)$/.exec(el.value.slice(0, caret));
             if (!m) { closeConvoMentionPop(); return; }
             const q = m[2].toLowerCase();
-            const items = [{ label: 'Tutor', sub: 'Ask Stittch Tutor' }, { label: 'all', sub: 'Notify everyone in this group', all: true }];
-            (meta.members || []).forEach(mem => { if (mem && !mem.mine && mem.name) items.push({ label: mem.name, mem }); });
+            const items = [{ label: 'Tus', sub: 'Ask me anything', tus: true }];
+            if (meta.icon === 'users') items.push({ label: 'all', sub: 'Notify everyone in this group', all: true });
+            if (meta.icon === 'users') (meta.members || []).forEach(mem => { if (mem && !mem.mine && mem.name) items.push({ label: mem.name, mem }); });
             convoMentionItems = items.filter(it => !q || it.label.toLowerCase().indexOf(q) !== -1);
             if (!convoMentionItems.length) { closeConvoMentionPop(); return; }
             let pop = document.getElementById('convo-mention-pop');
@@ -4795,9 +4796,10 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const wrap = document.getElementById('convo-composer-wrap');
             const top = wrap ? wrap.getBoundingClientRect().top : window.innerHeight - 80;
             pop.style.bottom = Math.max(8, Math.round(window.innerHeight - top + 6)) + 'px';
+            if (window.innerWidth >= 1100 && wrap) { const r = wrap.getBoundingClientRect(); pop.style.left = Math.round(r.left + 14) + 'px'; pop.style.right = 'auto'; pop.style.width = Math.min(360, Math.round(r.width - 28)) + 'px'; }
             pop.innerHTML = convoMentionItems.map((it, i) => `
               <button type="button" class="cmp-row" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" onclick="convoMentionPick(${i})">
-                ${it.all
+                ${it.tus ? (window.TUS ? TUS.face(40) : '') : it.all
                   ? `<div class="cmp-av cmp-all"><span style="display:inline-flex;width:18px;height:18px;color:#fff;">${Icon('users','w-full h-full')}</span></div>`
                   : `<div class="w-10 h-10 ${it.mem.avatarBg || 'bg-blue-50'} rounded-full flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${avatarInnerHTML(it.mem, 'w-4 h-4')}</div>`}
                 <div class="cmp-t"><div class="cmp-n truncate">${it.all ? '@all' : escapeHtml(it.label)}</div>${it.sub ? `<div class="cmp-s">${escapeHtml(it.sub)}</div>` : ''}</div>
@@ -4819,14 +4821,15 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           try { el.focus(); el.setSelectionRange(pos, pos); } catch (e) {}
           try { autoGrowConvoInput(el); } catch (e) {}
           closeConvoMentionPop();
+          if (window.TUS) TUS.sync();
         }
         // Wraps @all / @Member Name in the already-escaped message HTML (text segments only, never inside tags)
         function convoMentionize(html, mine){
           try {
             const meta = convoMeta[activeConvoId];
             const h = String(html == null ? '' : html);
-            if (!meta || meta.icon !== 'users' || h.indexOf('@') === -1) return h;
-            const names = ['all', 'everyone', 'Tutor'];
+            if (!meta || h.indexOf('@') === -1) return h;
+            const names = meta.icon === 'users' ? ['all', 'everyone', 'Tus', 'Tutor'] : ['Tus'];
             (meta.members || []).forEach(m => { if (m && m.name) names.push(String(m.name)); });
             names.sort((a, b) => b.length - a.length);
             const alt = names.map(n => escapeHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
@@ -7815,7 +7818,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           return stitchImageGridHTML(images.map(f => ({ src: f.url || f.dataUrl, name: f.name || 'photo.jpg' })), { download: true });
         }
 
-        // ---- Photo grid + swipe gallery (messaging and Stittch Tutor) ----
+        // ---- Photo grid + swipe gallery (messaging and Tus) ----
         // Several photos in one message sit in a tidy grid (1, 2, 3 or 2x2 with a "+N" tile). Tapping one opens a
         // full-screen gallery you can swipe through, with a back arrow on top and save / share options.
         const stitchGalleryRegistry = {};

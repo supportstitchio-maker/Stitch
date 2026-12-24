@@ -4611,7 +4611,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             let listHTML = '';
             if (newRows.length) listHTML += secHead('New', `<button onclick="notifMarkAllReadTap()">Mark all read</button>`) + `<div class="space-y-2">${newRows.map(renderRow).join('')}</div>`;
             if (oldRows.length) listHTML += (newRows.length ? secHead('Earlier') : '') + `<div class="space-y-2">${oldRows.map(renderRow).join('')}</div>`;
-            if (!rows.length) listHTML = `<div class="text-center" style="padding:56px 0 40px;"><div class="text-gray-500" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:16px;">${notifFilter === 'all' ? 'No notifications yet' : 'Nothing here'}</div></div>`;
+            if (!rows.length) listHTML = `<div class="text-center" style="padding:56px 0 40px;"><div class="text-gray-500" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:16px;">${notifFilter === 'all' ? 'No notifications yet' : 'Nothing here'}</div>${notifFilter === 'all' && window.TUS ? `<div class="tus-nap">${TUS.img('sleepy')}</div>` : ''}</div>`;
             if (notifPhone()) {
               html = notifSheetWrapHTML(
                 notifSheetHeadHTML('Notifications'),
@@ -5223,7 +5223,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             </div>` : '';
           return `${nbPills}
                 ${stitchCard}
-                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">' + (sc.k === 'tutor' ? 'No Stittch Tutor notifications yet.' : 'No space announcements yet.') + '</div>'}</div>
+                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">' + (sc.k === 'tutor' ? 'No Tus notifications yet.' : 'No space announcements yet.') + '</div>'}</div>
                 ${sc.k === 'all' && window.__nbFilter !== 'pinned' && !nbCourseListHTML().includes('op-empty') ? '<div class="op-sec nb-lab">Courses</div>' + nbCourseListHTML() : ''}`;
         }
 

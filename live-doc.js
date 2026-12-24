@@ -784,7 +784,7 @@
       { label: 'Write a conclusion', prompt: 'Write a short conclusion paragraph that fits the document.', hint: 'Give only the paragraph.' },
       { label: 'Explain the hard parts', prompt: 'Explain the hardest ideas in the document in simple words for a student.' }
     ]; },
-    aiInsert: function(text){ var r = quill.getSelection() || lastRange || { index: quill.getLength() - 1, length: 0 }; var at = r.index + r.length; quill.insertText(at, '\n' + text.trim() + '\n', 'user'); LW.logChange('ai', 'added text from Stittch Tutor', text.slice(0, 160), Math.min(200, text.length)); },
+    aiInsert: function(text){ var r = quill.getSelection() || lastRange || { index: quill.getLength() - 1, length: 0 }; var at = r.index + r.length; quill.insertText(at, '\n' + text.trim() + '\n', 'user'); LW.logChange('ai', 'added text from Tus', text.slice(0, 160), Math.min(200, text.length)); },
     refreshExtra: function(){ var st = document.querySelectorAll('[data-lw-run^="d-sty-"]'); var cur = curStyle(); st.forEach(function(b){ b.classList.toggle('on', b.dataset.lwRun === 'd-sty-' + (cur || 'n')); }); },
     escape: function(){ return false; }
   };

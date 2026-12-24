@@ -180,7 +180,7 @@
       '<div class="pay-buy-l">' +
         '<div class="pay-card pay-bal"><div class="pay-k">TOKEN BALANCE</div><div class="pay-big">' + num(S.balance) + '</div><div class="pay-sub">tokens available<span class="pay-desk-only"> \u00b7 never expire</span></div>' +
         '<div class="pay-chips"><span>Used this week \u00b7 ' + num(S.usedWeek) + '</span><span>Redeemed \u00b7 ' + num(S.redeemed) + '</span></div></div>' +
-        '<div class="pay-info"><div class="pay-h">What you get with tokens</div><p>Use tokens for Stittch Tutor.</p></div>' +
+        '<div class="pay-info"><div class="pay-h">What you get with tokens</div><p>Use tokens for Tus.</p></div>' +
       '</div>' +
       '<div class="pay-buy-r"><div class="pay-h">Token packs</div><div class="pay-packs" role="radiogroup">' + cards + '</div></div>' +
       '<div class="pay-cta">' + (typeof stitchSlideHTML === 'function' ? stitchSlideHTML({ id: 'pay-buy-btn', cls: 'pay-go', label: 'Slide to buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price, go: 'payStart(this)', reveal: 'Keep going', ready: 'Let go to pay', why: S.missing ? 'Tokens aren\'t on for your account yet.' : '', whyTitle: 'Tokens unavailable' }) : '<button id="pay-buy-btn" class="pay-go" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Buy ' + num(cur.tokens) + ' tokens \u00b7 GH' + CEDI + cur.price + '</button>') + '</div>' +
@@ -302,7 +302,7 @@
     return '<div class="pay-hist">' +
       '<div class="pay-sum pay-desk-only"><div class="pay-card"><div class="pay-k">TOKENS BOUGHT</div><div class="pay-big sm">' + num(boughtTok) + '</div><div class="pay-sub">' + bought.length + ' purchase' + (bought.length === 1 ? '' : 's') + ' \u00b7 ' + money(spent) + '</div></div>' +
       '<div class="pay-card"><div class="pay-k">FROM COUPONS</div><div class="pay-big sm">' + num(coupTok) + '</div><div class="pay-sub">' + coup.length + ' redeemed</div></div>' +
-      '<div class="pay-card"><div class="pay-k">USED THIS WEEK</div><div class="pay-big sm">' + num(S.usedWeek) + '</div><div class="pay-sub">across Stittch Tutor</div></div></div>' +
+      '<div class="pay-card"><div class="pay-k">USED THIS WEEK</div><div class="pay-big sm">' + num(S.usedWeek) + '</div><div class="pay-sub">across Tus</div></div></div>' +
       '<div class="pay-table"><div class="pay-th pay-desk"><span>DATE</span><span>DETAILS</span><span>METHOD</span><span>TOKENS</span><span>PAID</span></div>' +
       (out || '<div class="pay-empty">Nothing here yet.</div>') + '</div></div>';
   }

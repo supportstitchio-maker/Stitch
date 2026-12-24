@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261222t3';
+  var V = '20261224g1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -1049,7 +1049,7 @@
     if (!sess.tab || !tabs.some(function(t){ return t.name === sess.tab; })) sess.tab = sess.mod.defaultTab || tabs[1].name;
     var tabsEl = root.querySelector('[data-tabs]');
     tabsEl.innerHTML = tabs.map(function(t){ return '<button class="lw-tab' + (t.name === sess.tab ? ' on' : '') + '" data-tab="' + esc(t.name) + '">' + esc(t.name) + '</button>'; }).join('') +
-      '<span class="lw-sp"></span>' + (typeof callClaudeChat === 'function' ? '<button class="lw-tabx ai" data-ai>' + I('ai', 17) + ' Ask Stittch Tutor</button>' : '') + '<button class="lw-tabx" data-search>' + I('find', 17) + ' Search tools</button>';
+      '<span class="lw-sp"></span>' + (typeof callClaudeChat === 'function' ? '<button class="lw-tabx ai" data-ai>' + I('ai', 17) + ' Ask Tus</button>' : '') + '<button class="lw-tabx" data-search>' + I('find', 17) + ' Search tools</button>';
     tabsEl.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick = function(){ sess.tab = b.dataset.tab; renderToolbar(sess); }; });
     var ai = tabsEl.querySelector('[data-ai]'); if (ai) ai.onclick = function(){ openAI(sess); };
     tabsEl.querySelector('[data-search]').onclick = function(e){ searchTools(sess, e.currentTarget); };
@@ -1301,7 +1301,7 @@
       { icon: 'restore', label: 'Earlier versions', run: function(){ openVersions(sess); } },
       { icon: 'save', label: 'Save a version', run: function(){ sess.items['f-ver'] && sess.items['f-ver'].run(); } }
     ];
-    if (typeof callClaudeChat === 'function') items.push({ icon: 'ai', label: 'Ask Stittch Tutor', run: function(){ openAI(sess); } });
+    if (typeof callClaudeChat === 'function') items.push({ icon: 'ai', label: 'Ask Tus', run: function(){ openAI(sess); } });
     items.push({ icon: 'pen', label: 'Rename', run: function(){ renameFile(sess); } }, { icon: 'copy', label: 'Make a copy', run: function(){ copyFile(sess); } }, { icon: 'find', label: 'Search tools', run: function(){ searchTools(sess); } });
     if (del) items.push({ icon: 'trash', label: 'Delete', danger: true, run: function(){ deleteFile(sess); } });
     LW.menu(Object.assign(anchor, { title: sess.file.title }), items);
@@ -1398,11 +1398,11 @@
   }
   LW.openVersions = function(){ if (S) openVersions(S); };
 
-  /* ---------------- Ask Stittch Tutor ---------------- */
+  /* ---------------- Ask Tus ---------------- */
   function openAI(sess){
     if (typeof callClaudeChat !== 'function') return;
     var acts = sess.mod.aiActions ? sess.mod.aiActions() : [];
-    var s = sheet({ title: 'Ask Stittch Tutor', html:
+    var s = sheet({ title: 'Ask Tus', html:
       '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 10px">It reads this ' + KIND[sess.file.kind].noun + (sess.mod.hasSelection && sess.mod.hasSelection() ? ' and the part you selected' : '') + '. Each answer uses 1 token.</div>' +
       '<div class="lw-pills" style="flex-wrap:wrap;margin-bottom:10px">' + acts.map(function(a, i){ return '<button class="lw-pill" data-a="' + i + '">' + esc(a.label) + '</button>'; }).join('') + '</div>' +
       '<label class="lw-field"><textarea data-q placeholder="Ask anything about it" style="min-height:64px"></textarea></label>' +
@@ -1413,12 +1413,12 @@
       if (busy || !prompt) return; busy = true; go.disabled = true;
       out.style.display = ''; txt.textContent = 'Thinking';
       var ctx = sess.mod.aiContext ? sess.mod.aiContext() : '';
-      var sys = 'You are Stittch Tutor helping university students work on a shared ' + KIND[sess.file.kind].noun + ' called "' + sess.file.title + '". Be clear and practical. Use plain text without markdown symbols such as #, * or **. ' + (insertHint || '');
+      var sys = 'You are Tus helping university students work on a shared ' + KIND[sess.file.kind].noun + ' called "' + sess.file.title + '". Be clear and practical. Use plain text without markdown symbols such as #, * or **. ' + (insertHint || '');
       try {
         last = '';
         var full = await callClaudeChat(sys, 'Here is the ' + KIND[sess.file.kind].noun + ':\n\n' + String(ctx).slice(0, 24000) + '\n\nRequest: ' + prompt, { onDelta: function(d){ last += d; txt.textContent = last; } });
         last = full || last; txt.textContent = last;
-      } catch (e) { txt.textContent = (e && e.message) || 'Stittch Tutor is busy right now. Try again in a moment.'; last = ''; }
+      } catch (e) { txt.textContent = (e && e.message) || 'Tus is busy right now. Try again in a moment.'; last = ''; }
       busy = false; go.disabled = false;
     };
     s.body.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = function(){ var a = acts[+b.dataset.a]; ask(a.prompt, a.hint); }; });
