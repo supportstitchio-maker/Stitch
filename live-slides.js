@@ -681,7 +681,7 @@
       var lines = String(text).split('\n').map(function(l){ return l.replace(/^[-•*\d.)\s]+/, '').trim(); }).filter(Boolean);
       var looksNotes = lines.length <= 3 && text.length > 160;
       if (looksNotes) { var prev = sl().get('notes') || ''; tx(function(){ sl().set('notes', (prev ? prev + '\n\n' : '') + text.trim()); }); LW.toast('Added to the speaker notes'); renderNotes(); return; }
-      addEl({ type: 'text', role: 'body', x: 80, y: 140, w: 800, h: 340, html: '<ul>' + lines.map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' }, 'text from Tus');
+      addEl({ type: 'text', role: 'body', x: 80, y: 140, w: 800, h: 340, html: '<ul>' + lines.map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' }, 'text from Logoligi');
     },
     refreshExtra: function(){}
   };

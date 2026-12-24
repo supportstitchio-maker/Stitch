@@ -533,7 +533,7 @@ let studyFabMenuOpen = false;
 
         // Whatever goes wrong behind the scenes, the person only ever sees a short, friendly line.
         // (The real reason is still sent to reportError for us.)
-        const AI_BUSY_TEXT = "Tus isn't available right now. Please try again in a moment.";
+        const AI_BUSY_TEXT = "Logoligi isn't available right now. Please try again in a moment.";
         const AI_OFFLINE_TEXT = "Can't connect right now. Check your internet and try again.";
         // Never show server setup details (secret names, "not configured") to people, even if they arrive as answer text
         function aiLeaksBackend(t){ return /\(missing [A-Z0-9_]+ secret\)|[A-Z][A-Z0-9]*_API_KEY|AI service is not configured/.test(String(t || '')); }
@@ -566,13 +566,13 @@ let studyFabMenuOpen = false;
         }
         window.stitchLowTokens = stitchLowTokens;
 
-        // Tus voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
+        // Logoligi voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
         // Charges the prices in token_costs on the server and saves each overview to tutor_overviews.
         async function callTutorMedia(payload){
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Tus.');
+            if (!accessToken) throw new Error('Please log in again to use Logoligi.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/tutor-media`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken, 'apikey': SUPABASE_ANON_KEY },
@@ -593,7 +593,7 @@ let studyFabMenuOpen = false;
         }
         window.callTutorMedia = callTutorMedia;
 
-        // Tus's own voice (Supabase function tus-voice): a sentence or two in, an MP3 blob out.
+        // Logoligi's own voice (Supabase function tus-voice): a sentence or two in, an MP3 blob out.
         async function callTusVoice(text){
           const accessToken = await getAuthAccessToken();
           const err = (m, status) => Object.assign(new Error(m), { status });
@@ -617,7 +617,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Tus.');
+            if (!accessToken) throw new Error('Please log in again to use Logoligi.');
             const body = { systemPrompt, userPrompt, task: task || 'chat' };
             if (Array.isArray(images) && images.length) body.images = images;
             if (purpose) body.purpose = purpose;
@@ -655,7 +655,7 @@ let studyFabMenuOpen = false;
           }
         }
 
-        // Streaming chat for Tus. Sends earlier turns as real `messages`, asks ai-proxy for a
+        // Streaming chat for Logoligi. Sends earlier turns as real `messages`, asks ai-proxy for a
         // server-sent-event stream ({ stream: true }) and calls opts.onDelta(textSoFar) as the answer arrives.
         // Resolves with the full text. Limit errors carry flags: err.chatLimit (+ err.limitWindow) or err.featureLimit.
         async function callClaudeChat(systemPrompt, userPrompt, opts){
@@ -663,7 +663,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Tus.');
+            if (!accessToken) throw new Error('Please log in again to use Logoligi.');
             const body = { systemPrompt, userPrompt, task: 'chat', stream: true };
             if (Array.isArray(opts.messages) && opts.messages.length) body.messages = opts.messages;
             if (opts.deep) body.deep = true;   // Deep answer: the stronger model, priced from token_costs.chat_deep
@@ -683,7 +683,7 @@ let studyFabMenuOpen = false;
               // Not a stream: either an error from ai-proxy, or (rarely) a plain { text } answer.
               let data = null; try { data = await res.json(); } catch { data = null; }
               if (res.status === 429 && data && data.code === 'chat_limit') {
-                const e = new Error(String(data.error || "You've reached your Tus limit. Please try again later.").replace(/Stitt?ch (Tutor|AI)/g, 'Tus'));
+                const e = new Error(String(data.error || "You've reached your Logoligi limit. Please try again later.").replace(/Stitt?ch (Tutor|AI)|\bTus\b/g, 'Logoligi'));
                 e.chatLimit = true; e.limitWindow = data.window || 'daily';
                 throw e;
               }
@@ -736,7 +736,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Tus.');
+            if (!accessToken) throw new Error('Please log in again to use Logoligi.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
@@ -770,7 +770,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Tus.');
+            if (!accessToken) throw new Error('Please log in again to use Logoligi.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
@@ -1776,7 +1776,7 @@ let studyFabMenuOpen = false;
           { key: 'arena',       label: 'Challenge Arena games',         per: 'week',  free: 2, pro: 20, daily: 8 },
           { key: 'ai_generate', label: 'Uploads turned into questions', per: 'month', free: 3, pro: 30, daily: 5 }
         ];
-        // Tus works like Stittch Bot: the free caps are the same as AI_PROMPT_LIMITS (30 a day, 150 a week, 500 a month).
+        // Logoligi works like Stittch Bot: the free caps are the same as AI_PROMPT_LIMITS (30 a day, 150 a week, 500 a month).
         // Each Pro plan shows only its own cap, like the other rows. Display only: the server enforces the real ones.
         const TUTOR_CAPS = {
           free: { daily: 30,  weekly: 150,  monthly: 500  },
@@ -1910,13 +1910,13 @@ let studyFabMenuOpen = false;
             </div>`;
           }).join('') + `<div class="pro4-row">
               <span class="pro4-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M6 17v-3h12v3"/></svg></span>
-              <div class="pro4-rm"><div class="pro4-rn">Tus</div><div class="pro4-rs">Ask questions and study from your own sources. Free: ${TUTOR_CAPS.free[proPlanChoice] || TUTOR_CAPS.free.monthly} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</div></div>
+              <div class="pro4-rm"><div class="pro4-rn">Logoligi</div><div class="pro4-rs">Ask questions and study from your own sources. Free: ${TUTOR_CAPS.free[proPlanChoice] || TUTOR_CAPS.free.monthly} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</div></div>
               <span class="pro4-rv">${(TUTOR_CAPS.pro[proPlanChoice] || TUTOR_CAPS.pro.monthly).toLocaleString('en-US')} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</span>
             </div>`;
           const chosen = PRO_PLANS[proPlanChoice] || PRO_PLANS.monthly;
           const notes = { daily: '24 hours of Pro. No auto-renew.', weekly: '7 days of Pro. No auto-renew.', monthly: 'Pay month by month. Cancel any time.', yearly: 'About GH\u20b5' + Math.round(PRO_PLANS.yearly.price / 12) + ' a month. Billed once a year.' };
           const tiles = ['daily', 'weekly', 'monthly'].map(id => { const p = PRO_PLANS[id]; return `<button type="button" onclick="setProPlan('${id}')" class="pro4-tile${proPlanChoice === id ? ' on' : ''}"><span class="pro4-tn">${p.label}</span><span class="pro4-tp">GH\u20b5${p.price}</span><span class="pro4-tu">per ${p.unit}</span></button>`; }).join('');
-          const blurb = active ? 'Your plan is active until ' + escapeHtml(proPlanDateLabel(proState.expiresAt)) + '.' : (why ? why + ' Pro gives you about ten times more.' : 'About ten times more Practice, Challenge Arena and Tus.');
+          const blurb = active ? 'Your plan is active until ' + escapeHtml(proPlanDateLabel(proState.expiresAt)) + '.' : (why ? why + ' Pro gives you about ten times more.' : 'About ten times more Practice, Challenge Arena and Logoligi.');
           return `
             ${proHeaderHTML(active ? 'Extend your plan' : 'Pro subscription')}
             <div class="pro4-card"><div class="pro4-price">GH\u20b5${chosen.price} <small>per ${chosen.unit}</small></div><div class="pro4-blurb">${blurb}</div></div>

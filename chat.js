@@ -155,7 +155,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               out.push({ type: 'stitch/glimpse', name: '', authorName: String(a.authorName || '').slice(0, 80), caption: String(a.caption || '').slice(0, 200), thumbnail: safeChatUrl(a.thumbnail) || undefined, mediaUrl: safeChatUrl(a.mediaUrl) || undefined, mediaType: a.mediaType === 'video' ? 'video' : (a.mediaUrl ? 'image' : undefined), bg });
               return;
             }
-            if (c.type === 'stitch/tutor') { out.push({ type: 'stitch/tutor', name: '' }); return; }   // an answer from Tus in a collaboration
+            if (c.type === 'stitch/tutor') { out.push({ type: 'stitch/tutor', name: '' }); return; }   // an answer from Logoligi in a collaboration
             if (c.type === 'stitch/livefile') {
               // A live document, spreadsheet or slides shared in the chat (opened by live.js)
               const fid = String(a.fileId || '');
@@ -1322,13 +1322,13 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function inboxAsk(kind){
           const n = selectedConvos.size; if (!n) return;
           const c = chatRowOf(Array.from(selectedConvos)[0]), who = n === 1 && c ? (c.name || 'this chat') : n + ' chats';
-          // Tus and Drafts only leave the list: what is inside them is kept
+          // Logoligi and Drafts only leave the list: what is inside them is kept
           if (kind === 'delete' && n === 1 && c && c.own) return openAppConfirmModal(`Remove ${who} from your list?`, c.keep, 'Delete', () => handleInboxAction('delete'), 'trash');
           if (kind === 'delete') openAppConfirmModal(n === 1 ? 'Delete this chat?' : 'Delete ' + n + ' chats?', n === 1 ? `Your chat with ${who} will be removed from your list.` : 'They will be removed from your list.', 'Delete', () => handleInboxAction('delete'), 'trash');
           else openAppConfirmModal(n === 1 ? `Block ${who}?` : 'Block these people?', 'They will not be able to message you or see your posts. You can unblock them in Settings.', 'Block', () => handleInboxAction('block'), 'block');
         }
 
-        // A row in the list: a normal chat, or one of your own two (Tus and Drafts, kept in tutor-chat.js)
+        // A row in the list: a normal chat, or one of your own two (Logoligi and Drafts, kept in tutor-chat.js)
         function chatRowOf(id){ const own = window.CL && CL.row(id); if (own) return own; const f = findConvoAndArray(id); return f && f.arr[f.idx]; }
         function selectedOwnChats(){ return !!window.CL && Array.from(selectedConvos).some(id => CL.row(id)); }
         // The computer's menu for selected chats: delete and block ask first, the same as on a phone
@@ -2039,7 +2039,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const msgs = conversationMessages[c.id] || [];
             const last = msgs[msgs.length - 1];
             if (!last || last.from === 'system') return '';
-            if ((last.attachments || []).some(a => a && a.type === 'stitch/tutor')) return 'Tus: ';
+            if ((last.attachments || []).some(a => a && a.type === 'stitch/tutor')) return 'Logoligi: ';
             if (last.from === 'me') return 'You: ';
             const meta = convoMeta[c.id] || c;
             const mem = last.fromUser ? (meta.members || []).find(m => m && m.otherUserId === last.fromUser) : null;
@@ -4852,7 +4852,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const m = /(^|\s)@([^\s@]*)$/.exec(el.value.slice(0, caret));
             if (!m) { closeConvoMentionPop(); return; }
             const q = m[2].toLowerCase();
-            const items = [{ label: 'Tus', sub: 'Ask me anything', tus: true }];
+            const items = [{ label: 'Logoligi', sub: 'Ask me anything', tus: true }];
             if (meta.icon === 'users') items.push({ label: 'all', sub: 'Notify everyone in this group', all: true });
             if (meta.icon === 'users') (meta.members || []).forEach(mem => { if (mem && !mem.mine && mem.name) items.push({ label: mem.name, mem }); });
             convoMentionItems = items.filter(it => !q || it.label.toLowerCase().indexOf(q) !== -1);
@@ -4895,7 +4895,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const meta = convoMeta[activeConvoId];
             const h = String(html == null ? '' : html);
             if (!meta || h.indexOf('@') === -1) return h;
-            const names = meta.icon === 'users' ? ['all', 'everyone', 'Tus', 'Tutor'] : ['Tus'];
+            const names = meta.icon === 'users' ? ['all', 'everyone', 'Logoligi', 'Tus', 'Tutor'] : ['Logoligi', 'Tus'];
             (meta.members || []).forEach(m => { if (m && m.name) names.push(String(m.name)); });
             names.sort((a, b) => b.length - a.length);
             const alt = names.map(n => escapeHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
@@ -5265,7 +5265,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           initConvoJumpToLatestButton();
         }
 
-        // Info pages (a person, a collaboration, Tus): the pin at the top right keeps the chat at the top of Messages. One tap, nothing opens
+        // Info pages (a person, a collaboration, Logoligi): the pin at the top right keeps the chat at the top of Messages. One tap, nothing opens
         const CP_PIN = '<path d="M12 17v5"/><path d="M9 10.800a2 2 0 0 1-1.100 1.800l-1.800.9A2 2 0 0 0 5 15.200V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.100-1.800l-1.800-.9A2 2 0 0 1 15 10.800V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>';
         function cpPinBtn(id, cls){
           const c = chatRowOf(id); if (!c) return '';
@@ -7943,7 +7943,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           return stitchImageGridHTML(images.map(f => ({ src: f.url || f.dataUrl, name: f.name || 'photo.jpg' })), { download: true });
         }
 
-        // ---- Photo grid + swipe gallery (messaging and Tus) ----
+        // ---- Photo grid + swipe gallery (messaging and Logoligi) ----
         // Several photos in one message sit in a tidy grid (1, 2, 3 or 2x2 with a "+N" tile). Tapping one opens a
         // full-screen gallery you can swipe through, with a back arrow on top and save / share options.
         const stitchGalleryRegistry = {};

@@ -565,7 +565,7 @@
   }
   var WAVE = '<svg class="wv" viewBox="0 0 350 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14C60-6 110 2 170 14s120 14 180-6v32H0z"/></svg>';
   function tool(go, icon, label){ return '<button class="ws-tool mr-tool" onclick="' + go + '">' + ic(icon, 22) + '<span>' + label + '</span></button>'; }
-  function hw(k){ return ic({ home: 'house', tutor: 'tutor', courses: 'book' }[k], 22) + '<span>' + { home: 'Home', tutor: 'Tus', courses: 'Courses' }[k] + '</span>'; }
+  function hw(k){ return ic({ home: 'house', tutor: 'tutor', courses: 'book' }[k], 22) + '<span>' + { home: 'Home', tutor: 'Logoligi', courses: 'Courses' }[k] + '</span>'; }
   function balance(){ try { var b = window.payState && window.payState.balance; return typeof b === 'number' ? b : null; } catch (e) { return null; } }
   var libQ = '', libF = 'all';
   function kindOf(x){ var e = String(x.ext || '').toLowerCase(); return /pdf/.test(e) ? 'pdf' : /doc/.test(e) ? 'word' : /ppt/.test(e) ? 'slides' : 'other'; }
@@ -587,7 +587,7 @@
   // For the desktop design
   Object.assign(window.MR, { esc: esc, T: T, courseProg: courseProg, continueCourse: continueCourse, myCourses: myCourses, wave: WAVE });
   window.MR.ws = {
-    mic: function(){ return '<button class="ws-circ" onclick="wsTalk()" aria-label="Talk to Tus">' + ic('mic', 22) + '</button>'; },
+    mic: function(){ return '<button class="ws-circ" onclick="wsTalk()" aria-label="Talk to Logoligi">' + ic('mic', 22) + '</button>'; },
     dock: hw,
     studio: function(o){
       var tk = function(n){ return n + (Number(n) === 1 ? ' token' : ' tokens'); }, bal = balance();
@@ -596,7 +596,7 @@
         '<div class="mr-using">' + ic('files', 20) + '<b>' + (o.sources ? 'Using ' + o.sources + (o.sources === 1 ? ' source' : ' sources') : 'No sources yet') + '</b><button type="button" onclick="wsSources()">' + (o.sources ? 'Change' : 'Add one') + '</button></div>' +
         '<div class="mr-stu">' + t('summary', 'lines', tk(o.chat), 'Summary', 'Key points in a minute') + t('diagrams', 'flow', tk(o.chat), 'Diagram', 'See how it connects') +
         t('flashcards', 'cards', o.gen + ' a source', 'Flashcards', 'Made from your notes') + t('practice', 'quiz', o.gen + ' a source', 'Quiz', 'Mock test, marked') +
-        t('talk', 'mic', o.talk + ' a reply', 'Talk to Tus', 'Hands-free lesson') + t('video', 'circlePlay', tk(o.video), 'Video lesson', 'Narrated slides') +
+        t('talk', 'mic', o.talk + ' a reply', 'Talk to Logoligi', 'Hands-free lesson') + t('video', 'circlePlay', tk(o.video), 'Video lesson', 'Narrated slides') +
         t('cheat', 'zap', tk(o.chat), 'Quick revision', 'Everything on one page') + t('saved', 'bookmark', 'Free', 'Saved', o.saved ? o.saved + (o.saved === 1 ? ' thing' : ' things') + ' you made' : 'All you have made') + '</div>';
     },
     library: function(s){
@@ -687,7 +687,7 @@
     return '<div class="cxp mr-path' + (wk ? wk.t0 ? ' walk go' : ' walk' : '') + '"' + (wk ? ' data-c="' + esc(c.id) + '" data-n="' + doneN + '" data-end="' + (wt.end + 1).toFixed(2) + '"' : '') + ' style="height:' + y + 'px' + (wk && wk.t0 ? ';--e:' + ((Date.now() - wk.t0) / 1000).toFixed(2) + 's' : '') + '"><svg class="cxp-paws" width="' + W + '" height="' + y + '">' + paws + '</svg>' + html + '</div>';
   });
   function cap(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
-  /* When a lesson was just finished, Tus walks from it to the next one and leaves his prints behind him. It waits until the person is
+  /* When a lesson was just finished, Logoligi walks from it to the next one and leaves her prints behind her. It waits until the person is
      really looking at the path (not behind the "Lesson complete" screen), brings that part of the path into view, and plays once.
      If the page redraws halfway, it carries on from the same step. */
   var WK = null, SPEED = 62;
@@ -712,7 +712,7 @@
     try { localStorage.setItem('cxp-seen-' + WK.id, String(WK.n)); } catch (e) {}
     setTimeout(function(){ var q = document.querySelector('#overlay .mr-path.walk:not(.go)'); if (q) q.classList.add('go'); }, 550);   // after the page has settled
   }
-  // Each print presses in just after he steps off that spot, with a soft ripple under it
+  // Each print presses in just after she steps off that spot, with a soft ripple under it
   function trail(a, b, cls, fresh, fade){
     var out = '', dx = b.x - a.x, dy = b.y - a.y, ang = Math.atan2(dy, dx), len = Math.hypot(dx, dy), n = 0;
     for (var d = 46; d < len - 40; d += 17, n++) {
@@ -741,7 +741,7 @@
     var h = root.querySelector('.cx-hdr-w h1'); if (h) h.textContent = mod ? mod.title || c.title : 'Final project';
     var media = root.querySelector('.bg-black'); if (media) { media.classList.add('mr-media'); media.style.borderRadius = ''; pills.parentNode.insertBefore(media, pills); }
     pills.outerHTML = '<div class="mr-les"><h2>' + esc(it.title) + '</h2><p>Lesson ' + (items.findIndex(function(x){ return x.id === it.id; }) + 1) + ' of ' + items.length + (it.duration ? ', ' + esc(it.duration) : '') + (isCourseItemComplete(it) ? ', done' : '') + '</p>' +
-      '<div class="mr-chips"><button type="button" class="on">About</button><button type="button" onclick="wsNotes()">Notes</button><button type="button" onclick="MR.ws.ask()">Ask Tus</button></div>' + (it.description ? '' : '<div class="mr-help">The teacher has not written anything about this lesson.</div>') + '</div>';
+      '<div class="mr-chips"><button type="button" class="on">About</button><button type="button" onclick="wsNotes()">Notes</button><button type="button" onclick="MR.ws.ask()">Ask Logoligi</button></div>' + (it.description ? '' : '<div class="mr-help">The teacher has not written anything about this lesson.</div>') + '</div>';
     return t.innerHTML;
   });
   onPhone('courseLessonQueueHTML', function(old, c, item){
@@ -785,7 +785,7 @@
     if (![].some.call(courseBank, function(c){ return selectedCourseNames.has(c.name); })) selectedCourseNames.add(courseBank[0].name);
     var h = (typeof mockTestScoreHistory !== 'undefined' && mockTestScoreHistory) || [], a = h[0], b = h[1], pc = function(r){ return Math.round(r.correct / r.total * 100); };
     return '<h2 class="mr-h2">Build a mock test</h2><div class="mr-help">Questions come from the files you choose.</div><div class="mr-lab">Study from</div>' +
-      courseBank.map(function(c){ var on = selectedCourseNames.has(c.name); return '<button type="button" class="mr-file" role="checkbox" aria-checked="' + on + '" onclick="MR.ws.pick(this.dataset.n)" data-n="' + esc(c.name) + '"><span class="ft">' + ic('file', 19) + '</span><div><b>' + esc(c.name.replace(/^(Tutor|Tus) · /, '')) + '</b><small>' + c.questions.length + (c.questions.length === 1 ? ' question' : ' questions') + '</small></div><i class="ck' + (on ? ' on' : '') + '">' + (on ? ic('check', 16) : '') + '</i></button>'; }).join('') +
+      courseBank.map(function(c){ var on = selectedCourseNames.has(c.name); return '<button type="button" class="mr-file" role="checkbox" aria-checked="' + on + '" onclick="MR.ws.pick(this.dataset.n)" data-n="' + esc(c.name) + '"><span class="ft">' + ic('file', 19) + '</span><div><b>' + esc(c.name.replace(/^(Tutor|Logoligi|Tus) · /, '')) + '</b><small>' + c.questions.length + (c.questions.length === 1 ? ' question' : ' questions') + '</small></div><i class="ck' + (on ? ' on' : '') + '">' + (on ? ic('check', 16) : '') + '</i></button>'; }).join('') +
       '<div class="mr-lab">Questions</div><div class="mr-chips">' + mockCountOptions.map(function(v){ return chip('count', v, v, mockConfig.count === v); }).join('') + '</div>' +
       '<div class="mr-lab">Type</div><div class="mr-chips">' + [['mcq', 'Multiple choice'], ['written', 'Written'], ['mixed', 'Mixed']].map(function(x){ return chip('kind', x[0], x[1], mockConfig.kind === x[0]); }).join('') + '</div>' +
       '<div class="mr-lab">Time</div><div class="mr-chips">' + chip('pace', 'self', 'No limit', pace === 'self') + chip('pace', 'timed', '1 min a question', pace === 'timed') + '</div>' +

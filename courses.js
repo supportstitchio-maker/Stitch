@@ -2039,7 +2039,7 @@ try {
           x.fillText('Certificate no. ' + String(c.id).slice(-6).toUpperCase() + '-' + name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase(), CX, H - 62);
           return cv;
         }
-        // Under Tus: the course, who made it, when it was finished and the grade, all in the middle
+        // Under Logoligi: the course, who made it, when it was finished and the grade, all in the middle
         function certInfoHTML(c){
           const grade = courseGradeOf(c).avg, when = (courseAllItems(c) || []).reduce((n, it) => Math.max(n, courseItemDoneAt(it)), 0);
           const more = canManageCourse(c) ? [] : [when ? 'Finished ' + new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '', grade === null || grade === undefined ? '' : 'Grade ' + grade + '%'].filter(Boolean);
@@ -2050,7 +2050,7 @@ try {
           const ic = (fn, d, label) => `<button type="button" class="cert-ic" onclick="${fn}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`;
           return `<span class="cert-ics">${ic('shareCourseCertificate()', '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 13.500l6.800 4M15.400 6.500l-6.800 4"/>', 'Share')}${ic('downloadCourseCertificate()', '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19.500h14"/>', 'Download')}</span>`;
         }
-        // Tus comes up with the certificate in his hands, bends his knees and lifts it over his head
+        // Logoligi comes up with the certificate in her hands, bends her knees and lifts it over her head
         function certStageHTML(url, c){
           const img = `<img class="ct-img" src="${url}" alt="Certificate for ${escapeHtml(c.title || 'this course')}">`;
           if (!window.TUS) return img;
@@ -3921,13 +3921,13 @@ try {
           const dim = document.createElement('div'); dim.className = 'cc-sheet-dim'; dim.id = 'cc-sheet-dim'; dim.onclick = () => { closeCourseAddSheet(); courseQuizAiNo(); };
           const sh = document.createElement('div'); sh.className = 'cc-sheet cx-opt-sheet cqi-ask'; sh.id = 'cc-sheet';
           sh.innerHTML = '<div class="grab"></div><h3>Read this file with AI?</h3><p>' + (n ? 'Only ' + n + ' question' + (n === 1 ? '' : 's') + ' could be read with answers in the simple layout.' : "This file isn't in the simple layout, so the free reader couldn't find the questions.") +
-            ' Tus can read it in any layout. This uses some of your Stittch tokens.</p>' +
+            ' Logoligi can read it in any layout. This uses some of your Stittch tokens.</p>' +
             '<button type="button" class="go" onclick="closeCourseAddSheet();courseQuizAiYes()">Use AI</button><button type="button" class="no" onclick="closeCourseAddSheet();courseQuizAiNo()">' + (n ? 'Use the ' + n + ' found' : 'Cancel') + '</button>';
           document.body.appendChild(dim); document.body.appendChild(sh);
         }
         async function courseQuizAiYes(){
           if (!courseQuizImport) return;
-          courseQuizImport.busy = 'Tus is reading your file...';
+          courseQuizImport.busy = 'Logoligi is reading your file...';
           rerenderCourseItemPage();
           try { courseQuizImportShow(await courseAiParseQuestions(courseQuizImport.text || '')); }
           catch (err) {
@@ -3935,7 +3935,7 @@ try {
             courseQuizImport.busy = null;
             if (!had) courseQuizImport = null;
             rerenderCourseItemPage();
-            if (!(err && err.lowTokens)) openAppAlertModal((err && err.message) || "Tus couldn't read that file. Please try again.");
+            if (!(err && err.lowTokens)) openAppAlertModal((err && err.message) || "Logoligi couldn't read that file. Please try again.");
           }
         }
         function courseQuizAiNo(){ if (!courseQuizImport) return; if (!(courseQuizImport.items || []).length) { courseQuizImport = null; rerenderCourseItemPage(); return; } courseQuizImportShow(courseQuizImport.items); }
@@ -3986,7 +3986,7 @@ try {
             <button type="button" class="cqi-cancel" onclick="cancelCourseQuizImport()">Cancel import</button>`;
         }
         function openCourseQuizFormatHelp(){
-          openAppAlertModal('Number each question, put each option on its own line starting with A, B, C or D, and add an "Answer:" line after the options. For example:\n\n1. What is scarcity?\nA. Too much of everything\nB. Limited resources, unlimited wants\nC. Free goods\nAnswer: B\n\nFiles in any other layout can still be read with Tus.');
+          openAppAlertModal('Number each question, put each option on its own line starting with A, B, C or D, and add an "Answer:" line after the options. For example:\n\n1. What is scarcity?\nA. Too much of everything\nB. Limited resources, unlimited wants\nC. Free goods\nAnswer: B\n\nFiles in any other layout can still be read with Logoligi.');
         }
         // question bank
         // Steppers change the number in place (the page never re-draws or jumps) and keep going while held down
@@ -4428,7 +4428,7 @@ try {
           queueSaveUserState(); openCourseItemDetail(cid, itemId);
         }
 
-        // One card for quiz starts, results and grades (the Tus card shape): title and detail on the left,
+        // One card for quiz starts, results and grades (the Logoligi card shape): title and detail on the left,
         // a big number or icon on the right, a row of three cells, and an optional full-width action row.
         function cxqCardHTML(o){
           const cell = c => c.act ? c.act : `<div class="cell"><b>${c[0]}</b><span>${c[1]}</span></div>`;
@@ -5024,7 +5024,7 @@ try {
                   const title = !graded ? 'Practice done' : ok ? 'You passed' : 'Not passed yet';
                   const sub = `${score} of ${questions.length} right${graded ? ', pass mark ' + pm + '%' : ''}`;
                   const st = c && graded ? courseCertStatus(c) : null;
-                  // Same shape as the Tus card: title and detail, the score in the round button, then a row of three cells
+                  // Same shape as the Logoligi card: title and detail, the score in the round button, then a row of three cells
                   const act = !ok ? `<button onclick="retryCourseQuiz()" class="act">Retake</button>`
                     : nx && c ? `<button onclick="courseLessonNext('${c.id}','${nx.id}')" class="act">Continue</button>`
                     : c ? `<button onclick="openCourseDetail('${c.id}')" class="act">Finish</button>` : '<span></span>';
@@ -13419,7 +13419,7 @@ try {
           };
           if (qs.length) { add(qs); return; }
           say('');
-          openAppConfirmModal('Let Stittch read it?', "We couldn't find numbered questions in this file. Tus can read it in any layout. This uses some of your Stittch tokens.", 'Read with AI', async () => {
+          openAppConfirmModal('Let Stittch read it?', "We couldn't find numbered questions in this file. Logoligi can read it in any layout. This uses some of your Stittch tokens.", 'Read with AI', async () => {
             say('<span class="cx-btn-spin dk"></span>Stittch is reading your file...');
             try { qs = await courseAiParseQuestions(text); } catch (err) { qs = []; }
             if (qs.length) add(qs); else { say(''); openAppAlertModal("We couldn't find any questions in that file."); }

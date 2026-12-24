@@ -906,7 +906,7 @@
       '<div class="cw-sec">Questions</div>' +
       '<button class="cw-imp" data-imp><span class="cw-imp-ic">' + ic('upload', 20) + '</span><span class="cw-rm"><b>Upload a Word document</b><small>Questions with A, B, C, D options and the answers are filled in for you. Also reads PDF and text files.</small></span></button>' +
       '<div data-qs></div><button class="cw-link" data-add>' + ic('plus', 15, 2.2) + ' Add a question</button>';
-    // A teacher's question file (same reader as courses): the simple layout is read for free, anything else can go to Tus
+    // A teacher's question file (same reader as courses): the simple layout is read for free, anything else can go to Logoligi
     p.body.querySelector('[data-imp]').onclick = function(){
       var inp = document.createElement('input'); inp.type = 'file';
       inp.accept = '.docx,.pdf,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain';
@@ -926,11 +926,11 @@
         }
         var marked = found.filter(function(q){ return q.correct != null; }).length;
         if (!(found.length && marked >= Math.ceil(found.length * 0.6)) && typeof courseAiParseQuestions === 'function') {
-          var useAi = await LW.confirm('Read this file with AI?', (found.length ? 'Only ' + found.length + ' question' + (found.length === 1 ? '' : 's') + ' could be read in the simple layout.' : "This file isn't in the simple layout, so the free reader couldn't find the questions.") + ' Tus can read it in any layout. This uses some of your Stittch tokens.', 'Use AI');
+          var useAi = await LW.confirm('Read this file with AI?', (found.length ? 'Only ' + found.length + ' question' + (found.length === 1 ? '' : 's') + ' could be read in the simple layout.' : "This file isn't in the simple layout, so the free reader couldn't find the questions.") + ' Logoligi can read it in any layout. This uses some of your Stittch tokens.', 'Use AI');
           if (useAi) {
-            btn.textContent = 'Tus is reading your file...';
+            btn.textContent = 'Logoligi is reading your file...';
             try { found = (await courseAiParseQuestions(text)) || []; }
-            catch (e2) { if (!(e2 && e2.lowTokens)) toast((e2 && e2.message) || "Tus couldn't read that file. Try again."); }
+            catch (e2) { if (!(e2 && e2.lowTokens)) toast((e2 && e2.message) || "Logoligi couldn't read that file. Try again."); }
           }
         }
         btn.textContent = was;

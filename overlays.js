@@ -659,7 +659,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           }
           const ov = document.getElementById('overlay');
           if (ov && !ov.classList.contains('hidden')) {
-            // Phones: back on an info page (a person, a collaboration, Tus) returns to the chat, not out of it
+            // Phones: back on an info page (a person, a collaboration, Logoligi) returns to the chat, not out of it
             if (currentOverlayKind === 'conversation' && window.innerWidth < 1100 && ov.querySelector('.mg-cphead')) { closeConvoProfile(); try { history.pushState({ stitchOverlay: 1 }, ''); } catch (e) {} return; }
             const backAction = overlayBackAction[currentOverlayKind];
             if (backAction) { backAction(true); return; }
@@ -5244,7 +5244,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             </div>` : '';
           return `${nbPills}
                 ${stitchCard}
-                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">' + (sc.k === 'tutor' ? 'No Tus notifications yet.' : 'No space announcements yet.') + '</div>'}</div>
+                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">' + (sc.k === 'tutor' ? 'No Logoligi notifications yet.' : 'No space announcements yet.') + '</div>'}</div>
                 ${sc.k === 'all' && window.__nbFilter !== 'pinned' && !nbCourseListHTML().includes('op-empty') ? '<div class="op-sec nb-lab">Courses</div>' + nbCourseListHTML() : ''}`;
         }
 
