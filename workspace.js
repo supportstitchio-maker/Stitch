@@ -2835,7 +2835,7 @@
       row('Deep answer', 'Stronger for hard maths and proofs', 'from ' + costOf('chat_deep')) +
       row('Question with a photo', 'Snap a page or a problem', tk(costOf('chat_image'))) +
       row('Talk to Tus', 'Hands-free voice', costOf('talk') + ' per reply') +
-      row('Audio overview', 'Two hosts explain your notes', tk(costOf('audio_overview'))) +
+      row('Audio overview', 'Tus explains your notes out loud', tk(costOf('audio_overview'))) +
       row('Video lesson', 'Narrated slides to watch', tk(costOf('video_overview'))) +
       row('Quiz and flashcards', 'Made from each source', costOf('ai_generate') + ' per source') +
       row('Summary or diagram', 'From your sources', tk(costOf('chat'))) +
@@ -3636,7 +3636,7 @@
   }
   window.wsRegenExtras = function(){ var s = T.sums[sumKey().key]; if (!s) return; s.xErr = ''; genExtras(true); };
 
-  /* Read aloud (the browser's own voice, no extra cost) */
+  /* Read aloud, in Tus's voice */
   function plain(t){
     var lines = String(t == null ? '' : t).split(NL).map(function(l){ return l.replace(/^[ ]*[-*][ ]+/, ''); });
     return lines.join('. ').split('**').join('').replace(new RegExp(String.fromCharCode(91) + '[0-9]{1,2}' + String.fromCharCode(93), 'g'), '').split(BS).join('').replace(/[.][ .]+/g, '. ').replace(/  +/g, ' ').trim();
@@ -3645,7 +3645,7 @@
     var b = document.querySelectorAll('[data-say]');
     for (var i = 0; i < b.length; i++) { var on = b[i].getAttribute('data-say') === T.say; b[i].innerHTML = on ? I('stop', 14) + ' Stop' : I('sound', 14) + ' Listen'; b[i].className = 'filter-pill' + (on ? ' on' : ''); }
   }
-  function stopSay(){ try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){} T.say = null; try { sayMark(); } catch(e){} }
+  function stopSay(){ sayCut(); T.say = null; try { sayMark(); } catch(e){} }
   function sumSpeech(){
     var s = T.sums[sumKey().key]; if (!s || s.busy || s.err) return ''; var m = T.sumMode, p = [];
     if (m === 'detailed') { (s.detailed || []).forEach(function(d){ p.push((d.h || '') + '. ' + (d.t || '') + (d.why ? ' Why it matters: ' + d.why : '')); }); if ((s.apps || []).length) { p.push('Real-world applications'); s.apps.forEach(function(a){ p.push(a.t + '. ' + a.d); }); } }
@@ -3658,23 +3658,12 @@
     return plain(p.join('. '));
   }
   window.wsListen = function(src, i){
-    var ss = window.speechSynthesis;
-    if (!ss || !window.SpeechSynthesisUtterance) { toast('Listening is not available', 'This browser cannot read aloud.'); return; }
     var key = src + ':' + i;
     if (T.say === key) { stopSay(); return; }
     var txt = src === 'msg' ? plain((T.msgs[i] || {}).t) : src === 'asg' ? asgSpeech() : sumSpeech();
     if (!txt) { toast('Nothing to read yet', 'Open a page with content first.'); return; }
-    try { ss.cancel(); } catch(e){}
-    var parts = txt.split('. '), chunks = [], cur = '';
-    parts.forEach(function(p){ p = p.trim(); if (!p) return; p += '.'; if (cur && (cur + ' ' + p).length > 200) { chunks.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p; });
-    if (cur) chunks.push(cur);
-    T.say = key;
-    chunks.forEach(function(c, j){
-      var u = new SpeechSynthesisUtterance(c); u.rate = 1; u.lang = 'en-GB';
-      if (j === chunks.length - 1) u.onend = function(){ if (T.say === key) { T.say = null; sayMark(); } };
-      u.onerror = function(){ if (T.say === key) { T.say = null; sayMark(); } };
-      ss.speak(u);
-    });
+    stopSay(); T.say = key;
+    say(txt, { voice: LP.voice, rate: LP.rate, keep: true }, function(){ if (T.say === key) { T.say = null; sayMark(); } });
     sayMark();
   };
 
@@ -4519,7 +4508,7 @@
   window.WSX = { T: T, srcs: srcs, readable: readable, matList: matList, matsOf: matsOf, makeMats: makeMats, nm: nm, chatCtx: chatCtx, SYS: SYS, SUMSYS: SUMSYS, DIAG_FMT: DIAG_FMT, stripDiag: stripDiag, jparse: jparse,
     normDiag: normDiag, saveDiagram: saveDiagram, diagHTML: diagHTML, rich: rich, plain: plain, persist: wsPersistChat, sessList: sessList, sessTitle: sessTitle, saveNow: wsSaveDeleteNow, genSummary: genSummary, genExtras: genExtras, sumKey: sumKey,
     savedSums: savedSums, SAVED_KEY: SAVED_KEY, lget: lget, lset: lset, costOf: costOf, tk: tk, loadCosts: loadCosts, toBank: toBank, ovFromServer: function(k, o){ return ovFromServer(k, o); }, ovVisual: function(v){ return ovVisual(v); }, ovSavedLoad: ovSavedLoad,
-    say: function(t, o, d){ return say(t, o, d); }, sayStop: function(t){ sayStop(t); }, stopSay: stopSay, prefs: function(){ return LP; }, hostB: function(){ return tutorOf(LP.voice).g === 'f' ? 'marcus' : 'ava'; }, ovStyle: function(){ return OV_STYLE[LP.style] || 'friendly'; },
+    say: function(t, o, d){ return say(t, o, d); }, sayStop: function(t){ sayStop(t); }, unlock: voUnlock, canSay: function(){ return !!(window.Audio || window.speechSynthesis); }, stopSay: stopSay, prefs: function(){ return LP; }, ovStyle: function(){ return OV_STYLE[LP.style] || 'friendly'; },
     SR: function(){ return SRX(); }, liveLevel: function(){ return vmLevel(); }, liveOn: function(){ return LV.on; }, liveStop: function(){ if (LV.on) window.lvOrb(); }, firstName: firstName, fileToBase64: function(f){ return fileToBase64(f); }, credits: wsCredits, classes: classes, saveFile: function(b, n){ return wsSaveFile(b, n); } };
   window.renderStudy = function(){ render(); };
 
@@ -4598,21 +4587,18 @@
   P.lvvol = '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/>';
 
   var LP = lget('ws-live-prefs', {}); if (!LP || typeof LP !== 'object') LP = {};
-  LP.rate = Math.min(1.4, Math.max(0.7, Number(LP.rate) || 1)); LP.style = LP.style || 'simple'; if (!/^(ava|ruth|marcus|walter)$/.test(LP.voice || '')) LP.voice = 'ava';
+  LP.rate = Math.min(1.4, Math.max(0.7, Number(LP.rate) || 1)); LP.style = LP.style || 'simple'; LP.voice = 'tus';
   function lpSave(){ lset('ws-live-prefs', LP); }
   /* Talk to Tus: once settings are saved, Talk opens on a short summary (Edit to change) instead of asking again */
   var lvEditing = false;
   var LSTY = { simple: ['Explain simply', 'Use plain words and everyday examples.'], steps: ['Step by step', 'Teach in small steps and check the student understands before moving on.'], exam: ['Exam prep', 'Focus on what exams ask and give short practice questions.'] };
   var SRX = function(){ return window.SpeechRecognition || window.webkitSpeechRecognition; };
 
-  /* ----- Voices (the voices installed on the person's device) and speaking ----- */
-  /* Four tutors to pick from. The sound comes from the voices on the person's own phone or computer: we take the best
-     American woman or man it has, leave out the robotic ones, and give each tutor a pace, a pitch and a personality */
+  /* ----- Tus's voice and speaking ----- */
+  /* Tus has one voice everywhere: it comes from the server (tus-voice), so he sounds the same on every phone.
+     The phone's own voice is only the stand-in when that cannot be reached: we take the best American woman's voice it has */
   var TUTORS = [
-    { id: 'ava', n: 'Ava', d: 'Young American woman, playful', g: 'f', pitch: 1.05, rate: 1.03, hi: 'Hey{n}, it is Ava. Grab a seat, this will be fun.', p: 'You are Ava, an American woman in her twenties, a bright, playful older student who has already passed this course. You are upbeat and cheeky, and you compare ideas to food, music, phones and campus life.' },
-    { id: 'ruth', n: 'Ruth', d: 'Older American woman, warm', g: 'f', pitch: 0.86, rate: 0.93, hi: 'Hello{n}, dear. It is Ruth. Take your time, we will get there together.', p: 'You are Ruth, an American woman in her sixties, a retired teacher who has seen every mistake and loves them all. You are warm, patient and gently funny, and you like small stories from the classroom or the kitchen.' },
-    { id: 'marcus', n: 'Marcus', d: 'Young American man, relaxed', g: 'm', pitch: 1, rate: 1, hi: 'Hey{n}, Marcus here. No stress, we will break it down.', p: 'You are Marcus, an American man in his late twenties, a relaxed, friendly tutor who talks like a good friend. You are easygoing with quick, light jokes, and you compare ideas to sports, money and daily life.' },
-    { id: 'walter', n: 'Walter', d: 'Older American man, dry humour', g: 'm', pitch: 0.82, rate: 0.92, hi: 'Good to see you{c}. Walter here. I have explained this a thousand times, so one more will not hurt.', p: 'You are Walter, an American man in his sixties, a calm professor with a dry sense of humour. You are unhurried and kind underneath, and you like a deadpan remark before the serious part.' }
+    { id: 'tus', n: 'Tus', g: 'f', pitch: 1.05, rate: 1.03, hi: 'Hey{n}, it is Tus. Grab a seat, this will be fun.', p: 'You are Tus, a bright, playful study mate who knows this course well. You are upbeat and a little cheeky, and you compare ideas to food, music, phones and campus life.' }
   ];
   var V_BAD = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|fred|good news|hysterical|jester|junior|kathy|organ|princess|ralph|superstar|trinoids|whisper|wobble|zarvox|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b|espeak/i;
   var V_F = /\b(ava|samantha|allison|susan|zoe|nicky|joelle|noelle|aria|jenny|michelle|emma|zira|ana|amber|ashley|cora|elizabeth|monica|nancy|sara|jane|libby|sonia|hazel|serena|kate|karen|moira|tessa|martha|catherine|veena|isha|heera|neerja|natasha|google us english|google uk english female|female|woman)\b|x-(tpf|sfg|iob|iog)/i;
@@ -4629,7 +4615,7 @@
     var seen = {}; return v.filter(function(x){ var k = x.voiceURI || x.name; if (seen[k]) return false; seen[k] = 1; return true; }).sort(function(a, b){ return vScore(b) - vScore(a); });
   }
   function tutorOf(id){ return TUTORS.filter(function(t){ return t.id === id; })[0] || TUTORS[0]; }
-  /* The device voice a tutor speaks with. The two women get different voices when there are two good ones, and so do the two men */
+  /* The stand-in voice from the person's own device */
   function tutorVoice(id){
     var t = tutorOf(id), all = voiceList(), same = all.filter(function(v){ return vSex(v) === t.g; }), pos = TUTORS.filter(function(x){ return x.g === t.g; }).indexOf(t);
     var us = same.filter(function(v){ return /^en[-_]us/i.test(v.lang); }), pool = us.length ? us : same;
@@ -4644,13 +4630,69 @@
     parts.forEach(function(p){ p = p.trim(); if (!p) return; if (cur && (cur + ' ' + p).length > 170) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p; });
     if (cur) out.push(cur); return out;
   }
-  /* say(text, {voice, rate, pitch, onchunk, onword, onpause}, done) -> token; set token.dead = true to cancel without calling done */
+  /* One sound player for everything Tus says. Phones only let a page play sound after a tap, so voUnlock() is called on the tap */
+  var VO = { a: null, tok: null, off: 0, mem: {}, keys: [], ready: false };
+  var VO_SILENT = 'data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+  function voEl(){ if (!VO.a) { VO.a = new Audio(); VO.a.preload = 'auto'; } return VO.a; }
+  function voUnlock(){
+    if (!VO.ready && window.Audio && !(VO.tok && !VO.tok.dead)) { try { var a = voEl(); a.src = VO_SILENT; var p = a.play(); VO.ready = true; if (p && p.catch) p.catch(function(){ VO.ready = false; }); } catch(e){} }
+    try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch(e){}
+  }
+  function sayCut(){
+    if (VO.tok) { VO.tok.dead = true; VO.tok = null; }
+    if (VO.a) { try { VO.a.onended = VO.a.onerror = VO.a.onplaying = null; VO.a.pause(); } catch(e){} }
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){}
+  }
+  /* Overviews are kept on this device, so playing one again costs nothing and uses no data */
+  var VO_CACHE = 'tus-voice', VO_KEEP = 240;
+  async function voKey(t){ var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('heart|' + t)); return location.origin + '/_tus-voice/' + Array.from(new Uint8Array(h)).map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join('') + '.mp3'; }
+  async function voLoad(t, keep){
+    var c = null, k = '';
+    if (keep) { try { c = await caches.open(VO_CACHE); k = await voKey(t); var hit = await c.match(k); if (hit) return URL.createObjectURL(await hit.blob()); } catch(e){ c = null; } }
+    var b = await callTusVoice(t);
+    if (c) { try { await c.put(k, new Response(b, { headers: { 'Content-Type': 'audio/mpeg' } })); var ks = await c.keys(); for (var i = 0; i < ks.length - VO_KEEP; i++) await c.delete(ks[i]); } catch(e){} }
+    return URL.createObjectURL(b);
+  }
+  function voGet(t, keep){
+    if (VO.mem[t]) return VO.mem[t];
+    var p = VO.mem[t] = voLoad(t, keep); VO.keys.push(t);
+    p.catch(function(e){
+      if (VO.mem[t] === p) { delete VO.mem[t]; VO.keys = VO.keys.filter(function(x){ return x !== t; }); }
+      var s = e && e.status; VO.off = Date.now() + (s === 429 ? 3600e3 : s === 503 || s === 404 ? 600e3 : s === 401 ? 60e3 : 20e3);   /* do not keep people waiting on a voice that is not coming */
+    });
+    while (VO.keys.length > 24) { (function(x){ var q = VO.mem[x]; delete VO.mem[x]; if (q) q.then(function(u){ setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); }, function(){}); })(VO.keys.shift()); }
+    return p;
+  }
+  /* say(text, {rate, keep, next, onchunk, onword, onpause}, done) -> token; set token.dead = true to cancel without calling done.
+     keep: save the sound on this device. next: text that will be spoken after this, fetched early so there is no gap */
   function say(txt, o, done){
-    o = o || {}; var ss = window.speechSynthesis, chunks = sentences(txt), tok = {}, tv = tutorVoice(o.voice);
-    if (!ss || !chunks.length) { if (done) setTimeout(function(){ if (!tok.dead) done(); }, 0); return tok; }
+    o = o || {}; var chunks = sentences(txt), tok = {}, fin = function(){ if (tok.dead || tok.fin) return; tok.fin = true; if (VO.tok === tok) VO.tok = null; if (done) done(); };
+    sayCut(); VO.tok = tok;
+    if (!chunks.length || !String(txt || '').trim()) { setTimeout(fin, 0); return tok; }
+    if (!window.Audio || typeof callTusVoice !== 'function' || Date.now() < VO.off || navigator.onLine === false && !o.keep) { sayPhone(chunks, 0, o, tok, fin); return tok; }
+    var a = voEl(), step = function(k){
+      if (tok.dead) return; if (k >= chunks.length) { fin(); return; }
+      if (k && o.onpause) o.onpause();
+      var fell = false, phone = function(){ if (tok.dead || fell) return; fell = true; a.onended = a.onerror = a.onplaying = null; try { a.pause(); } catch(e){} sayPhone(chunks, k, o, tok, fin); };
+      voGet(chunks[k], o.keep).then(function(url){
+        if (tok.dead) return; var told = false;
+        a.onplaying = function(){ if (tok.dead || told) return; told = true; if (o.onchunk) o.onchunk(chunks[k], k, chunks.length); };
+        a.onended = function(){ if (!tok.dead) step(k + 1); };
+        a.onerror = phone;
+        a.src = url; a.defaultPlaybackRate = a.playbackRate = o.rate || 1;
+        var p = a.play(); if (p && p.catch) p.catch(phone);
+        var nx = k + 1 < chunks.length ? chunks[k + 1] : o.next ? sentences(o.next)[0] : ''; if (nx) voGet(nx, o.keep).catch(function(){});
+      }, phone);
+    };
+    step(0); return tok;
+  }
+  /* The stand-in: the phone's own voice, from piece number `from` on */
+  function sayPhone(chunks, from, o, tok, fin){
+    var ss = window.speechSynthesis, tv = tutorVoice(o.voice);
+    if (!ss || !window.SpeechSynthesisUtterance) { setTimeout(fin, 0); return; }
     try { ss.cancel(); } catch(e){}
-    var fin = function(){ if (tok.dead || tok.fin) return; tok.fin = true; if (done) done(); };
     chunks.forEach(function(c, j){
+      if (j < from) return;
       var u = new SpeechSynthesisUtterance(c), v = tv.v;
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-GB';
       u.rate = (o.rate || 1) * tv.rate; u.pitch = tv.pitch;
@@ -4660,10 +4702,9 @@
       u.onerror = function(ev){ if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) return; fin(); };
       ss.speak(u);
     });
-    return tok;
   }
-  function sayStop(tok){ if (tok) tok.dead = true; try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){} }
-  try { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = function(){ var b = $('lv-set-body'); if (b) b.innerHTML = lvSetBody(); }; } catch(e){}
+  function sayStop(tok){ if (tok) tok.dead = true; sayCut(); }
+  try { if (window.speechSynthesis) window.speechSynthesis.getVoices(); } catch(e){}   /* some browsers only load the list once asked */
 
   /* ----- Setup panel: pull-up on phones, centred pop-up on desktop ----- */
   function lvIc(n, sz){ try { if (window.MR && MR.ic) return MR.ic(n, sz || 22); } catch (e) {} return I('mic', sz || 22); }
@@ -4679,24 +4720,15 @@
   function lvPct(){ return Math.round((LP.rate - 0.7) / 0.7 * 100) + '%'; }
   function lvFullBody(){
     var chips = Object.keys(LSTY).map(function(k){ return '<button type="button" class="' + (LP.style === k ? 'on' : '') + '" aria-pressed="' + (LP.style === k) + '" onclick="lvPick(\'style\',\'' + k + '\')">' + E(LSTY[k][0]) + '</button>'; }).join('');
-    var vo = function(n, a, b){ var on = (LP.voice || '') === n; return '<div class="lvs-row lvs-vo' + (on ? ' on' : '') + '" role="radio" tabindex="0" aria-checked="' + on + '" data-n="' + E(n) + '" onclick="lvPick(\'voice\',this.getAttribute(\'data-n\'))" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}"><i></i><span class="tx"><b>' + E(a) + '</b><small>' + E(b) + '</small></span><button type="button" class="pl" onclick="event.stopPropagation();lvPreview(this.parentNode.getAttribute(\'data-n\'))" aria-label="Hear ' + E(a) + '">' + lvIc('volume', 20) + '</button></div>'; };
     return '<h3>Your notes</h3>' + lvNotesRow() +
       '<h3>How should it teach?</h3><div class="lvs-ch">' + chips + '</div>' +
-      '<h3>Who should teach you?</h3><div role="radiogroup" aria-label="Tutor">' + TUTORS.map(function(t){ return vo(t.id, t.n, t.d); }).join('') + '</div>' + lvVoiceNote() + '<div>' + '</div>' +
       '<h3>Speaking speed<span><b id="lv-spd-n">' + lvSpeedName() + '</b>, <b id="lv-spd-v">' + LP.rate.toFixed(2).replace(/0$/, '') + 'x</b></span></h3>' +
       '<input type="range" id="lv-rng" min="0.7" max="1.4" step="0.05" value="' + LP.rate + '" style="--p:' + lvPct() + '" oninput="lvSpeed(this.value)" aria-label="Speaking speed"><div class="lvs-sl"><span>Slower</span><span>Faster</span></div>';
   }
-  /* Say so when this device has no matching voice, rather than let a tutor sound wrong without a reason */
-  function lvVoiceNote(){
-    if (!voiceList().length) return '';
-    var w = tutorVoice('ava').ok, m = tutorVoice('marcus').ok;
-    return w && m ? '' : '<p class="lvs-nt">' + (!w && !m ? 'This device only has basic voices' : 'This device has no ' + (m ? 'woman' : 'man') + '\'s voice') + ', so it uses the closest one. Add an American English voice in your phone\'s speech settings to improve it.</p>';
-  }
-  function lvVoiceLabel(){ return tutorOf(LP.voice).n; }
   function lvSummaryBody(){
     var kv = function(a, b){ return '<div class="lvs-kv"><span>' + a + '</span><b>' + E(b) + '</b></div>'; };
     return '<h3>Your notes</h3>' + lvNotesRow() + '<h3>Your lesson<button type="button" class="lk" onclick="lvEdit(true)">Edit</button></h3>' +
-      kv('Teaching', (LSTY[LP.style] || LSTY.simple)[0]) + kv('Tutor', lvVoiceLabel()) + kv('Speed', lvSpeedName() + ', ' + LP.rate.toFixed(2).replace(/0$/, '') + 'x');
+      kv('Teaching', (LSTY[LP.style] || LSTY.simple)[0]) + kv('Speed', lvSpeedName() + ', ' + LP.rate.toFixed(2).replace(/0$/, '') + 'x');
   }
   function lvSetBody(){
     if (LP.saved && !lvEditing) return lvSummaryBody();
@@ -4708,7 +4740,6 @@
   window.lvPick = function(k, v){ LP[k] = v; lvEditing = true; lpSave(); var b = $('lv-set-body'); if (b) b.innerHTML = lvSetBody(); };
   window.lvSpeed = function(v){ LP.rate = Math.min(1.4, Math.max(0.7, Number(v) || 1)); lvEditing = true; lpSave(); var n = $('lv-spd-n'), x = $('lv-spd-v'); if (n) n.textContent = lvSpeedName(); if (x) x.textContent = LP.rate.toFixed(2).replace(/0$/, '') + 'x'; var r = $('lv-rng'); if (r) r.style.setProperty('--p', lvPct()); };
   function lvHi(id){ var n = firstName(); return tutorOf(id).hi.replace('{n}', n ? ' ' + n : '').replace('{c}', n ? ', ' + n : ''); }
-  window.lvPreview = function(id){ sayStop(); say(lvHi(id), { voice: id, rate: LP.rate }); };
   var talkClassic = window.wsTalk; window.wsTalkClassic = talkClassic;
   window.wsTalk = function(){ if (LV.on) return; lvEditing = false; if (OV.on) ovClose(); if (!SRX()) { toast('Voice is not available', 'This browser cannot listen. Try Chrome or Safari, or type your question.'); return; } try { wsStopMic(); } catch(e){} stopSay(); openPage('talk'); };
 
@@ -4789,7 +4820,7 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
   window.lvStart = function(){
     LP.saved = true; lvEditing = false; lpSave();
     sheetClose(); if (LV.on) return; if (!SRX()) { toast('Voice is not available', 'This browser cannot listen. Try Chrome or Safari, or type your question.'); return; }
-    try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch(e){}   /* unlocks speech on iPhones */
+    voUnlock();
     var list = readable(), d = document.createElement('div'); d.id = 'ws-live'; d.className = 'lv-page';
     LV = { on: true, rec: null, st: 'idle', muted: false, tok: 0, pend: '', interim: '', timer: null, spk: null, said: '', hist: [], carry: '', showTr: false };
     var bt = function(id, go, ic, l, c){ return '<button type="button"' + (id ? ' id="' + id + '"' : '') + ' class="' + (c || '') + '" onclick="' + go + '"><i>' + lvIc(ic, c === 'sp' ? 30 : 24) + '</i><span>' + l + '</span></button>'; };
@@ -4824,7 +4855,7 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
   window.lvInline = function(){
     if (LV.on) return true;
     if (!SRX()) { toast('Voice is not available', 'This browser cannot listen. Try Chrome or Safari, or type your question.'); return false; }
-    try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch(e){}
+    voUnlock();
     LV = { on: true, inline: true, rec: null, st: 'idle', muted: false, tok: 0, pend: '', interim: '', timer: null, spk: null, said: '', carry: '', showTr: false,
       hist: T.msgs.filter(function(m){ return m.t && !m.busy && !m.err; }).slice(-6).map(function(m){ return { r: m.r, t: plain(m.t).slice(0, 600) }; }) };
     vmStart(); lvListen(); lvSet('listen', ''); return true;
@@ -4855,7 +4886,7 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
     var back = '<button class="ws-circ ov-back" onclick="ovClose()" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4" stroke="#1e90ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
     d.innerHTML = '<div class="ov-hdr">' + back + '<div class="ov-crumb"><button onclick="ovClose()">Workspace</button><i>|</i><button onclick="ovClose()">Tus</button><i>|</i><b>' + ovTitle() + '</b></div><div class="ov-ht"><b>' + ovTitle() + '</b></div><button class="ws-circ ov-more" onclick="ovMenu(event)" aria-label="More options" aria-haspopup="menu">' + I('menu', 22) + '</button></div>' +
       '<div class="ov-topic" id="ov-sub"></div>' +
-      '<div class="ov-scroll" id="ov-scroll"><div class="ov-col"><div id="ov-stage" class="ov-stage"><div class="ov-load"><div class="ws-dots"><span></span><span></span><span></span></div><p>' + (OV.kind === 'video' ? 'Writing your video from your notes...' : 'Your two hosts are preparing...') + '</p></div></div>' +
+      '<div class="ov-scroll" id="ov-scroll"><div class="ov-col"><div id="ov-stage" class="ov-stage"><div class="ov-load"><div class="ws-dots"><span></span><span></span><span></span></div><p>' + (OV.kind === 'video' ? 'Writing your video from your notes...' : 'Tus is preparing your overview...') + '</p></div></div>' +
       '<div id="ov-ctl"></div><div id="ov-tabs" class="ov-tabs"></div><div id="ov-body" class="ov-body"></div></div></div>' +
       '<div class="ov-comp" id="ov-comp"><textarea id="ov-in" class="bg-transparent" rows="1" placeholder="' + (OV.kind === 'video' ? 'Ask while you watch...' : 'Ask while you listen...') + '" oninput="ovGrow()" onkeydown="ovKey(event)"></textarea><button class="ov-mainb" id="ov-main" data-mode="mic" onclick="ovMain()" aria-label="Voice">' + I('mic', 22) + '</button></div>';
     document.body.appendChild(d); fsPush();
@@ -4904,7 +4935,7 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
     var notes = ctx(list).slice(0, 38000), title = list.length ? nm(list[0]) + (list.length > 1 ? ' and ' + (list.length - 1) + ' more' : '') : '';
     for (var tryN = 0; tryN < 2 && !d; tryN++) {
       try {
-        var r = await callTutorMedia({ task: kind === 'video' ? 'video_overview' : 'audio_overview', notes: notes, title: title, style: OV_STYLE[LP.style] || 'friendly', length: 'medium' });
+        var r = await callTutorMedia({ task: kind === 'video' ? 'video_overview' : 'audio_overview', notes: notes, title: title, style: OV_STYLE[LP.style] || 'friendly', length: 'medium', hosts: 1 });
         if (!OV.on || OV.gen !== my) return;
         d = ovFromServer(kind, r && r.overview);
         if (d && r.id) d.id = r.id;
@@ -4927,16 +4958,14 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
     ovTabs(); ovPlay(0);
   }
   function ovVoice(it){
-    var a = LP.voice;
-    if (OV.kind === 'audio' && it.who === 'B') return { voice: tutorOf(a).g === 'f' ? 'marcus' : 'ava' };   /* the second host is always the other kind of voice */
-    return { voice: a };
+    return { voice: LP.voice };
   }
   function ovPlay(i){
     if (!OV.on) return; if (i < 0) i = 0;
     if (i >= OV.items.length) { OV.playing = false; OV.ended = true; OV.cf = 1; sayStop(OV.tok); OV.tok = null; ovPaint(); return; }
     sayStop(OV.tok); OV.i = i; OV.playing = true; OV.ended = false; OV.hold = false; OV.cf = 0; ovPaint();
     var it = OV.items[i], v = ovVoice(it), me = i;
-    OV.tok = say(it.say, { voice: v.voice, rate: LP.rate, onchunk: function(c, k, n){ OV.cf = k / n; ovBar(); } }, function(){ OV.tok = null; if (OV.on && OV.playing && OV.i === me) ovPlay(me + 1); });
+    OV.tok = say(it.say, { voice: v.voice, rate: LP.rate, keep: true, next: OV.items[i + 1] && OV.items[i + 1].say, onchunk: function(c, k, n){ OV.cf = k / n; ovBar(); } }, function(){ OV.tok = null; if (OV.on && OV.playing && OV.i === me) ovPlay(me + 1); });
   }
   function ovPause(){ OV.playing = false; sayStop(OV.tok); OV.tok = null; if (OV.on) ovPaint(); }
   window.ovToggle = function(){ if (!OV.items.length) return; if (OV.playing) { ovPause(); return; } if (OV.ended) { ovPlay(0); return; } ovPlay(OV.i); };
@@ -4984,9 +5013,11 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
   };
   window.ovRemake = function(){ ovSwitch(OV.kind, true); };
   window.ovOpenSaved = function(){ ovClose(); T.savedTab = 'av'; setTimeout(function(){ wsOpenSub('saved'); }, 60); };
+  /* Overviews are Tus alone now. The ones saved earlier have two speakers, so those keep their labels */
+  function ovWho(it){ return OV.kind === 'audio' && OV.items.some(function(x){ return x.who === 'B'; }) ? 'Host ' + it.who : 'Tus'; }
   function ovScript(){
     var t = ((OV.d && OV.d.title) || ovTitle()) + '\n\n';
-    return t + OV.items.map(function(it, k){ return OV.kind === 'video' ? 'Slide ' + (k + 1) + ': ' + it.title + '\n' + it.say : 'Host ' + it.who + ': ' + it.say; }).join('\n\n') + '\n\nMade with Tus';
+    return t + OV.items.map(function(it, k){ return OV.kind === 'video' ? 'Slide ' + (k + 1) + ': ' + it.title + '\n' + it.say : ovWho(it) + ': ' + it.say; }).join('\n\n') + '\n\nMade with Tus';
   }
   window.ovCopyScript = function(){
     var t = ovScript();
@@ -5001,7 +5032,7 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
   function ovStage(){
     var s = $('ov-stage'); if (!s || !OV.items.length) return; var it = OV.items[OV.i];
     if (OV.kind === 'video') s.innerHTML = '<div class="ov-vid"><small>Slide ' + (OV.i + 1) + ' of ' + OV.items.length + '</small><h3>' + E(it.title) + '</h3><ul>' + it.points.map(function(p, k){ return '<li style="animation-delay:' + (0.2 + k * 0.35) + 's">' + E(p) + '</li>'; }).join('') + '</ul>' + (function(){ var v = ovVisual(it.visual); return v ? '<div class="ov-vis">' + v + '</div>' : ''; })() + '</div>';
-    else s.innerHTML = '<div class="ov-aud' + (OV.playing ? ' on' : '') + '"><div class="ov-bars">' + [0,.14,.28,.07,.21,.35,.1,.24,.03,.31,.17,.38,.12,.26,.05,.33,.19].map(function(t){ return '<i style="animation-delay:' + t + 's"></i>'; }).join('') + '</div><h3>' + E((OV.d && OV.d.title) || 'Audio overview') + '</h3><small>' + (OV.ended ? 'Finished' : 'Host ' + it.who + (OV.playing ? ' is speaking' : ' is paused')) + '</small><p>' + E(it.say) + '</p></div>';
+    else s.innerHTML = '<div class="ov-aud' + (OV.playing ? ' on' : '') + '"><div class="ov-bars">' + [0,.14,.28,.07,.21,.35,.1,.24,.03,.31,.17,.38,.12,.26,.05,.33,.19].map(function(t){ return '<i style="animation-delay:' + t + 's"></i>'; }).join('') + '</div><h3>' + E((OV.d && OV.d.title) || 'Audio overview') + '</h3><small>' + (OV.ended ? 'Finished' : ovWho(it) + (OV.playing ? ' is speaking' : ' is paused')) + '</small><p>' + E(it.say) + '</p></div>';
   }
   function ovCtl(){
     var c = $('ov-ctl'); if (!c) return;
@@ -5016,11 +5047,11 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
   function ovBody(){
     var b = $('ov-body'); if (!b || !OV.items.length) return; var h = '', it = OV.items[OV.i];
     if (OV.tab === 'lesson') {
-      h += '<div class="ov-line">' + (OV.kind === 'audio' ? '<b>Host ' + it.who + '</b> ' : '<b>Tus</b> ') + E(it.say) + '</div>';
+      h += '<div class="ov-line">' + '<b>' + ovWho(it) + '</b> ' + E(it.say) + '</div>';
       OV.thread.forEach(function(m){ h += m.r === 'u' ? '<div class="ov-bub">' + E(m.t) + '</div>' : (m.busy ? '<div class="ov-line"><b>Tus</b><div class="ws-dots" style="margin-top:8px"><span></span><span></span><span></span></div></div>' : '<div class="ov-line"><b>Tus</b> ' + E(m.t) + '</div>'); });
       if (OV.hold && !OV.playing && !OV.busy) h += '<div style="margin-top:10px"><button class="filter-pill on" onclick="ovToggle()">Continue the ' + (OV.kind === 'video' ? 'video' : 'overview') + '</button></div>';
     } else if (OV.tab === 'transcript') {
-      OV.items.forEach(function(x, k){ h += '<button class="ov-tr' + (k === OV.i ? ' on' : '') + '" onclick="ovJump(' + k + ')"><small>' + (OV.kind === 'video' ? 'Slide ' + (k + 1) : 'Host ' + x.who) + '</small>' + E(x.say) + '</button>'; });
+      OV.items.forEach(function(x, k){ h += '<button class="ov-tr' + (k === OV.i ? ' on' : '') + '" onclick="ovJump(' + k + ')"><small>' + (OV.kind === 'video' ? 'Slide ' + (k + 1) : ovWho(x)) + '</small>' + E(x.say) + '</button>'; });
     } else {
       if (OV.kind === 'video') OV.items.forEach(function(x){ h += '<div class="ov-note"><b>' + E(x.title) + '</b><ul>' + x.points.map(function(p){ return '<li>' + E(p) + '</li>'; }).join('') + '</ul></div>'; });
       else h += '<div class="ov-note"><b>Key points</b><ul>' + ((OV.d && Array.isArray(OV.d.points) ? OV.d.points : []).map(function(p){ return '<li>' + E(String(p)) + '</li>'; }).join('')) + '</ul></div>';
