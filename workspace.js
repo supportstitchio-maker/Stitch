@@ -1829,7 +1829,7 @@
     ftBank(); if (wasFocus) focusAdd(0, true);
     FT.run = false; FT.left = 0; clearInterval(ftTick); ftWake(false); ftSave(); ftChime();
     var msg = wasFocus ? 'Focus session done. Take a short break.' : 'Break over. Ready for the next session?';
-    try { if (document.hidden && window.Notification && Notification.permission === 'granted') new Notification('Stittch', { body: msg, icon: '/assets/icon-192.png?v=7' }); } catch (e) {}
+    try { if (document.hidden && window.Notification && Notification.permission === 'granted') new Notification('Stittch', { body: msg, icon: '/assets/icon-192.png?v=14' }); } catch (e) {}
     try { if (typeof showToast === 'function') showToast(msg); } catch (e) {}
     ftPaint();
   }

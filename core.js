@@ -926,7 +926,7 @@
               // "new Notification()", so go through the service worker first.
               const nopts = {
                 body: body || '', silent: false, tag: opts.tag, renotify: !!opts.tag,
-                icon: notifPhotoUrl(opts.icon) || notifInitialsIcon(opts.iconName) || '/assets/icon-192.png?v=13', badge: '/assets/badge-96.png?v=7',
+                icon: notifPhotoUrl(opts.icon) || notifInitialsIcon(opts.iconName) || '/assets/icon-192.png?v=14', badge: '/assets/badge-96.png?v=7',
                 vibrate: opts.channelId === 'calls' ? [400, 200, 400, 200, 400] : [150],
               };
               try {
@@ -4988,7 +4988,7 @@ function coverPickerHTML(o){
         '<button type="button" id="install-yes" style="flex:1;' + btn + '">Install app</button></div>';
     card.innerHTML =
       '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">' +
-        '<img src="/assets/icon-192.png?v=13" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:13px;box-shadow:0 0 0 1px rgba(10,37,64,.08);flex-shrink:0;">' +
+        '<img src="/assets/icon-192.png?v=14" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:13px;box-shadow:0 0 0 1px rgba(10,37,64,.08);flex-shrink:0;">' +
         '<div style="min-width:0;"><div style="font-size:18px;font-weight:700;font-family:\'Gendy\',\'Montserrat\',sans-serif;">Install Stittch</div>' + steps + '</div>' +
       '</div>' + actions;
     document.body.appendChild(card);
@@ -5117,7 +5117,7 @@ function coverPickerHTML(o){
     const btn = 'flex:1;height:46px;border-radius:23px;font-size:15px;font-weight:700;font-family:\'Gendy\',\'Montserrat\',sans-serif;background:' + (dark ? 'rgba(255,255,255,.1)' : '#eceef1') + ';color:' + (dark ? '#f2f2f2' : '#0a2540') + ';';
     card.innerHTML =
       '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">' +
-        '<img src="/assets/icon-192.png?v=13" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:13px;box-shadow:0 0 0 1px rgba(10,37,64,.08);flex-shrink:0;">' +
+        '<img src="/assets/icon-192.png?v=14" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:13px;box-shadow:0 0 0 1px rgba(10,37,64,.08);flex-shrink:0;">' +
         '<div style="min-width:0;"><div style="font-size:18px;font-weight:700;font-family:\'Gendy\',\'Montserrat\',sans-serif;">Turn on notifications</div>' +
         '<div style="font-size:13.5px;line-height:1.5;opacity:.75;margin-top:2px;">Get messages, calls and class updates even when Stittch is closed. You can change this anytime in <b>Settings</b>.</div></div>' +
       '</div><div style="display:flex;gap:10px;"><button type="button" id="push-no" style="' + btn + '">Not now</button><button type="button" id="push-yes" style="' + btn + '">Turn on</button></div>';
