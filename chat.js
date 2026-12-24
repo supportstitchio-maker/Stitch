@@ -5365,7 +5365,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const layer = document.createElement('div');
           layer.id = 'cp-menu-layer';
           layer.setAttribute('onclick', 'closeCpMenu()');
-          layer.innerHTML = `<div class="cp-menu" role="menu" onclick="event.stopPropagation()" style="top:${Math.round(r.bottom + 8)}px;right:${Math.max(10, Math.round(window.innerWidth - r.right))}px;">${items.map((it, i) => `<button type="button" role="menuitem" class="cp-menu-item${it[0] === 'trash' ? ' cp-menu-del' : ''}" onclick="cpMenuDo(window.__cpMenuActions[${i}])">${cpIcon(it[0])}<span>${it[1]}</span></button>`).join('')}</div>`;
+          layer.innerHTML = `<div class="cp-menu" role="menu" onclick="event.stopPropagation()" style="top:${Math.round(r.bottom + 8)}px;right:${Math.max(10, Math.round(window.innerWidth - r.right))}px;">${items.map((it, i) => `<button type="button" role="menuitem" class="cp-menu-item${(it[0] === 'trash' || it[0] === 'eraser') ? ' cp-menu-del' : ''}" onclick="cpMenuDo(window.__cpMenuActions[${i}])">${cpIcon(it[0])}<span>${it[1]}</span></button>`).join('')}</div>`;
           // Swiping/scrolling anywhere outside the menu closes it too (not only a tap)
           const cpMenuEl = layer.firstElementChild;
           let cpSwX = 0, cpSwY = 0, cpSwOut = false;

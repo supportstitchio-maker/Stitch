@@ -131,6 +131,10 @@
   ],
   "rewrites": [
     {
+      "source": "/icon/:f",
+      "destination": "/api/icon?f=:f"
+    },
+    {
       "source": "/r/:id",
       "destination": "/receipt.html?id=:id"
     },

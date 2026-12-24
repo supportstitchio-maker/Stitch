@@ -11373,7 +11373,7 @@ body.dark-mode .post-detail-back svg, body.dark-mode .post-detail-back svg path{
    Everything here only applies once sky-dome.js has the sky ready
    (#auth-gate gets .has-sky). Without it the screens look as before.
    ================================================================ */
-#auth-sky{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s ease;background:#bfe3f8 url(assets/sky-dome.jpg) 50% 45% / auto 210% no-repeat;overflow:hidden;}
+#auth-sky{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .5s ease;background:#bfe3f8 url(data:image/webp;base64,UklGRlYBAABXRUJQVlA4IEoBAACQCgCdASqgAFAAPp1On02lpCKjIKl4sBOJZwDKeAH2pvTVhORuzczv2ENNYhXslt8MsefKG6lr/3dudqtwuXqmuLEML10H/ycioMSsTEKgrfJBlkeMQxZHnXinv+AA/vC9ly4HZfI7CFo2v9feUNesc1oNoVvhQXprNbAc7lrJ2A25yHzwQBk1WpRTaAhUhKwm1hipSj+IwO/cxCjJArM/LmvGdJCPM2MkGJsy4OftiS9vkHgcvhpmPkRDN0VygTqiTzChkkd7KsciIIbxRKjaH4L9y+oGgHtsgqnAB7jDx3XNOwSsSP7ELfu4kjkC1E+dka89N1dRwsv83uVlcHJ3FSuTr6SqNnMKenXMfHoI5IuoPrahaF6VgBn5ljqJqZLJn9pzXVsrobrX4e4/4SWJs0W8d1N+9w+uteSj8TF+lZTKPejw0xgAAAA=) 50% 45% / auto 210% no-repeat;overflow:hidden;}
 @media (max-width:699px){ #auth-sky{ background-size:auto 150%; background-position:50% 60%; } }
 #auth-sky.on{opacity:1;}
 #auth-sky canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s ease;}

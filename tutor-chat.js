@@ -92,7 +92,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     var m = document.createElement('div'); m.id = 'sx-menu'; m.setAttribute('role', 'menu');
     items.forEach(function(x){
       if (x === '-') { m.appendChild(document.createElement('hr')); return; }
-      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.className = x[3] || ''; b.disabled = !x[2];
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.className = x[3] || (x[0] === 'trash' ? 'red' : ''); b.disabled = !x[2];
       b.innerHTML = '<span>' + (String(x[0]).charAt(0) === '<' ? x[0] : ic(x[0], 20)) + '</span>' + E(x[1]); b.onclick = function(){ sxMenuClose(); if (x[2]) x[2](); }; m.appendChild(b);
     });
     document.body.appendChild(bg); document.body.appendChild(m); menuAt = Date.now();
@@ -352,7 +352,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     return '<div class="cv-tg-head cv-wa-head tc-head flex items-center flex-shrink-0" style="padding-top:calc(var(--top-safe-pad) + 6px);padding-bottom:6px;padding-left:2px;padding-right:2px;gap:2px;">' +
       '<button onclick="closeConversationOverlay()" aria-label="Back" class="cv-wa-back">' + gradIcon(IconBold('back', 'w-5 h-5')) + '</button>' +
       '<div class="cv-wa-main flex-1 min-w-0"><div id="chat-header-avatar" class="cv-wa-avatar mg-av tc-av"><img src="' + AV + '" alt="" class="w-full h-full object-cover"></div><div class="flex-1 min-w-0"><div id="chat-header-name" class="truncate grad-text mg-cname" style="font-family:\'Gendy\',\'Montserrat\',sans-serif;font-weight:400;font-size:15px;line-height:1.25;">' + NAME + '</div><div id="chat-header-status" class="text-gray-400" style="font-size:11px;line-height:1.25;">Your study mate</div></div></div>' +
-      '<div class="cv-wa-acts tc-hacts flex items-center flex-shrink-0">' + act('TC.panel(\'history\')', 'History', ic('his', 22)) + act('TC.menu()', 'More', '<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><circle cx="12" cy="5" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="12" cy="19" r="1.500"/></svg>', 'tc-more') + '</div></div>' + (window.innerWidth < 1100 ? '<div class="hdr-sub">Your study mate</div>' : '') +
+      '<div class="cv-wa-acts tc-hacts flex items-center flex-shrink-0">' + act('TC.panel(\'history\')', 'History', ic('his', 22)) + act('TC.menu()', 'More', '<svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><circle cx="12" cy="5" r="1.500"/><circle cx="12" cy="12" r="1.500"/><circle cx="12" cy="19" r="1.500"/></svg>', 'tc-more') + '</div></div>' +
       '<div id="convo-log-wrap" class="flex-1 relative" style="min-height:0;"><div id="convo-log" class="tc-log overflow-y-auto p-5 flex flex-col gap-3" style="height:100%;overflow-x:hidden;">' + logHTML() + '</div>' +
       '<div id="tus-hi" class="off" aria-hidden="true">' + TUS.img('wave') + '</div><div class="tc-chips" id="tc-chips">' + chipsHTML() + '</div><button id="convo-jump-latest-btn" onclick="scrollConvoLogToBottom()" title="Jump to latest" class="hidden convo-jump-btn flex items-center justify-center" style="position:absolute;right:16px;bottom:14px;z-index:5;width:36px;height:36px;border-radius:9999px;">' + Icon('chevronDown', 'w-4 h-4') + '</button></div>' +
       '<div id="convo-attach-strip" class="flex-shrink-0">' + convoAttachStripHTML() + '</div>' +

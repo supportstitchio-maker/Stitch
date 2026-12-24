@@ -26,7 +26,6 @@ html:not(#_):not(#__):not(#___) body.mr .cv-wa-head .cv-wa-main:not(#____){margi
 html:not(#_):not(#__):not(#___) body.mr .hdr-icons{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;margin-right:-10px;color:var(--mb)}
 html:not(#_):not(#__):not(#___) body.mr.dark-mode .hdr-icons{color:var(--mi)}
 html:not(#_):not(#__):not(#___) body.mr .hdr-icons button{width:42px;height:40px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:inherit}html:not(#_):not(#__):not(#___) body.mr .hdr-icons button:active{opacity:.55}
-html:not(#_):not(#__):not(#___) body.mr .tc-head #chat-header-status{display:none!important}
 html:not(#_):not(#__):not(#___) body.mr .hdr-sub{padding:12px 21px 4px;font:400 14px/1.45 var(--mn);color:var(--mm);flex:none}
 /* Every drop menu is flat: a thin outline, no shadow */
 html:not(#_):not(#__):not(#___) body.mr :is(#sx-menu,#tc-pop,.cv-cm,.nb-pop,.nmenu,.menu-dropdown-inset){box-shadow:none!important;border:1px solid #d3dfec!important}
