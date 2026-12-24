@@ -132,7 +132,7 @@
   "rewrites": [
     {
       "source": "/icon/:f",
-      "destination": "/api/icon?f=:f"
+      "destination": "/assets/:f"
     },
     {
       "source": "/r/:id",
