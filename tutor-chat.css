@@ -304,19 +304,23 @@ body.dark-mode .cxp-paws .pr{fill:#d4d4d8}
 /* between two modules the prints cross the heading, so they fade again */
 .cxp-paws .pw.bye{animation:tusPaw .42s calc(var(--at,0s) - var(--e,0s)) both,tusBye .6s calc(var(--at,0s) + 1.6s - var(--e,0s)) forwards}
 @keyframes tusBye{to{opacity:0}}
-/* Tus walking: he pops out of the finished lesson, waddles along the path and hops into the next one */
-.mr-walker{position:absolute;width:0;height:0;z-index:3;pointer-events:none;animation:tusGo var(--dur) calc(var(--at) - var(--e,0s)) linear both}
-.mr-walker>div{position:absolute;left:-23px;bottom:-8px;width:46px;height:62px;transform-origin:50% 100%;animation:tusOut .4s calc(var(--at) - .4s - var(--e,0s)) both,tusIn2 .4s calc(var(--at) + var(--dur) - var(--e,0s)) cubic-bezier(.5,0,.8,.6) forwards}
-.mr-walker .tus-i{display:block;width:46px;height:62px;object-fit:contain;transform-origin:50% 100%;animation:tusWad .44s calc(var(--at) - var(--e,0s)) ease-in-out infinite}
-@keyframes tusGo{to{transform:translate(var(--wx),var(--wy))}}
-@keyframes tusOut{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:none}}
-@keyframes tusIn2{0%{opacity:1;transform:none}45%{opacity:1;transform:translateY(-10px) scale(1.06)}100%{opacity:0;transform:translateY(30px) scale(.35)}}
-@keyframes tusWad{0%,100%{transform:rotate(-8deg)}25%{transform:translateY(-5px)}50%{transform:rotate(8deg)}75%{transform:translateY(-5px)}}
-.mr-path.walk:not(.go) :is(.pw,.pr,.mr-walker,.mr-walker>div,.mr-walker .tus-i,.mr-node.lit>i),.mr-path.walk:not(.go) .mr-node.lit>i::after{animation-play-state:paused!important}
+/* the lesson you are on: Logoligi stands there. After a lesson is finished the prints go first, then she appears where they end */
+html body.mr.mr.mr .mr-node.cur.here i,html body.dr.dr.dr .mr-node.cur.here i{background:none;border-color:transparent;position:relative}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) body.dark-mode #overlay .mr-node.cur.here.here>i{background:none!important;border-color:transparent!important}
+.mr-node.here>i>svg{position:absolute;left:50%;top:50%;margin:-14px 0 0 -14px;opacity:0}
+.mr-node.here>i>.tus-i{position:absolute;left:50%;bottom:-6px;width:70px;height:84px;margin-left:-35px;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%}
+.mr-node.here.lit>i>svg{animation:tusPlay .2s calc(var(--d,1.5s) - var(--e,0s)) both}
+.mr-node.here.lit>i>.tus-i{animation:tusHere .5s calc(var(--d,1.5s) + .08s - var(--e,0s)) both}
+.mr-node.here.lit>i::before{content:"";position:absolute;inset:-3px;border-radius:24px;border:3px solid #1e90ff;animation:tusPlay .2s calc(var(--d,1.5s) - var(--e,0s)) both}
+body.dark-mode .mr-node.here.lit>i::before{border-color:#d4d4d8}
+@keyframes tusPlay{from{opacity:1}to{opacity:0}}
+@keyframes tusHere{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:none}}
+.mr-path.walk:not(.go) :is(.pw,.pr,.mr-node.lit>i,.mr-node.lit>i>*),.mr-path.walk:not(.go) .mr-node.lit>i::after,.mr-path.walk:not(.go) .mr-node.lit>i::before{animation-play-state:paused!important}
 @keyframes tusPaw{0%{opacity:0;transform:scale(2.1);animation-timing-function:cubic-bezier(.5,0,.9,.5)}45%{opacity:1;transform:scale(.78);animation-timing-function:ease-out}72%{opacity:1;transform:scale(1.14)}100%{opacity:1;transform:none}}
 @keyframes tusRip{0%,30%{opacity:0;transform:scale(.4)}42%{opacity:.28;transform:scale(.7)}100%{opacity:0;transform:scale(1.7)}}
 .mr-node.lit>i{position:relative;animation:tusLit .5s calc(var(--d,1.5s) - var(--e,0s)) both}
 .mr-node.lit>i::after{content:"";position:absolute;inset:-3px;border-radius:26px;border:4px solid #1e90ff;opacity:0;pointer-events:none;animation:tusRing .65s calc(var(--d,1.5s) + .06s - var(--e,0s)) both}
+.mr-node.here.lit>i{animation:none}.mr-node.here.lit>i::after{display:none}
 body.dark-mode .mr-node.lit>i::after{border-color:#d4d4d8}
 html:not(#_):not(#__):not(#___):not(#____):not(#_____) body.dark-mode #overlay .mr-node.cur>i{border-color:#f2f2f2!important;color:#f2f2f2!important}
 @keyframes tusLit{0%{transform:none;background:var(--mf);border-color:var(--mf);color:#8d98a8}40%{transform:scale(1.12)}70%{transform:scale(.97)}100%{transform:none}}
@@ -354,7 +358,7 @@ html body:not(.dark-mode) .cv-chip-x,html:not(#_):not(#__) body:not(.dark-mode) 
 #tus-hi{position:absolute;right:18px;top:52%;z-index:3;pointer-events:none;transition:opacity .2s,transform .25s;transform-origin:80% 100%}
 #tus-hi .tus-i{width:78px;height:78px;object-fit:contain}
 #tus-hi.off{opacity:0;transform:scale(.6) translateX(30px)}
-@media (prefers-reduced-motion:reduce){.mr-walker{display:none}.cxp-paws .pw,.cxp-paws .pr,.mr-node.lit>i,.mr-node.lit>i::after,.tusd *,#cxp-done .tus-i,.tus-res .tus-i,#tus-hov{animation-duration:.01s!important;animation-delay:0s!important}}
+@media (prefers-reduced-motion:reduce){.cxp-paws .pw,.cxp-paws .pr,.mr-node.lit>i,.mr-node.lit>i>*,.mr-node.lit>i::before,.mr-node.lit>i::after,.tusd *,#cxp-done .tus-i,.tus-res .tus-i,#tus-hov{animation-duration:.01s!important;animation-delay:0s!important}}
 /* desktop: "Back" at the top left does the going back, so the phone arrow stays out of the chat header */
 @media (min-width:1100px){html:not(#_):not(#__):not(#_a):not(#_b):not(#_c) body #app-shell.dnav-has-back .cv-wa-back{display:none!important}}
 /* lesson complete: the party hat and popper pose is wider, so it gets more room */

@@ -679,15 +679,15 @@
       if (i < nodes.length - 1 && (!starts[i + 1] || step)) paws += trail(n, nodes[i + 1], n.it && isCourseItemComplete(n.it) ? 'on' : 'off', step, !!starts[i + 1]);
       var it = n.it, done = n.cert ? ready : isCourseItemComplete(it), now = i === cur, quiz = it && courseItemIsQuiz(it.type), q = done && quiz ? courseQuizScoreOf(it) : null;
       var sub = n.cert ? (ready ? 'Ready to open' : 'Finish every lesson to get it') : done ? (q ? 'Done, ' + q.right + ' of ' + q.total + ' right' : 'Done') : [now ? 'Up next' : cap(courseItemTypeLabel(it.type)), it.duration].filter(Boolean).join(', ');
-      var tus = done && !n.cert && window.TUS, go1 = !!wk && i === to;
+      var tus = done && !n.cert && window.TUS, go1 = !!wk && i === to, here = now && doneN > 0 && window.TUS;
       var go = n.cert ? "openCourseCertificate('" + c.id + "')" : "openCoursePawSheet('" + c.id + "','" + it.id + "')";
-      html += '<button type="button" class="mr-node ' + (done ? 'done' : now ? 'cur' : 'lock') + (tus ? ' tus' : '') + (go1 ? ' lit' : '') + '" style="left:' + (n.x - N / 2) + 'px;top:' + (n.y - N / 2) + 'px" onclick="' + go + '"><i' + (go1 ? ' style="--d:' + wt.end.toFixed(2) + 's"' : '') + '>' + (tus ? TUS.img(quiz ? 'star-s' : 'cheer-s') : '') + ic(n.cert ? 'award' : done ? 'check' : now ? 'play' : quiz ? 'quiz' : 'lock', 28) + '</i><span><b>' + esc(n.cert ? 'Certificate' : it.title || 'Lesson') + '</b><small>' + esc(sub) + '</small></span></button>';
+      html += '<button type="button" class="mr-node ' + (done ? 'done' : now ? 'cur' : 'lock') + (tus ? ' tus' : here ? ' here' : '') + (go1 ? ' lit' : '') + '" style="left:' + (n.x - N / 2) + 'px;top:' + (n.y - N / 2) + 'px" onclick="' + go + '"><i' + (go1 ? ' style="--d:' + wt.end.toFixed(2) + 's"' : '') + '>' + (tus ? TUS.img(quiz ? 'star-s' : 'cheer-s') : here ? TUS.img('front-s') : '') + ic(n.cert ? 'award' : done ? 'check' : now ? 'play' : quiz ? 'quiz' : 'lock', 28) + '</i><span><b>' + esc(n.cert ? 'Certificate' : it.title || 'Lesson') + '</b><small>' + esc(sub) + '</small></span></button>';
     });
-    if (wk) { html += walkerHTML(nodes[to - 1], nodes[to], wt); setTimeout(walkGo, 60); }
+    if (wk) setTimeout(walkGo, 60);
     return '<div class="cxp mr-path' + (wk ? wk.t0 ? ' walk go' : ' walk' : '') + '"' + (wk ? ' data-c="' + esc(c.id) + '" data-n="' + doneN + '" data-end="' + (wt.end + 1).toFixed(2) + '"' : '') + ' style="height:' + y + 'px' + (wk && wk.t0 ? ';--e:' + ((Date.now() - wk.t0) / 1000).toFixed(2) + 's' : '') + '"><svg class="cxp-paws" width="' + W + '" height="' + y + '">' + paws + '</svg>' + html + '</div>';
   });
   function cap(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
-  /* When a lesson was just finished, Logoligi walks from it to the next one and leaves her prints behind her. It waits until the person is
+  /* When a lesson was just finished, only the paw prints travel to the next one, and Logoligi appears there when they reach it. It waits until the person is
      really looking at the path (not behind the "Lesson complete" screen), brings that part of the path into view, and plays once.
      If the page redraws halfway, it carries on from the same step. */
   var WK = null, SPEED = 62;
@@ -697,22 +697,18 @@
     return seen !== null && Number(seen) < doneN ? { id: id, n: doneN, t0: 0 } : null;
   }
   function walkTimes(a, b){ var len = Math.hypot(b.x - a.x, b.y - a.y), go = len - 58, dur = go / SPEED; return { len: len, from: 26, go: go, at: .45, dur: dur, end: .45 + dur + .12 }; }
-  function walkerHTML(a, b, t){
-    var ux = (b.x - a.x) / t.len, uy = (b.y - a.y) / t.len, x0 = a.x + ux * t.from, y0 = a.y + uy * t.from;
-    return window.TUS ? '<div class="mr-walker" aria-hidden="true" style="left:' + x0.toFixed(1) + 'px;top:' + y0.toFixed(1) + 'px;--wx:' + (ux * t.go).toFixed(1) + 'px;--wy:' + (uy * t.go).toFixed(1) + 'px;--at:' + t.at + 's;--dur:' + t.dur.toFixed(2) + 's"><div>' + TUS.img('front-s') + '</div></div>' : '';
-  }
   function walkGo(){
     var p = document.querySelector('#overlay .mr-path.walk:not(.go)'); if (!p) return;
-    var box = p.closest('.cxs-page') || p.closest('.overflow-y-auto'), w = p.querySelector('.mr-walker') || p.querySelector('.mr-node.lit');
+    var box = p.closest('.cxs-page') || p.closest('.overflow-y-auto'), w = p.querySelector('.mr-node.lit > i');
     var busy = document.hidden || document.getElementById('cxs-done') || currentOverlayKind !== 'courseDetail' || !w || !p.offsetParent;
     if (!busy) { var r = w.getBoundingClientRect(), top = document.elementFromPoint(Math.min(innerWidth - 4, p.getBoundingClientRect().left + 8), innerHeight * .45); busy = !top || !top.closest('#overlay'); }
     if (busy) { clearTimeout(walkGo.t); walkGo.t = setTimeout(walkGo, 300); return; }
-    if (box) { var br = box.getBoundingClientRect(), d = r.top - br.top - br.height * .36; if (Math.abs(d) > 40) box.scrollTo({ top: box.scrollTop + d, behavior: 'smooth' }); }
+    if (box) { var br = box.getBoundingClientRect(), d = r.top - br.top - br.height * .5; if (Math.abs(d) > 40) box.scrollTo({ top: box.scrollTop + d, behavior: 'smooth' }); }
     WK = { id: p.dataset.c, n: Number(p.dataset.n), t0: Date.now() + 550, len: Number(p.dataset.end) * 1000 };
     try { localStorage.setItem('cxp-seen-' + WK.id, String(WK.n)); } catch (e) {}
     setTimeout(function(){ var q = document.querySelector('#overlay .mr-path.walk:not(.go)'); if (q) q.classList.add('go'); }, 550);   // after the page has settled
   }
-  // Each print presses in just after she steps off that spot, with a soft ripple under it
+  // Each print presses in one after the other, with a soft ripple under it
   function trail(a, b, cls, fresh, fade){
     var out = '', dx = b.x - a.x, dy = b.y - a.y, ang = Math.atan2(dy, dx), len = Math.hypot(dx, dy), n = 0;
     for (var d = 46; d < len - 40; d += 17, n++) {
