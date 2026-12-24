@@ -6472,6 +6472,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           messageActionConvoId = key.slice(0, sep);
           messageActionTime = Number(key.slice(sep + 1));
           if (navigator.vibrate) navigator.vibrate(10);
+          if (msgSelPhone()) { msgSelStartFromMenu(); return; }   // phones: action bar in the chat header, no sheet
           let sheet = document.getElementById('message-action-sheet');
           if (!sheet) {
             sheet = document.createElement('div');
@@ -7142,6 +7143,20 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const n = sel.length;
           const hasText = sel.some(m => m.text && m.from !== 'system');
           const canFwd = n === 1 && sel[0].from !== 'system';
+          if (msgSelPhone()) {
+            if (!n) { msgSelExit(); return; }
+            const ic = (fn, icon, label, on) => on ? `<button type="button" class="msg-sel-ic" onclick="${fn}" title="${label}" aria-label="${label}">${icon}</button>` : '';
+            const rows = msgSelRows();
+            bar.innerHTML = `
+              <button type="button" class="msg-sel-ic" onclick="msgSelExit()" title="Cancel" aria-label="Cancel">${IconBold('back', 'w-5 h-5')}</button>
+              <span class="msg-sel-count" aria-label="${n} selected">${n}</span>
+              <span style="flex:1"></span>
+              ${ic('msgSelReply()', MSG_SEL_ICONS.reply, 'Reply', n === 1 && msgSelCanReply(sel[0]))}
+              ${ic('msgSelAskDelete()', MSG_SEL_ICONS.trash, 'Delete', true)}
+              ${ic('msgSelForward()', MSG_SEL_ICONS.fwd, 'Forward', canFwd)}
+              ${ic('msgSelMore(this)', '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>', 'More', rows.length > 0)}`;
+            return;
+          }
           bar.innerHTML = `
             <button type="button" class="msg-sel-ic" onclick="msgSelExit()" title="Cancel" aria-label="Cancel">${MSG_SEL_ICONS.x}</button>
             <span class="msg-sel-count">${n} selected</span>
@@ -7151,6 +7166,32 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             <button type="button" class="msg-sel-ic" ${hasText ? '' : 'disabled'} onclick="msgSelCopy()" title="Copy" aria-label="Copy">${MSG_SEL_ICONS.copy}</button>
             <button type="button" class="msg-sel-ic" ${canFwd ? '' : 'disabled'} onclick="msgSelForward()" title="Forward" aria-label="Forward">${MSG_SEL_ICONS.fwd}</button>
             <button type="button" class="msg-sel-ic msg-sel-del" ${n ? '' : 'disabled'} onclick="msgSelAskDelete()" title="Delete" aria-label="Delete">${MSG_SEL_ICONS.trash}</button>`;
+        }
+        // ---- Phones: the selection bar sits over the chat header, like WhatsApp. The most used actions are icons,
+        // the rest (copy, edit, pin, info...) are in its three-dots drop menu. ----
+        function msgSelPhone(){ return window.innerWidth < 1100; }
+        function msgSelCanReply(m){ return m.from !== 'system' || /(voice|video) call/i.test(String(m.text || '')); }
+        // Point the single-message actions at the selected message while fn runs
+        function msgSelWith(m, fn){ messageActionConvoId = msgSel.convoId; messageActionTime = m.time; return fn(); }
+        function msgSelRows(){
+          const sel = msgSelSelected();
+          if (!sel.length) return [];
+          if (sel.length > 1) return sel.some(m => m.text && m.from !== 'system') ? [{ label: 'Copy', icon: 'copy', many: true }] : [];
+          const rows = msgSelWith(sel[0], () => messageMenuRows(sel[0]));
+          messageActionConvoId = null; messageActionTime = null;
+          return rows.filter(r => !/^(reply|forward|select|trash)$/.test(r.icon) || r.fn === 'msgMenuReplyPrivately()');
+        }
+        function msgSelMore(btn){
+          if (sxMenuClose()) return;
+          const sel = msgSelSelected();
+          sxMenu(btn, msgSelRows().map(r => [msgMenuIconSvg(r.icon), r.label, () => {
+            if (r.many) { msgSelCopy(); return; }
+            const m = sel[0], convoId = msgSel && msgSel.convoId, fn = window[r.fn.replace('()', '')];
+            if (!m || !convoId || typeof fn !== 'function') return;
+            msgSelExit();
+            messageActionConvoId = convoId; messageActionTime = m.time;
+            fn();
+          }, r.danger ? 'red' : '']));
         }
         function msgSelStartFromMenu(){
           const convoId = messageActionConvoId, time = messageActionTime;
@@ -7207,6 +7248,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const row = e.target && e.target.closest && e.target.closest('[data-cv-key]');
           if (!row) return;
           e.stopPropagation(); e.preventDefault();
+          if (longPressFired) { longPressFired = false; return; }   // lifting the finger after the hold is not a second tap
           msgSelToggle(row.getAttribute('data-cv-key'));
         }, true);
         // Long-press / right-click menus are off while selecting
@@ -7320,10 +7362,10 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 <button onclick="closeForwardMessagePicker()" class="flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
                 <div class="flex-1 min-w-0">
                   <div class="font-semibold text-lg font-display truncate grad-text">Forward message</div>
-                  ${msg ? `<div class="text-xs text-gray-400 truncate">${escapeHtml(forwardMessagePreviewText(msg))}</div>` : ''}
                 </div>
               </div>
             </div>
+            ${msg ? `<div class="hdr-sub px-5 pt-3 text-xs text-gray-400 truncate">${escapeHtml(forwardMessagePreviewText(msg))}</div>` : ''}
             <div class="flex-1 overflow-y-auto px-5">
               <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide pt-4 pb-1">Send to</div>
               <div class="divide-y divide-gray-100 pb-6">
@@ -10085,10 +10127,10 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 <button onclick="returnToCallScreen()" class="flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
                 <div class="flex-1 min-w-0">
                   <div class="font-semibold text-lg font-display truncate grad-text">Add to call</div>
-                  <div class="text-xs text-gray-400">Tap someone to ring them in</div>
                 </div>
               </div>
             </div>
+            <div class="hdr-sub px-5 pt-3 text-xs text-gray-400">Tap someone to ring them in</div>
             <div class="flex-1 overflow-y-auto px-5" style="position:relative;">
               <div class="divide-y divide-gray-100 pb-24">
                 ${contacts.length ? contacts.map(c => `

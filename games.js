@@ -2421,6 +2421,7 @@ let userPoints = 0;
           appConfirmModalAction = typeof action === 'function' ? action : null;
           // clear any hold button left from delete account
           document.getElementById('appConfirmHoldBtn')?.remove();
+          document.getElementById('appConfirmExtraBtn')?.remove();
           const yesBtn = document.getElementById('appConfirmModalConfirmBtn');
           if (yesBtn) yesBtn.style.display = '';
           document.getElementById('appConfirmModalCancelBtn')?.style.removeProperty('display');
@@ -2446,6 +2447,16 @@ let userPoints = 0;
           const modal = document.getElementById('appConfirmModal');
           if (modal) modal.classList.add('hidden');
           if (typeof popModalBackHandler === 'function') popModalBackHandler(fromPopState);
+        }
+        // A second, quieter choice under the message of the question that is open now
+        function appConfirmExtra(label, action){
+          const msg = document.getElementById('appConfirmModalMessage');
+          if (!msg) return;
+          const b = document.createElement('button');
+          b.type = 'button'; b.id = 'appConfirmExtraBtn'; b.textContent = label;
+          b.style.cssText = 'display:block;width:100%;min-height:44px;margin:0 0 8px;font-size:14px;font-weight:600;color:#1e90ff;background:none;border:0;';
+          b.onclick = function(){ closeAppConfirmModal(); appConfirmModalAction = null; setTimeout(action, 350); };
+          msg.insertAdjacentElement('afterend', b);
         }
         function confirmAppConfirmYes(){
           closeAppConfirmModal();

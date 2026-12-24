@@ -786,6 +786,19 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             </div>`;
         }
 
+        // One or two actions sit in the page header as icons instead of behind a menu. list: [[icon, label, onclick], ...]
+        const HDR_ICON_PATHS = {
+          edit: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+          trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+          help: '<circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.4-2.7 4M12 17.2h.01"/>',
+          paste: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v3H9zM9 11h6M9 15h4"/>',
+          share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
+          wallet: '<path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4H5a2 2 0 0 0 0 4h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20H5a2 2 0 0 1-2-2V6"/><path d="M20.5 12H17a2 2 0 0 0 0 4h3.5"/>'
+        };
+        function hdrIcon(name, size){ return `<svg viewBox="0 0 24 24" width="${size || 23}" height="${size || 23}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HDR_ICON_PATHS[name] || ''}</svg>`; }
+        function hdrIconsHTML(list){
+          return `<span class="hdr-icons">${list.map(x => `<button type="button" onclick="${x[2]}" aria-label="${x[1]}" title="${x[1]}">${hdrIcon(x[0])}</button>`).join('')}</span>`;
+        }
         function menuOverlayHeader(title, menuOpen, toggleFnName, dropdownHtml, opts){
           opts = opts || {};
           const backFnName = opts.backFn || 'closeOverlay';
@@ -813,7 +826,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             : ((opts.titleLeft ? '80%' : '60%') + (opts.titleRight ? ';margin-left:auto;margin-right:12px;text-align:right' : ''));
           const rowChildren = opts.menuLeft
             ? `${menuBtn}<h1 class="${titleClass}" style="max-width:${titleMaxWidth};">${title}</h1>`
-            : `${backBtn}<h1 class="${titleClass}" style="max-width:${titleMaxWidth};">${title}</h1>${menuBtn}`;
+            : `${backBtn}<h1 class="${titleClass}" style="max-width:${titleMaxWidth};">${title}</h1>${(opts.icons && window.innerWidth < 1100) ? hdrIconsHTML(opts.icons) : menuBtn}`;
           const deskCrumbM = (opts.deskCrumb && opts.deskCrumb.length) ? `
             <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr" style="position:relative;"><div class="ws-crumb">${opts.deskCrumb.map((c, i) => (i === opts.deskCrumb.length - 1 || !c[1]) ? `<b>${c[0]}</b>` : `<button type="button" onclick="${c[1]}">${c[0]}</button>`).join('<i>|</i>')}</div>${opts.hideMenuOnDesktop ? '' : `<span class="ov-crumb-menu" style="margin-left:auto;display:flex;">${menuBtn}</span>${menuOpen ? `<div onclick="${toggleFnName}()" onwheel="${toggleFnName}()" class="fixed inset-0 z-10"></div>${dropdownHtml || placeholderDropdownMenu(toggleFnName)}` : ''}`}</div>` : '';
           return `${deskCrumbM}
@@ -880,7 +893,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         async function pasteJoinClassCode(){
-          toggleJoinClassMenu();
+          if (joinClassMenuOpen) toggleJoinClassMenu();
           const input = document.getElementById('join-code-input');
           try {
             const text = await navigator.clipboard.readText();
@@ -892,18 +905,19 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         function showJoinClassHelp(){
-          toggleJoinClassMenu();
+          if (joinClassMenuOpen) toggleJoinClassMenu();
           openAppAlertModal('Ask a moderator or a fellow member already in the space for the space code. It\'s usually 6-8 letters or numbers, shown at the top of the space in their app.');
         }
 
+        function askResetCreateClassForm(){ openAppConfirmModal('Clear this form?', 'Everything you typed here will be removed.', 'Clear', resetCreateClassForm); }
         function resetCreateClassForm(){
-          toggleCreateClassMenu();
-          const ids = ['create-name-input','create-section-input','create-subject-input'];
+          if (createClassMenuOpen) toggleCreateClassMenu();
+          const ids = ['create-name-input','create-section-input','create-subject-input','create-description-input'];
           ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         }
 
         function showCreateClassHelp(){
-          toggleCreateClassMenu();
+          if (createClassMenuOpen) toggleCreateClassMenu();
           openAppAlertModal('Space Name: what members will see (required).\nSection: an optional label like "Section B" if you teach more than one group.\nSubject: an optional label like "Biology" to help members find the space.');
         }
 
@@ -3355,9 +3369,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               <div class="w-10 h-10 ${p.avatarBg || 'bg-blue-50'} rounded-2xl flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${avatarInner}</div>
               <div class="flex-1 min-w-0">
                 <div class="font-semibold text-sm font-display truncate grad-text">${escapeHtml(p.name || 'Stittch member')}</div>
-                <div class="text-xs text-gray-400 truncate">New message request</div>
               </div>
             </div>
+            <div class="hdr-sub px-5 pt-3 text-xs text-gray-400">New message request</div>
             <div class="flex-1 overflow-y-auto px-5 py-5 flex flex-col items-center justify-center text-center gap-2">
               <div class="w-16 h-16 ${p.avatarBg || 'bg-blue-50'} rounded-full flex items-center justify-center text-gray-600 overflow-hidden">${avatarInner}</div>
               <div class="font-semibold text-sm text-gray-900 mt-1">${escapeHtml(p.name || 'Stittch member')}</div>
@@ -3577,14 +3591,14 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           renderPersonProfile();
         }
 
-        // The block icon beside Connect / Message. It always asks first. Someone in your network gets a short menu instead: Block, or
-        // only remove them. Sharing is the QR button at the top.
+        // The block icon beside Connect / Message. It always asks first, never a menu. For someone in your network the question
+        // also offers to only remove them. Sharing is the QR button at the top.
         function personProfileBlockTap(){
           const p = viewedProfile;
           if (!p) return;
           const blocked = isPersonProfileBlocked(p), first = String(p.name || 'this person').split(' ')[0];
-          if (p.connected) { togglePersonProfileMenu(); return; }
-          openAppConfirmModal((blocked ? 'Unblock ' : 'Block ') + first + '?', blocked ? 'They will be able to find and message you again.' : 'You will not see each other\u2019s posts, and they cannot message you.', blocked ? 'Unblock' : 'Block', togglePersonProfileBlock);
+          openAppConfirmModal((blocked ? 'Unblock ' : 'Block ') + first + '?', blocked ? 'They will be able to find and message you again.' : 'You will not see each other\u2019s posts, and they cannot message you.', blocked ? 'Unblock' : 'Block', togglePersonProfileBlock, 'block');
+          if (p.connected && !blocked) appConfirmExtra('Remove from network instead', removeConnectionWithViewedProfile);
         }
 
         // ---- LinkedIn-style pill row: Connect/Message/Pending on the left, a round "..." dots
@@ -3609,7 +3623,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           return `
             <div id="person-profile-action-row" class="flex items-center gap-2 mb-4 relative">
               ${pills}
-              <button id="pp-more-btn" onclick="personProfileBlockTap()" aria-label="${isPersonProfileBlocked(p) ? 'Unblock' : 'Block'}" title="${isPersonProfileBlocked(p) ? 'Unblock' : 'Block'}" class="hdr-circ${isPersonProfileBlocked(p) ? ' is-blk' : ''}" style="color:#374151;"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.700 5.700 12.600 12.600"/></svg></button>
+              <button id="pp-more-btn" onclick="personProfileBlockTap()" aria-label="${isPersonProfileBlocked(p) ? 'Unblock' : 'Block'}" title="${isPersonProfileBlocked(p) ? 'Unblock' : 'Block'}" class="hdr-circ${isPersonProfileBlocked(p) ? ' is-blk' : ''}" style="color:#ef4444;"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.700 5.700 12.600 12.600"/></svg></button>
             </div>`;
         }
 
@@ -5444,6 +5458,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         close: function(){ if (typeof closeOverlay === 'function') closeOverlay(); } };
     }
     var tg = target && target.nodeType === 1 ? target : null;
+    if (tg && tg.closest && tg.closest('.m-drop')) return null;   // a drop menu, not a sheet
     // Live-file sheets (Work together live, templates, tools, forms): same pull as Notifications
     var lw = tg && tg.closest ? tg.closest('.lw-sheet') : null;
     if (lw) {

@@ -926,7 +926,7 @@
               // "new Notification()", so go through the service worker first.
               const nopts = {
                 body: body || '', silent: false, tag: opts.tag, renotify: !!opts.tag,
-                icon: notifPhotoUrl(opts.icon) || notifInitialsIcon(opts.iconName) || '/assets/icon-192.png?v=14', badge: '/assets/badge-96.png?v=7',
+                icon: notifPhotoUrl(opts.icon) || notifInitialsIcon(opts.iconName) || '/assets/icon-192.png?v=15', badge: '/assets/badge-96.png?v=7',
                 vibrate: opts.channelId === 'calls' ? [400, 200, 400, 200, 400] : [150],
               };
               try {
@@ -3809,6 +3809,7 @@ window.addEventListener('online', () => { realOfflineCheck(); });
     return false;
   }
   function keepsColour(svg){
+    if (svg.closest && svg.closest('.m-drop')) return true;               // drop menus colour their own icons
     if (svg.closest && svg.closest('#convo-attach-sheet')) return true;   // the attach icons are blue on purpose
     var host = svg.closest ? svg.closest('button,[onclick]') : null;
     var oc = host && host.getAttribute('onclick');
@@ -4690,7 +4691,7 @@ window.haptic = function(ms){ try { if (navigator.vibrate && !window.matchMedia(
   document.addEventListener('touchstart', function(e){
     if (e.touches.length !== 1 || window.matchMedia('(min-width:1100px) and (hover:hover) and (pointer:fine)').matches) { st = null; return; }
     var t = e.target; if (!t || t.nodeType !== 1) return;
-    if (t.closest && t.closest('input,textarea,select,[contenteditable="true"],.dsk-menu')) { st = null; return; }
+    if (t.closest && t.closest('input,textarea,select,[contenteditable="true"],.dsk-menu,.m-drop')) { st = null; return; }
     var s = sheetFor(t); if (!s) { st = null; return; }
     if (s.bd.__sheetClosing) { st = null; return; }
     if (running) { running(); running = null; }                    // interruptible: grab it mid-flight
@@ -4988,7 +4989,7 @@ function coverPickerHTML(o){
         '<button type="button" id="install-yes" style="flex:1;' + btn + '">Install app</button></div>';
     card.innerHTML =
       '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">' +
-        '<img src="/assets/icon-192.png?v=14" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:13px;box-shadow:0 0 0 1px rgba(10,37,64,.08);flex-shrink:0;">' +
+        '<img src="/assets/icon-192.png?v=15" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:13px;box-shadow:0 0 0 1px rgba(10,37,64,.08);flex-shrink:0;">' +
         '<div style="min-width:0;"><div style="font-size:18px;font-weight:700;font-family:\'Gendy\',\'Montserrat\',sans-serif;">Install Stittch</div>' + steps + '</div>' +
       '</div>' + actions;
     document.body.appendChild(card);
@@ -5117,7 +5118,7 @@ function coverPickerHTML(o){
     const btn = 'flex:1;height:46px;border-radius:23px;font-size:15px;font-weight:700;font-family:\'Gendy\',\'Montserrat\',sans-serif;background:' + (dark ? 'rgba(255,255,255,.1)' : '#eceef1') + ';color:' + (dark ? '#f2f2f2' : '#0a2540') + ';';
     card.innerHTML =
       '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">' +
-        '<img src="/assets/icon-192.png?v=14" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:13px;box-shadow:0 0 0 1px rgba(10,37,64,.08);flex-shrink:0;">' +
+        '<img src="/assets/icon-192.png?v=15" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:13px;box-shadow:0 0 0 1px rgba(10,37,64,.08);flex-shrink:0;">' +
         '<div style="min-width:0;"><div style="font-size:18px;font-weight:700;font-family:\'Gendy\',\'Montserrat\',sans-serif;">Turn on notifications</div>' +
         '<div style="font-size:13.5px;line-height:1.5;opacity:.75;margin-top:2px;">Get messages, calls and class updates even when Stittch is closed. You can change this anytime in <b>Settings</b>.</div></div>' +
       '</div><div style="display:flex;gap:10px;"><button type="button" id="push-no" style="' + btn + '">Not now</button><button type="button" id="push-yes" style="' + btn + '">Turn on</button></div>';

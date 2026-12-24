@@ -253,7 +253,7 @@
   onPhone('careerListOrEmpty', function(old, list){ return list.length ? grouped(list) : undefined; });
   onPhone('renderJobMarket', function(old){
     old();
-    var b = document.getElementById('career-dashes-btn'); if (b) b.innerHTML = ic('dotsV', 24);
+    var b = document.getElementById('career-dashes-btn'); if (b && !b.hasAttribute('data-wallet')) b.innerHTML = ic('dotsV', 24);
     return null;
   });
 
@@ -998,4 +998,38 @@
     };
   })();
   onPhone('authCommitNewAccount', function(old){ if (pic) { authPendingPhotoBlob = pic; pic = null; } return old(); });
+
+  /* ---------- Option menus drop from the button you tapped ----------
+     The screens still build their option lists as bottom sheets (desktop does the same in core.js, dskAnchorMenu). On phones a
+     list of actions is shown as a small card under its button instead. Anything you read, scroll or type in stays a sheet. */
+  var tap = null, OPT = '[id^="post-menu-dropdown-"],#career-menu-dropdown,#job-sheet-menu,.fk-sheet,.cx-opt-sheet,div[style*="z-index:11001"]';
+  document.addEventListener('pointerdown', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('button,[role="button"],[onclick]') : null;
+    if (!b || b.closest('.m-drop,.m-drop-bg')) return;   // a menu opened from a menu keeps the first button's place
+    var r = b.getBoundingClientRect(); tap = { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width };
+  }, true);
+  function isOptions(el){
+    if (el.classList.contains('fk-sheet')) return true;
+    if (el.classList.contains('cx-opt-sheet')) { var p = el.previousElementSibling; return !!((p && p.classList.contains('cx-opt-dim')) || el.querySelector('.cx-pick-row')); }
+    if (el.id === 'admin-menu-sheet') return false;
+    var s = (el.getAttribute('style') || '').replace(/\s+/g, '');
+    return s.indexOf('position:fixed') > -1 && s.indexOf('border-radius:24px24px00') > -1 && s.indexOf('padding:10px0') > -1;
+  }
+  function dropIt(el){
+    if (el.__drop || !M() || !isOptions(el)) return;
+    el.__drop = true; el.classList.add('m-drop');
+    var bg = el.previousElementSibling; if (bg) bg.classList.add('m-drop-bg');
+    var vw = window.innerWidth, vh = window.innerHeight, a = tap || { left: vw - 54, right: vw - 14, top: 20, bottom: 60, w: 40 };
+    var w = el.offsetWidth, h = el.offsetHeight, wide = a.w > vw * .5;
+    var left = wide || (a.left + a.right) / 2 < vw / 2 ? a.left : a.right - w, top = a.bottom + 6;
+    if (top + h > vh - 12) top = a.top - h - 6 >= 12 ? a.top - h - 6 : Math.max(12, vh - h - 12);
+    left = Math.max(12, Math.min(left, vw - w - 14));
+    function put(l, t){ el.style.setProperty('left', l + 'px', 'important'); el.style.setProperty('top', t + 'px', 'important'); }
+    put(left, top);
+    // Inside a moved or transformed page "fixed" is not measured from the screen: correct for where it really landed
+    var r = el.getBoundingClientRect(), dx = r.left - left, dy = r.top - top;
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) put(left - dx, top - dy);
+  }
+  function findOptions(n){ if (n.nodeType !== 1) return; if (n.matches(OPT)) dropIt(n); n.querySelectorAll(OPT).forEach(dropIt); }
+  new MutationObserver(function(ms){ if (M()) ms.forEach(function(m){ m.addedNodes.forEach(findOptions); }); }).observe(document.body, { childList: true, subtree: true });
 })();

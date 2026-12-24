@@ -2,6 +2,67 @@
 @media (max-width:1099px){
 body.mr.mr.mr{--mb:#1e90ff;--mt:#eaf4ff;--mbg:#ffffff;--mc:#ffffff;--mi:#101828;--mx:#344054;--mm:#5d6b7e;--ml:#e7ebf0;--mf:#f3f5f8;--mav:#e4e7ec;--mavi:#6b7585;--mp:#1e90ff;--mg:'Gendy','Montserrat',sans-serif;--mo:'Montserrat',sans-serif;--mn:'Inter',system-ui,sans-serif}
 body.mr.mr.mr.dark-mode{--mt:#17293c;--mbg:#121212;--mc:#1c1c1c;--mi:#f2f3f5;--mx:#cfd3da;--mm:#9aa3b0;--ml:#2a2a2a;--mf:#1f1f1f;--mav:#2d2d2d;--mavi:#a2a9b4;--mp:#343434}
+/* ===== One page header everywhere: the arrow starts at 21px and the title 16px after it =====
+   Each back button is made exactly as wide as arrow + gap, so nothing else can add space between them. */
+html:not(#_):not(#__):not(#___) body.mr :is(#overlay .max-w-2xl.mx-auto.flex.items-center:has(>button:first-child),#overlay .flex.items-center:is(.gap-3,.gap-4,.justify-between,.justify-start):has(>button:first-child+:is(h1,div:has(>.font-display),.font-display)),#overlay .border-b.flex.items-center:has(>button:first-child),.mr-hd,.nc-head,.mr-ph,.nm-head,.ws-hdr:has(>.ws-back)){column-gap:0!important}
+html:not(#_):not(#__):not(#___) body.mr :is(#overlay .max-w-2xl.mx-auto.flex.items-center:has(>button:first-child)>button:first-child,#overlay .flex.items-center:is(.gap-3,.gap-4,.justify-between,.justify-start):has(>button:first-child+:is(h1,div:has(>.font-display),.font-display))>button:first-child,#overlay .border-b.flex.items-center:has(>.font-display,>div>.font-display)>button:first-child,.mr-hd>button:first-child,.nc-head>.nc-back,.mr-ph>button:first-child,.nm-head>.nm-back,.ws-hdr>.ws-back):not(#____):not(#_____){flex:none!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;width:34px!important;min-width:0!important;max-width:none!important;min-height:34px;margin:0 0 0 calc(17px - var(--hp,1.25rem))!important;padding:0!important}
+html:not(#_):not(#__):not(#___) body.mr :is(.mr-hd,.nc-head,.mr-ph,.ws-hdr){--hp:20px}html:not(#_):not(#__):not(#___) body.mr .nm-head{--hp:8px;}html:not(#_):not(#__):not(#___) body.mr .nm-head-in{--hp:1.25rem}html:not(#_):not(#__):not(#___) body.mr .nm-head>.nm-back{color:var(--mb)!important}html:not(#_):not(#__):not(#___) body.mr .ws-hdr b{text-align:left!important}
+html:not(#_):not(#__):not(#___) body.mr :is(#overlay .max-w-2xl.mx-auto.flex.items-center:has(>button:first-child)>button:first-child,#overlay .flex.items-center:is(.gap-3,.gap-4,.justify-between,.justify-start):has(>button:first-child+:is(h1,div:has(>.font-display),.font-display))>button:first-child,#overlay .border-b.flex.items-center:has(>.font-display,>div>.font-display)>button:first-child,.mr-hd>button:first-child,.nc-head>.nc-back,.mr-ph>button:first-child,.nm-head>.nm-back,.ws-hdr>.ws-back) svg:not(#____):not(#_____){width:22px!important;height:22px!important;margin:0!important;flex:none!important;transform:none}
+html:not(#_):not(#__):not(#___) body.mr :is(#overlay .max-w-2xl.mx-auto.flex.items-center:has(>button:first-child)>button:first-child+*,#overlay .flex.items-center:is(.gap-3,.gap-4,.justify-between,.justify-start)>button:first-child+:is(h1,div:has(>.font-display),.font-display),.mr-hd>button:first-child+*,.nc-head>.nc-back+*,.mr-ph>button:first-child+*,.nm-head>.nm-back+*,.ws-hdr>.ws-back+*):not(#____):not(#_____){margin-left:0!important;padding-left:0!important;text-align:left!important}
+html:not(#_):not(#__):not(#___) body.mr #overlay .flex.items-center:has(>button:first-child+div>.font-display){column-gap:0!important}
+html:not(#_):not(#__):not(#___) body.mr #overlay .flex.items-center:has(>button:first-child+div>.font-display)>button:first-child:not(#____):not(#_____){flex:none!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;width:34px!important;min-height:34px;margin:0 0 0 calc(17px - 1.25rem)!important;padding:0!important}
+html:not(#_):not(#__):not(#___) body.mr #overlay .flex.items-center:has(>button:first-child+div>.font-display)>button:first-child svg:not(#____):not(#_____){width:22px!important;height:22px!important;margin:0!important;flex:none!important}
+/* these arrows are drawn 24px wide, so the title starts 2px later */
+html:not(#_):not(#__):not(#___) body.mr :is(#overlay .hdr-circ:first-child+h1,.ws-hdr>.ws-back+*):not(#____):not(#_____):not(#______){margin-left:2px!important}
+/* a photo or a search box after the arrow */
+html:not(#_):not(#__):not(#___) body.mr #overlay .border-b.flex.items-center>button:first-child+.rounded-2xl:not(#____):not(#_____):not(#______){margin-left:-4px!important}
+html:not(#_):not(#__):not(#___) body.mr #overlay .border-b.flex.items-center>button:first-child+.rounded-2xl+*{margin-left:12px}
+html:not(#_):not(#__):not(#___) body.mr .ds-fieldrow:not(.ds-panel){gap:0!important}
+html:not(#_):not(#__):not(#___) body.mr .ds-fieldrow:not(.ds-panel)>.ds-back:not(#____){width:36px!important;margin-left:-3px!important;justify-content:flex-start!important;padding:0!important}
+html:not(#_):not(#__):not(#___) body.mr .ds-fieldrow:not(.ds-panel)>.ds-back+*{margin-left:-6px!important}
+html:not(#_):not(#__):not(#___) body.mr .gv-head>.gv-icobtn[aria-label="Back"]:not(#____){width:34px;margin-left:10px;margin-right:-5px;justify-content:flex-start}
+html:not(#_):not(#__):not(#___) body.mr .gv-head>.gv-icobtn[aria-label="Back"]+.gv-avatar{margin-left:-6px!important}
+html:not(#_):not(#__):not(#___) body.mr .cv-wa-head .cv-wa-main:not(#____){margin-left:var(--cvm,-33px)!important}
+html:not(#_):not(#__):not(#___) body.mr .hdr-icons{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;margin-right:-10px;color:var(--mb)}
+html:not(#_):not(#__):not(#___) body.mr.dark-mode .hdr-icons{color:var(--mi)}
+html:not(#_):not(#__):not(#___) body.mr .hdr-icons button{width:42px;height:40px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:inherit}html:not(#_):not(#__):not(#___) body.mr .hdr-icons button:active{opacity:.55}
+html:not(#_):not(#__):not(#___) body.mr .tc-head #chat-header-status{display:none!important}
+html:not(#_):not(#__):not(#___) body.mr .hdr-sub{padding:12px 21px 4px;font:400 14px/1.45 var(--mn);color:var(--mm);flex:none}
+/* Every drop menu is flat: a thin outline, no shadow */
+html:not(#_):not(#__):not(#___) body.mr :is(#sx-menu,#tc-pop,.cv-cm,.nb-pop,.nmenu,.menu-dropdown-inset){box-shadow:none!important;border:1px solid #d3dfec!important}
+html:not(#_):not(#__):not(#___) body.mr.dark-mode :is(#sx-menu,#tc-pop,.cv-cm,.nb-pop,.nmenu,.menu-dropdown-inset){border-color:#36363a!important}
+/* Option menus: a small card under the button (mobile-refresh.js, dropIt) */
+html:not(#_):not(#__):not(#___) body.mr .m-drop-bg{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#_):not(#__):not(#___) body.mr .m-drop{right:auto!important;bottom:auto!important;margin:0!important;width:max-content!important;min-width:214px!important;max-width:min(300px,calc(100vw - 28px))!important;max-height:70vh!important;overflow-y:auto!important;padding:7px!important;background:var(--sx-card)!important;border:1px solid #d3dfec!important;border-radius:24px!important;box-shadow:none!important;transform:none!important;animation:mDrop .14s ease-out!important}
+html:not(#_):not(#__):not(#___) body.mr.dark-mode .m-drop{border-color:#36363a!important}
+@supports (corner-shape:squircle){html:not(#_):not(#__):not(#___) body.mr .m-drop{corner-shape:squircle}}
+html:not(#_):not(#__):not(#___) body.mr .m-drop>:not(button):not(.sep){display:none!important}
+html:not(#_):not(#__):not(#___) body.mr .m-drop>button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:13px!important;width:100%!important;min-height:44px!important;margin:0!important;padding:10px 13px!important;border:0!important;border-radius:15px!important;background:transparent!important;text-align:left!important;color:var(--sx-ink)!important}
+html:not(#_):not(#__):not(#___) body.mr .m-drop>button,html:not(#_):not(#__):not(#___) body.mr .m-drop>button span{font:500 14.5px/1.3 var(--sx-i)!important;letter-spacing:0!important}
+html:not(#_):not(#__):not(#___) body.mr .m-drop>button.on{background:var(--sx-on)!important}
+html:not(#_):not(#__):not(#___) body.mr .m-drop>button:active{background:var(--sx-soft)!important}
+html:not(#_):not(#__):not(#___) body.mr .m-drop>button svg{width:20px!important;height:20px!important;flex:none!important;color:var(--sx-blue)!important;stroke:currentColor}
+html:not(#_):not(#__):not(#___) body.mr .m-drop .sheet-ico{width:20px!important}
+html:not(#_):not(#__):not(#___) body.mr .m-drop>button:is(.red,.sheet-row-red),html:not(#_):not(#__):not(#___) body.mr .m-drop>button:is(.red,.sheet-row-red) :is(span,svg){color:#dc2626!important}
+html:not(#_):not(#__):not(#___) body.mr .m-drop>button:is(.red,.sheet-row-red)::before,html:not(#_):not(#__):not(#___) body.mr .m-drop>button:is(.red,.sheet-row-red)::after{display:none!important}
+html:not(#_):not(#__):not(#___) body.mr .m-drop>button:is(.text-gray-400,:disabled){opacity:.5}
+html:not(#_):not(#__):not(#___) body.mr .m-drop.fk-sheet>button svg,html:not(#_):not(#__):not(#___) body.mr .m-drop .cx-pick-row>svg,html:not(#_):not(#__):not(#___) body.mr .m-drop .cx-pick-row .n{display:none!important}
+html:not(#_):not(#__):not(#___) body.mr .m-drop .sep{height:0!important;border:0!important;border-top:1px solid var(--sx-rule)!important;margin:5px 10px!important;background:none!important}
+@keyframes mDrop{from{opacity:0;transform:scale(.96)}}
+@media(prefers-reduced-motion:reduce){html:not(#_):not(#__):not(#___) body.mr .m-drop{animation:none!important}}
+/* Pinned message bar under the chat header */
+html:not(#_):not(#__):not(#___) body.mr .cv-pinbar{display:flex;align-items:center;gap:10px;padding:9px 8px 9px 16px;background:var(--mbg);border-bottom:1px solid var(--ml);color:var(--mb)}
+html:not(#_):not(#__):not(#___) body.mr .cv-pinbar-ic{flex:none;display:flex}
+html:not(#_):not(#__):not(#___) body.mr .cv-pinbar-tx{flex:1;min-width:0;font:400 14px/1.35 var(--mn);color:var(--mx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:not(#_):not(#__):not(#___) body.mr .cv-pinbar-x{flex:none;width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--mm);background:none;border:0}
+/* Holding a message: the action bar covers the chat header, the message box stays */
+html:not(#_):not(#__):not(#___) body.mr #msg-select-bar{position:absolute;left:0;right:0;top:0;z-index:20;height:auto;gap:4px;padding:calc(var(--top-safe-pad,20px) + 6px) 8px 6px;min-height:58px;background:var(--mbg);border:0;border-bottom:1px solid var(--ml);color:var(--mb)}
+html:not(#_):not(#__):not(#___) body.mr.dark-mode #msg-select-bar{color:var(--mi)}
+html:not(#_):not(#__):not(#___) body.mr .msg-sel-count{font:500 18px var(--mn);color:var(--mi);margin-left:10px}
+html:not(#_):not(#__):not(#___) body.mr .msg-sel-ic{width:44px;height:44px;color:inherit}html:not(#_):not(#__):not(#___) body.mr .msg-sel-ic:hover:not([disabled]){background:transparent}html:not(#_):not(#__):not(#___) body.mr .msg-sel-ic:active{opacity:.55}
+html:not(#_):not(#__):not(#___) body.mr #convo-log .msg-sel-cb{display:none}
+html:not(#_):not(#__):not(#___) body.mr #convo-log [data-cv-key].msg-sel-on{background:rgba(30,144,255,.16);border-radius:0;margin:0 -20px;padding:4px 20px}
+html:not(#_):not(#__):not(#___) body.mr .msg-select-active>#convo-composer-wrap{display:block!important}
 body.mr.mr.mr .mr-none{padding:44px 20px;text-align:center;color:var(--mm);font:400 14.5px var(--mn)}
 /* One page header everywhere: same arrow, same gap, same title size */
 body.mr.mr.mr .mr-hd{display:flex;align-items:center;gap:14px;flex:none;padding:calc(var(--top-safe-pad) + 2px) 20px 10px;min-height:44px;color:var(--mb);background:var(--mbg)}
@@ -196,8 +257,8 @@ body.mr.mr.mr .fk-sheet button{display:flex;align-items:center;justify-content:s
 body.mr.mr.mr .fk-sheet button svg{visibility:hidden}body.mr.mr.mr .fk-sheet button.on{color:var(--mb)}body.mr.mr.mr .fk-sheet button.on svg{visibility:visible}
 @media(prefers-reduced-motion:reduce){body.mr.mr.mr .fk-sheet{animation:none}}
 body.mr.mr.mr #feed-list .fn-kindline.show{display:flex!important;align-items:center;margin:-14px 0 4px;padding:0 9px 0 20px}
-body.mr.mr.mr .fk-name{flex:1;min-width:0;height:44px;text-align:left;font:400 18px/1.3 var(--mo);color:var(--mi)}body.mr.mr.mr .fk-name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.mr.mr.mr .fk-step{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mb)}body.mr.mr.mr .fk-step:active{opacity:.55}body.mr.mr.mr.dark-mode .fk-step{color:var(--mi)}
+body.mr.mr.mr .fk-name{display:flex;align-items:center;gap:6px;max-width:100%;min-width:0;height:44px;text-align:left;font:400 18px/1.3 var(--mo);color:var(--mi)}body.mr.mr.mr .fk-name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.mr.mr.mr .fk-name svg{flex:none;color:var(--mb)}body.mr.mr.mr .fk-name:active{opacity:.55}body.mr.mr.mr.dark-mode .fk-name svg{color:var(--mi)}
 /* Shared parts */
 body.mr.mr.mr .mr-sec{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 6px;font:400 19px/1.35 var(--mg);color:var(--mi)}body.mr.mr.mr .mr-sec button{font:600 14px var(--mn);color:var(--mb)}body.mr.mr.mr .mr-sec span{font:400 13.5px var(--mn);color:var(--mm)}
 body.mr.mr.mr .mr-pad{margin:20px 20px 4px}body.mr.mr.mr .mr-pg{padding:4px 20px 60px}

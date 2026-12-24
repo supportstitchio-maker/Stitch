@@ -338,6 +338,7 @@
           back:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
           plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
           close:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+          shareNodes:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
           lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
           settings:'<path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/>',
           trending:'<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
@@ -1420,7 +1421,7 @@
           const cur = currentViewedGlimpse();
           const rows = [];
           if (cur && !cur.s.mine) rows.push({ onclick: 'closeStoryMenu(); repostViewedGlimpse();', icon: 'repostOutline', label: 'Repost glimpse' });
-          rows.push({ onclick: 'closeStoryMenu(); shareViewedGlimpseToNetwork();', icon: 'send', label: 'Share to network' });
+          rows.push({ onclick: 'closeStoryMenu(); shareViewedGlimpseToNetwork();', icon: 'shareNodes', label: 'Share to network' });
           if (cur && !cur.s.mine) rows.push({ onclick: 'closeStoryMenu(); reportViewedGlimpse();', icon: 'flag', label: 'Report', cls: 'text-red-500' });
           return classMenuSheetHTML('closeStoryMenu', rows);
         }
@@ -2492,7 +2493,7 @@
         // feed's post menu), mounted on <body> so it always sits above the page
         function glimpseRowMenuHTML(g){
           const rows = [];
-          if (!(g.uploading || g.failed)) rows.push({ onclick: `closeMyGlimpseMenu(); openShareGlimpse(${g.id});`, icon: 'send', label: 'Share glimpse' });
+          if (!(g.uploading || g.failed)) rows.push({ onclick: `closeMyGlimpseMenu(); openShareGlimpse(${g.id});`, icon: 'shareNodes', label: 'Share glimpse' });
           rows.push({ onclick: `closeMyGlimpseMenu(); deleteMyGlimpse(${g.id});`, icon: 'trash', label: 'Delete glimpse', cls: 'text-red-500' });
           return classMenuSheetHTML('closeMyGlimpseMenu', rows);
         }
@@ -2766,7 +2767,8 @@
                   <div class="gv-name">My glimpse</div>
                   <div class="gv-sub"><span>${timeLabel}</span>${reshared}</div>
                 </div>
-                <button type="button" onclick="openMyGlimpseViewerMenu(${g.id})" aria-label="Glimpse options" class="gv-icobtn">${GV_ICONS.dots}</button>
+                ${window.innerWidth < 1100 ? `${(g.uploading || g.failed) ? '' : `<button type="button" onclick="pauseMyGlimpseBar(); openShareGlimpse(${g.id});" aria-label="Share glimpse" class="gv-icobtn">${hdrIcon('share')}</button>`}
+                <button type="button" onclick="deleteMyGlimpse(${g.id});" aria-label="Delete glimpse" class="gv-icobtn">${hdrIcon('trash')}</button>` : `<button type="button" onclick="openMyGlimpseViewerMenu(${g.id})" aria-label="Glimpse options" class="gv-icobtn">${GV_ICONS.dots}</button>`}
               </div>
               ${g.caption && viewUrl ? `
                 <div class="absolute left-0 right-0 px-6 py-2" style="bottom:calc(env(safe-area-inset-bottom, 0px) + 5.25rem);z-index:20;pointer-events:none;">${glimpseCaptionHTML(g.caption, 'my-glimpse-caption', true)}</div>
@@ -6288,10 +6290,9 @@
               <span style="font-family:'Montserrat',system-ui,sans-serif;font-weight:500;font-size:15px;">${label}</span>
             </button>`;
           let rows = '';
-          // Stuff everyone gets: save, link, share, copy text
-          const common = row(`sharePostFromMenu(${post.id})`, 'send', 'Share post')
-            + row(`savePostFromMenu(${post.id})`, post.saved ? 'bookmark' : 'bookmarkOutline', post.saved ? 'Unsave post' : 'Save post')
-            + row(`copyPostLinkFromMenu(${post.id}, this)`, 'copy', 'Copy link');
+          // Everyone gets share and save. Copy link is inside Share, and tapping the name opens the profile
+          const common = row(`sharePostFromMenu(${post.id})`, 'shareNodes', 'Share post')
+            + row(`savePostFromMenu(${post.id})`, post.saved ? 'bookmark' : 'bookmarkOutline', post.saved ? 'Unsave post' : 'Save post');
           if (post.mine) {
             rows = common + (post.isRepost ? '' : row(`openEditPost(${post.id})`, 'edit', 'Edit post')) + (post.isRepost
               ? row(`deleteRepost(${post.id})`, 'trash', 'Delete repost', 'text-red-500')
@@ -6300,9 +6301,8 @@
             const reported = isPostReported(post.id);
             const inNetwork = post.authorId && typeof isUserInMyNetwork === 'function' && isUserInMyNetwork(post.authorId);
             const canConnect = post.authorId && !inNetwork && !post.connectRequestSent;
-            rows = common
-              + (post.authorId ? row(`viewPosterProfileFromMenu(${post.id})`, 'user', `View ${escapeHtml(post.name || 'profile')}'s profile`) : '')
-              + (canConnect ? row(`connectFromMenu(${post.id})`, 'personPlus', 'Connect') : '')
+            rows = (canConnect ? row(`connectFromMenu(${post.id})`, 'personPlus', 'Connect') : '')
+              + common
               + row(`notInterestedPost(${post.id})`, 'close', 'Not interested')
               + (inNetwork ? row(`removeNetworkFromPost(${post.id})`, 'user', 'Remove from network') : '')
               + (post.authorId ? row(`blockPosterFromMenu(${post.id})`, 'block', 'Block account', 'text-red-500') : '')
@@ -7180,7 +7180,7 @@
           if (!chips.some(c => c[0] === feedNewsFilter) && !/^(photo|video|text)$/.test(feedNewsFilter)) feedNewsFilter = 'all';
           return `
             <div class="fn-chips no-scrollbar">${chips.map(c => `<button type="button" class="filter-pill fn-fp${feedNewsFilter === c[0] ? ' on' : ''}" data-f="${escapeHtml(c[0])}" onclick="newsFeedSetFilter(this.getAttribute('data-f'))">${escapeHtml(c[1])}</button>`).join('')}</div>
-            <div class="fn-kindline" id="fn-kindline" style="display:none;"><button type="button" class="fk-name" onclick="openNewsKindSheet()" aria-haspopup="menu"><span aria-live="polite"></span></button><button type="button" class="fk-step" onclick="newsKindStep(-1)" aria-label="Previous kind"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="fk-step" onclick="newsKindStep(1)" aria-label="Next kind"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+            <div class="fn-kindline" id="fn-kindline" style="display:none;"><button type="button" class="fk-name" onclick="openNewsKindSheet()" aria-haspopup="menu"><span aria-live="polite"></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
             <div class="fn-chips fn-subchips no-scrollbar" id="fn-subchips" style="display:none;"></div>
             ${leads.length ? `<div class="fn-leadwrap"><div class="fn-sec"><h3>Top story</h3></div><div class="fn-leadstrip no-scrollbar${leads.length === 1 ? ' fn-single' : ''}" onscroll="newsLeadStripScroll(this)">${leads.map(feedNewsLeadHTML).join('')}</div>${leads.length > 1 ? `<div class="fn-dots-row">${leads.map((l, n) => `<span class="fn-dot${n === 0 ? ' on' : ''}"></span>`).join('')}</div>` : ''}</div>` : ''}
             ${rest.length ? `<div class="fn-sec fn-sec-latest"><h3>Latest</h3></div>` : ''}
@@ -7242,7 +7242,7 @@
           // Second row of pills under Academic / Research / Articles: Essay, Report, Research paper, Opinion...
           const subRow = list.querySelector('#fn-subchips');
           const kinds = newsKindDef();
-          // Phone: a line under the pills names the kind you are reading, with arrows to move up and down between them
+          // Phone: a line under the pills names the kind you are reading, and opens a drop menu of the others
           const line = list.querySelector('#fn-kindline');
           if (line) {
             line.classList.toggle('show', !!kinds);
@@ -7268,12 +7268,6 @@
           return def && def.subs.length ? def : null;
         }
         function newsKindChoices(def){ return [['', 'All ' + def.pill.toLowerCase()]].concat(def.subs); }
-        function newsKindStep(d){
-          const def = newsKindDef();
-          if (!def) return;
-          const all = newsKindChoices(def), i = all.findIndex(c => c[0] === feedNewsSub);
-          newsFeedSetSub(all[(i + d + all.length) % all.length][0]);
-        }
         function closeNewsKindSheet(){ const m = document.getElementById('fn-kinds'); if (m) m.remove(); }
         function openNewsKindSheet(){
           closeNewsKindSheet();

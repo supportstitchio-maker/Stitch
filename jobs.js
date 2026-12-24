@@ -56,11 +56,13 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
 
         // Top right of Opportunities: Saved and Post. The three dots only stay for people with course seller options
         const careerIc = (d, fill) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+        // Phones: when the wallet is the only thing in the three-dots menu, its icon takes the menu's place
+        function careerWalletOnly(){ return window.innerWidth < 1100 && !CAREER_MATCH_ENABLED && !isCurrentUserAdmin() && currentUserCreatorStatus === 'approved'; }
         function careerIconsHTML(){
           const on = jobsSub === 'saved';
           return `<button type="button" id="career-saved-btn" onclick="careerSavedTap()" aria-label="Saved" title="Saved" aria-pressed="${on}">${careerIc('<path d="m18 20-6-3.6L6 20V5.500a1.500 1.500 0 0 1 1.500-1.500h9a1.500 1.500 0 0 1 1.500 1.500z"/>', on)}</button>
             <button type="button" id="career-post-btn" onclick="morphPlusIcon('career-plus-icon');careerPostTap()" aria-label="Post an opportunity" title="Post an opportunity"><span id="career-plus-icon" class="plus-morph-icon is-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span></button>
-            ${careerMenuPaidItemHTML().trim() ? `<button type="button" id="career-dashes-btn" onclick="toggleCareerMenu()" aria-label="More" title="More">${careerIc('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>')}</button>` : ''}`;
+            ${careerWalletOnly() ? `<button type="button" id="career-dashes-btn" data-wallet="1" onclick="openCreatorWallet()" aria-label="Creator wallet" title="Creator wallet">${hdrIcon('wallet', 24)}</button>` : careerMenuPaidItemHTML().trim() ? `<button type="button" id="career-dashes-btn" onclick="toggleCareerMenu()" aria-label="More" title="More">${careerIc('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>')}</button>` : ''}`;
         }
         function careerIconsSync(){ const w = document.getElementById('career-icons'); if (w) w.innerHTML = careerIconsHTML(); }
         let careerBeforeSaved = 'all';
@@ -3075,6 +3077,8 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           while (wrap.firstElementChild) document.body.appendChild(wrap.firstElementChild);
         }
 
+        // Phones: edit and delete are icons in the header of your own listing
+        function jobOwnerIcons(job){ return [['edit', 'Edit', `openEditOpportunity('${job.id}')`], ['trash', 'Delete', `deleteOpportunity('${job.id}')`]]; }
         function toggleJobDetailMenu(){
           if (document.getElementById('job-sheet-menu')) { closeJobSheetMenu(); return; }
           const job = findJob(activeJobId);
@@ -4245,7 +4249,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
               <div class="op-empty">${activeDef.empty}</div>`}`;
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
-              ${menuOverlayHeader(isCourse ? 'Overview' : 'Your listing', jobDashboardMenuOpen, 'toggleJobDashboardMenu', jobDashboardMenuDropdownHTML(job), {backFn: 'jobDashboardBack', titleSize: 'text-lg', shortDashes: true, menuEnd: true, deskCrumb: [['Jobs', "jobDashboardBack()"], ['Overview']] })}
+              ${menuOverlayHeader(isCourse ? 'Overview' : 'Your listing', jobDashboardMenuOpen, 'toggleJobDashboardMenu', jobDashboardMenuDropdownHTML(job), {backFn: 'jobDashboardBack', titleSize: 'text-lg', shortDashes: true, menuEnd: true, icons: jobOwnerIcons(job), deskCrumb: [['Jobs', "jobDashboardBack()"], ['Overview']] })}
               <div class="flex-1 overflow-y-auto px-5 pb-8">
                 <div class="op-pg" style="margin-top:6px;"><div class="op-title" style="font-size:21px;">${escapeHtml(job.title)}</div>
                   <div class="op-sub">${isCourse ? 'Course listing' : (isOpportunityDeadlinePassed(job) ? 'Closed, ' : 'Closes ') + escapeHtml((job.deadline || '').replace(/^Deadline\s+/i, '') || 'no deadline') + (!isOpportunityDeadlinePassed(job) && oppDaysLeftLabel(job) ? ', ' + escapeHtml(oppDaysLeftLabel(job)) : '')}</div></div>
@@ -4542,7 +4546,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           return `
             <div class="flex-1 overflow-y-auto">
             ${canManage
-              ? menuOverlayHeader('Opportunity', jobDetailMenuOpen, 'toggleJobDetailMenu', jobDetailMenuDropdownHTML(job), {titleSize: 'text-lg', deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })
+              ? menuOverlayHeader('Opportunity', jobDetailMenuOpen, 'toggleJobDetailMenu', jobDetailMenuDropdownHTML(job), {titleSize: 'text-lg', icons: jobOwnerIcons(job), deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })
               : overlayHeader('Opportunity', '20px', null, null, { hideOnScroll: true, right: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })}
             <div class="px-5 op-pg" style="padding-top:20px;padding-bottom:50px;">
               ${(job.type === 'Course' && (job.coverImage || (job.courseId && (allCourses.find(x => x.id === job.courseId) || {}).photo))) ? `<img alt="Post image" src="${job.coverImage || (allCourses.find(x => x.id === job.courseId) || {}).photo}" class="w-full object-cover" style="height:190px;border-radius:24px;margin-bottom:16px;box-shadow:0 6px 18px rgba(15,35,90,0.18);" alt="">` : ''}
@@ -6109,7 +6113,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `
             <div class="relative flex-shrink-0 w-full">
               ${overlayHeader('Match with CV', '20px', 'closeOverlay()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Match with CV']] })}
-              <button onclick="openCareerCvMenu()" aria-label="Menu" class="hdr-circ" style="position:absolute;right:20px;top:20px;">${gradIcon(Icon('menuList','w-6 h-6'))}</button>
+              <button onclick="openCareerCvMenu()" aria-label="Menu" class="hdr-circ" style="position:absolute;right:20px;top:20px;z-index:41;">${gradIcon(Icon('menuList','w-6 h-6'))}</button>
             </div>`;
         }
         function careerCvMenuInnerHTML(){
@@ -6170,7 +6174,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `
             <div class="relative flex-shrink-0 w-full">
               ${overlayHeader('Auto apply', '20px', 'overlayGoBack()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Auto apply']] })}
-              <button onclick="openCareerAutoMenu()" aria-label="Menu" class="hdr-circ" style="position:absolute;right:20px;top:20px;">${gradIcon(Icon('menuList','w-6 h-6'))}</button>
+              <button onclick="openCareerAutoMenu()" aria-label="Menu" class="hdr-circ" style="position:absolute;right:20px;top:20px;z-index:41;">${gradIcon(Icon('menuList','w-6 h-6'))}</button>
             </div>`;
         }
         function careerSubPageHeaderHTML(title){
