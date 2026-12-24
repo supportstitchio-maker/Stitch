@@ -3193,11 +3193,13 @@
           const el = document.getElementById(id);
           if (!el) return;
           const wantPlus = toPlus !== false;
+          // Jump to the starting angle with no transition, then turn. Without this the turn was cancelled before it could be seen
+          el.style.setProperty('transition', 'none', 'important');
           el.classList.toggle('is-plus', !wantPlus);
           void el.offsetWidth;
-          requestAnimationFrame(() => {
-            el.classList.toggle('is-plus', wantPlus);
-          });
+          el.style.removeProperty('transition');
+          void el.offsetWidth;
+          el.classList.toggle('is-plus', wantPlus);
         }
 
         // Every "+" with the morph animation replays the pop-in every few seconds, not only on tap.

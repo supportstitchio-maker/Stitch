@@ -40,6 +40,12 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           ]);
         }
 
+        // Phones: the pin beside the title. Tap for your pinned chats, tap again for all of them. (Hold a chat to select it.)
+        function inboxPinnedTap(){
+          if (inboxViewFilter !== 'pinned') inboxFilter = 'general';
+          toggleInboxViewFilter('pinned');
+        }
+
         function closeInboxFilterMenuDom(){ sxMenuClose(); }
 
         function setInboxViewFilter(val){
@@ -1297,10 +1303,33 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
         window.inboxCloseChat = inboxCloseChat;
 
+        // Phones: hold a chat and its actions show as icons in the top bar, the same as holding a message
+        function inboxSelectBarHTML(){
+          const sel = Array.from(selectedConvos).map(id => { const f = findConvoAndArray(id); return f && f.arr[f.idx]; }).filter(Boolean);
+          const n = selectedConvos.size, unpin = sel.length > 0 && sel.every(c => c.pinned);
+          const svg = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+          const ic = (fn, d, label) => `<button type="button" class="ibx-ic" onclick="${fn}" title="${label}" aria-label="${label}">${svg(d)}</button>`;
+          return `<div class="ibx-sel">
+            <button type="button" class="ibx-ic" onclick="cancelInboxSelect()" title="Cancel" aria-label="Cancel">${IconBold('back', 'w-5 h-5')}</button>
+            <span class="ibx-n" aria-label="${n} selected">${n}</span><span style="flex:1"></span>
+            ${ic("handleInboxAction('pin')", '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>' + (unpin ? '<path d="M5 5l14 14"/>' : ''), unpin ? 'Unpin' : 'Pin')}
+            ${sel.some(c => c.unread && !c.read) ? ic("handleInboxAction('read')", '<path d="M2.500 12.500l4 4L14 8M10.500 15l1.500 1.500L20.500 8"/>', 'Mark as read') : ''}
+            ${ic("inboxAsk('block')", '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>', 'Block')}
+            ${ic("inboxAsk('delete')", '<path d="M4 7h16M9 7V4.500h6V7M18 7l-1 13H7L6 7"/>', 'Delete')}
+          </div>`;
+        }
+        // One tap is easy to do by mistake, so delete and block ask first
+        function inboxAsk(kind){
+          const n = selectedConvos.size; if (!n) return;
+          const f = findConvoAndArray(Array.from(selectedConvos)[0]), who = n === 1 && f ? (f.arr[f.idx].name || 'this chat') : n + ' chats';
+          if (kind === 'delete') openAppConfirmModal(n === 1 ? 'Delete this chat?' : 'Delete ' + n + ' chats?', n === 1 ? `Your chat with ${who} will be removed from your list.` : 'They will be removed from your list.', 'Delete', () => handleInboxAction('delete'), 'trash');
+          else openAppConfirmModal(n === 1 ? `Block ${who}?` : 'Block these people?', 'They will not be able to message you or see your posts. You can unblock them in Settings.', 'Block', () => handleInboxAction('block'), 'block');
+        }
+
         function inboxTitlebarRowHTML(){
           return `
             <div id="inbox-titlebar-row" class="relative flex items-center justify-between">
-              ${selectMode ? `
+              ${selectMode && window.innerWidth < 1100 ? inboxSelectBarHTML() : selectMode ? `
                 <button onclick="cancelInboxSelect()" class="text-sm font-semibold text-gray-600">Cancel</button>
                 <div class="text-sm font-semibold grad-text">${selectedConvos.size} selected</div>
                 <button onclick="toggleInboxActionsMenu()" class="w-10 h-10 flex items-center justify-center">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.35" fill="currentColor" stroke="none"/></svg>')}</button>
@@ -1309,7 +1338,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                   ? `<div class="ws-hdr ws-hdr-s ws-hdr-inbox"><div class="ws-crumb"><button type="button" onclick="switchTab(0)">Feed</button><i>|</i><b>Messaging</b></div></div>`
                   : `<h1 id="inbox-username-el" class="mg-title text-base font-bold font-display grad-text whitespace-nowrap">Messaging</h1>`}
                 <div class="mg-duo mg-duo1 flex-shrink-0">
-                  <button id="inbox-filter-btn" onclick="toggleInboxFilterMenu()" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 6.5h14M5 12h8M5 17.5h14"/></svg></button>
+                  ${window.innerWidth < 1100 ? `<button id="inbox-pin-btn" onclick="inboxPinnedTap()" title="Pinned chats" aria-label="Pinned chats" aria-pressed="${inboxViewFilter === 'pinned'}"><svg viewBox="0 0 24 24" width="24" height="24" fill="${inboxViewFilter === 'pinned' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg></button>` : `<button id="inbox-filter-btn" onclick="toggleInboxFilterMenu()" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 6.5h14M5 12h8M5 17.5h14"/></svg></button>`}
                 </div>
               `}
             </div>`;
@@ -1329,7 +1358,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               : key === 'collaborations' ? collabConvos.filter(c => c.unread && !c.read).reduce((n, c) => n + (c.unreadCount || 1), 0)
               : key === 'general' ? 0
               : count;
-            const on = !unreadOn && inboxFilter === key;
+            const on = !unreadOn && !(inboxViewFilter === 'pinned' && window.innerWidth < 1100) && inboxFilter === key;
             out.push(pill(key, `${label}${effectiveCount ? ` <span class="mg-pc">${effectiveCount > 99 ? '99+' : effectiveCount}</span>` : ''}`, on, `inboxFilterTab('${key}')`));
             // Unread sits right after General and carries the count of new messages
             if (key === 'general') { const u = generalUnreadCount(); out.push(pill('unread', `Unread${u ? ` <span class="mg-pc">${u > 99 ? '99+' : u}</span>` : ''}`, unreadOn, "inboxFilterTab('unread')")); }
@@ -1469,6 +1498,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function convoTap(id){
           if (selectMode){
             if (selectedConvos.has(id)) selectedConvos.delete(id); else selectedConvos.add(id);
+            if (!selectedConvos.size && window.innerWidth < 1100) selectMode = false;
             renderInboxTab();
           } else {
             openConversation(id);
@@ -1772,9 +1802,10 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               if (found) found.arr.splice(found.idx, 1);
             });
           } else if (action === 'pin'){
+            const allPinned = ids.every(id => { const f = findConvoAndArray(id); return !f || f.arr[f.idx].pinned; });
             ids.forEach(id => {
               const found = findConvoAndArray(id);
-              if (found) found.arr[found.idx].pinned = !found.arr[found.idx].pinned;
+              if (found) found.arr[found.idx].pinned = !allPinned;
             });
             primaryConvos.sort((a,b) => (b.pinned?1:0) - (a.pinned?1:0));
             requestConvos.sort((a,b) => (b.pinned?1:0) - (a.pinned?1:0));
@@ -1881,6 +1912,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const generalSeen = new Set();
             const generalAll = [...primaryConvos, ...collabConvos].filter(c => c && !generalSeen.has(c.id) && generalSeen.add(c.id));
             const list = sortConvosByRecentActivity(applyView(generalAll.filter(c => !(c.meeting || isMeetingConvo(c.id)))));
+            if (inboxViewFilter === 'pinned' && !list.length) return `<div class="inbox-empty text-center" style="padding:88px 40px 0;font-size:14.5px;line-height:1.55;color:var(--sx-mut,#6b7280)">No pinned chats yet.<br>Hold a chat, then tap Pin.</div>`;
             return sxWithTutorRow(list) || emptyState('Your inbox is empty', 'Tap the menu in the top right corner to start messaging your contacts. Your conversations will show up here.', 'No messages.');
           }
           if (inboxFilter === 'requests') {
@@ -2009,7 +2041,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               <div class="mg-mid flex-1 min-w-0">
                 <div class="flex items-center gap-1.5">
                   <div class="font-semibold text-sm ${showUnread ? '' : 'text-gray-700'}">${escapeHtml(name)}</div>
-                  ${c.pinned ? Icon('pin','w-3.5 h-3.5 text-amber-600') : ''}
+                  ${c.pinned ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="#1e90ff" stroke="#1e90ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none" role="img" aria-label="Pinned"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>' : ''}
                 </div>
                 <div class="text-xs ${showUnread ? 'text-gray-800 font-medium' : 'text-gray-500'} truncate">${escapeHtml(convoRowPreviewPrefix(c))}${previewWithIconHTML(preview)}</div>
               </div>

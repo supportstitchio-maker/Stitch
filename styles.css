@@ -16903,3 +16903,6 @@ html body .pf-link:not(#_):not(#__) > svg{ width:16px; height:16px; flex:none; }
 html body .pf-link:not(#_):not(#__) > button{ display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; margin:-4px 0; flex:none; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; color:#64748b !important; }
 html body .pf-link:not(#_):not(#__) > button svg{ width:13px; height:13px; }
 html body.dark-mode .pf-link:not(#_):not(#__) > button{ color:#a1a1aa !important; }
+
+/* Desktop bell: a red dot too, no number */
+html:not(#_) body #dtop-bell #dtop-bell-badge:not(#_):not(#__){top:8px;right:8px;width:8px!important;min-width:0!important;height:8px!important;padding:0!important;border-radius:50%!important;font-size:0!important;color:transparent!important;background:#ef4444!important}

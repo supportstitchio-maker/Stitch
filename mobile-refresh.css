@@ -516,3 +516,11 @@ body.mr.mr.mr .mr-mm .gr{display:grid;gap:8px;margin:0 6px 8px}body.mr.mr.mr .mr
 body.mr.mr.mr .mr-mm .end{display:block;width:calc(100% - 12px);height:48px;margin:0 6px 4px;border-radius:16px;background:rgba(229,72,77,.1);color:#d92d3a;font:600 14.5px var(--mn)}body.mr.mr.mr.dark-mode .mr-mm .end{color:#ff7a80;background:rgba(229,72,77,.18)}body.mr.mr.mr.dark-mode .mr-mm .hd:not(.on){background:#2a2a2c}
 body.mr.mr.mr #editProfileModalContent .ov-dcrumb-hdr{display:none!important}body.mr.mr.mr #editProfileModalContent .ep-mhdr:not(#_){gap:0!important;height:42px;padding:0!important;margin-left:-4px}body.mr.mr.mr #editProfileModalContent .ep-mhdr button{display:flex;align-items:center}body.mr.mr.mr #editProfileModalContent .ep-mhdr button svg{width:22px;height:22px}body.mr.mr.mr #editProfileModalContent .ep-mhdr .font-display:not(#_){margin-left:18px!important;font-size:17px!important}
 }
+
+/* Holding a chat: pin, read, block and delete sit in the top bar */
+body.mr.mr.mr .ibx-sel{display:flex;align-items:center;gap:2px;width:calc(100% + 20px);margin:0 -10px;color:var(--mb)}body.mr.mr.mr.dark-mode .ibx-sel{color:var(--mi)}
+body.mr.mr.mr .ibx-ic{width:44px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;color:inherit;background:none;border:0;padding:0}body.mr.mr.mr .ibx-ic:active{opacity:.55}
+body.mr.mr.mr .ibx-n{font:500 18px var(--mn);color:var(--mi);margin-left:4px}
+/* New notifications: a red dot on the bell, no number */
+html:not(#_):not(#__):not(#___) body.mr #topbar-icons #notif-bell-btn #notif-badge:not(#_){top:8px;right:1px;width:8px!important;min-width:0!important;max-width:8px;height:8px!important;padding:0!important;border-radius:50%!important;font-size:0!important;line-height:0;color:transparent!important;background:#ef4444!important;box-shadow:0 0 0 2px var(--mbg)!important}
+html:not(#_):not(#__):not(#___) body.mr #inbox-pin-btn{position:relative;left:9px}
