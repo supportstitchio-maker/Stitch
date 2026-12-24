@@ -502,6 +502,28 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   over('convoMainSync', function(old){ old(); TUS.sync(); });
   /* With Logoligi the mic does one thing: it records a voice note. A tap or a short press opens the recorder, a long hold sends when you let go */
   over('flashConvoMicMessage', function(old, a){ if (activeConvoId === TID && /^Hold to record/.test(a[0])) { setTimeout(noteStart, 150); return; } return old(); });
+  /* Hold any message in her chat to copy it (the phone's own copy box is switched off, see tutor-chat.css) */
+  (function(){
+    var h = null;
+    function drop(){ if (h) clearTimeout(h.t); h = null; }
+    document.addEventListener('touchstart', function(e){
+      drop(); if (activeConvoId !== TID || e.touches.length !== 1) return;
+      var b = e.target.closest && e.target.closest('.tc-bub'); if (!b || e.target.closest('button,a,input,audio,video')) return;
+      var me = h = { b: b, x: e.touches[0].clientX, y: e.touches[0].clientY, ok: false };
+      me.t = setTimeout(function(){ me.ok = true; if (navigator.vibrate) navigator.vibrate(10); }, 500);
+    }, { passive: true });
+    document.addEventListener('touchmove', function(e){ if (h && Math.hypot(e.touches[0].clientX - h.x, e.touches[0].clientY - h.y) > 12) drop(); }, { passive: true });
+    document.addEventListener('touchcancel', drop, { passive: true });
+    document.addEventListener('touchend', function(){
+      var x = h; drop(); if (!x || !x.ok) return;
+      var c = x.b.cloneNode(true); [].forEach.call(c.querySelectorAll('.tc-from,button,.cv-meta-mine,span[style*="float:right"],span[style*="float: right"]'), function(n){ n.remove(); });
+      c.style.cssText = 'position:fixed;left:0;top:0;width:320px;opacity:0;pointer-events:none'; document.body.appendChild(c);
+      var t = String(c.innerText || '').trim(); c.remove(); if (!t) return;
+      var done = function(){ toast('Copied', 'Message copied to your clipboard.'); };
+      var old = function(){ var a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) {} a.remove(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, old); else old();
+    }, { passive: true });
+  })();
   over('messageLongPress', function(old, a){ if (String(a[0]).indexOf(TID) === 0) return; return old(); });
   over('convoLastSeenText', function(old){ return activeConvoId === TID ? 'Your study mate' : old(); });
   over('closeConversationOverlay', function(old){ if (activeConvoId === TID) leave(); return old(); });
@@ -719,7 +741,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     paint: function(){ paint(); },
     open: function(ask){
       convoMeta[TID] = { icon: 'user', avatarBg: '', name: NAME, username: NAME, photo: AV, preview: '' };
-      if (!T.msgs.length && !fresh && !T.busy) { var s = lastSess(); if (s) wsOpenChat(s.id); }
+      if (!T.msgs.length && !T.busy) { fresh = true; T.sid = null; T.title = ''; }   /* the app was closed or signed out: always a new chat, the old ones stay in History */
       T.msgs.forEach(function(m){ if (!m.at) m.at = now(); else uid = Math.max(uid, m.at); });
       setUn(0); if (currentTab !== 3) switchTab(3);
       openConversation(TID); W.loadCosts();

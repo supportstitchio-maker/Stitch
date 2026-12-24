@@ -524,3 +524,10 @@ html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) body #auth-g
 html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) body #auth-gate.da:has(#auth-panel-complete-profile.active) .auth-onboarding-footer{position:static!important;margin:0!important;padding:22px 0 0!important}
 }
 @media (prefers-reduced-motion:reduce){.da-t{animation:none!important}}
+/* Phones and tablets: holding a finger on text never opens the phone's own Copy / Select all / Web search box. Stittch has its own Copy.
+   Places where you write, edit or highlight still select as normal, and so does the mouse on a computer */
+@media (pointer:coarse),(any-pointer:coarse) and (max-width:1099px){
+  html body{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+  html body .tc-bub{-webkit-user-select:none!important;user-select:none!important}
+  html body input,html body textarea,html body [contenteditable="true"],html body .ql-editor,html body.ws-hl-on .ws-hlzone{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+}
