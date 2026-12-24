@@ -259,17 +259,60 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   }
   function tutorRow(){
     var x = lastInfo(), on = attempt(function(){ return activeConvoId === TID && $('app-shell').classList.contains('messaging-split'); }, false);
-    return '<div class="mg-row sx-trow flex items-center gap-4 px-5 cursor-pointer' + (UN ? ' unr' : '') + (on ? ' convo-active' : '') + '" onclick="TC.open()"><div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"><img src="' + AV + '" alt="" class="w-full h-full object-cover"></div>' +
-      '<div class="mg-mid flex-1 min-w-0"><div class="font-semibold text-sm ' + (UN ? '' : 'text-gray-700') + '">' + NAME + '</div><div class="text-xs ' + (UN ? 'text-gray-800 font-medium' : 'text-gray-500') + ' truncate">' + E(x.t) + '</div></div>' +
+    return '<div ' + CL.attrs(TID, (UN ? ' unr' : '') + (on ? ' convo-active' : '')) + '>' + CL.tick(TID) + '<div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"><img src="' + AV + '" alt="" class="w-full h-full object-cover"></div>' +
+      '<div class="mg-mid flex-1 min-w-0">' + CL.name(TID, '<div class="font-semibold text-sm ' + (UN ? '' : 'text-gray-700') + '">' + NAME + '</div>') + '<div class="text-xs ' + (UN ? 'text-gray-800 font-medium' : 'text-gray-500') + ' truncate">' + E(x.t) + '</div></div>' +
       '<div class="flex flex-col items-end gap-1 flex-shrink-0"><div class="mg-time text-[11px]">' + (x.at ? formatRequestTime(x.at) : '') + '</div>' + (UN ? unreadCountBadge(UN) : '') + '</div></div>';
   }
+  /* Tus and Drafts sit in the list like any chat: hold to select, pin, mark as read or delete. This also remembers which chats were
+     deleted, so they stay out of the list on every device until something new is said in them. */
+  var CL = window.CL = (function(){
+    var DID = 'my-drafts', S = { u: '', pins: {}, gone: {} };
+    function who(){ return attempt(function(){ return _cachedAuthUser ? String(_cachedAuthUser.id) : ''; }, '') || ''; }
+    function keep(){ S.u = who() || S.u; attempt(function(){ localStorage.setItem('chat-list', JSON.stringify(S)); }); }
+    attempt(function(){ var o = JSON.parse(localStorage.getItem('chat-list') || 'null'); if (o && o.pins && o.gone) S = o; });
+    function mine(){ var u = who(); if (u && S.u && u !== S.u) S = { u: u, pins: {}, gone: {} }; return S; }   /* someone else signed in on this device */
+    function own(id){ return id === TID || id === DID; }
+    function pinned(id){ var p = mine().pins[id]; return !!(p && p.on); }
+    /* only real messages count, never the time the list was refreshed */
+    function lastAt(c){ var t = Number(c._lastMsgAt) || 0; (conversationMessages[c.id] || []).slice(-5).forEach(function(m){ t = Math.max(t, Number(m && m.time) || 0); }); return t; }
+    over('collectUserState', function(old){ var s = old(); mine(); s.chatList = { pins: S.pins, gone: S.gone }; return s; });
+    over('applyUserState', function(old, a){
+      var d = a[0] && a[0].chatList; mine();
+      if (d) { Object.keys(d.pins || {}).forEach(function(k){ var p = d.pins[k], h = S.pins[k]; if (p && (!h || (p.at || 0) > (h.at || 0))) S.pins[k] = p; }); Object.keys(d.gone || {}).forEach(function(k){ S.gone[k] = Math.max(S.gone[k] || 0, Number(d.gone[k]) || 0); }); keep(); }
+      return old();
+    });
+    return {
+      row: function(id){
+        if (!own(id)) return null;
+        return id === TID ? { id: id, own: true, name: NAME, pinned: pinned(id), unread: UN > 0, read: !UN, keep: 'Your chats with ' + NAME + ' are kept. It comes back when you ask something new.' }
+          : { id: id, own: true, name: DR.name, pinned: pinned(id), unread: false, read: true, keep: 'Everything in it is kept. It comes back when you write something new, or search for Drafts.' };
+      },
+      open: function(id){ if (id === TID) TC.open(); else DR.open(); },
+      pin: function(id, on){ mine().pins[id] = { on: !!on, at: now() }; keep(); },
+      read: function(id){ if (id === TID) setUn(0); },
+      hide: function(id){
+        mine(); if (own(id)) { S.gone[id] = now(); S.pins[id] = { on: false, at: now() }; if (id === TID) setUn(0); keep(); return; }
+        var f = findConvoAndArray(id), c = f && f.arr[f.idx], t = (c && lastAt(c)) || now(); S.gone[id] = t + 2000; if (c && c.otherUserId) S.gone['u:' + c.otherUserId] = t + 2000; keep();
+      },
+      hidden: function(c){ var g = mine().gone, t = Math.max(g[c.id] || 0, (c.otherUserId && g['u:' + c.otherUserId]) || 0); return !!t && lastAt(c) <= t; },
+      ownGone: function(id, at){ var t = mine().gone[id] || 0; return !!t && (at || 0) <= t; },
+      /* the same hold, tap, tick and pin that every other row has */
+      attrs: function(id, cls){
+        var on = selectedConvos.has(id), p = 'startPress(\'convoLongPressSelect\',\'' + id + '\',event)';
+        return 'class="mg-row sx-trow flex items-center gap-4 px-5 cursor-pointer' + (on ? ' sel' : '') + cls + '"' + (on ? ' style="background:rgba(65,105,225,0.14)"' : '') + ' onmousedown="' + p + '" onmouseup="endPress()" onmouseleave="endPress()" ontouchstart="' + p + '" ontouchend="endPress()" ontouchmove="movePress(event)" ontouchcancel="endPress()" onclick="handleRowTap(\'convoTap\',\'' + id + '\')"';
+      },
+      tick: function(id){ if (!selectMode) return ''; var on = selectedConvos.has(id); return '<div class="w-5 h-5 rounded-full border-2 ' + (on ? 'bg-[' + ROYAL + '] border-[' + ROYAL + ']' : 'border-gray-300') + ' flex items-center justify-center flex-shrink-0">' + (on ? IconBold('check', 'w-3.5 h-3.5 text-white') : '') + '</div>'; },
+      name: function(id, h){ return '<div class="flex items-center gap-1.5">' + h + (pinned(id) ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="#1e90ff" stroke="#1e90ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none" role="img" aria-label="Pinned"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>' : '') + '</div>'; }
+    };
+  })();
   window.sxWithTutorRow = function(list){
-    var rows = list.map(function(c){ return convoRow(c); });
-    if (selectMode || inboxViewFilter === 'pinned' || (inboxViewFilter === 'unread' && !UN)) return rows.join('');
-    var at = lastInfo().at, k = 0;
-    while (k < list.length && list[k].pinned) k++;
-    if (at) while (k < list.length && (Number(list[k]._actAt) || Number(list[k]._lastMsgAt) || 0) > at) k++;
-    rows.splice(k, 0, tutorRow()); if (inboxViewFilter !== 'unread') DR.place(rows, list, k); return rows.join('');
+    var rows = list.map(function(c){ return { h: convoRow(c), p: !!c.pinned, t: Number(c._actAt) || Number(c._lastMsgAt) || 0 }; }), v = inboxViewFilter, at = lastInfo().at, tus = null, dAt = DR.at(), k;
+    function put(r){ for (k = 0; k < rows.length; k++) if (r.p !== rows[k].p ? r.p : rows[k].t <= r.t) break; rows.splice(k, 0, r); }
+    var tp = CL.row(TID).pinned, dp = CL.row(DR.id).pinned;
+    if (!CL.ownGone(TID, at) && (v === 'pinned' ? tp : v !== 'unread' || UN)) put(tus = { h: tutorRow(), p: tp, t: at || Infinity });
+    /* newest first like any chat; with nothing in it yet Drafts waits just under Tus */
+    if (!CL.ownGone(DR.id, dAt) && (v === 'pinned' ? dp : v !== 'unread')) { var d = { h: DR.row(), p: dp, t: dAt || Infinity }; if (!dAt && tus && tus.p === dp) rows.splice(rows.indexOf(tus) + 1, 0, d); else if (dAt) put(d); else { d.t = 1e15; put(d); } }
+    return rows.map(function(r){ return r.h; }).join('');
   };
 
   /* ================= PART 2: Tus ================= */
@@ -882,22 +925,16 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     function text(m){ if (!m) return 'Text yourself. Only you can see it'; if (m.text) return meetingChatParse(m.text).body; if (m.voice) return '\ud83c\udfa4 Voice message'; var a = (m.attachments || [])[0]; return !a ? '' : /^image\//.test(a.type || '') ? '\ud83d\udcf7 Photo' : /^stitch\//.test(a.type || '') ? convoAttachmentPreviewText(m.attachments, true, '') : '\ud83d\udcce ' + (a.name || 'File'); }
     function rowHTML(){
       var m = last(), act = on() && attempt(function(){ return $('app-shell').classList.contains('messaging-split'); }, false);
-      return '<div class="mg-row sx-trow flex items-center gap-4 px-5 cursor-pointer' + (act ? ' convo-active' : '') + '" onclick="DR.open()"><div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"><span class="sx-me">' + ic('note', 22) + '</span></div>' +
-        '<div class="mg-mid flex-1 min-w-0"><div class="font-semibold text-sm text-gray-700">' + NM + '</div><div class="text-xs text-gray-500 truncate">' + previewWithIconHTML(text(m)) + '</div></div>' +
+      return '<div ' + CL.attrs(ID, act ? ' convo-active' : '') + '>' + CL.tick(ID) + '<div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"><span class="sx-me">' + ic('note', 22) + '</span></div>' +
+        '<div class="mg-mid flex-1 min-w-0">' + CL.name(ID, '<div class="font-semibold text-sm text-gray-700">' + NM + '</div>') + '<div class="text-xs text-gray-500 truncate">' + previewWithIconHTML(text(m)) + '</div></div>' +
         '<div class="flex flex-col items-end gap-1 flex-shrink-0"><div class="mg-time text-[11px]">' + (m ? formatRequestTime(m.time) : '') + '</div></div></div>';
     }
     document.addEventListener('visibilitychange', function(){ if (!document.hidden && on()) pull(); });
     return {
       name: NM, id: ID, pull: pull,
       open: function(){ ready(); if (currentTab !== 3) switchTab(3); openConversation(ID); pull(); },
-      /* newest first like any chat; with nothing in it yet it waits just under Tus */
-      place: function(rows, list, tk){
-        var m = last(), k = 0; if (uid() && pulled !== uid()) { pulled = uid(); setTimeout(pull, 0); }
-        if (!m) { rows.splice(tk + 1, 0, rowHTML()); return; }
-        while (k < list.length && list[k].pinned) k++;
-        while (k < list.length && (Number(list[k]._actAt) || Number(list[k]._lastMsgAt) || 0) > m.time) k++;
-        var tAt = lastInfo().at, p = k + (tk < k || (tk === k && (!tAt || tAt > m.time)) ? 1 : 0); rows.splice(p, 0, rowHTML());
-      }
+      row: function(){ if (uid() && pulled !== uid()) { pulled = uid(); setTimeout(pull, 0); } return rowHTML(); },
+      at: function(){ var m = last(); return m ? Number(m.time) || 0 : 0; }
     };
   })();
 })();

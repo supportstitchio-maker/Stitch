@@ -1305,7 +1305,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         // Phones: hold a chat and its actions show as icons in the top bar, the same as holding a message
         function inboxSelectBarHTML(){
-          const sel = Array.from(selectedConvos).map(id => { const f = findConvoAndArray(id); return f && f.arr[f.idx]; }).filter(Boolean);
+          const sel = Array.from(selectedConvos).map(chatRowOf).filter(Boolean), own = selectedOwnChats();
           const n = selectedConvos.size, unpin = sel.length > 0 && sel.every(c => c.pinned);
           const svg = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
           const ic = (fn, d, label) => `<button type="button" class="ibx-ic" onclick="${fn}" title="${label}" aria-label="${label}">${svg(d)}</button>`;
@@ -1314,16 +1314,27 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             <span class="ibx-n" aria-label="${n} selected">${n}</span><span style="flex:1"></span>
             ${ic("handleInboxAction('pin')", '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>' + (unpin ? '<path d="M5 5l14 14"/>' : ''), unpin ? 'Unpin' : 'Pin')}
             ${sel.some(c => c.unread && !c.read) ? ic("handleInboxAction('read')", '<path d="M2.500 12.500l4 4L14 8M10.500 15l1.500 1.500L20.500 8"/>', 'Mark as read') : ''}
-            ${ic("inboxAsk('block')", '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>', 'Block')}
+            ${own ? '' : ic("inboxAsk('block')", '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>', 'Block')}
             ${ic("inboxAsk('delete')", '<path d="M4 7h16M9 7V4.500h6V7M18 7l-1 13H7L6 7"/>', 'Delete')}
           </div>`;
         }
         // One tap is easy to do by mistake, so delete and block ask first
         function inboxAsk(kind){
           const n = selectedConvos.size; if (!n) return;
-          const f = findConvoAndArray(Array.from(selectedConvos)[0]), who = n === 1 && f ? (f.arr[f.idx].name || 'this chat') : n + ' chats';
+          const c = chatRowOf(Array.from(selectedConvos)[0]), who = n === 1 && c ? (c.name || 'this chat') : n + ' chats';
+          // Tus and Drafts only leave the list: what is inside them is kept
+          if (kind === 'delete' && n === 1 && c && c.own) return openAppConfirmModal(`Remove ${who} from your list?`, c.keep, 'Delete', () => handleInboxAction('delete'), 'trash');
           if (kind === 'delete') openAppConfirmModal(n === 1 ? 'Delete this chat?' : 'Delete ' + n + ' chats?', n === 1 ? `Your chat with ${who} will be removed from your list.` : 'They will be removed from your list.', 'Delete', () => handleInboxAction('delete'), 'trash');
           else openAppConfirmModal(n === 1 ? `Block ${who}?` : 'Block these people?', 'They will not be able to message you or see your posts. You can unblock them in Settings.', 'Block', () => handleInboxAction('block'), 'block');
+        }
+
+        // A row in the list: a normal chat, or one of your own two (Tus and Drafts, kept in tutor-chat.js)
+        function chatRowOf(id){ const own = window.CL && CL.row(id); if (own) return own; const f = findConvoAndArray(id); return f && f.arr[f.idx]; }
+        function selectedOwnChats(){ return !!window.CL && Array.from(selectedConvos).some(id => CL.row(id)); }
+        // The computer's menu for selected chats: delete and block ask first, the same as on a phone
+        function inboxMenuAct(action){
+          if (!selectedConvos.size || (action !== 'delete' && action !== 'block')) return handleInboxAction(action);
+          inboxMenuOpen = false; renderInboxTab(); inboxAsk(action);
         }
 
         function inboxTitlebarRowHTML(){
@@ -1428,7 +1439,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           document.getElementById('screen').innerHTML = `
             <div id="inbox-titlebar" class="sticky top-0 z-20 px-5 pb-3 border-b border-gray-100" style="padding-top:var(--top-safe-pad);background:#f9fafb;">
               ${inboxTitlebarRowHTML()}
-              ${inboxMenuOpen ? `<div onclick="closeInboxActionsMenu()" onwheel="closeInboxActionsMenu()" ontouchmove="closeInboxActionsMenu()" class="fixed inset-0 z-10"></div>${notifActionsDropdownHTML('handleInboxAction', { sheetToggle: 'closeInboxActionsMenu' })}` : ''}
+              ${inboxMenuOpen ? `<div onclick="closeInboxActionsMenu()" onwheel="closeInboxActionsMenu()" ontouchmove="closeInboxActionsMenu()" class="fixed inset-0 z-10"></div>${notifActionsDropdownHTML('inboxMenuAct', { showBlock: !selectedOwnChats(), sheetToggle: 'closeInboxActionsMenu' })}` : ''}
             </div>
             <div id="inbox-searchbar" class="sticky z-10 bg-gray-50 px-5 pt-4" style="padding-bottom:8px;">
               ${(inboxSearchActive || window.innerWidth >= 1100) ? `
@@ -1501,6 +1512,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (!selectedConvos.size && window.innerWidth < 1100) selectMode = false;
             renderInboxTab();
           } else {
+            if (window.CL && CL.row(id)) return CL.open(id);
             openConversation(id);
           }
         }
@@ -1797,13 +1809,16 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           }
           const ids = Array.from(selectedConvos);
           if (action === 'delete'){
+            // Out of the list until something new is said in it. The person stays in your network
             ids.forEach(id => {
+              if (window.CL) CL.hide(id);
               const found = findConvoAndArray(id);
-              if (found) found.arr.splice(found.idx, 1);
+              if (found) { const c = found.arr[found.idx]; c.pinned = false; c.read = true; c.unreadCount = 0; c.mentioned = false; }
             });
           } else if (action === 'pin'){
-            const allPinned = ids.every(id => { const f = findConvoAndArray(id); return !f || f.arr[f.idx].pinned; });
+            const allPinned = ids.every(id => { const c = chatRowOf(id); return !c || c.pinned; });
             ids.forEach(id => {
+              if (window.CL && CL.row(id)) { CL.pin(id, !allPinned); return; }
               const found = findConvoAndArray(id);
               if (found) found.arr[found.idx].pinned = !allPinned;
             });
@@ -1812,6 +1827,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             collabConvos.sort((a,b) => (b.pinned?1:0) - (a.pinned?1:0));
           } else if (action === 'read'){
             ids.forEach(id => {
+              if (window.CL && CL.row(id)) { CL.read(id); return; }
               const found = findConvoAndArray(id);
               if (found) { found.arr[found.idx].read = true; found.arr[found.idx].unreadCount = 0; found.arr[found.idx].mentioned = false; }
             });
@@ -1826,6 +1842,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           }
           selectMode = false;
           selectedConvos.clear();
+          queueSaveUserState();   // pins and deletes used to wait for some other change before they were saved
           renderInboxTab();
           if (typeof refreshMessagingBadges === 'function') refreshMessagingBadges();
         }
@@ -1902,6 +1919,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (inboxViewFilter === 'pinned') return arr.filter(c => c.pinned);
             return arr;
           };
+          const shown = (arr) => arr.filter(c => c && !(window.CL && CL.hidden(c)));   // chats you deleted stay out
           const emptyLabel = (defaultText) => inboxViewFilter === 'pinned' ? 'No pinned messages.' : defaultText;
           // Empty inbox / requests / pinned: just a clean blank page, no text
           const emptyState = (title, body, fallback) => `<div class="inbox-empty empty-center"></div>`;
@@ -1911,9 +1929,10 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             // General shows everything (direct chats and collaborations) until the Collaborations pill separates them out
             const generalSeen = new Set();
             const generalAll = [...primaryConvos, ...collabConvos].filter(c => c && !generalSeen.has(c.id) && generalSeen.add(c.id));
-            const list = sortConvosByRecentActivity(applyView(generalAll.filter(c => !(c.meeting || isMeetingConvo(c.id)))));
-            if (inboxViewFilter === 'pinned' && !list.length) return `<div class="inbox-empty text-center" style="padding:88px 40px 0;font-size:14.5px;line-height:1.55;color:var(--sx-mut,#6b7280)">No pinned chats yet.<br>Hold a chat, then tap Pin.</div>`;
-            return sxWithTutorRow(list) || emptyState('Your inbox is empty', 'Tap the menu in the top right corner to start messaging your contacts. Your conversations will show up here.', 'No messages.');
+            const list = sortConvosByRecentActivity(applyView(shown(generalAll).filter(c => !(c.meeting || isMeetingConvo(c.id)))));
+            const rowsHTML = sxWithTutorRow(list);
+            if (inboxViewFilter === 'pinned' && !rowsHTML) return `<div class="inbox-empty text-center" style="padding:88px 40px 0;font-size:14.5px;line-height:1.55;color:var(--sx-mut,#6b7280)">No pinned chats yet.<br>Hold a chat, then tap Pin.</div>`;
+            return rowsHTML || emptyState('Your inbox is empty', 'Tap the menu in the top right corner to start messaging your contacts. Your conversations will show up here.', 'No messages.');
           }
           if (inboxFilter === 'requests') {
             const incoming = applyView(requestConvos);
@@ -1930,7 +1949,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           }
           if (inboxFilter === 'collaborations') {
             if (!generalCollabsLoaded && !generalCollabsLoading) loadGeneralCollabs();
-            const list = applyView(collabConvos);
+            const list = applyView(shown(collabConvos));
             const discoverHTML = inboxViewFilter === 'all' ? discoverCollabsSectionHTML() : '';
             const spacesPart = inboxViewFilter === 'all' ? sxSpacesHTML() : '';
             if (list.length) return list.map(c => convoRow(c)).join('') + spacesPart + discoverHTML;
@@ -2037,7 +2056,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               ontouchstart="startPress('convoLongPressSelect','${escapeForJsAttr(id)}', event)" ontouchend="endPress()" ontouchmove="movePress(event)" ontouchcancel="endPress()"
               onclick="handleRowTap('convoTap','${escapeForJsAttr(id)}')">
               ${selectMode ? `<div class="w-5 h-5 rounded-full border-2 ${isSel ? `bg-[${ROYAL}] border-[${ROYAL}]` : 'border-gray-300'} flex items-center justify-center flex-shrink-0">${isSel ? IconBold('check','w-3.5 h-3.5 text-white') : ''}</div>` : ''}
-              <div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden cursor-pointer" onclick="event.stopPropagation(); openPersonProfileForConvo('${escapeForJsAttr(id)}')">${avatarInnerHTML(c,'w-6 h-6')}</div>
+              <div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden cursor-pointer"${selectMode ? '' : ` onclick="event.stopPropagation(); openPersonProfileForConvo('${escapeForJsAttr(id)}')"`}>${avatarInnerHTML(c,'w-6 h-6')}</div>
               <div class="mg-mid flex-1 min-w-0">
                 <div class="flex items-center gap-1.5">
                   <div class="font-semibold text-sm ${showUnread ? '' : 'text-gray-700'}">${escapeHtml(name)}</div>
@@ -4977,6 +4996,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         function performDeleteConvoChat(id){
           if (!id) return;
+          if (window.CL) CL.hide(id);
           [primaryConvos, requestConvos, collabConvos].forEach(arr => {
             const idx = arr.findIndex(c => c.id === id);
             if (idx !== -1) arr.splice(idx, 1);

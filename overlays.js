@@ -3800,7 +3800,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         // ---- Long-press row selection (notif/notice lists) ----
         let lastTouchPressAt = 0;
         function startPress(fnName, id, evt){
-          if (evt && evt.type === 'touchstart') lastTouchPressAt = Date.now();
+          if (evt && evt.type === 'touchstart') { lastTouchPressAt = Date.now(); pressByTouch = true; }
           else if (evt && evt.type === 'mousedown' && Date.now() - lastTouchPressAt < 1000) return;
           longPressFired = false;
           clearTimeout(pressTimer);
@@ -3813,7 +3813,11 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             window[fnName](id);
           }, 550);
         }
+        // Lifting the finger makes the phone send a "mouse" press and click too. The wait is counted from the lift, so after a long
+        // hold that extra click is still ignored (it used to tick a second chat, or untick the one just held)
+        let pressByTouch = false;
         function endPress(){
+          if (pressByTouch) { lastTouchPressAt = Date.now(); setTimeout(function(){ pressByTouch = false; }, 0); }
           clearTimeout(pressTimer);
         }
         function movePress(evt){
@@ -3836,9 +3840,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (opts.sheetToggle && !deskWide) {
             const rows = [
               { onclick: `${handlerName}('pin')`, icon: 'pin', label: 'Pin' },
-              { onclick: `${handlerName}('read')`, icon: 'check', label: 'Mark as read' },
-              { onclick: `${handlerName}('block')`, icon: 'block', label: 'Block' }
+              { onclick: `${handlerName}('read')`, icon: 'check', label: 'Mark as read' }
             ];
+            if (opts.showBlock !== false) rows.push({ onclick: `${handlerName}('block')`, icon: 'block', label: 'Block' });
             if (showDelete) rows.push({ onclick: `${handlerName}('delete')`, icon: 'trash', label: 'Delete', cls: 'text-red-500' });
             return classMenuSheetHTML(opts.sheetToggle, rows);
           }
@@ -3846,7 +3850,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             <div class="absolute bg-white rounded-2xl border border-gray-100 py-2 z-20 menu-dropdown-inset" style="${side}top:3.5rem;width:13rem;">
               <button onclick="${handlerName}('pin')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('pin','w-4 h-4')} Pin</button>
               <button onclick="${handlerName}('read')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('check','w-4 h-4')} Mark as read</button>
-              <button onclick="${handlerName}('block')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('block','w-4 h-4')} Block</button>
+              ${opts.showBlock !== false ? `<button onclick="${handlerName}('block')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('block','w-4 h-4')} Block</button>` : ''}
               ${showDelete ? `
               <div class="border-t border-gray-100 my-1"></div>
               <button onclick="${handlerName}('delete')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-500 menu-item-pill">${Icon('trash','w-4 h-4')} Delete</button>` : ''}

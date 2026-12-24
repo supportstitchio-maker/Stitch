@@ -16908,3 +16908,11 @@ html body.dark-mode .pf-link:not(#_):not(#__) > button{ color:#a1a1aa !important
 
 /* Desktop bell: a red dot too, no number */
 html:not(#_) body #dtop-bell #dtop-bell-badge:not(#_):not(#__){top:8px;right:8px;width:8px!important;min-width:0!important;height:8px!important;padding:0!important;border-radius:50%!important;font-size:0!important;color:transparent!important;background:#ef4444!important}
+
+/* Holding a chat selects the chat, never the words in it */
+#inbox-list, #inbox-list *{ -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important; }
+#inbox-list img{ -webkit-user-drag:none; pointer-events:none; }
+/* The tick circles while selecting: a full ring (the row's hidden bottom line was cutting off their lower edge) */
+html body #inbox-list .mg-row > .border-2:first-child{ align-self:center !important; padding:0 !important; border:2px solid #c3cad4 !important; }
+html body.dark-mode #inbox-list .mg-row > .border-2:first-child{ border-color:#55585f !important; }
+html body #inbox-list .mg-row.sel > .border-2:first-child{ border-color:#4169e1 !important; }
