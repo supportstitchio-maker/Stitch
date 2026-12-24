@@ -1192,7 +1192,7 @@ let userPoints = 0;
           for (let i = 0; i < 6; i++) { const el = document.getElementById('auth-otp-' + i); if (el) el.value = ''; }
           // When restoring after a reload the code was already sent -- don't email another one.
           if (!restoring) { authSendOtp(); authStartResendCountdown(); }
-          else { authStopResendCountdown(); }
+          else { authStopResendCountdown(); authOtpRestore(email); }
           setTimeout(() => { const first = document.getElementById('auth-otp-0'); if (first) first.focus(); }, 50);
         }
         // Desktop: "Almost there" sits in the same centred card as Get Started / Verify code
@@ -2185,17 +2185,61 @@ let userPoints = 0;
             .catch(e => console.error(e));
         }
 
-        let authOtpSendInFlight = false;
+        // ---- One tap, one code ----
+        // Every tap that asks for a code makes the codes before it useless. Supabase drops the old code as soon as it
+        // sends a new one, but it refuses to send twice within its waiting time, and then the old code would still
+        // work. So the app keeps the rule itself: while the newest tap has no code of its own yet, nothing entered is
+        // accepted, and the new code goes out by itself the moment Supabase allows it.
+        const AUTH_OTP_DUE_KEY = 'stitch_otp_due';
+        let authOtpTap = 0;                 // the newest tap
+        let authOtpReady = true;            // false until the newest tap has its own code
+        let authOtpSending = null;          // the send that is running now
+        let authOtpDueAt = 0, authOtpDueTimer = null, authOtpSentOnce = false;
+        function authOtpNote(text, color){
+          const err = document.getElementById('auth-verify-error'); if (!err) return;
+          err.textContent = text || ''; err.style.color = color || ''; err.classList.toggle('show', !!text);
+        }
+        function authOtpStopWait(){
+          if (authOtpDueTimer) { clearInterval(authOtpDueTimer); authOtpDueTimer = null; }
+          authOtpDueAt = 0; try { sessionStorage.removeItem(AUTH_OTP_DUE_KEY); } catch (e) {}
+        }
+        function authOtpWaitText(){
+          const n = Math.max(1, Math.ceil((authOtpDueAt - Date.now()) / 1000));
+          return 'The earlier code no longer works. Your new code goes out in ' + n + (n === 1 ? ' second.' : ' seconds.');
+        }
+        function authOtpWait(at){
+          authOtpStopWait(); authStopResendCountdown();
+          authOtpReady = false; authOtpDueAt = at;
+          try { sessionStorage.setItem(AUTH_OTP_DUE_KEY, JSON.stringify({ email: authPendingEmail, at: at })); } catch (e) {}
+          const btn = document.getElementById('auth-resend-btn'), cd = document.getElementById('auth-resend-countdown'), tap = authOtpTap;
+          const tick = () => {
+            if (tap !== authOtpTap || !authIsVerifyScreenActive()) { authOtpStopWait(); return; }   // they left, or tapped again: that tap asks for its own code
+            if (Date.now() >= at) { authOtpStopWait(); authSendOtp(); return; }
+            if (btn) btn.classList.add('hidden');
+            if (cd) { cd.classList.remove('hidden'); cd.textContent = ' Resend in 0:' + String(Math.min(59, Math.ceil((at - Date.now()) / 1000))).padStart(2, '0'); }
+            authOtpNote(authOtpWaitText(), '#b45309');
+          };
+          tick(); authOtpDueTimer = setInterval(tick, 1000);
+        }
+        // After a refresh the code page comes back by itself: keep waiting if the newest tap was still waiting
+        function authOtpRestore(email){
+          authOtpReady = true;
+          try { const d = JSON.parse(sessionStorage.getItem(AUTH_OTP_DUE_KEY) || 'null'); if (d && d.email === email && d.at) authOtpWait(Math.min(d.at, Date.now() + 60000)); } catch (e) {}
+        }
         async function authSendOtp(){
+          const tap = ++authOtpTap;
+          authOtpReady = false; authOtpStopWait();
+          // A send from an earlier tap may still be running: let it finish, so that this one is always the last
+          while (authOtpSending) { try { await authOtpSending; } catch (e) {} if (tap !== authOtpTap) return; }
+          const run = authSendOtpNow(tap); authOtpSending = run;
+          try { await run; } finally { if (authOtpSending === run) authOtpSending = null; }
+        }
+        async function authSendOtpNow(tap){
           await authAwaitPendingDiscard();
+          if (tap !== authOtpTap) return;
           const sb = getSupabaseClient();
-          const err = document.getElementById('auth-verify-error');
-          if (!sb) {
-            if (err) { err.textContent = 'Sign-in backend is not configured yet.'; err.classList.add('show'); }
-            return;
-          }
-          if (authOtpSendInFlight) return;
-          authOtpSendInFlight = true;
+          if (!sb) { authOtpNote('Sign-in backend is not configured yet.'); return; }
+          const again = authOtpSentOnce;
           try {
             // This single Get Started panel is now the only entry point, so shouldCreateUser is always
             // true
@@ -2203,26 +2247,22 @@ let userPoints = 0;
               email: authPendingEmail,
               options: { shouldCreateUser: true }
             });
-            if (error) {
-              console.error('OTP send error:', error);
-              const isRateLimit = /security purposes|only request this after|rate limit/i.test(error.message || '');
-              if (isRateLimit) {
-                if (err) {
-                  err.textContent = 'A code was already sent recently -- check your inbox (and spam folder), or wait for the timer to request a new one.';
-                  err.style.color = '#b45309';
-                  err.classList.add('show');
-                }
-              } else {
-                const msg = (error.message && error.message !== '{}') ? error.message : 'Could not send the code -- try again.';
-                if (err) { err.textContent = msg; err.classList.add('show'); }
-              }
-            } else if (err) {
-              err.classList.remove('show');
+            if (!error) authOtpSentOnce = true;
+            if (tap !== authOtpTap) return;
+            if (!error) {
+              authOtpReady = true;
+              if (again) { authOtpNote('New code sent. Use the one in the newest email.', '#15803d'); authStartResendCountdown(); }
+              else authOtpNote('');
+              return;
             }
+            console.error('OTP send error:', error);
+            const wait = /after (\d+) second/i.exec(error.message || '');
+            if (wait) { authOtpWait(Date.now() + (Number(wait[1]) + 1) * 1000); return; }
+            authStopResendCountdown();
+            if (/rate limit|only request this after|security purposes/i.test(error.message || '') || error.status === 429) authOtpNote('Too many codes were asked for. Wait a few minutes, then tap Resend code.', '#b45309');
+            else authOtpNote((error.message && error.message !== '{}') ? error.message : 'Could not send the code. Tap Resend code to try again.');
           } catch (e) {
-            if (err) { err.textContent = 'Could not send the code -- try again.'; err.classList.add('show'); }
-          } finally {
-            authOtpSendInFlight = false;
+            if (tap === authOtpTap) { authStopResendCountdown(); authOtpNote('Could not send the code. Check your connection, then tap Resend code.'); }
           }
         }
         // ---- OTP resend countdown + input handling ----
@@ -2261,7 +2301,7 @@ let userPoints = 0;
           if (btn) btn.classList.add('hidden');
           if (countdown) {
             countdown.classList.remove('hidden');
-            countdown.textContent = ' Resend in 0:' + String(authResendSecondsLeft).padStart(2, '0');
+            countdown.textContent = ' Resend in 0:' + String(Math.min(59, authResendSecondsLeft)).padStart(2, '0');
           }
         }
         // In-app number pad for the verify page: fills the six boxes without opening the phone keyboard
@@ -2923,7 +2963,15 @@ let userPoints = 0;
           }
           const sb = getSupabaseClient();
           if (!sb) { err.textContent = 'Sign-in backend is not configured yet.'; err.classList.add('show'); return; }
-          err.classList.remove('show');
+          // Only the code of the newest tap may verify
+          if (authOtpSending) { try { await authOtpSending; } catch (e) {} if (authSubmittingVerify) return; }
+          if (!authOtpReady) {
+            for (let i = 0; i < 6; i++) { const el = document.getElementById('auth-otp-' + i); if (el) el.value = ''; }
+            authOtpNote(authOtpDueAt ? authOtpWaitText() : 'That code no longer works. Tap Resend code to get a new one.', '#b45309');
+            authOtpShake(); const first = document.getElementById('auth-otp-0'); if (first) first.focus();
+            return;
+          }
+          err.classList.remove('show'); err.style.color = '';
           authSubmittingVerify = true;
           // No full-screen "Verifying" cover here anymore. Stay on the same panel with the code
           // boxes disabled and an inline "Verifying..." on the button.
@@ -2942,7 +2990,7 @@ let userPoints = 0;
             }));
             if (error) {
               console.error('OTP verify error:', error);
-              err.textContent = (error.message && error.message !== '{}') ? error.message : 'That code is incorrect or expired.';
+              err.textContent = /expired|invalid/i.test(error.message || '') ? 'That code is wrong or no longer works. Use the one in the newest email.' : (error.message && error.message !== '{}') ? error.message : 'That code is incorrect or expired.';
               err.classList.add('show');
               authOtpShake();
               return;
