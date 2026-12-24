@@ -3860,7 +3860,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         }
 
         function jobApplicantAvatarHTML(a, sizeCls, iconCls){
-          return `<div class="${sizeCls} rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden" style="background:#e5e7eb;color:#9ca3af;">${avatarMediaHTML(jobApplicantPhoto(a), 'user', iconCls)}</div>`;
+          return `<div class="${sizeCls} rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden" style="background:#e5e7eb;color:#9ca3af;">${avatarMediaHTML(jobApplicantPhoto(a), 'user', iconCls, a.name)}</div>`;
         }
 
         // Pulls each applicant's current profile picture so the list is always up to date.
@@ -9535,7 +9535,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `
             <div class="py-3 border-b border-gray-200 flex items-center gap-2">
               <button type="button" onclick="openAdminPosterDetail('${app.user_id}')" class="flex-1 min-w-0 flex items-center gap-3 text-left">
-                <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${p.photo ? `<img alt="Profile photo" src="${escapeHtml(p.photo)}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5')}</div>
+                <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${p.photo ? `<img alt="Profile photo" src="${escapeHtml(p.photo)}" class="w-full h-full object-cover">` : avFace(name, 'user', 'w-5 h-5')}</div>
                 <div class="flex-1 min-w-0">
                   <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(name)}</div>
                   <div class="text-xs text-gray-400 truncate">${p.username ? '@' + escapeHtml(p.username) : ''}${app.poster_business_name ? (p.username ? ', ' : '') + escapeHtml(app.poster_business_name) : ''}${when ? ', ' + when : ''}</div>
@@ -9742,7 +9742,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <div>${overlayHeader('Creator details', '20px', 'closeAdminPosterDetail()', null, {center:true, pb: '10px', deskCrumb: [['Jobs', "closeOverlay()"], ['Creator details']]})}</div>
               <div class="cd-wrap">
                 <div class="cd-hero">
-                  <div class="cd-avatar">${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="">` : Icon('user', 'w-9 h-9')}</div>
+                  <div class="cd-avatar">${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="">` : avFace(name, 'user', 'w-9 h-9')}</div>
                   <div class="cd-hero-main">
                     <div class="cd-name">${escapeHtml(name)}</div>
                     <div class="cd-handle">${p.username ? '@' + escapeHtml(p.username) : ''}</div>
@@ -9992,7 +9992,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `
             <div class="py-4 mb-1 border-b border-gray-200">
               <div onclick="openAdminPosterDetail('${app.user_id}')" class="flex items-center gap-3 mb-2 cursor-pointer">
-                <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5')}</div>
+                <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : avFace(p.name || p.username, 'user', 'w-5 h-5')}</div>
                 <div class="flex-1 min-w-0">
                   <div class="font-semibold text-sm truncate">${escapeHtml(p.name || p.username || 'Unnamed user')}</div>
                   <div class="text-xs text-gray-400 truncate">${p.username ? '@' + escapeHtml(p.username) : ''}</div>
@@ -10056,7 +10056,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                 <div class="text-xs font-semibold text-gray-600" style="margin-top:10px;">${escapeHtml(cat)}</div>
               ${more ? `<div class="text-xs text-gray-600" style="margin-top:10px;background:#f6f7f9;border-radius:16px;padding:12px;white-space:pre-wrap;">${escapeHtml(more)}</div>` : ''}
               <div style="display:flex;align-items:center;gap:10px;margin-top:12px;padding-bottom:14px;border-bottom:1px solid rgba(0,0,0,.06);">
-                <span class="ph-av" style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${Icon('user','w-4 h-4')}</span>
+                <span class="ph-av" style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${avFace(p.name || p.username, 'user', 'w-4 h-4')}</span>
                 <div style="min-width:0;"><div class="text-xs font-bold text-gray-800 truncate">Reported by ${who}</div>${when ? `<div class="text-[11px] text-gray-400">${when}</div>` : ''}</div>
               </div>
               <div style="display:flex;gap:8px;margin-top:14px;">
@@ -10088,7 +10088,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const head = adminVerifyQuery ? '' : '<div class="text-[11px] font-bold uppercase tracking-wide text-gray-400 mb-1">Verified</div>';
           return head + adminVerifyRows.map(r => {
             const on = !!r.verified;
-            const photo = r.photo ? `<img alt="Profile photo" src="${escapeHtml(r.photo)}" class="w-full h-full object-cover" onerror="this.style.display='none'">` : Icon('user', 'w-5 h-5');
+            const photo = r.photo ? `<img alt="Profile photo" src="${escapeHtml(r.photo)}" class="w-full h-full object-cover" onerror="this.style.display='none'">` : avFace(r.name || r.username, 'user', 'w-5 h-5');
             return `
               <div class="flex items-center gap-3" style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
                 <div class="w-11 h-11 rounded-full bg-blue-50 flex items-center justify-center overflow-hidden flex-shrink-0 text-gray-500">${photo}</div>
@@ -11630,7 +11630,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                   <div class="divide-y">
                     ${recentActivity.map(c => `
                       <button onclick="overlayReturnTo='profileAnalytics';openPostDetail(${c.post.id}, undefined, true)" class="w-full flex items-start gap-2.5 py-3 text-left">
-                        <div class="ph-av w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0">${Icon('user','w-4 h-4')}</div>
+                        <div class="ph-av w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0">${avFace(c.name, 'user', 'w-4 h-4')}</div>
                         <div class="min-w-0">
                           <div class="text-xs text-gray-700"><span class="font-semibold">${escapeHtml(c.name)}</span> commented: "${escapeHtml(c.text)}"</div>
                           <div class="text-[10px] text-gray-400 mt-0.5 truncate">on "${escapeHtml((c.post.body||'').slice(0,40))}${(c.post.body||'').length>40?'…':''}"</div>

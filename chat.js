@@ -210,14 +210,44 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         // ---- Contacts list + avatar rendering ----
-        function avatarMediaHTML(photo, icon, iconSizeClass){
-          if (!photo) return Icon(icon || 'user', iconSizeClass);
+        // People and collaborations without a photo show their initials on one of 8 fixed colours. The colour comes from the name,
+        // so it is the same everywhere. The letters are always 40% of the circle; very small circles show one letter
+        const AV_COLORS = ['#1f5fbf', '#0f766e', '#b4430f', '#4d7c0f', '#7c3aed', '#be185d', '#92600a', '#0e7490'];
+        function avKey(name){ return String(name || '').replace(/\(you\)\s*$/i, '').replace(/^@/, '').trim(); }
+        function avIndex(name){ const s = avKey(name).toLowerCase(); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return ((h ^ (h >>> 9)) >>> 0) % 8; }
+        function avColor(name){ return AV_COLORS[avIndex(name)]; }
+        function avLetters(name){
+          const s = avKey(name).replace(/^(mr|mrs|ms|dr|prof)\.?\s+/i, '');
+          if (!s || /^(unknown|someone|member|space member|deleted user|unnamed( user)?|stittch( member)?|you|your profile|moderator|user)$/i.test(s)) return '';
+          const w = s.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(x => /\p{L}/u.test(x));
+          if (!w.length) return '';
+          return (Array.from(w[0])[0] + (w.length > 1 ? Array.from(w[w.length - 1])[0] : '')).toUpperCase();
+        }
+        function avInitialsHTML(name){
+          const l = Array.from(avLetters(name));
+          if (!l.length) return '';
+          return `<span class="av-ini" aria-hidden="true" style="background:${avColor(name)} !important;"><b style="color:#fff !important;">${escapeHtml(l[0])}${l[1] ? `<i>${escapeHtml(l[1])}</i>` : ''}</b></span>`;
+        }
+        // Initials when there is a real name, otherwise the plain icon
+        function avFace(name, icon, iconSizeClass){
+          return ((!icon || /^(user|users|person|people)$/.test(icon)) && avInitialsHTML(name)) || Icon(icon || 'user', iconSizeClass);
+        }
+        function avMe(){ const p = (typeof profileData !== 'undefined' && profileData) ? profileData : {}; return (p.name || '').trim() || (p.username || '').trim(); }
+        // Green dot: a quarter of the circle, bottom right, only for someone who really is online
+        function avOnCls(c){ return c && c.icon !== 'users' && c.otherUserId && !c.mine && typeof isUserOnline === 'function' && isUserOnline(c.otherUserId) ? ' on' : ''; }
+        // Four faces, then how many more
+        function avStackHTML(list){
+          if (!list || list.length < 5) return '';
+          return `<span class="av-stk" aria-hidden="true">${list.slice(0, 4).map(m => `<span>${avatarMediaHTML(m.photo, 'user', 'w-4 h-4', m.mine ? avMe() : m.name)}</span>`).join('')}<span class="n">+${Math.min(99, list.length - 4)}</span></span>`;
+        }
+        function avatarMediaHTML(photo, icon, iconSizeClass, name){
+          if (!photo) return avFace(name, icon, iconSizeClass);
           return `<img alt="Profile photo" src="${escapeHtml(safeChatUrl(String(photo)))}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-            <div class="w-full h-full items-center justify-center" style="display:none;">${Icon(icon || 'user', iconSizeClass)}</div>`;
+            <div class="w-full h-full items-center justify-center" style="display:none;">${avFace(name, icon, iconSizeClass)}</div>`;
         }
 
         function avatarInnerHTML(c, iconSizeClass){
-          return avatarMediaHTML(c && c.photo, c && c.icon, iconSizeClass);
+          return avatarMediaHTML(c && c.photo, c && c.icon, iconSizeClass, c && (c.mine ? (avMe() || c.name) : (c.name || c.username)));
         }
 
         async function refreshPhotosFromProfiles(entries){
@@ -466,6 +496,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (!meta) return;
           const el = document.getElementById('chat-header-status');
           if (el) el.textContent = convoLastSeenText(meta);
+          const avw = document.getElementById('chat-header-avw');
+          if (avw) avw.classList.toggle('on', !!avOnCls(meta));
           const profileEl = document.getElementById('convo-profile-status');
           if (profileEl) profileEl.textContent = convoLastSeenText(meta);
           syncConvoTypingBubble(convoId);
@@ -2071,7 +2103,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               ontouchstart="startPress('convoLongPressSelect','${escapeForJsAttr(id)}', event)" ontouchend="endPress()" ontouchmove="movePress(event)" ontouchcancel="endPress()"
               onclick="handleRowTap('convoTap','${escapeForJsAttr(id)}')">
               ${selectMode ? `<div class="w-5 h-5 rounded-full border-2 ${isSel ? `bg-[${ROYAL}] border-[${ROYAL}]` : 'border-gray-300'} flex items-center justify-center flex-shrink-0">${isSel ? IconBold('check','w-3.5 h-3.5 text-white') : ''}</div>` : ''}
-              <div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden cursor-pointer"${selectMode ? '' : ` onclick="event.stopPropagation(); openPersonProfileForConvo('${escapeForJsAttr(id)}')"`}>${avatarInnerHTML(c,'w-6 h-6')}</div>
+              <div class="av-w${avOnCls(c.otherUserId ? c : Object.assign({}, c, convoMeta[id]))}"><div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden cursor-pointer"${selectMode ? '' : ` onclick="event.stopPropagation(); openPersonProfileForConvo('${escapeForJsAttr(id)}')"`}>${avatarInnerHTML(c,'w-6 h-6')}</div></div>
               <div class="mg-mid flex-1 min-w-0">
                 <div class="flex items-center gap-1.5">
                   <div class="font-semibold text-sm ${showUnread ? '' : 'text-gray-700'}">${escapeHtml(name)}</div>${chatVerifiedBadge(c)}
@@ -2097,7 +2129,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // ---- Message requests (accept/reject) ----
         function requestRow(c){
           const { id, icon, avatarBg, name, preview, time, photo } = c;
-          const avatarInner = avatarMediaHTML(photo, icon, 'w-6 h-6');
+          const avatarInner = avatarMediaHTML(photo, icon, 'w-6 h-6', name);
           return `
             <div class="flex items-center gap-5 px-5 py-4 bg-white">
               <div class="mg-av rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden cursor-pointer" style="width:52px;height:52px;" onclick="openPersonProfileForConvo('${escapeForJsAttr(id)}')">${avatarInner}</div>
@@ -2163,7 +2195,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             ${hasAbove ? '<div class="pt-4"></div>' : ''}
             ${list.map(h => `
             <div class="req-hist-row flex items-center gap-5 px-5 py-4 bg-white cursor-pointer" onclick="openPersonProfile('${escapeForJsAttr(h.other)}')">
-              <div class="mg-av flex-shrink-0 rounded-full flex items-center justify-center overflow-hidden" style="width:52px;height:52px;">${avatarMediaHTML(h.photo, 'user', 'w-6 h-6')}</div>
+              <div class="mg-av flex-shrink-0 rounded-full flex items-center justify-center overflow-hidden" style="width:52px;height:52px;">${avatarMediaHTML(h.photo, 'user', 'w-6 h-6', h.name || h.username)}</div>
               <div class="flex-1 min-w-0">
                 <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(h.name)}</div>
                 ${(h.bio || h.username) ? `<div class="text-xs text-gray-500 mt-0.5 truncate">${escapeHtml(h.bio || ('@' + h.username))}</div>` : ''}
@@ -2176,7 +2208,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // ---- Requests I've sent (pending, cancellable) ----
         function sentRequestRow(c){
           const { id, icon, avatarBg, name, preview, time, photo } = c;
-          const avatarInner = avatarMediaHTML(photo, icon, 'w-6 h-6');
+          const avatarInner = avatarMediaHTML(photo, icon, 'w-6 h-6', name);
           return `
             <div class="flex items-center gap-5 px-5 py-4 bg-white">
               <div class="mg-av flex-shrink-0 rounded-full flex items-center justify-center overflow-hidden cursor-pointer" style="width:52px;height:52px;" onclick="openPersonProfileForConvo('${escapeForJsAttr(id)}')">${avatarInner}</div>
@@ -4392,7 +4424,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             kicker: `Incoming ${isVideo ? 'video' : 'voice'} call`,
             name: info.callerName || 'Someone',
             sub: info.groupName ? `is calling in "${info.groupName}"\u2026` : 'is calling\u2026',
-            avatar: avatarInnerHTML({ photo: info.callerPhoto, icon: 'user' }, 'w-16 h-16 text-gray-400'),
+            avatar: avatarInnerHTML({ photo: info.callerPhoto, icon: 'user', name: info.callerName }, 'w-16 h-16 text-gray-400'),
             declineAction: 'declineIncomingCall()',
             acceptAction: 'acceptIncomingCall()',
             acceptIcon: isVideo ? 'video' : 'phoneOutline',
@@ -5365,11 +5397,11 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
                 ${isGroup && window.CW ? CW.infoRowsHTML(activeConvoId) : ''}
                 ${isGroup ? `
-                <div class="mg-sec"><span>Members</span>${canAdd ? `<button onclick="openAddCollabMembers()" class="mg-lnk">Add</button>` : ''}</div>
+                <div class="mg-sec"><span>Members</span>${avStackHTML(memList)}${canAdd ? `<button onclick="openAddCollabMembers()" class="mg-lnk">Add</button>` : ''}</div>
                 <div class="mg-mems">
                   ${memList.slice(0, 4).map(m => `
                     <div class="mg-mem">
-                      <div class="mg-av w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">${avatarInnerHTML(m,'w-5 h-5')}</div>
+                      <div class="av-w${avOnCls(m)}"><div class="mg-av w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">${avatarInnerHTML(m,'w-5 h-5')}</div></div>
                       <div class="mg-mtx"><span class="truncate">${escapeHtml(m.name || 'Member')}${m.mine ? ' (You)' : ''}</span>${(m.role === 'admin' || (meta.createdBy && (m.otherUserId === meta.createdBy || (m.mine && (isMe(meta.createdBy) || meta.createdBy === 'me'))))) ? '<em class="mg-chip">Admin</em>' : ''}</div>
                     </div>`).join('')}
                 </div>
@@ -5863,7 +5895,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             <div class="cv-tg-head cv-wa-head flex items-center flex-shrink-0" style="padding-top:calc(var(--top-safe-pad) + 6px);padding-bottom:6px;padding-left:2px;padding-right:2px;gap:2px;">
               <button onclick="closeConversationOverlay()" aria-label="Back" class="cv-wa-back">${gradIcon(IconBold('back','w-5 h-5'))}</button>
               <div class="cv-wa-main flex-1 min-w-0 cursor-pointer" onclick="openConvoProfile()">
-                <div id="chat-header-avatar" class="cv-wa-avatar mg-av">${avatarInnerHTML(meta, 'w-5 h-5')}</div>
+                <div id="chat-header-avw" class="av-w${avOnCls(meta)}"><div id="chat-header-avatar" class="cv-wa-avatar mg-av">${avatarInnerHTML(meta, 'w-5 h-5')}</div></div>
                 <div class="flex-1 min-w-0">
                   <div class="cv-nm"><div id="chat-header-name" class="truncate grad-text mg-cname${convoDisplayName(meta).length > 20 ? ' cv-long-name' : ''}" style="--nl:${Math.max(6, convoDisplayName(meta).length)};font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:15px;line-height:1.25;">${escapeHtml(convoDisplayName(meta))}</div><span id="chat-header-vb">${chatVerifiedBadge(meta)}</span></div>
                   <div id="chat-header-status" class="text-gray-400 chat-status-scroll" style="font-size:11px;line-height:1.25;">${convoLastSeenText(meta)}</div>
@@ -10591,7 +10623,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (c && c.photo) return avatarInnerHTML(c, sizeCls);
           const nm = callDisplayName(c);
           const ini = (nm && nm !== 'Unknown' && nm !== 'Someone') ? userInitials(nm) : '';
-          return ini ? initialsBadgeHTML(ini, sizeCls) : avatarInnerHTML(c, sizeCls);
+          return (ini && (avInitialsHTML(nm) || initialsBadgeHTML(ini, sizeCls))) || avatarInnerHTML(c, sizeCls);
         }
         function myCallInitials(){
           const nm = (typeof profileData !== 'undefined' && profileData) ? ((profileData.name || '').trim() || (profileData.username || '').trim()) : '';
@@ -10672,7 +10704,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         function myCallAvatarHTML(sizeCls){
           const photo = (typeof profileData !== 'undefined' && profileData) ? profileData.photo : null;
-          if (!photo && myCallInitials()) return initialsBadgeHTML(myCallInitials(), sizeCls || 'w-8 h-8');
+          if (!photo && myCallInitials()) return avInitialsHTML(avMe()) || initialsBadgeHTML(myCallInitials(), sizeCls || 'w-8 h-8');
           return avatarMediaHTML(photo, 'user', sizeCls || 'w-8 h-8 text-gray-500');
         }
 
@@ -11759,7 +11791,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (!list.length) return `<div class="text-center text-gray-400 text-sm py-6">No one found${q ? ` for "${escapeHtml(meetingDraft.search)}"` : ''}.</div>`;
           return list.map(p => {
             const on = meetingDraft.admins.some(a => a.id === p.id);
-            const avatar = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : Icon('user', 'w-4 h-4');
+            const avatar = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : avFace(p.name || p.username, 'user', 'w-4 h-4');
             return `
               <button onclick="toggleMeetingAdmin('${escapeHtml(String(p.id))}')" class="w-full flex items-center gap-3 py-2.5 px-1 text-left">
                 <span class="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 ${p.avatarBg || 'bg-blue-50'} text-[${NAVY}]">${avatar}</span>

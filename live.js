@@ -112,8 +112,8 @@
   function colorFor(id){ var h = 0; id = String(id || ''); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return PAL[h % PAL.length]; }
   LW.colorFor = colorFor;
   function initials(n){ n = String(n || '?').trim(); var p = n.split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
-  // People without a profile picture get a plain grey circle with their initial (colour is kept for cursors and selections only)
-  function avHTML(p, extra){ return '<span class="lw-av' + (p.photo ? '' : ' lw-av-np') + '" title="' + esc(p.name || '') + '" style="' + (extra || '') + '">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : esc(p.me ? (initials(p.name)[0] || 'Y') : initials(p.name)[0])) + '</span>'; }
+  // People without a profile picture get their initial on the same colour as everywhere else in the app
+  function avHTML(p, extra){ return '<span class="lw-av' + (p.photo ? '' : ' lw-av-np') + '" title="' + esc(p.name || '') + '" style="' + (extra || '') + (!p.photo && typeof avColor === 'function' ? ';color:#fff;background:' + avColor(p.name) : '') + '">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : esc(p.me ? (initials(p.name)[0] || 'Y') : initials(p.name)[0])) + '</span>'; }
   LW.avHTML = avHTML;
   function ago(ts){
     var t = typeof ts === 'number' ? ts : Date.parse(ts); if (!t) return '';

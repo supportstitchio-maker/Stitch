@@ -826,7 +826,7 @@
      ===================================================================== */
   function memberOf(uid){ try { var m = (convoMeta[cid()] || {}).members || []; return m.find(function(x){ return x.otherUserId === uid; }) || null; } catch (e) { return null; } }
   function avHTML(name, photo, seed){
-    var t = typeof window.stittchAvTint === 'function' ? ' ' + window.stittchAvTint(seed || name) : '';
+    var t = typeof window.stittchAvTint === 'function' ? ' ' + window.stittchAvTint(name || seed) : '';
     return photo ? '<span class="ct-pav"><img src="' + esc(photo) + '" alt=""></span>' : '<span class="ct-pav' + t + '">' + esc(initials(name)) + '</span>';
   }
   var MIC_OFF = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V6a3 3 0 0 0-5.8-1.1"/><path d="M18 11.5a6 6 0 0 1-1 3.3M6 11.5a6 6 0 0 0 9.4 4.9M12 18v3M3 3l18 18"/></svg>';

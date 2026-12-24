@@ -1,5 +1,5 @@
 // Only offline.html is cached
-const OFFLINE_CACHE = 'stitch-offline-v942';
+const OFFLINE_CACHE = 'stitch-offline-v943';
 const OFFLINE_URL = '/offline.html';
 
 // Runtime cache for user-uploaded media (profile photos, post/glimpse images & videos,
@@ -207,8 +207,11 @@ async function initialsIcon(name){
     const ini = ((w[0][0] || '') + (w.length > 1 ? (w[w.length - 1][0] || '') : '')).toUpperCase();
     const c = new OffscreenCanvas(192, 192), x = c.getContext('2d');
     x.beginPath(); x.arc(96, 96, 96, 0, Math.PI * 2); x.closePath(); x.clip();
-    x.fillStyle = '#e5e7eb'; x.fillRect(0, 0, 192, 192);
-    x.fillStyle = '#4b5563'; x.font = '700 80px Arial, sans-serif';
+    // Same colours and rule as in the app (avColor in chat.js)
+    const key = String(name || '').replace(/\(you\)\s*$/i, '').replace(/^@/, '').trim().toLowerCase(); let h = 7;
+    for (let i = 0; i < key.length; i++) h = (h * 33 + key.charCodeAt(i)) >>> 0;
+    x.fillStyle = ['#1f5fbf', '#0f766e', '#b4430f', '#4d7c0f', '#7c3aed', '#be185d', '#92600a', '#0e7490'][((h ^ (h >>> 9)) >>> 0) % 8]; x.fillRect(0, 0, 192, 192);
+    x.fillStyle = '#ffffff'; x.font = '700 80px Arial, sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText(ini, 96, 100);
     const buf = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());

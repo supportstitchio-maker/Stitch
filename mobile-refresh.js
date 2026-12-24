@@ -345,12 +345,12 @@
   onPhone('convoRowPreviewPrefix', function(old, c){ return old(c).replace(/^~ (\S+).*: $/, '$1: '); });
   onPhone('requestRow', function(old, c){
     var id = escapeForJsAttr(c.id), open = "openPersonProfileForConvo('" + id + "')";
-    return '<div class="mr-req"><div class="mg-av" onclick="' + open + '">' + avatarMediaHTML(c.photo, c.icon, 'w-6 h-6') + '</div><div class="tx"><div onclick="' + open + '"><b>' + esc(c.name) + '</b><small>' + esc(c.time || '') + '</small><p>' + esc(c.preview || 'Wants to connect with you') + '</p></div>' +
+    return '<div class="mr-req"><div class="mg-av" onclick="' + open + '">' + avatarMediaHTML(c.photo, c.icon, 'w-6 h-6', c.name) + '</div><div class="tx"><div onclick="' + open + '"><b>' + esc(c.name) + '</b><small>' + esc(c.time || '') + '</small><p>' + esc(c.preview || 'Wants to connect with you') + '</p></div>' +
       '<div class="mr-yn"><button type="button" class="y" onclick="event.stopPropagation(); acceptRequest(\'' + id + '\')">Accept</button><button type="button" onclick="event.stopPropagation(); rejectRequest(\'' + id + '\')">Decline</button></div></div></div>';
   });
   onPhone('sentRequestRow', function(old, c){
     var id = escapeForJsAttr(c.id);
-    return '<div class="mr-req sent"><div class="mg-av" onclick="openPersonProfileForConvo(\'' + id + '\')">' + avatarMediaHTML(c.photo, c.icon, 'w-6 h-6') + '</div><div class="tx"><b>' + esc(c.name) + '</b><small>' + esc(c.preview && c.preview !== 'Invitation sent' ? c.preview : 'Sent ' + (c.time || '')) + '</small></div><button type="button" class="mr-gbtn" onclick="event.stopPropagation(); confirmWithdrawSentRequest(\'' + id + '\',\'' + escapeForJsAttr(c.name) + '\')">Cancel</button></div>';
+    return '<div class="mr-req sent"><div class="mg-av" onclick="openPersonProfileForConvo(\'' + id + '\')">' + avatarMediaHTML(c.photo, c.icon, 'w-6 h-6', c.name) + '</div><div class="tx"><b>' + esc(c.name) + '</b><small>' + esc(c.preview && c.preview !== 'Invitation sent' ? c.preview : 'Sent ' + (c.time || '')) + '</small></div><button type="button" class="mr-gbtn" onclick="event.stopPropagation(); confirmWithdrawSentRequest(\'' + id + '\',\'' + escapeForJsAttr(c.name) + '\')">Cancel</button></div>';
   });
   onPhone('inboxContent', function(old){
     var html = old();
@@ -480,7 +480,7 @@
       if (group && m.from === 'them' && m.fromUser) {
         var p = (meta.members || []).find(function(x){ return String(x.otherUserId) === String(m.fromUser); });
         el.classList.add('mr-grp');
-        el.insertAdjacentHTML('afterbegin', '<span class="mr-gav' + (who === prev ? ' off' : '') + '"' + (who === prev ? '' : ' onclick="openPersonProfile(\'' + escapeForJsAttr(m.fromUser) + '\')"') + '>' + (who === prev ? '' : avatarMediaHTML(p && p.photo, 'user', 'w-4 h-4')) + '</span>');
+        el.insertAdjacentHTML('afterbegin', '<span class="mr-gav' + (who === prev ? ' off' : '') + '"' + (who === prev ? '' : ' onclick="openPersonProfile(\'' + escapeForJsAttr(m.fromUser) + '\')"') + '>' + (who === prev ? '' : avatarMediaHTML(p && p.photo, 'user', 'w-4 h-4', p && p.name)) + '</span>');
         var box = el.querySelector('.msg-hov'), bub = el.querySelector('.cv-bub');
         if (who !== prev) (bub || box).insertAdjacentHTML('afterbegin', '<div class="mr-gname">' + esc((p && p.name) || 'Member') + '</div>');
       }

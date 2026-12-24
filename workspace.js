@@ -1316,7 +1316,7 @@
     var isSelf = !!id && id === me;
     var canMsg = teach && !!id && !isSelf && !o.pending;
     var canRm = canMsg && id !== cls.teacherId;
-    var av = '<span class="ws-av">' + (typeof avatarMediaHTML === 'function' ? avatarMediaHTML(photo, 'user', 'w-6 h-6') : E(String(nm || '?').charAt(0).toUpperCase())) + '</span>';
+    var av = '<span class="ws-av">' + (typeof avatarMediaHTML === 'function' ? avatarMediaHTML(photo, 'user', 'w-6 h-6', nm) : E(String(nm || '?').charAt(0).toUpperCase())) + '</span>';
     var fn = canMsg ? 'wsMsgPerson' : 'wsOpenPerson';
     var tap = (id && !o.pending && !(teach && isSelf)) ? ' onclick="' + fn + '(\'' + id + '\')"' : ' style="cursor:default"';
     return '<div class="ws-row"' + tap + '>' + av + '<div style="flex:1;min-width:0"><b>' + E(nm) + '</b><small>' + E(sub) + '</small></div>' +
@@ -1338,7 +1338,7 @@
     try { tName = String(classTeacherDisplayName(cls)).replace(/<[^>]*>/g, ''); } catch(e){ tName = 'Moderator'; }
     var mods = wsPeopleRow(cls, tId, tName, tPhoto, 'Moderator');
     if (teach) mods += co.map(function(t, i){
-      return '<div class="ws-row" style="cursor:default"><span class="ws-av">' + Icon('user', 'w-6 h-6') + '</span><div style="flex:1;min-width:0"><b>' + E(t.email) + '</b><small>Invite pending</small></div>' +
+      return '<div class="ws-row" style="cursor:default"><span class="ws-av">' + avFace(String(t.email || '').split('@')[0].replace(/[._-]+/g, ' '), 'user', 'w-6 h-6') + '</span><div style="flex:1;min-width:0"><b>' + E(t.email) + '</b><small>Invite pending</small></div>' +
         '<button onclick="cancelCoTeacherInvite(\'' + cls.id + '\', ' + i + ')" style="font-size:12px;font-weight:600;color:var(--ws-sub);flex-shrink:0">Cancel</button></div>';
     }).join('');
     var members = roster.length ? roster.map(function(s2){
@@ -1351,7 +1351,7 @@
     if (reqs.length) {
       var royal = (typeof ROYAL !== 'undefined') ? ROYAL : '#1e90ff';
       reqHtml = '<div data-people-panel="reqs" style="display:none;">' + reqs.map(function(r){
-        return '<div class="ws-row" style="cursor:default"><span class="ws-av">' + (typeof avatarMediaHTML === 'function' ? avatarMediaHTML(r.photo, 'user', 'w-6 h-6') : '') + '</span>' +
+        return '<div class="ws-row" style="cursor:default"><span class="ws-av">' + (typeof avatarMediaHTML === 'function' ? avatarMediaHTML(r.photo, 'user', 'w-6 h-6', r.name || r.username) : '') + '</span>' +
           '<div style="flex:1;min-width:0"><b>' + E(r.name || 'Unnamed') + '</b>' + (r.username ? '<small>@' + E(r.username) + '</small>' : '') + '</div>' +
           '<button onclick="denyClassJoinRequest(\'' + cls.id + '\', \'' + r.userId + '\')" aria-label="Deny" class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-white" style="border:1.5px solid #d1d5db;color:#6b7280;margin-right:8px">' + IconBold('close', 'w-3.5 h-3.5') + '</button>' +
           '<button onclick="approveClassJoinRequest(\'' + cls.id + '\', \'' + r.userId + '\')" aria-label="Approve" class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-white" style="border:1.5px solid ' + royal + ';color:' + royal + ';">' + IconBold('check', 'w-3.5 h-3.5') + '</button></div>';
@@ -2436,7 +2436,7 @@
       var ro = []; try { ro = classRosterList(cls); } catch(e){}
       var me = myId();
       var row = function(id, nm, photo, sub, canMsg){
-        var av = '<span class="ws-av">' + (typeof avatarMediaHTML === 'function' ? avatarMediaHTML(photo, 'user', 'w-6 h-6') : E(nm.charAt(0).toUpperCase())) + '</span>';
+        var av = '<span class="ws-av">' + (typeof avatarMediaHTML === 'function' ? avatarMediaHTML(photo, 'user', 'w-6 h-6', nm) : E(nm.charAt(0).toUpperCase())) + '</span>';
         /* Moderators: tapping a member opens the chat with them (not their profile) */
         var isSelf = !!id && id === me;
         var tapFn = (teach && canMsg) ? 'wsMsgPerson' : 'wsOpenPerson';

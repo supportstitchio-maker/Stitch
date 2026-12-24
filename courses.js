@@ -5703,7 +5703,7 @@ try {
           const fmtDate = ts => ts ? new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
           const personRow = (name, username, right, i, n) => `
             <div class="flex items-center gap-3 py-2.5 ${i < n - 1 ? 'border-b border-gray-100' : ''}">
-              <div class="ph-av w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0">${Icon('user','w-4 h-4')}</div>
+              <div class="ph-av w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0">${avFace(name || username, 'user', 'w-4 h-4')}</div>
               <div class="flex-1 min-w-0"><div class="text-sm font-semibold truncate">${escapeHtml(name || 'Unnamed')}</div>${username ? `<div class="text-[11px] text-gray-400 truncate">@${escapeHtml(username)}</div>` : ''}</div>
               <div class="text-xs font-semibold text-gray-500 flex-shrink-0">${right}</div>
             </div>`;
@@ -6810,7 +6810,7 @@ try {
               <div style="height:20px;"></div>
               <div class="text-sm font-semibold text-gray-700 mb-3">You're currently signed in as</div>
               <div class="flex items-center gap-3 mb-6">
-                <span class="w-11 h-11 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${avatarMediaHTML(profileData.photo, 'user', 'w-6 h-6')}</span>
+                <span class="w-11 h-11 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${avatarMediaHTML(profileData.photo, 'user', 'w-6 h-6', avMe())}</span>
                 <div class="min-w-0">
                   <div class="font-semibold text-sm text-[${NAVY}] truncate">${escapeHtml(profileData.name || 'You')}</div>
                   <div class="text-xs text-gray-500 truncate">${escapeHtml((typeof currentUserEmail !== 'undefined' && currentUserEmail) || '')}</div>
@@ -7379,7 +7379,7 @@ try {
           const photo = cls && cls.role === 'teacher'
             ? profileData.photo
             : (cls && classTeacherProfiles[cls.teacherId] && classTeacherProfiles[cls.teacherId].photo);
-          return avatarMediaHTML(photo, 'user', sizeClass);
+          return avatarMediaHTML(photo, 'user', sizeClass, cls && cls.role === 'teacher' ? avMe() : String((cls && classTeacherDisplayName(cls)) || '').replace(/<[^>]*>/g, ''));
         }
 
         // ---- Student roster photos (People tab) ----
@@ -7420,7 +7420,7 @@ try {
         function classStudentAvatarHTML(s, sizeClass){
           const cached = s.id && classStudentProfiles[s.id];
           const photo = cached && cached.photo;
-          return avatarMediaHTML(photo, 'user', sizeClass);
+          return avatarMediaHTML(photo, 'user', sizeClass, (cached && cached.name) || s.name || s.username);
         }
 
         function openClassDetail(id){
@@ -8948,7 +8948,7 @@ try {
                 <div class="space-y-2.5 mb-3">
                   ${comments.map(c => { const au = streamCommentAuthor(c); return `
                     <div class="flex items-start gap-2.5">
-                      <span class="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${avatarMediaHTML(au.photo, 'user', 'w-3.5 h-3.5')}</span>
+                      <span class="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${avatarMediaHTML(au.photo, 'user', 'w-3.5 h-3.5', au.name === 'You' ? avMe() : au.name)}</span>
                       <div class="min-w-0">
                         <div class="text-xs text-gray-400" data-comment-time="${a.id}:${c.id || ''}"><span class="font-semibold text-gray-700">${escapeHtml(au.name)}</span>, ${formatStreamCommentTime(c)}</div>
                         <div class="text-sm text-gray-700 leading-snug">${escapeHtml(c.text)}</div>
@@ -11007,7 +11007,7 @@ try {
             const name = pr.name || pr.username || 'Member';
             const done = lectureAddRinged.has(uid);
             return `<div class="flex items-center gap-3 py-2">
-              <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${avatarMediaHTML(pr.photo || null, 'user', 'w-5 h-5')}</div>
+              <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${avatarMediaHTML(pr.photo || null, 'user', 'w-5 h-5', name)}</div>
               <div class="flex-1 min-w-0 text-sm font-semibold text-gray-800 truncate">${escapeHtml(name)}</div>
               <button id="lecture-add-btn-${uid}" onclick="ringLectureMember('${uid}')" ${done ? 'disabled' : ''} class="text-xs font-bold px-3 py-1.5 rounded-full text-white flex-shrink-0" style="background:${done ? '#9ca3af' : ROYAL};">${done ? 'Invited' : 'Add'}</button>
             </div>`;
@@ -11097,7 +11097,7 @@ try {
           // Screen share stays un-cropped (object-contain) so the whole shared screen is visible
           // instead of being cover-cropped like a face
           if (showLocalVideo) return `<video id="lecture-local-video" autoplay playsinline muted class="w-full h-full ${isSharing ? 'object-contain bg-black' : 'object-cover'}" style="${isSharing ? '' : (liveLectureState.facing === 'environment' ? '' : 'transform:scaleX(-1);')}"></video>`;
-          return `<div class="w-full h-full flex items-center justify-center"><div class="cu-avatar ph-av">${avatarMediaHTML(profileData.photo, 'user', 'w-8 h-8 text-gray-500')}</div></div>`;
+          return `<div class="w-full h-full flex items-center justify-center"><div class="cu-avatar ph-av">${avatarMediaHTML(profileData.photo, 'user', 'w-8 h-8 text-gray-500', avMe())}</div></div>`;
         }
 
         function lectureLocalBadgesHTML(){
@@ -11182,7 +11182,7 @@ try {
             const isSpotlight = spotlightId === peerId;
             const videoInner = `
               <video id="lecture-remote-video-${peerId}" autoplay playsinline class="w-full h-full ${isSpotlight ? 'object-contain' : 'object-cover'} ${showVideo ? '' : 'hidden'}"></video>
-              ${!showVideo ? `<div class="w-full h-full flex items-center justify-center"><div class="cu-avatar ${LECTURE_TILE_COLORS[i % LECTURE_TILE_COLORS.length]}"><span class="text-white font-bold text-2xl">${escapeHtml((p.name || '?').trim().charAt(0).toUpperCase())}</span></div></div>` : ''}`;
+              ${!showVideo ? `<div class="w-full h-full flex items-center justify-center"><div class="cu-avatar ${LECTURE_TILE_COLORS[i % LECTURE_TILE_COLORS.length]}">${avInitialsHTML(p.name) || `<span class="text-white font-bold text-2xl">${escapeHtml((p.name || '?').trim().charAt(0).toUpperCase())}</span>`}</div></div>` : ''}`;
             const badgesInner = `<div id="lecture-remote-badges-${peerId}">${lectureRemoteBadgesHTML(p)}</div>`;
             const caption = `${escapeHtml(p.name)}${p.isTeacher ? ' (Host)' : ''}`;
             otherTileHTML[peerId] = lectureTileWrapperHTML(videoInner, badgesInner, caption, null, null, isSpotlight, peerId);
@@ -14044,7 +14044,7 @@ try {
               </div>
               ${isTeacher ? coTeachers.map((t, i) => `
                 <div class="flex items-center gap-4 py-4 ${i < coTeachers.length - 1 ? 'border-b border-gray-100' : ''}">
-                  <span class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0">${Icon('user','w-6 h-6')}</span>
+                  <span class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0">${avFace(String(t.email || '').split('@')[0].replace(/[._-]+/g, ' '), 'user', 'w-6 h-6')}</span>
                   <div class="min-w-0 flex-1">
                     <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(t.email)}</div>
                     <div class="text-xs text-gray-400 mt-0.5">Invite pending</div>
@@ -14058,7 +14058,7 @@ try {
               <div class="border-t border-gray-100 mb-5">
                 ${cls.pendingRequests.map((r, i) => `
                   <div class="flex items-center gap-4 py-4 ${i < cls.pendingRequests.length - 1 ? 'border-b border-gray-100' : ''}">
-                    <span class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${avatarMediaHTML(r.photo, 'user', 'w-6 h-6')}</span>
+                    <span class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${avatarMediaHTML(r.photo, 'user', 'w-6 h-6', r.name || r.username)}</span>
                     <div class="min-w-0 flex-1">
                       <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(r.name || 'Unnamed')}</div>
                       ${r.username ? `<div class="text-xs text-gray-400 mt-0.5 truncate">@${escapeHtml(r.username)}</div>` : ''}
@@ -14522,7 +14522,7 @@ try {
           return inviteUserResults.map(p => {
             const sel = inviteUserSelected.has(p.user_id);
             return `<button onclick="toggleInviteUser('${p.user_id}')" class="w-full flex items-center gap-3 py-3 text-left border-b border-gray-100">
-              <span class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden" style="${sel ? `box-shadow:0 0 0 2.5px ${ROYAL};` : ''}">${avatarMediaHTML(p.photo || null, 'user', 'w-6 h-6')}</span>
+              <span class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden" style="${sel ? `box-shadow:0 0 0 2.5px ${ROYAL};` : ''}">${avatarMediaHTML(p.photo || null, 'user', 'w-6 h-6', p.name || p.username)}</span>
               <span class="min-w-0 flex-1">
                 <span class="block font-semibold text-sm text-gray-800 truncate">${escapeHtml(p.name || p.username || 'Unnamed')}</span>
                 <span class="block text-xs text-gray-400 truncate">@${escapeHtml(p.username || '')}</span>

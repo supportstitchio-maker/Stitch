@@ -825,8 +825,8 @@
             if (!ini) return null;
             const c = document.createElement('canvas'); c.width = c.height = 192;
             const x = c.getContext('2d');
-            x.fillStyle = '#e5e7eb'; x.fillRect(0, 0, 192, 192);
-            x.fillStyle = '#4b5563'; x.font = '700 80px Montserrat, Arial, sans-serif';
+            x.fillStyle = avColor(name); x.fillRect(0, 0, 192, 192);
+            x.fillStyle = '#ffffff'; x.font = '700 80px Montserrat, Arial, sans-serif';
             x.textAlign = 'center'; x.textBaseline = 'middle';
             x.fillText(ini, 96, 100);
             return c.toDataURL('image/png');
@@ -1988,6 +1988,7 @@
           im.src = url;
           return false;
         }
+        function navInitials(){ return (typeof avInitialsHTML === 'function' && !(typeof profileIsEmpty === 'function' && profileIsEmpty())) ? avInitialsHTML(avMe()) : ''; }
         function navProfileIconHTML(cls, outline){
           cls = cls || 'w-6 h-6';
           const rawPhoto = (typeof profileData !== 'undefined' && profileData) ? profileData.photo : null;
@@ -1997,17 +1998,17 @@
           return photo
             ? `<span class="${cls} rounded-full overflow-hidden items-center justify-center" style="display:inline-flex;flex-shrink:0;">
                 <img alt="Profile photo" src="${photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                <span class="w-full h-full items-center justify-center" style="display:none;">${outline ? navLineIcon('userOutline', cls) : Icon('user', cls)}</span>
+                <span class="w-full h-full items-center justify-center" style="display:none;">${navInitials() || (outline ? navLineIcon('userOutline', cls) : Icon('user', cls))}</span>
               </span>`
             // Still loading the profile: a plain avatar placeholder. Otherwise one silhouette
             // (NavIcon draws two, and only the nav bars hide the spare one).
             : outline
               // Bottom bar: no photo yet (still loading, or none set) -> a round avatar placeholder in the same 40px circle the photo
               // will fill, so the profile button never shows a bare outline icon that then jumps into a circle
-              ? `<span class="${cls} rounded-full overflow-hidden nav-av-ph${(typeof profileIsEmpty === 'function' && profileIsEmpty()) ? ' sk' : ''}" style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="15" r="6.5" fill="currentColor"/><path d="M6.5 40c.8-8.2 6.3-13 13.5-13s12.7 4.8 13.5 13z" fill="currentColor"/></svg></span>`
+              ? `<span class="${cls} rounded-full overflow-hidden nav-av-ph${(typeof profileIsEmpty === 'function' && profileIsEmpty()) ? ' sk' : ''}" style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${navInitials() || `<svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><circle cx="20" cy="15" r="6.5" fill="currentColor"/><path d="M6.5 40c.8-8.2 6.3-13 13.5-13s12.7 4.8 13.5 13z" fill="currentColor"/></svg>`}</span>`
               : (typeof profileIsEmpty === 'function' && profileIsEmpty())
                 ? `<span class="${cls} sk" style="display:inline-block;border-radius:50%;flex-shrink:0;"></span>`
-                : Icon('user', cls);
+                : (navInitials() ? `<span class="${cls} rounded-full overflow-hidden" style="display:inline-flex;flex-shrink:0;">${navInitials()}</span>` : Icon('user', cls));
         }
 
         // Mobile top-bar profile icon: the person's photo, or a filled grey avatar (head + shoulders in a circle)
@@ -2016,6 +2017,7 @@
           const rawPhoto = (typeof profileData !== 'undefined' && profileData) ? profileData.photo : null;
           if (photoIsReady(rawPhoto)) return navProfileIconHTML('w-7 h-7', true);
           if (typeof profileIsEmpty === 'function' && profileIsEmpty()) return navProfileIconHTML('w-7 h-7', true);
+          if (navInitials()) return '<span class="w-7 h-7 tb-avatar" aria-hidden="true">' + navInitials() + '</span>';
           return '<span class="w-7 h-7 tb-avatar" aria-hidden="true"><svg viewBox="0 0 32 32" width="100%" height="100%"><circle cx="16" cy="16" r="16" class="tb-av-bg"/><circle cx="16" cy="12.5" r="5" class="tb-av-fg"/><path class="tb-av-fg" d="M6.5 26.2c.9-4.6 4.7-7.2 9.5-7.2s8.6 2.6 9.5 7.2A15.9 15.9 0 0 1 16 32c-3.6 0-7-1.2-9.5-5.8z"/></svg></span>';
         }
 
@@ -2035,7 +2037,7 @@
           const p = (typeof profileData !== 'undefined' && profileData) ? profileData : {};
           const photo = photoIsReady(p.photo) ? p.photo : null;
           const ini = dnavInitials();
-          return `<span class="dnav-av">${photo ? `<img src="${photo}" alt="" onerror="this.remove()">` : ''}<span class="dnav-av-ini">${escapeHtml(ini)}</span></span>`;
+          return `<span class="dnav-av">${photo ? `<img src="${photo}" alt="" onerror="this.remove()">` : ''}<span class="dnav-av-ini">${escapeHtml(ini)}</span>${photo ? '' : navInitials()}</span>`;
         }
         // Top-strip search: opens the Discover panel and filters it as you type
         function dtopSearchFocus(){
@@ -2063,6 +2065,7 @@
           return h < 12 ? 'Good morning' : (h < 16 ? 'Good afternoon' : 'Good evening');
         }
         function updateNavProfileIcon(){
+          try { if (document.getElementById('story-strip') && typeof refreshStoryStrip === 'function') refreshStoryStrip(); } catch (e) {}   // the "You" circle on the feed
           const topProf = document.getElementById('topbar-profile-icon');
           if (topProf) topProf.innerHTML = topbarProfileIconHTML();
           const navBtn = document.getElementById('nav-4-icon');

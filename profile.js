@@ -371,8 +371,8 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           const hasPhoto = !!profileData.photo && photoIsReady(profileData.photo);
           const media = hasPhoto
             ? `<img alt="Profile photo" src="${profileData.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-               <div class="w-full h-full items-center justify-center" style="display:none;">${Icon('user','w-9 h-9')}</div>`
-            : Icon('user','w-9 h-9');
+               <div class="w-full h-full items-center justify-center" style="display:none;">${avFace(avMe(), 'user', 'w-9 h-9')}</div>`
+            : avFace(avMe(), 'user', 'w-9 h-9');
           return `<button id="profile-photo-el" ${hasPhoto ? `onclick="viewProfilePhoto('${escapeForJsAttr(profileData.photo)}', '${escapeForJsAttr(profileData.name || '')}')"` : ''} class="ph-av w-20 h-20 rounded-full overflow-hidden flex items-center justify-center" style="color:${NAVY};background:rgba(10,37,64,0.14);">${media}</button>`;
         }
 
@@ -664,7 +664,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             const ini = (String(name).replace(/^@/, '').trim().split(/\s+/).filter(Boolean).map((w, i, arr) => (i === 0 || i === arr.length - 1) ? w.charAt(0) : '').join('') || 'S').toUpperCase().slice(0, 2);
             const av = photo
               ? `<img src="${escapeHtml(photo)}" alt="" style="width:100%;height:100%;object-fit:cover;" onerror="this.remove()">`
-              : Icon('user','w-9 h-9');
+              : avFace(name, 'user', 'w-9 h-9');
             const blocked = isConvoBlocked(meta);
             const favorited = isConvoFavorite(activeConvoId);
             const notifOn = isConvoNotifEnabled(activeConvoId);
@@ -1392,8 +1392,8 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           // falls back to the plain silhouette instead of showing a broken-image icon
           const avatarInner = p.photo
             ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-               <div class="w-full h-full items-center justify-center" style="display:none;">${Icon('user','w-8 h-8')}</div>`
-            : Icon('user','w-8 h-8');
+               <div class="w-full h-full items-center justify-center" style="display:none;">${avFace(avMe(), 'user', 'w-8 h-8')}</div>`
+            : avFace(avMe(), 'user', 'w-8 h-8');
           return `
             <div class="mb-5">
               <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="discardEditProfileChanges()">Profile</button><i>|</i><b>Edit Profile</b></div></div>
@@ -2340,7 +2340,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           const photo = profileData && profileData.photo;
           const avatar = photo
             ? `<img alt="Profile photo" src="${photo}" class="w-full h-full object-cover">`
-            : `<span class="stg-avatar-ico">${Icon('user','w-6 h-6')}</span>`;
+            : (avInitialsHTML(avMe()) || `<span class="stg-avatar-ico">${Icon('user','w-6 h-6')}</span>`);
           return `
             <div class="flex items-center" style="gap:14px;margin:14px 0 16px;">
               <div class="stg-avatar rounded-full overflow-hidden flex items-center justify-center flex-shrink-0" style="width:56px;height:56px;">${avatar}</div>

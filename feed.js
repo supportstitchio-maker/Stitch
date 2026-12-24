@@ -702,7 +702,7 @@
               <div class="flex flex-col items-center gap-1.5 flex-shrink-0 w-20">
                 <div class="relative">
                   <button onclick="${openMine}" class="gl-ring w-20 h-20 rounded-full overflow-hidden flex items-center justify-center" style="padding:1.5px;background:${mineRingBg};">
-                    <div class="ph-av w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-white" style="color:${NAVY};background:rgba(10,37,64,0.14);">${profileData.photo ? `<img alt="Profile photo" src="${profileData.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${silhouetteIcon(s.icon,'w-9 h-9')}</div>` : silhouetteIcon(s.icon,'w-9 h-9')}</div>
+                    <div class="ph-av w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-white" style="color:${NAVY};background:rgba(10,37,64,0.14);">${profileData.photo ? `<img alt="Profile photo" src="${profileData.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${avFace(avMe(), s.icon, 'w-9 h-9')}</div>` : avFace(avMe(), s.icon, 'w-9 h-9')}</div>
                   </button>
                   <button onclick="event.stopPropagation(); openMyGlimpses()" title="Add to your glimpse" class="absolute z-10 rounded-full flex items-center justify-center shadow" style="top:0;left:0;width:1.5rem;height:1.5rem;box-sizing:border-box;color:${NAVY};background:#ffffff;border:3px solid #ffffff;">${Icon('plus','w-3 h-3')}</button>
                 </div>
@@ -715,7 +715,7 @@
           return `
             <button onclick="viewStory('${s.id}')" class="flex flex-col items-center gap-1.5 flex-shrink-0 w-20">
               <div class="gl-ring w-20 h-20 rounded-full" style="${ringStyle}">
-                <div class="w-full h-full rounded-full ${s.bg} flex items-center justify-center border-2 border-white overflow-hidden">${s.photo ? `<img alt="Profile photo" src="${s.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${silhouetteIcon(s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>` : silhouetteIcon(s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>
+                <div class="w-full h-full rounded-full ${s.bg} flex items-center justify-center border-2 border-white overflow-hidden">${s.photo ? `<img alt="Profile photo" src="${s.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${avFace(s.name, s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>` : avFace(s.name, s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>
               </div>
               <div class="text-xs font-semibold text-gray-800 truncate w-20 text-center">${escapeHtml(s.name)}</div>
             </button>`;
@@ -1354,7 +1354,7 @@
           const noBgFallback = `linear-gradient(135deg, ${NAVY}, ${ROYAL})`;
           const timeLabel = glimpseTimeLabel(item.createdAt || (s.mine ? item.id : 0));
           const reshared = item.repostedFrom ? resharedLinkHtml(item) : '';
-          const avatar = (s.mine && profileData.photo) ? `<img src="${profileData.photo}" alt="">` : (!s.mine && s.photo) ? `<img src="${s.photo}" alt="">` : silhouetteIcon(icon, 'w-5 h-5 ' + (iconClass||''));
+          const avatar = (s.mine && profileData.photo) ? `<img src="${profileData.photo}" alt="">` : (!s.mine && s.photo) ? `<img src="${s.photo}" alt="">` : avFace(s.mine ? avMe() : s.name, icon, 'w-5 h-5 ' + (iconClass||''));
           return `
             <div id="story-viewer-screen" class="gv-root flex flex-col h-full" ontouchstart="storySwipeStart(event)" ontouchmove="storySwipeMove(event)" ontouchend="storySwipeEnd(event)" ontouchcancel="storySwipeEnd(event)" style="touch-action:none;--gv-fg:${fg};--gv-track:${track};--gv-pill:${pill};${item.mediaUrl ? 'background:#000;' : (item.bgStyle || ('background:' + noBgFallback + ';'))}">
               <div class="gv-bars">${segments}</div>
@@ -2760,7 +2760,7 @@
               <div class="gv-head">
                 <button type="button" onclick="openMyGlimpses()" aria-label="Back" class="gv-icobtn">${GV_ICONS.back}</button>
                 <button type="button" onclick="openMyGlimpses()" aria-label="Add to your glimpse" class="gv-avatar" style="border:0;padding:0;">
-                  <div class="gv-avimg">${profileData.photo ? `<img src="${profileData.photo}" alt="">` : silhouetteIcon(g.icon,'w-5 h-5')}</div>
+                  <div class="gv-avimg">${profileData.photo ? `<img src="${profileData.photo}" alt="">` : avFace(avMe(), g.icon, 'w-5 h-5')}</div>
                   <span class="gv-plus">${GV_ICONS.plus}</span>
                 </button>
                 <div class="min-w-0 flex-1" style="padding-left:2px;">
@@ -2808,7 +2808,7 @@
           const safeName = escapeForJsAttr(v.name);
           return `
             <div class="flex items-center gap-3 px-5 py-2.5">
-              <div class="w-11 h-11 rounded-full ${v.avatarBg} flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${v.photo ? `<img src="${escapeHtml(v.photo)}" class="w-full h-full object-cover" alt="">` : Icon(v.icon,'w-5 h-5')}</div>
+              <div class="w-11 h-11 rounded-full ${v.avatarBg} flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${v.photo ? `<img src="${escapeHtml(v.photo)}" class="w-full h-full object-cover" alt="">` : avFace(v.name, v.icon, 'w-5 h-5')}</div>
               <div class="min-w-0 flex-1">
                 <div class="text-[15px] font-semibold text-gray-800 truncate">${escapeHtml(v.name)}</div>
                 <div class="text-xs text-gray-400">${v.viewedLabel}</div>
@@ -6739,8 +6739,8 @@
                   // FIX: this was a bare <img alt="Image"> with no onerror, so a profile photo that fails to load
                   // showed the browser's broken-image icon instead of the placeholder avatar.
                   const photo = post.mine ? profileData.photo : (!post.mine ? post.photo : null);
-                  if (!photo) return Icon(post.avatarIcon,'w-3.5 h-3.5 text-gray-600');
-                  return `<img alt="Profile photo" src="${photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${Icon(post.avatarIcon,'w-3.5 h-3.5 text-gray-600')}</div>`;
+                  if (!photo) return avFace(post.mine ? avMe() : post.name, post.avatarIcon, 'w-3.5 h-3.5 text-gray-600');
+                  return `<img alt="Profile photo" src="${photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${avFace(post.mine ? avMe() : post.name, post.avatarIcon, 'w-3.5 h-3.5 text-gray-600')}</div>`;
                 })()}</div>
                 <div class="flex-1 min-w-0 cursor-pointer" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">
                   <div class="flex items-center gap-1">
@@ -6979,7 +6979,7 @@
           const photo = post.mine ? profileData.photo : post.photo;
           const inner = photo
             ? `<img alt="Profile photo" src="${photo}" class="fn-av-img" onerror="this.style.display='none'">`
-            : Icon(post.avatarIcon, 'w-3 h-3 text-gray-600');
+            : avFace(post.mine ? avMe() : post.name, post.avatarIcon, 'w-3 h-3 text-gray-600');
           return `<span class="fn-av ${photo ? '' : (post.avatarBg || 'bg-gray-100')}" style="width:${size}px;height:${size}px;" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">${inner}</span>`;
         }
         const NEWS_PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
@@ -7373,14 +7373,14 @@
           const total = Number(post.comments) || 0;
           const me = (typeof profileData !== 'undefined' && profileData) ? profileData : {};
           const myPhoto = (typeof photoIsReady === 'function' ? photoIsReady(me.photo) : !!me.photo) ? me.photo : null;
-          const av = (photo, cls) => `<span class="sa-cs-av${cls ? ' ' + cls : ''}">${photo ? `<img src="${photo}" alt="" onerror="this.remove()">` : Icon('user', 'w-4 h-4')}</span>`;
+          const av = (photo, cls, nm) => `<span class="sa-cs-av${cls ? ' ' + cls : ''}">${photo ? `<img src="${photo}" alt="" onerror="this.remove()">` : avFace(nm, 'user', 'w-4 h-4')}</span>`;
           const items = comments.map(c => {
             const isMine = c.name === 'You' || (me.name && c.name === me.name);
             const photo = c.photo || (isMine ? myPhoto : null);
             const when = commentDateLabel(c.createdAt);
             return `
               <div class="sa-cs-it">
-                ${av(photo)}
+                ${av(photo, '', isMine ? avMe() : commentDisplayName(c))}
                 <div class="sa-cs-main">
                   <div class="sa-cs-top"><b>${escapeHtml(commentDisplayName(c) || '')}</b>${when ? `<span class="sa-cs-when">${when}</span>` : ''}</div>
                   <div class="sa-cs-t">${commentTextHTML(c.text, post)}</div>
@@ -8559,7 +8559,7 @@
           const liked = c.myReaction === 'like', disliked = c.myReaction === 'dislike';
           return `
             <div class="cmt-row${isReply ? ' cmt-reply' : ''}" data-cmt-key="${escapeHtml(String(c.key))}">
-              <div ${openAttr} class="cmt-avatar${isReply ? ' cmt-avatar-sm' : ''}${tapCls}">${avatarPhoto ? `<img alt="Profile photo" src="${avatarPhoto}" class="w-full h-full object-cover">` : Icon('user','w-4 h-4 text-gray-500')}</div>
+              <div ${openAttr} class="cmt-avatar${isReply ? ' cmt-avatar-sm' : ''}${tapCls}">${avatarPhoto ? `<img alt="Profile photo" src="${avatarPhoto}" class="w-full h-full object-cover">` : avFace(isMine ? avMe() : shownName, 'user', 'w-4 h-4 text-gray-500')}</div>
               <div class="cmt-main">
                 <div ${openAttr} class="cmt-name${tapCls}">${escapeHtml(shownName)}</div>
                 <div class="cmt-text">${commentTextHTML(c.text, post)}</div>

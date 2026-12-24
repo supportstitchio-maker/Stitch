@@ -17,8 +17,7 @@
   function isCollab(cid){ return !!cid && String(cid).indexOf('collab-') === 0; }
   function isMeId(id){ var my = me().id; return !!id && (id === my || id === 'me' || (typeof isMe === 'function' && isMe(id))); }
   /* Soft colours for profile pictures without a photo: each person always gets the same one */
-  var AVN = 8;
-  function avTint(seed){ seed = String(seed || '?'); var h = 0; for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return 'avt avt' + (h % AVN); }
+  function avTint(seed){ seed = String(seed || '?'); return 'avt avt' + avIndex(seed); }
   window.stittchAvTint = avTint;
   function first(n){ return String(n || '').trim().split(/\s+/)[0] || 'Someone'; }
   function isUuid(s){ return /^[0-9a-f-]{36}$/i.test(String(s || '')); }
@@ -315,7 +314,7 @@
     var n = (m && m.name) || '?', init = n.split(/\s+/).map(function(x){ return x[0] || ''; }).join('').slice(0, 2).toUpperCase();
     var ph = m && (m.photo || m.avatar);
     var hasPh = ph && /^https:\/\//.test(ph);
-    return '<span class="cw-av' + (hasPh ? '' : ' ' + avTint((m && (m.otherUserId || m.user_id)) || n)) + '">' + (hasPh ? '<img src="' + esc(ph) + '" alt="">' : esc(init)) + '</span>';
+    return '<span class="cw-av' + (hasPh ? '' : ' ' + avTint(n)) + '">' + (hasPh ? '<img src="' + esc(ph) + '" alt="">' : esc(init)) + '</span>';
   }
 
   /* ---------------- dates ---------------- */

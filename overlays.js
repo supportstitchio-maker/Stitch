@@ -1855,7 +1855,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           }
           const avs = composeTaggedUsers.slice(0, 3).map((u, i) => {
             const person = (typeof discoverPeople !== 'undefined' && discoverPeople.find(x => x.id === u.id)) || {};
-            const inner = person.photo ? `<img alt="Profile photo" src="${person.photo}" class="w-full h-full object-cover">` : escapeHtml((u.name || u.username || '?').charAt(0).toUpperCase());
+            const inner = person.photo ? `<img alt="Profile photo" src="${person.photo}" class="w-full h-full object-cover">` : (avInitialsHTML(u.name || u.username) || escapeHtml((u.name || u.username || '?').charAt(0).toUpperCase()));
             return `<div class="flex items-center justify-center overflow-hidden text-xs font-bold text-white" style="width:34px;height:34px;border-radius:50%;background:${ROYAL};border:2px solid #fff;margin-left:${i ? -10 : 0}px;">${inner}</div>`;
           }).join('');
           return `<div style="display:flex;">${avs}</div><div class="flex-1 min-w-0"><div class="font-semibold" style="font-size:15px;color:#111827;">Tag people</div><div class="truncate" style="font-size:12px;color:#6b7280;">${composeTaggedUsers.map(u => escapeHtml(u.name || u.username)).join(', ')}</div></div>${chev}`;
@@ -1927,7 +1927,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!filtered.length) return `<div class="text-center text-gray-400 text-sm py-10">No one found${q ? ` for "${escapeHtml(tagPickerSearchQuery)}"` : ''}.</div>`;
           return filtered.map(p => {
             const tagged = composeTaggedUsers.some(u => u.id === p.id);
-            const avatarInner = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : Icon('user','w-4 h-4');
+            const avatarInner = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : avFace(p.name || p.username, 'user', 'w-4 h-4');
             return `
               <button type="button" onclick="toggleComposeTagPerson('${escapeForJsAttr(p.id)}')" class="w-full flex items-center text-left" style="gap:12px;padding:11px 4px;border-bottom:1px solid rgba(0,0,0,0.06);">
                 <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${avatarInner}</div>
@@ -2546,7 +2546,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
         function dsAvatar(p, size){
           const z = size || 44;
-          return `<span class="ph-av ds-av" style="width:${z}px;height:${z}px;">${avatarMediaHTML(p.photo, p.icon || 'user', 'w-5 h-5')}</span>`;
+          return `<span class="ph-av ds-av" style="width:${z}px;height:${z}px;">${avatarMediaHTML(p.photo, p.icon || 'user', 'w-5 h-5', p.name || p.username)}</span>`;
         }
         function dsPersonRow(p){
           let action;
@@ -2784,7 +2784,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function personCard(p){
           // Falls back to the silhouette placeholder when the photo can't load (e.g. offline and not
           // cached yet) instead of showing the browser's broken-image icon
-          const avatarInner = avatarMediaHTML(p.photo, p.icon || 'user', 'w-5 h-5');
+          const avatarInner = avatarMediaHTML(p.photo, p.icon || 'user', 'w-5 h-5', p.name || p.username);
           let actionHTML;
           if (p.connected) {
             actionHTML = `<span class="text-xs font-semibold px-4 py-2 rounded-full bg-gray-100 text-gray-400" style="border-radius:14px !important;corner-shape:squircle;">Connected</span>`;
@@ -3363,8 +3363,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const p = viewedProfile || {};
           const avatarInner = p.photo
             ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-               <div class="w-full h-full items-center justify-center" style="display:none;">${Icon(p.icon || 'user','w-5 h-5')}</div>`
-            : Icon(p.icon || 'user','w-5 h-5');
+               <div class="w-full h-full items-center justify-center" style="display:none;">${avFace(p.name || p.username, p.icon || 'user', 'w-5 h-5')}</div>`
+            : avFace(p.name || p.username, p.icon || 'user', 'w-5 h-5');
           return `
             <div class="px-5 pb-3 flex items-center gap-3 flex-shrink-0 border-b border-gray-100" style="padding-top:var(--top-safe-pad);">
               <button onclick="overlayGoBack()">${gradIcon(IconBold('back','w-5 h-5'))}</button>
@@ -3753,8 +3753,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           // show the plain silhouette instead of the browser's broken icon.
           const avatarInner = showPhoto
             ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-               <div class="w-full h-full items-center justify-center" style="display:none;">${Icon(p.icon || 'user','w-9 h-9')}</div>`
-            : Icon(p.icon || 'user','w-9 h-9');
+               <div class="w-full h-full items-center justify-center" style="display:none;">${avFace(p.name || p.username, p.icon || 'user', 'w-9 h-9')}</div>`
+            : avFace(p.name || p.username, p.icon || 'user', 'w-9 h-9');
           const postGroups = personProfilePostGroups();
           const theirPostsCount = postGroups.videos.length + postGroups.pictures.length + postGroups.reposts.length;
           const networkCount = typeof p.networkCount === 'number' ? p.networkCount : '\u00b7\u00b7\u00b7';
@@ -3980,7 +3980,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!uid && typeof notifCollabStack === 'function') { const stk = notifCollabStack(n); if (stk) return stk; }
           if (!uid) return `<div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0" style="color:#9ca3af;">${NotifIcon(n.type === 'like' ? 'like' : n.icon,'w-5 h-5')}</div>`;
           const photo = notifPhotoFor(n);
-          return `<div class="ph-av w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">${avatarMediaHTML(photo, 'user', 'w-5 h-5')}</div>`;
+          return `<div class="ph-av w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">${avatarMediaHTML(photo, 'user', 'w-5 h-5', n.name)}</div>`;
         }
 
         // Read flags are also remembered on this device, so a stale server copy of the saved state
@@ -4775,7 +4775,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             ppl = ppl.slice(0, 2);
             const tint = (id) => (typeof window.stittchAvTint === 'function' ? window.stittchAvTint(id) : 'avt avt1');
             const ini = (nm) => { const w = String(nm || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w.length > 1 ? (w[w.length - 1] || '')[0] : '')).toUpperCase(); };
-            const face = (x, k) => `<span class="nstk-f nstk-${k} ${x && x.photo ? '' : tint(x ? x.otherUserId : k)}">${x && x.photo ? `<img src="${escapeHtml(x.photo)}" alt="" loading="lazy">` : escapeHtml(x ? ini(x.name) : '')}</span>`;
+            const face = (x, k) => `<span class="nstk-f nstk-${k} ${x && x.photo ? '' : tint(x ? x.name : k)}">${x && x.photo ? `<img src="${escapeHtml(x.photo)}" alt="" loading="lazy">` : escapeHtml(x ? ini(x.name) : '')}</span>`;
             const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" width="11" height="11"><path d="M12 6v12M6 12h12"/></svg>';
             return `<div class="nav-av nstk">${face(ppl[0], 'a')}${face(ppl[1], 'b')}<div class="nav-av-b" style="background:#1e90ff;">${plus}</div></div>`;
           } catch (e) { return ''; }
@@ -4785,7 +4785,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!uid) { const stk = notifCollabStack(n); if (stk) return stk; }
           if (!uid) return `<div class="nav-av"><div class="nav-av-c nav-av-icon">${n.type === 'reward' ? NotifIcon('gift','w-5 h-5 nav-gift') : NotifIcon(n.type === 'like' ? 'like' : (n.icon || 'bell'),'w-5 h-5')}</div></div>`;
           const photo = notifPhotoFor(n);
-          return `<div class="nav-av"><div class="nav-av-c" style="color:#6b7280;">${avatarMediaHTML(photo, 'user', 'w-6 h-6')}</div><div class="nav-av-b" style="background:${notifBadgeColor(n)};">${NotifIcon(n.type === 'like' ? 'like' : (n.icon || 'bell'),'w-2.5 h-2.5')}</div></div>`;
+          return `<div class="nav-av"><div class="nav-av-c" style="color:#6b7280;">${avatarMediaHTML(photo, 'user', 'w-6 h-6', n.name)}</div><div class="nav-av-b" style="background:${notifBadgeColor(n)};">${NotifIcon(n.type === 'like' ? 'like' : (n.icon || 'bell'),'w-2.5 h-2.5')}</div></div>`;
         }
         function notifPreviewText(n){
           return (n.message || n.body || '') + '';

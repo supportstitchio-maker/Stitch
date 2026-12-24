@@ -16390,14 +16390,8 @@ html body #call-screen .cu-ppl:not(#_){ position:relative; width:auto; min-width
 html body #call-screen .cu-ppl-n:not(#_){ font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
 
 /* Profile pictures without a photo: soft colours (same person, same colour), light and dark */
-.avt0{background:#dbeafe !important;color:#374151 !important}.avt1{background:#e5e7eb !important;color:#374151 !important}
-.avt2{background:#fde68a !important;color:#374151 !important}.avt3{background:#dcfce7 !important;color:#374151 !important}
-.avt4{background:#fce7f3 !important;color:#374151 !important}.avt5{background:#e0e7ff !important;color:#374151 !important}
-.avt6{background:#ffedd5 !important;color:#374151 !important}.avt7{background:#ccfbf1 !important;color:#374151 !important}
-body.dark-mode .avt0{background:#1e3a5f !important;color:#dbeafe !important}body.dark-mode .avt1{background:#3a3a3d !important;color:#e5e7eb !important}
-body.dark-mode .avt2{background:#5c4a12 !important;color:#fde68a !important}body.dark-mode .avt3{background:#14432a !important;color:#dcfce7 !important}
-body.dark-mode .avt4{background:#5a1f3d !important;color:#fce7f3 !important}body.dark-mode .avt5{background:#2e3168 !important;color:#e0e7ff !important}
-body.dark-mode .avt6{background:#5a3416 !important;color:#ffedd5 !important}body.dark-mode .avt7{background:#134e4a !important;color:#ccfbf1 !important}
+/* same 8 colours as avColor in chat.js, light and dark */
+.avt0,body.dark-mode .avt0{background:#1f5fbf !important;color:#fff !important}.avt1,body.dark-mode .avt1{background:#0f766e !important;color:#fff !important}.avt2,body.dark-mode .avt2{background:#b4430f !important;color:#fff !important}.avt3,body.dark-mode .avt3{background:#4d7c0f !important;color:#fff !important}.avt4,body.dark-mode .avt4{background:#7c3aed !important;color:#fff !important}.avt5,body.dark-mode .avt5{background:#be185d !important;color:#fff !important}.avt6,body.dark-mode .avt6{background:#92600a !important;color:#fff !important}.avt7,body.dark-mode .avt7{background:#0e7490 !important;color:#fff !important}
 
 /* Desktop: Contact info / Collaboration info use the same breadcrumb header as other desktop pages */
 .cp-dcrumb{display:none}
@@ -16958,3 +16952,20 @@ html body .mr-q .sg:has(button:nth-child(16)):not(#_):not(#__):not(#___):not(#__
 @media (min-width:1100px){ body:not(.dark-mode) .cx-upd, body:not(.dark-mode) .cx-upd svg{ color:#1e90ff !important; } }
 .cx-upd i{ position:absolute; top:7px; right:6px; width:9px; height:9px; border-radius:50%; background:#ef4444; box-shadow:0 0 0 2px var(--cxd-bg,#fff); }
 body.dark-mode .cx-upd i{ --cxd-bg:#121212; }
+
+/* ===== Initials for people and collaborations without a photo ===== */
+.av-ini{ width:100%; height:100%; flex:none; display:flex !important; align-items:center; justify-content:center; border-radius:inherit; overflow:hidden; container-type:size; }
+html:not(#_):not(#__):not(#___) body .av-ini > b{ font:600 14px/1 Inter,sans-serif !important; font-size:40cqmin !important; -webkit-text-stroke:0 !important; letter-spacing:-.01em; white-space:nowrap; text-transform:none; }
+html:not(#_):not(#__):not(#___) body .av-ini > b > i{ font:inherit !important; font-style:normal !important; letter-spacing:inherit !important; color:inherit !important; }
+@container (max-width:27px){ .av-ini i{ display:none; } html:not(#_):not(#__):not(#___) body .av-ini > b{ font-size:50cqmin !important; } }
+/* online: a dot a quarter of the picture, bottom right, with a 2px ring in the page colour */
+.av-w{ position:relative; display:flex; flex:none; align-self:center; }
+html:not(#_):not(#__):not(#___) body .av-w.on::after{ content:"" !important; display:block !important; position:absolute; left:auto; top:auto; right:0; bottom:0; width:25%; height:25%; border-radius:50%; background:#22c55e !important; box-shadow:0 0 0 2px #fff; pointer-events:none; }
+html:not(#_):not(#__):not(#___) body.dark-mode .av-w.on::after{ box-shadow:0 0 0 2px #121212; }
+/* four faces, then a count */
+html body .mg-sec .av-stk{ display:inline-flex; margin:0 auto 0 12px; }
+.av-stk > span{ width:32px; height:32px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px #fff; background:#e8ebf0; color:#344054; margin-left:-6px; font:600 11px/1 Inter,sans-serif !important; position:relative; }
+.av-stk > span:first-child{ margin-left:0; }
+html:not(#_):not(#__):not(#___) body .av-stk .av-ini > b{ font-size:11px !important; }
+body.dark-mode .av-stk > span{ box-shadow:0 0 0 2px #121212; background:#2f2f32; color:#f2f2f2; }
+.dnav-av .av-ini{ position:absolute; inset:0; z-index:1; }
