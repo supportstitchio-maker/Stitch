@@ -330,13 +330,15 @@
       html.dark-mode #app-splash { background: #121212; }
       html.dark-mode #app-splash .app-splash-logo { filter: brightness(0) invert(1); }
       /* Splash: through the loop (about 2.5 s). --u is one logo unit while the loop stands alone; the finished logo is min(66vw,300px) wide. */
-      #app-splash{ --u:calc(min(66vw,300px)*0.0014400); color:#1e90ff; overflow:hidden; background:transparent !important; }
+      #app-splash{ --u:calc(min(44vw,210px)*0.0014400); color:#1e90ff; overflow:hidden; background:transparent !important; }
       #app-splash .spl-bg{ position:absolute; inset:0; background:#fff; will-change:opacity; }
       html.dark-mode #app-splash{ color:#ffffff; background:transparent !important; }
       html.dark-mode #app-splash .spl-bg{ background:#121212; }
       #app-splash .spl-cam{ position:absolute; left:50%; top:50%; width:0; height:0; transform-origin:0 0; will-change:transform; }
       #app-splash .spl-l{ position:absolute; will-change:transform; }
       #app-splash svg.spl-l, #app-splash .spl-mark svg{ fill:currentColor; overflow:visible; max-width:none; max-height:none; }
+      /* the opening fly-through keeps its own size; only the logo it lands on is smaller */
+      #app-splash .spl-rise, #app-splash .spl-dive{ --u:calc(min(66vw,300px)*0.0014400); }
       #app-splash .spl-rise{ left:0; top:0; width:0; height:0; animation:loopRise 0.418s cubic-bezier(.65,0,.35,1) 0.380s both, loopGone .01s linear 0.836s forwards; }
       #app-splash .spl-dot{ transform-origin:50% 100%; animation:loopFall 0.365s linear both; }
       #app-splash .spl-dot i{ position:absolute; inset:0; border-radius:50%; background:currentColor; animation:loopGone 0.144s linear 0.403s both; }
@@ -460,7 +462,7 @@
     <script>
       (function(){
         var h = document.documentElement.classList, cover = !h.contains('no-splash') || h.contains('app-boot');
-        var files = ['styles.css?v=20261224d3', 'mobile-refresh.css?v=20261224q1', 'desktop-refresh.css?v=20261223d5', 'tutor-chat.css?v=20261224v5'], left = files.length;
+        var files = ['styles.css?v=20261224d3', 'mobile-refresh.css?v=20261224v4', 'desktop-refresh.css?v=20261223d5', 'tutor-chat.css?v=20261224v5'], left = files.length;
         window.__stitchCssOne = function(l){
           if (l.__in) return; l.__in = 1; l.media = 'all';
           if (!--left) { window.__stitchCssReady = 1; try { window.dispatchEvent(new Event('stitch-css')); } catch (e) {} }
@@ -496,7 +498,7 @@
         document.addEventListener('DOMContentLoaded', function(){ js = true; go(); });
       })();
     </script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261224d3"><link rel="stylesheet" href="mobile-refresh.css?v=20261224q1"><link rel="stylesheet" href="desktop-refresh.css?v=20261223d5"><link rel="stylesheet" href="tutor-chat.css?v=20261224v5"></noscript>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261224d3"><link rel="stylesheet" href="mobile-refresh.css?v=20261224v4"><link rel="stylesheet" href="desktop-refresh.css?v=20261223d5"><link rel="stylesheet" href="tutor-chat.css?v=20261224v5"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -699,7 +701,7 @@
                     <input id="auth-otp-5" type="text" inputmode="none" readonly enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,5)" onkeydown="authOtpKeydown(event,5)">
                   </div>
                   <div class="auth-error" id="auth-verify-error">That code doesn't match. Check it and try again.</div>
-                  <div class="auth-resend">Didn't get a code? Check your spam/junk folder, or <button type="button" id="auth-resend-btn" onclick="authResendCode()">Resend code</button><span id="auth-resend-countdown" class="hidden"></span></div>
+                  <div class="auth-resend"><span class="rs-a">Didn't get a code? Check your spam folder</span><span class="rs-or">, or </span><button type="button" id="auth-resend-btn" onclick="authResendCode()">Resend code</button><span id="auth-resend-countdown" class="hidden"></span></div>
                   <button class="auth-cta" type="submit">Verify &amp; Continue</button>
                 </form>
               </div></div>
@@ -1425,18 +1427,18 @@
     <script src="analytics.js?v=20261113g"></script>
     <!-- Safety net: the app's main blue, in case core.js has not loaded yet (other files use it straight away) -->
     <script>window.NAVY = window.NAVY || '#1e90ff';</script>
-    <script src="core.js?v=20261224p2"></script>
+    <script src="core.js?v=20261224v1"></script>
     <script src="feed.js?v=20261224p1"></script>
     <script src="chat.js?v=20261224q1"></script>
     <script src="study.js?v=20261224v1"></script>
     <script src="courses.js?v=20261224p1"></script>
     <script src="quizzesAndGames.js?v=20261224g1"></script>
-    <script src="jobs.js?v=20261224p1"></script>
+    <script src="jobs.js?v=20261224v1"></script>
     <script src="creator.js?v=20261222p1"></script>
     <script src="settings.js?v=20261224g1"></script>
     <script src="profile.js?v=20261224e1"></script>
     <script src="overlays.js?v=20261224p1"></script>
-    <script src="games.js?v=20261224q2"></script>
+    <script src="games.js?v=20261224v1"></script>
     <script src="workspace.js?v=20261224v1"></script>
     <script src="payments.js?v=20261224g1"></script>
     <script src="live.js?v=20261224g1"></script>

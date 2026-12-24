@@ -83,6 +83,8 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
 
         // ---- Job market render + admin menu ----
         function renderJobMarket(){
+          // Saving, posting or deleting can finish while another tab is open: Jobs must never be drawn over that tab
+          if (typeof currentTab !== 'undefined' && currentTab !== 1) return;
           const prevCareerScreenEl = document.getElementById('screen');
           const prevCareerScrollTop = prevCareerScreenEl ? prevCareerScreenEl.scrollTop : 0;
           const prevTabsScroller = document.getElementById('career-tabs-scroller');

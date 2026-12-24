@@ -3456,12 +3456,22 @@
           const hasFeed = !!s.querySelector('#feed-list, .feed-skeleton, [data-feed-skeleton]');
           if (n === 3) return hasInbox;
           if (n === 4) return hasProfile;
-          if (n === 0) return !hasInbox && !hasProfile;
+          const hasJobs = !!s.querySelector('#jobs-content');
+          if (n === 0) return !hasInbox && !hasProfile && !hasJobs;
           if (n === 1 || n === 2) return !hasInbox && !hasProfile && !hasFeed;
           return true;
         }
 
         let ensureScreenTimer = null;
+        // The bottom bar and the page must always agree, however late something draws
+        setInterval(function(){
+          try {
+            if (document.hidden || typeof currentTab === 'undefined' || currentTab === 2 || currentOverlayKind) return;
+            const s = document.getElementById('screen');
+            if (!s || !s.firstElementChild || document.querySelector('#app-shell.boot-locked')) return;
+            if (!screenShowsTab(currentTab)) ensureScreenMatchesTab(currentTab);
+          } catch (e) {}
+        }, 1500);
         function ensureScreenMatchesTab(n){
           // Check now and again shortly after, to also catch late async paints from other tabs.
           const check = function(){

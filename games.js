@@ -3453,7 +3453,7 @@ let userPoints = 0;
             if (cs.display === 'none' || !b.width || b.bottom < 0 || b.top > innerHeight || getComputedStyle(gate).display === 'none') return false;
             // stitch-wordmark.png is 1598 x 477, fitted inside the box; the logo fills this share of its width
             const w = Math.min(b.width, b.height * 1598 / 477), left = /^0/.test(cs.webkitMaskPosition || cs.maskPosition || '');
-            const from = logo.getBoundingClientRect(), full = Math.min(innerWidth * .66, 300);
+            const from = logo.getBoundingClientRect(), full = Math.min(innerWidth * .44, 210);
             const dx = b.left + (left ? w / 2 : b.width / 2) - from.left, dy = b.top + b.height / 2 - from.top, k = w * 0.99499 / full;
             document.documentElement.classList.add('splash-fly');
             el.style.animation = 'none'; el.style.pointerEvents = 'none';
