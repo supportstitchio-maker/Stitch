@@ -5601,14 +5601,15 @@ body.dark-mode #discover-search-input{ border:1px solid #3a3a3a !important; back
 body.dark-mode #discover-search-input::placeholder{ color:#8b8f98; }
 /* Filter pills (Notifications, Career, Messaging) on desktop: room below them, shadows not clipped */
 @media (min-width:1100px){
-  .nfilter{ padding:4px 0 14px !important; margin-bottom:10px; }
-  #career-filterbar, #inbox-filterbar{ padding-bottom:22px !important; }
-  #career-tabs-scroller{ padding-bottom:6px; }
+  .nfilter{ padding:4px 0 6px !important; margin-bottom:2px; }
+  #career-filterbar{ padding-bottom:8px !important; }
+  #inbox-filterbar{ padding-bottom:2px !important; }
+  #career-tabs-scroller{ padding-bottom:0; }
 }
 /* Every row of filter pills (Media/Links/Docs tabs, admin tabs, quiz filters, ...) gets the same room below on desktop */
 @media (min-width:1100px){
   div:has(> .filter-pill.flex-shrink-0):not(.nfilter):not(#career-tabs-scroller):not(.sticky),
-  div:has(> .filter-pill[data-k]){ padding-bottom:14px; margin-bottom:10px; }
+  div:has(> .filter-pill[data-k]){ padding-bottom:4px; margin-bottom:12px; }
 }
 
 /* Once the person is in the app the Get Started gate is removed from rendering entirely (no fade, no
@@ -5858,7 +5859,7 @@ body.dark-mode .skd-wrap .skel-story-wrap::after,body.dark-mode .skd-feed .skel-
 }
 /* Chat list keeps its white panel ONLY beside an open chat; the full-width list rests on the page background */
 @media (min-width:1100px){
-  #app-shell:not(.messaging-split) #screen:has(#inbox-list), body.dark-mode #app-shell:not(.messaging-split) #screen:has(#inbox-list){ background:transparent !important; border-radius:0 !important; box-shadow:none !important; overflow:visible; --pn-bg:var(--pg-bg,#f1f4f9); }
+  #app-shell:not(.messaging-split) #screen:has(#inbox-list), body.dark-mode #app-shell:not(.messaging-split) #screen:has(#inbox-list){ background:transparent !important; border-radius:0 !important; box-shadow:none !important; overflow-x:hidden; overflow-y:auto; --pn-bg:var(--pg-bg,#f1f4f9); }
   #app-shell:not(.messaging-split) #screen:has(#inbox-list) #inbox-titlebar, #app-shell:not(.messaging-split) #screen:has(#inbox-list) #inbox-searchbar, #app-shell:not(.messaging-split) #screen:has(#inbox-list) #inbox-filterbar{ background:var(--pg-bg,#f1f4f9) !important; }
   #app-shell:not(.messaging-split) #screen:has(#inbox-list) #inbox-searchbar > button, #app-shell:not(.messaging-split) #screen:has(#inbox-list) #inbox-searchbar > div{ background-color:#fff !important; box-shadow:0 2px 10px rgba(30,60,140,.08) !important; }
   body.dark-mode #app-shell:not(.messaging-split) #screen:has(#inbox-list) #inbox-titlebar, body.dark-mode #app-shell:not(.messaging-split) #screen:has(#inbox-list) #inbox-searchbar, body.dark-mode #app-shell:not(.messaging-split) #screen:has(#inbox-list) #inbox-filterbar{ background:#121212 !important; }
@@ -10810,7 +10811,7 @@ body.dark-mode .pay-tabs .pay-tab.on{background:#1e3a5f}
 
 /* Messaging list: give the first (selected) chat room under the sticky filter pills so its outline is never clipped */
 @media (min-width:1100px){
-  #inbox-list{ padding-top:12px; }
+  #inbox-list{ padding-top:0; }
   #inbox-list > .convo-active:first-child{ margin-top:8px !important; }
 }
 
@@ -11834,7 +11835,7 @@ html body.dark-mode #flashModal .fc-sum-left{ color:#9db4ff; }
      the bars and label are centred in the same 820px column as the form and line up with the course cover's edges.
      The form's scroller always keeps its scrollbar gutter, and the 7px nudge matches half of it, so both columns share one centre. */
   html body #app-shell #overlay[data-kind="newCourse"] .wiz-top > .max-w-2xl.mx-auto,
-  html body #app-shell #overlay[data-kind="newCourse"] .flex-shrink-0 > .max-w-2xl.mx-auto{ max-width:820px !important; width:100%; margin-left:auto !important; margin-right:auto !important; padding-left:20px !important; padding-right:20px !important; box-sizing:border-box; position:relative; left:-7px; }
+  html body #app-shell #overlay[data-kind="newCourse"] .flex-shrink-0 > .max-w-2xl.mx-auto{ max-width:820px !important; width:100%; margin-left:auto !important; margin-right:auto !important; padding-left:20px !important; padding-right:20px !important; box-sizing:border-box; position:relative; left:0; }
   #app-shell #overlay[data-kind="newCourse"] .cx-form{ scrollbar-gutter:stable; }
   #app-shell #overlay[data-kind="newCourse"] .cx-wizfl{ left:0; right:0; justify-content:center; padding:0 20px; box-sizing:border-box; }
   #app-shell #overlay[data-kind="newCourse"] .cx-wizfl > .cx-btn.p{ flex:0 1 320px; width:320px; max-width:100%; }
@@ -11859,7 +11860,7 @@ html body.dark-mode #flashModal .fc-sum-left{ color:#9db4ff; }
 @media (min-width:1100px){
   /* other course pages: the title/header rows above the scroller join the form column (the 7px nudge is half the scroller's scrollbar) */
   html body #app-shell #overlay:is([data-kind="courseDetail"],[data-kind="courseEnroll"],[data-kind="courseItemDetail"],[data-kind="coursePeople"],[data-kind="courseAnalytics"],[data-kind="courseAddModule"],[data-kind="courseAddItemPage"],[data-kind="courseAddResource"]) .flex-shrink-0 > .max-w-2xl.mx-auto:not(.ov-sticky-head > div){
-    max-width:820px !important; width:100%; margin-left:auto !important; margin-right:auto !important; box-sizing:border-box; position:relative; left:-7px;
+    max-width:820px !important; width:100%; margin-left:auto !important; margin-right:auto !important; box-sizing:border-box; position:relative; left:0;
   }
   /* Post an opportunity wizard: progress bars, step label, title, subtitle and the form all share one centred 820px column */
   html body #app-shell #overlay[data-kind="postOpportunity"] .max-w-2xl.mx-auto{
@@ -11878,7 +11879,7 @@ html body.dark-mode #flashModal .fc-sum-left{ color:#9db4ff; }
   }
   /* title rows above the scroller join the column (7px = half the scroller's scrollbar) */
   html body #app-shell #overlay:is([data-kind="classSettings"],[data-kind="editClass"],[data-kind="createClassroom"],[data-kind="joinClassroom"],[data-kind="inviteStudents"],[data-kind="inviteCoTeacher"],[data-kind="scheduleLecture"],[data-kind="studyReminders"],[data-kind="studyTimetable"]) .flex-shrink-0 > .max-w-2xl.mx-auto:not(.ov-sticky-head > div){
-    max-width:820px !important; width:100%; margin-left:auto !important; margin-right:auto !important; box-sizing:border-box; position:relative; left:-7px;
+    max-width:820px !important; width:100%; margin-left:auto !important; margin-right:auto !important; box-sizing:border-box; position:relative; left:0;
   }
   html body #app-shell #overlay:is([data-kind="newClasswork"],[data-kind="newQuiz"],[data-kind="newPoll"],[data-kind="newAnnouncement"],[data-kind="classSettings"],[data-kind="editClass"],[data-kind="createClassroom"],[data-kind="joinClassroom"],[data-kind="inviteStudents"],[data-kind="inviteCoTeacher"],[data-kind="scheduleLecture"],[data-kind="studyReminders"],[data-kind="studyTimetable"],[data-kind="classworkCreateMenu"]) .overflow-y-auto{ scrollbar-gutter:stable; }
 }
@@ -12946,12 +12947,6 @@ html body .fn-day.fn-day{display:none !important}
   html body .sa-top .sa-glass[aria-label="Back"]{display:none !important}
 }
 
-/* Top story picture on phones: rounded corners, same 18px curve as the loading skeleton.
-   (Desktop keeps the straight-edged pictures.) */
-@media (max-width:1099px){
-  html body .fn-lead-img{border-radius:18px !important;overflow:hidden;-webkit-mask-image:-webkit-radial-gradient(white,black)}
-  html body .fn-lead-img img,html body .fn-lead-img video{border-radius:18px !important}
-}
 /* Verified badge sits level with the name */
 .verified-badge{display:inline-block;vertical-align:middle;flex-shrink:0}
 
@@ -14610,8 +14605,10 @@ body.dark-mode .cam-head b, body.dark-mode .cam-part b, body.dark-mode .cam-part
 body.dark-mode .cam-part .n{ background:#2a2a2a; }
 body.dark-mode .cam-empty{ border-color:#333; }
 /* "What is inside": module cards styled like the minimized call card */
-.cxw-card{ background:#fff; border-radius:16px; border:1px solid rgba(0,0,0,.06); box-shadow:0 10px 30px rgba(0,0,0,.10); overflow:hidden; margin-bottom:12px; }
-body.dark-mode .cxw-card{ background:#1e1e1e; border-color:rgba(255,255,255,.08); box-shadow:0 10px 30px rgba(0,0,0,.4); }
+.cxw-card{ background:#fff; border-radius:16px; border:1px solid rgba(0,0,0,.07); box-shadow:none; overflow:hidden; margin-bottom:12px; }
+body.dark-mode .cxw-card{ background:#1e1e1e; border-color:rgba(255,255,255,.08); box-shadow:none; }
+/* desktop: the "What is inside" title and count line up with the cards under them */
+@media (min-width:1100px){ html body #overlay .cx-detail-root :is(.cxs-sec,.cxs-mut):has(~ .cxw-card){ margin-left:auto !important; margin-right:auto !important; } }
 .cxw-top{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px 12px 12px 16px; background:none; }
 .cxw-top .num{ flex:0 0 22px; font-family:'Gendy','Montserrat',sans-serif; font-size:17px; color:#9ca3af; text-align:center; }
 .cxw-top .tx{ flex:1; min-width:0; }
@@ -16695,6 +16692,11 @@ html body .lw-sheet .lw-field:not(#_),html body .lw-sheet div:has(> input[placeh
 @media (max-width:1099px){
   html *{scrollbar-width:none !important}
   html *::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important;background:transparent !important}
+}
+/* desktop: no scroll bar beside the feed, Discover or any other page; you still scroll as normal. Live files (documents, sheets, slides) keep theirs */
+@media (min-width:1100px){
+  html body *:not(#lw-root):not(#lw-root *){scrollbar-width:none !important}
+  html body *:not(#lw-root):not(#lw-root *)::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}
 }
 /* live files: drop-down boxes in the tool rows and sheets (font size, zoom...) are plain grey squircles, no white box or shadow */
 html body #lw-root select.lw-dd:not(#_):not(#__),html body .lw-sheet select.lw-dd:not(#_):not(#__),html body .lw-menu select.lw-dd:not(#_):not(#__){background-color:var(--lw-surf,#f3f4f6) !important;border:1px solid transparent !important;box-shadow:none !important;border-radius:12px !important;corner-shape:squircle !important}

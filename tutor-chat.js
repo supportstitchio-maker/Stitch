@@ -226,6 +226,8 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     if (!k && tab === 1 && !desk() && jobsSub === 'courses' && !careerSearchQuery) { var jc = $('jobs-content'); if (jc) jc.innerHTML = jobsContent(); }
     if (tab === 2 && k !== 'conversation') [0, 1, 3, 4].forEach(function(i){ var b = $('nav-' + i); if (b) b.classList.toggle('nav-on', i === window.__navFor2); });
     if (inSpace && tab === 2) { [2, 3].forEach(function(i){ var b = $('dnav-' + i); if (b) b.classList.toggle('dnav-active', i === 3); }); }
+    /* desktop: the side menu has no Courses item, so Jobs stays lit while a course page is open */
+    else if (tab === 2 && !document.querySelector('#desktop-nav .dnav-item.dnav-active:not(.dn-th)')) { var dj = $('dnav-1'); if (dj) dj.classList.add('dnav-active'); }
     if (k !== 'examTake') sh.classList.remove('sx-quiz');
   }
 

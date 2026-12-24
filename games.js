@@ -1203,7 +1203,8 @@ let userPoints = 0;
           if (!gate || !panel) return;
           const on = panel.classList.contains('active') && window.matchMedia('(min-width:1100px)').matches;
           gate.classList.toggle('auth-cp-card', on);
-          gate.classList.toggle('auth-verify-mode', on);
+          // Only while "Almost there" is open: a resize (the phone keyboard closing) must never take the phone design off the code page
+          if (panel.classList.contains('active')) gate.classList.toggle('auth-verify-mode', on);
         }
         window.addEventListener('resize', authApplyProfileCard);
         // Shown once, right after the email code is verified, only when this email has no existing
