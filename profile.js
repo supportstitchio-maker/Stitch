@@ -257,10 +257,15 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           const u = profileShownUsername();
           return u ? `<span class="nm-inner">${escapeHtml(u)}</span>` : profileNamePlaceholderHTML('7rem');
         }
+        // A name on a profile: long ones get smaller and stop after two lines (the full name shows on hover / to screen readers)
+        function longNameHTML(n){
+          const l = String(n).length;
+          return `<span class="nm-txt${l > 34 ? ' nm-s' : l > 20 ? ' nm-m' : ''}" title="${escapeHtml(n)}">${escapeHtml(n)}</span>`;
+        }
         function profileNameHTML(){
           const n = profileShownName();
           const vb = (typeof _myVerified !== 'undefined' && _myVerified && typeof verifiedBadge === 'function') ? `<span style="display:inline-flex;vertical-align:-2px;margin-left:4px;">${verifiedBadge()}</span>` : '';
-          return (n ? escapeHtml(n) : profileNamePlaceholderHTML('9rem')) + vb + ` <span class="font-normal text-gray-400">${profileData.pronouns || ''}</span>`;
+          return (n ? longNameHTML(n) : profileNamePlaceholderHTML('9rem')) + vb + (profileData.pronouns ? ` <span class="nm-pro font-normal text-gray-400">${escapeHtml(profileData.pronouns)}</span>` : '');
         }
 
         // Keeps trying (quietly, with a short backoff) until the profile has real data, and again

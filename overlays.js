@@ -3759,7 +3759,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                   <button ${showPhoto ? `onclick="viewProfilePhoto('${escapeForJsAttr(p.photo)}', '${escapeForJsAttr(p.name || 'Stittch member')}')"` : ''} class="w-20 h-20 ${p.avatarBg || 'bg-blue-50'} rounded-full flex items-center justify-center text-gray-600 overflow-hidden">${avatarInner}</button>
                 </div>
                 <div class="flex-1">
-                  <div class="font-bold text-base flex items-center gap-1.5 flex-wrap"><span>${escapeHtml(p.name || 'Stittch member')}</span>${typeof verifiedNameBadge === 'function' ? verifiedNameBadge(p.id) : ''}${p.pronouns ? ` <span class="font-normal text-gray-400">${escapeHtml(p.pronouns)}</span>` : ''}</div>
+                  <div class="font-bold text-base flex items-center gap-1.5 flex-wrap pp-name-el">${longNameHTML(p.name || 'Stittch member')}${typeof verifiedNameBadge === 'function' ? verifiedNameBadge(p.id) : ''}${p.pronouns ? ` <span class="nm-pro font-normal text-gray-400">${escapeHtml(p.pronouns)}</span>` : ''}</div>
                   ${p.username ? `<div class="ph-username"><span class="nm-inner">${escapeHtml(p.username)}</span></div>` : '<div class="mb-2"></div>'}
                   <div class="flex items-start gap-6">
                     <div class="text-left"><div class="text-base font-bold">${theirPostsCount}</div><div class="text-[11px] text-gray-500 whitespace-nowrap">Posts</div></div>
