@@ -22,7 +22,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   };
   ART.cheer = ART.party; ART['cheer-s'] = ART['party-s'];
   window.TUS = {
-    img: function(n){ return '<img class="tus-i" src="data:image/webp;base64,' + ART[n] + '" alt="" draggable="false" onerror="TUS.miss(this)">'; },
+    img: function(n){ return '<img class="tus-i tus-' + n + '" src="data:image/webp;base64,' + ART[n] + '" alt="" draggable="false" onerror="TUS.miss(this)">'; },
     miss: function(e){ var b = e.closest('.tus, .tusd'); if (b) b.classList.remove(b.classList.contains('tusd') ? 'tusd' : 'tus'); e.remove(); if (b && !b.className) b.remove(); },
     face: function(s){ return '<img class="sx-tav" src="' + AV + '" alt="" style="width:' + s + 'px;height:' + s + 'px">'; },
     /* he springs up with confetti: end = the whole course is done */

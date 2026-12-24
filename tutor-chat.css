@@ -275,10 +275,11 @@ html:not(#_):not(#__) body .ph-username .nm-inner{display:inline!important}
 /* ================= Tus, the mascot ================= */
 .tus-i{display:block;max-width:none;pointer-events:none;user-select:none;-webkit-user-select:none}
 /* lesson path: he stands in for the check mark */
-html body.mr.mr.mr .mr-node.done.tus i,html body.dr.dr.dr .mr-node.done.tus i{background:#dcedff;position:relative}
-html body.mr.mr.mr.dark-mode .mr-node.done.tus i,html body.dr.dr.dr.dark-mode .mr-node.done.tus i{background:#2a2a2a}
+html body.mr.mr.mr .mr-node.done.tus i,html body.dr.dr.dr .mr-node.done.tus i{background:none;position:relative}
+html:not(#_):not(#__):not(#___):not(#____) body.dark-mode #overlay .mr-node.done.tus>i{background:none!important}
 .mr-node.tus>i>svg{display:none!important}
-.mr-node.tus>i>.tus-i{position:absolute;left:50%;bottom:3px;width:80px;height:78px;margin-left:-40px;object-fit:contain;object-position:50% 100%}
+.mr-node.tus>i>.tus-i{position:absolute;left:50%;bottom:-3px;width:80px;height:78px;margin-left:-40px;object-fit:contain;object-position:50% 100%}
+.mr-node.tus>i>.tus-cheer-s{width:98px;height:93px;margin-left:-47px}
 /* the paws walk to the next lesson, then it lights up */
 .cxp-paws .pw{transform-box:fill-box;transform-origin:center;animation:tusPaw .42s both}
 .cxp-paws .pr{fill:#1e90ff;transform-box:fill-box;transform-origin:center;opacity:0;animation:tusRip .56s both;translate:0 0}
