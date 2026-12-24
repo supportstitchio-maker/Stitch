@@ -68,12 +68,21 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         // ---- Modal back-button (history) handling ----
         function pushModalBackHandler(closeFn){
           modalBackStack.push(closeFn);
-          history.pushState({ stitchModal: modalBackStack.length }, '');
+          const add = () => history.pushState({ stitchModal: modalBackStack.length }, '');
+          if (!suppressNextPopstate) { add(); return; }
+          // Another sheet is still closing (its step back has not happened yet). Adding ours now would be undone by it,
+          // and one Back later would leave the app, so wait for that step first.
+          const go = () => { if (modalPushWaiting !== go) return; modalPushWaiting = null; window.removeEventListener('popstate', go); add(); };
+          modalPushWaiting = go;
+          window.addEventListener('popstate', go);
+          setTimeout(go, 500);
         }
+        let modalPushWaiting = null;
         let suppressNextPopstate = false;
         function popModalBackHandler(fromPopState){
           if (!modalBackStack.length) return;
           modalBackStack.pop();
+          if (modalPushWaiting && !fromPopState) { modalPushWaiting = null; return; } // it never got its own step
           if (!fromPopState) {
             suppressNextPopstate = true;
             // Tell the Workspace page this history step belongs to a sheet closing, not to the page itself

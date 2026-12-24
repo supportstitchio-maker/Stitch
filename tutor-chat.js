@@ -391,7 +391,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
         acts([bt(c.saved ? 'Saved' : 'Save', 'TC.saveCard(' + at + ')'), bt(listenAt === at ? 'Stop' : 'Listen', 'TC.listen(' + at + ')'), bt(c.more ? 'Less' : 'More detail', 'TC.more(' + at + ')')]);
     }
     if (c.k === 'rev') return '<h4>' + E(c.title || 'Quick revision') + '</h4>' + c.g.map(function(g){ return (g.h ? '<h5>' + E(g.h) + '</h5>' : '') + '<ul>' + g.items.map(function(x){ return '<li>' + E(x) + '</li>'; }).join('') + '</ul>'; }).join('') + acts([bt(c.saved ? 'Saved' : 'Save', 'TC.saveCard(' + at + ')'), bt(listenAt === at ? 'Stop' : 'Listen', 'TC.listen(' + at + ')')]);
-    if (c.k === 'cost') return '<h4>' + (c.kind === 'video' ? 'Video lesson' : 'Audio overview') + '</h4><p>' + (c.kind === 'video' ? 'A narrated lesson' : 'A spoken lesson') + ' about ' + E(c.name || 'your notes') + '. It uses ' + W.tk(W.costOf(c.kind + '_overview')) + '.</p>' + acts([bt('Not now', 'TC.drop(' + at + ')'), bt('Make it', 'TC.make(' + at + ')', 1)]);
+    if (c.k === 'cost') return '<h4>' + (c.kind === 'video' ? 'Video lesson' : 'Audio overview') + '</h4><p>' + (c.kind === 'video' ? 'A narrated lesson' : 'A spoken lesson') + ' about ' + E(c.name || 'your notes') + '. It counts as one question for today.</p>' + acts([bt('Not now', 'TC.drop(' + at + ')'), bt('Make it', 'TC.make(' + at + ')', 1)]);
     if (c.k === 'score') { var pc = Math.round(c.ok / Math.max(1, c.n) * 100), miss = c.n - c.ok;
       return '<div class="tc-h"><div><h4>You got ' + c.ok + ' of ' + c.n + '</h4><small>' + E(c.title) + '</small></div><span class="tc-pc">' + pc + '%</span></div>' + acts((miss && (c.wrong || []).length ? [bt(miss === 1 ? 'Explain my mistake' : 'Explain my mistakes', 'TC.explain(' + at + ')')] : []).concat([bt('Try again', 'TC.quiz()')])); }
     if (c.k === 'av') return avInner(m);
@@ -569,7 +569,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
 
   /* ----- Asking ----- */
   function limited(){
-    try { if (typeof canSendAIPrompt === 'function' && !canSendAIPrompt()) { var w = typeof aiPromptLimitWindowHit === 'function' ? aiPromptLimitWindowHit() : 'daily'; toast('Logoligi limit reached', 'You have used all your prompts for ' + (w === 'monthly' ? 'this month.' : w === 'weekly' ? 'this week.' : 'today.')); return true; } } catch (e) {}
+    try { if (!canSendAIPrompt()) { if (window.payState && window.payState.pro) toast('That is all for today', aiLimitText('chat')); else aiLimitOffer('chat'); return true; } } catch (e) {}
     return false;
   }
   function errText(e, d){ var t = e && e.message ? String(e.message).replace(OLDNAME, NAME) : ''; return t && !/JSON|token at|position|^bad$/i.test(t) ? t : d; }
@@ -744,7 +744,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
       if (!T.msgs.length && !T.busy) { fresh = true; T.sid = null; T.title = ''; }   /* the app was closed or signed out: always a new chat, the old ones stay in History */
       T.msgs.forEach(function(m){ if (!m.at) m.at = now(); else uid = Math.max(uid, m.at); });
       setUn(0); if (currentTab !== 3) switchTab(3);
-      openConversation(TID); W.loadCosts();
+      openConversation(TID); 
       if (typeof ask === 'string' && ask) { var i = $('convo-input'); if (i) { i.value = ask; autoGrowConvoInput(i); } }
     },
     send: function(q, pics){
@@ -760,7 +760,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     retry: function(){ var m = T.msgs[T.msgs.length - 1]; if (T.busy) return; if (m && m.err) T.msgs.pop(); var p = T.msgs[T.msgs.length - 1]; if (lastQ && p && p.r === 'u' && (p.t === lastQ.q || lastQ.o.full)) { answer(lastQ.q, lastQ.o); return; } if (lastJob && RUN[lastJob]) RUN[lastJob](); else if (p && p.r === 'u') answer(p.t); },
     run: function(k){ closeAll(); if (T.busy) { toast('One moment', 'Logoligi is still working.'); return; } fresh = false; if (SAY[k]) user(SAY[k]); RUN[k](); },
     topic: function(t){ closeAll(); var i = $('convo-input'); if (!i) return; i.value = t || 'Explain '; autoGrowConvoInput(i); i.focus(); i.setSelectionRange(i.value.length, i.value.length); },
-    deep: function(){ T.deep = !T.deep; chips(); if (T.deep) toast('Deep is on', 'Your next answer is thought through more. It uses ' + W.tk(W.costOf('chat_deep')) + '.'); },
+    deep: function(){ if (!T.deep && !W.deepOK()) return; T.deep = !T.deep; chips(); if (T.deep) toast('Deep is on', 'Your next answer is thought through more. ' + W.deepLeft()); },
     which: function(tool){ sxMenu(document.querySelector('.tc-turn:last-child .tc-pills'), W.readable().map(function(s){ return ['note', W.nm(s), function(){ pickSrc = s.id; if (tool === 'audio' || tool === 'video') { T.msgs.pop(); } RUN[tool](); }]; })); },
     pick: function(id, tool){ closeAll(); pickSrc = id; user('Make flashcards'); RUN[tool](); },
 
@@ -867,7 +867,6 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   function redraw(){ if (currentTab === 3) { var l = $('inbox-list'); if (l && !inboxSearchActive) l.innerHTML = inboxContent(); } }
   function show(m){ closeAll(); fresh = false; bot(m.t || '', m); paint(true); }
   function confirmDel(t, b, fn){ if (typeof openAppConfirmModal === 'function') openAppConfirmModal(t, b, 'Delete', fn, 'trash'); else if (window.confirm(t)) fn(); }
-  W.loadCosts && setTimeout(function(){ attempt(function(){ W.loadCosts(); }); }, 9000);
 
   /* ----- Every old way into the tutor now opens the chat ----- */
   var to = function(fn){ return function(){ TC.open(); setTimeout(fn, 60); }; };

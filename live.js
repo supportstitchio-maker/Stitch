@@ -1403,7 +1403,7 @@
     if (typeof callClaudeChat !== 'function') return;
     var acts = sess.mod.aiActions ? sess.mod.aiActions() : [];
     var s = sheet({ title: 'Ask Logoligi', html:
-      '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 10px">It reads this ' + KIND[sess.file.kind].noun + (sess.mod.hasSelection && sess.mod.hasSelection() ? ' and the part you selected' : '') + '. Each answer uses 1 token.</div>' +
+      '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 10px">It reads this ' + KIND[sess.file.kind].noun + (sess.mod.hasSelection && sess.mod.hasSelection() ? ' and the part you selected' : '') + '. Each answer counts as one question.</div>' +
       '<div class="lw-pills" style="flex-wrap:wrap;margin-bottom:10px">' + acts.map(function(a, i){ return '<button class="lw-pill" data-a="' + i + '">' + esc(a.label) + '</button>'; }).join('') + '</div>' +
       '<label class="lw-field"><textarea data-q placeholder="Ask anything about it" style="min-height:64px"></textarea></label>' +
       '<div class="lw-actions" style="margin-top:0"><button class="lw-btn p" data-go>' + I('send', 15) + ' Ask</button></div>' +

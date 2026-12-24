@@ -2079,7 +2079,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             livefile_task: 'check',
             livefile_due: 'calendar',
             livefile_poll: 'comment',
-            cw_new: 'check', cw_grade: 'check', cw_remind: 'calendar', cw_due: 'calendar', cw_join: 'users', cw_join_ok: 'users',
+            pro_ending: 'calendar', cw_new: 'check', cw_grade: 'check', cw_remind: 'calendar', cw_due: 'calendar', cw_join: 'users', cw_join_ok: 'users',
             class_join_approved: 'check',
             account_verified: 'check',
           };
@@ -2131,6 +2131,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             meetingCode: (row.metadata && row.metadata.code) || null,
             ...(/^livefile_/.test(row.type || '') ? { source: 'app', liveFileId: (row.metadata && row.metadata.fileId) || null, commentId: (row.metadata && row.metadata.commentId) || null } : {}),
             ...(/^cw_/.test(row.type || '') ? { source: 'app', collabId: (row.metadata && row.metadata.collabId) || null, workId: (row.metadata && row.metadata.workId) || null } : {}),
+            ...(row.type === 'pro_ending' ? { source: 'app', route: 'payments', tab: 'buy' } : {}),
             ...(row.type === 'class_join_approved' ? { type: 'classroom', source: 'classroom', classId: (row.metadata && row.metadata.classId) || null } : {}),
           });
         }

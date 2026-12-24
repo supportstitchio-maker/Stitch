@@ -434,8 +434,8 @@ let studyFabMenuOpen = false;
           return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
         }
 
-        // ---- Stittch Bot prompt usage/rate limiting (daily + weekly + monthly) ----
-        const AI_PROMPT_LIMITS = { daily: 30, weekly: 150, monthly: 500 };
+        // ---- How many questions are left for Logoligi today (the server keeps the count; see payLimit in payments.js) ----
+        // The counters below are only still here because older saved accounts carry them.
         let aiPromptCount = 0;
         let aiPromptDate = null;     // 'YYYY-MM-DD'
         let aiPromptWeekCount = 0;
@@ -443,46 +443,31 @@ let studyFabMenuOpen = false;
         let aiPromptMonthCount = 0;
         let aiPromptMonth = null;    // 'YYYY-MM'
 
-        function resetAIPromptCountIfNewDay(){
-          const today = todayDateKey();
-          if (aiPromptDate !== today) { aiPromptDate = today; aiPromptCount = 0; }
-          const week = currentWeekKey();
-          if (aiPromptWeek !== week) { aiPromptWeek = week; aiPromptWeekCount = 0; }
-          const month = currentMonthKey();
-          if (aiPromptMonth !== month) { aiPromptMonth = month; aiPromptMonthCount = 0; }
-        }
-        function hasUnlimitedPrompts(){
-          return currentPlanFeatures().unlimitedPrompts;
-        }
-        // Returns the number of prompts left, taking the *tightest* of the three windows
+        // Infinity = not known yet: let the question through, the server decides.
         function remainingAIPromptsToday(){
-          if (hasUnlimitedPrompts()) return Infinity;
-          resetAIPromptCountIfNewDay();
-          return Math.max(0, Math.min(
-            AI_PROMPT_LIMITS.daily - aiPromptCount,
-            AI_PROMPT_LIMITS.weekly - aiPromptWeekCount,
-            AI_PROMPT_LIMITS.monthly - aiPromptMonthCount
-          ));
+          const l = (typeof payLimit === 'function') ? payLimit('chat') : null;
+          return l ? l.left : Infinity;
         }
-        // Tells the UI which specific window was hit, so the message can say
-        // "daily"/"weekly"/"monthly" instead of a generic "limit reached"
-        function aiPromptLimitWindowHit(){
-          resetAIPromptCountIfNewDay();
-          if (aiPromptCount >= AI_PROMPT_LIMITS.daily) return 'daily';
-          if (aiPromptWeekCount >= AI_PROMPT_LIMITS.weekly) return 'weekly';
-          if (aiPromptMonthCount >= AI_PROMPT_LIMITS.monthly) return 'monthly';
-          return null;
+        function canSendAIPrompt(){ return remainingAIPromptsToday() > 0; }
+        function recordAIPromptUsed(){ if (typeof payUsed === 'function') payUsed(); }
+        // The sentence people see when a limit is used up. key: chat, chat_deep, ai_generate or ai_grade
+        function aiLimitText(key){
+          key = key || 'chat';
+          const l = (typeof payLimit === 'function') ? payLimit(key) : null;
+          const base = (window.PAY_LIMITS || []).find(x => x.k === key) || { free: 5, pro: 40, per: 'day' };
+          const pro = !!(window.payState && window.payState.pro), per = (l && l.per) || base.per, cap = l ? l.limit : (pro ? base.pro : base.free), more = (l && l.paid) || base.pro;
+          const back = per === 'day' ? 'They come back tomorrow' : per === 'week' ? 'They come back on Monday' : 'They come back on the 1st';
+          const when = per === 'day' ? 'for today' : 'for this ' + per;
+          if (key === 'chat_deep') return pro ? `You have used your ${cap} deep answers for today. ${back}. You can still get a normal answer.` : 'Deep answers come with Stittch Pro. Turn Deep off for a normal answer.';
+          const thing = key === 'ai_generate' ? 'uploads into questions' : key === 'ai_grade' ? 'AI-marked answers' : 'questions';
+          return `You have used your ${cap} ${thing} ${when}. ${back}` + (pro ? '.' : `, or get Stittch Pro for ${more} a ${per}.`);
         }
-        function canSendAIPrompt(){
-          return hasUnlimitedPrompts() || remainingAIPromptsToday() > 0;
-        }
-        function recordAIPromptUsed(){
-          if (hasUnlimitedPrompts()) return;
-          resetAIPromptCountIfNewDay();
-          aiPromptCount++;
-          aiPromptWeekCount++;
-          aiPromptMonthCount++;
-          queueSaveUserState();
+        // Free accounts are offered the plans; people on Pro only see the message.
+        let aiLimitOfferAt = 0;
+        function aiLimitOffer(key){
+          if ((window.payState && window.payState.pro) || Date.now() - aiLimitOfferAt < 4000) return;
+          aiLimitOfferAt = Date.now();
+          setTimeout(() => { try { openAppConfirmModal('Get more with Stittch Pro?', aiLimitText(key), 'See plans', () => openPayments('buy')); } catch (x) {} }, 500);
         }
 
         // ---- Monthly content usage: practice questions + flashcards generated from uploads ----
@@ -548,26 +533,22 @@ let studyFabMenuOpen = false;
           return err;
         }
 
-        // Out of Stittch tokens (ai-proxy / tutor-media answer 402 {code:'low_tokens'}): say so and open the top-up screen once.
-        let stitchLowTokensShownAt = 0;
+        // A limit is used up (ai-proxy / tutor-media answer 402 {code:'low_tokens', action}): say so, and show free accounts the plans.
         function stitchLowTokens(data){
-          const e = new Error((data && data.error) || "You're out of Stittch tokens for now. Your 5 free tokens refresh every day, or you can top up to keep going.");
-          e.lowTokens = true; e.cost = data && data.cost;
-          if (Date.now() - stitchLowTokensShownAt > 4000) {
-            stitchLowTokensShownAt = Date.now();
-            setTimeout(() => { try { if (typeof openPayments === 'function') openPayments('buy'); } catch (x) {} }, 350);
-          }
+          const a = data && data.action;
+          const key = a === 'chat_deep' || a === 'ai_generate' || a === 'ai_grade' ? a : 'chat';
+          const e = new Error(aiLimitText(key));
+          e.lowTokens = true;
+          aiLimitOffer(key);
+          recordAIPromptUsed();
           return e;
         }
-        // The server reports the balance after each charge: keep the token label in step
-        function stitchTokensChanged(t){
-          try { if (window.payState && t && t.balance != null) { window.payState.balance = Number(t.balance); } } catch (e) {}
-          try { if (typeof window.wsCredits === 'function') window.wsCredits(); } catch (e) {}
-        }
+        // An answer used some of a limit: read the new numbers
+        function stitchTokensChanged(){ recordAIPromptUsed(); }
         window.stitchLowTokens = stitchLowTokens;
 
         // Logoligi voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
-        // Charges the prices in token_costs on the server and saves each overview to tutor_overviews.
+        // Each one counts as a question to Logoligi on the server; overviews are saved to tutor_overviews.
         async function callTutorMedia(payload){
           checkAiRateLimit();
           try {
@@ -666,7 +647,7 @@ let studyFabMenuOpen = false;
             if (!accessToken) throw new Error('Please log in again to use Logoligi.');
             const body = { systemPrompt, userPrompt, task: 'chat', stream: true };
             if (Array.isArray(opts.messages) && opts.messages.length) body.messages = opts.messages;
-            if (opts.deep) body.deep = true;   // Deep answer: the stronger model, priced from token_costs.chat_deep
+            if (opts.deep) body.deep = true;   // Deep answer: the stronger model, counted under its own limit on the server
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
@@ -1759,45 +1740,16 @@ let studyFabMenuOpen = false;
 
 
         // =====================================================================
-        // Stittch Pro: Free / Daily / Weekly / Monthly plans for Practice and Challenge Arena.
+        // Stittch Pro: a weekly, monthly or yearly subscription. The page itself is in payments.js.
         // The real limits live on the server (table feature_limits, functions feature_take / feature_status,
-        // the ai-proxy function and a database trigger on challenge_invites). The numbers below are for display only.
+        // ai_charge for Logoligi, and a database trigger on challenge_invites).
         // Keep prices in sync with PRO_PLANS in the paystack-verify and paystack-webhook functions.
         // =====================================================================
         const PRO_PLANS = {
-          daily:   { id: 'daily',   label: 'Daily',   price: 5,   unit: 'day'   },
-          weekly:  { id: 'weekly',  label: 'Weekly',  price: 20,  unit: 'week'  },
-          monthly: { id: 'monthly', label: 'Monthly', price: 50,  unit: 'month' },
-          yearly:  { id: 'yearly',  label: 'Yearly',  price: 450, unit: 'year'  }
+          weekly:  { id: 'weekly',  label: 'Weekly',  price: 15,  unit: 'week'  },
+          monthly: { id: 'monthly', label: 'Monthly', price: 40,  unit: 'month' },
+          yearly:  { id: 'yearly',  label: 'Yearly',  price: 360, unit: 'year'  }
         };
-        const PRO_FEATURES = [
-          { key: 'mock_test',   label: 'Mock tests',                    per: 'week',  free: 3, pro: 30, daily: 10 },
-          { key: 'ai_grade',    label: 'AI-marked written answers',     per: 'week',  free: 3, pro: 30, daily: 10 },
-          { key: 'arena',       label: 'Challenge Arena games',         per: 'week',  free: 2, pro: 20, daily: 8 },
-          { key: 'ai_generate', label: 'Uploads turned into questions', per: 'month', free: 3, pro: 30, daily: 5 }
-        ];
-        // Logoligi works like Stittch Bot: the free caps are the same as AI_PROMPT_LIMITS (30 a day, 150 a week, 500 a month).
-        // Each Pro plan shows only its own cap, like the other rows. Display only: the server enforces the real ones.
-        const TUTOR_CAPS = {
-          free: { daily: 30,  weekly: 150,  monthly: 500  },
-          pro:  { daily: 300, weekly: 1500, monthly: 5000 }
-        };
-        let proState = { loaded: false, pro: false, plan: null, expiresAt: null, cancelled: false, startedAt: null, features: {} };
-        let proView = 'auto'; // 'auto' (manage when active, plans otherwise) | 'plans' | 'cancel'
-        let proPlanChoice = 'monthly';
-        let proPayBusy = false;
-
-        async function refreshProStatus(){
-          try {
-            const sb = getSupabaseClient();
-            if (!sb) return proState;
-            const { data, error } = await sb.rpc('feature_status');
-            if (error || !data) return proState;
-            proState = { loaded: true, pro: !!data.pro, plan: data.plan || null, expiresAt: data.expiresAt ? new Date(data.expiresAt).getTime() : null, cancelled: !!data.cancelled, startedAt: data.startedAt ? new Date(data.startedAt).getTime() : null, features: data.features || {} };
-          } catch (e) { /* keep last known state */ }
-          return proState;
-        }
-        function isProActive(){ return !!(proState.pro && proState.expiresAt && proState.expiresAt > Date.now()); }
 
         // Asks the server for one use of a limited feature. true = go ahead. false = limit reached (the plans sheet opens).
         async function gateFeature(feature){
@@ -1807,201 +1759,19 @@ let studyFabMenuOpen = false;
             const { data, error } = await sb.rpc('feature_take', { p_feature: feature });
             if (error) { console.warn('feature gate unavailable:', error.message); return true; } // no AI cost here, so never block on a network hiccup
             if (data && data.ok === true) return true;
-            if (data && data.reason === 'daily') { openAppAlertModal('You have reached today\'s limit for this. It resets tomorrow.', 'Daily limit'); return false; }
-            if (data && data.pro) { openAppAlertModal('You have used all of this ' + (data.period === 'month' ? 'month' : 'week') + '\'s allowance. It resets soon.', 'Limit reached'); return false; }
+            if (data && data.pro) { openAppAlertModal('You have used all of this ' + (data.period === 'day' ? 'day' : data.period) + '\'s allowance. It starts again ' + (data.period === 'month' ? 'on the 1st.' : data.period === 'week' ? 'on Monday.' : 'tomorrow.'), 'Limit reached'); return false; }
             openProSheet(feature);
             return false;
           } catch (e) { return true; }
         }
 
-        function proPlanDateLabel(ms){
-          try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; }
-        }
-        function proManageHTML(){
-          const plan = PRO_PLANS[proState.plan] || PRO_PLANS.monthly;
-          const row = (label, value) => `<div class="flex items-center justify-between py-2.5" style="border-top:1px solid rgba(128,128,128,0.15);"><span class="text-sm text-gray-500">${label}</span><span class="text-sm font-semibold text-gray-800 text-right">${value}</span></div>`;
-          const end = escapeHtml(proPlanDateLabel(proState.expiresAt));
-          const usage = PRO_FEATURES.map(f => { const u = proState.features && proState.features[f.key]; return u ? row(escapeHtml(f.label), u.used + ' of ' + u.limit + (u.period === 'day' ? ' today' : ' this ' + (u.period === 'month' ? 'month' : 'week'))) : ''; }).join('');
-          return `
-            ${proHeaderHTML('Your subscription')}
-            <div class="pro3-sub">${proState.cancelled ? 'Cancelled. You keep Stittch Pro until ' + end + '.' : 'Stittch Pro is active.'}</div>
-            <div class="mb-3">
-              ${row('Plan', escapeHtml(plan.label) + ' · GH₵' + plan.price + ' per ' + plan.unit)}
-              ${proState.startedAt ? row('Last paid', escapeHtml(proPlanDateLabel(proState.startedAt))) : ''}
-              ${row(proState.cancelled ? 'Ends on' : 'Access until', end)}
-              ${row('Status', proState.cancelled ? 'Cancelled' : 'Active')}
-            </div>
-            <div class="text-xs text-gray-400 mb-3">Stittch Pro does not renew by itself, so you are never charged again unless you pay again. You can cancel at any time and keep access until the date above.</div>
-            <div class="mb-4">${usage}</div>
-            <div class="pro3-bar">
-              ${proState.cancelled
-                ? `<button onclick="closeCareerSubscribeSheet()" class="sheet-pill flex-1 py-3 rounded-2xl text-sm">Close</button><button onclick="proShowPlans()" class="sheet-pill sheet-pill-go flex-1 py-3 rounded-2xl text-sm">Subscribe again</button>`
-                : `<button onclick="proShowCancel()" class="sheet-pill flex-1 py-3 rounded-2xl text-sm">Cancel</button><button onclick="proShowPlans()" class="sheet-pill sheet-pill-go flex-1 py-3 rounded-2xl text-sm">Extend</button>`}
-            </div>`;
-        }
-        function proCancelHTML(){
-          const end = escapeHtml(proPlanDateLabel(proState.expiresAt));
-          return `
-            <div class="pro3-scrim" onclick="proShowManage()"></div>
-            <div class="pro3-sheet" role="dialog" aria-modal="true">
-              <div class="pro3-grab"></div>
-              <div class="pro3-sheet-text">You keep every Pro benefit until ${end}. After that your account goes back to the free plan. You can subscribe again whenever you like.</div>
-              <div class="flex gap-3">
-                <button onclick="proShowManage()" class="sheet-pill sheet-pill-go flex-1 py-3 rounded-2xl text-sm">Keep Pro</button>
-                <button id="pro-cancel-btn" onclick="confirmProCancel()" class="sheet-pill flex-1 py-3 rounded-2xl text-sm">Cancel it</button>
-              </div>
-            </div>`;
-        }
-        function proRender(){
-          const box = document.getElementById('careerSubscribeModalContent');
-          const modal = document.getElementById('careerSubscribeModal');
-          if (box && modal && !modal.classList.contains('hidden')) box.innerHTML = proSheetHTML(window.__proSheetReason || '');
-        }
-        function proShowPlans(){ proView = 'plans'; proRender(); }
-        function proShowCancel(){ proView = 'cancel'; proRender(); }
-        function proShowManage(){ proView = 'auto'; proRender(); }
-        async function confirmProCancel(){
-          const btn = document.getElementById('pro-cancel-btn');
-          if (btn) { btn.disabled = true; btn.style.opacity = '.6'; }
-          try {
-            const sb = getSupabaseClient();
-            const { data, error } = await sb.rpc('cancel_pro');
-            if (error || data !== true) throw new Error((error && error.message) || 'Could not cancel right now.');
-            await refreshProStatus();
-            proView = 'auto';
-            proRender();
-            openAppAlertModal('Cancelled. You keep Stittch Pro until ' + proPlanDateLabel(proState.expiresAt) + '.', 'Subscription cancelled');
-            if (typeof stgRefreshProRow === 'function') stgRefreshProRow();
-          } catch (err) {
-            if (btn) { btn.disabled = false; btn.style.opacity = ''; }
-            openAppAlertModal('Could not cancel right now. Please try again.', 'Not cancelled');
-          }
-        }
-        function proSheetHTML(reason){
-          const head = (typeof overlayHeader === 'function') ? `<div class="-mx-5" style="margin-left:-20px;margin-right:-20px;">${overlayHeader('Stittch Pro', 'var(--top-safe-pad)', 'closeCareerSubscribeSheet()')}</div>` : '';
-          let body;
-          if (isProActive() && proView !== 'plans') return `<div class="pro-page-body pro3">${proManageHTML()}${proView === 'cancel' ? proCancelHTML() : ''}</div>`;
-          return `<div class="pro-page-body pro4">${proPlansHTML(reason)}</div>`;
-        }
-        function proHeaderHTML(title){
-          return `<div class="ov-sticky-head pro-sticky-head flex items-center gap-4 pb-3" style="padding-top:20px;"><button type="button" onclick="closeCareerSubscribeSheet()" aria-label="Back">${gradIcon(IconBold('back','w-5 h-5'))}</button><div class="font-semibold text-lg font-display grad-text">${title}</div></div>`;
-        }
-        function proPlansHTML(reason){
-          const active = isProActive();
+        // Free accounts that reach a limit: say which one, with the way to get more
+        function openProSheet(feature){
           const why = {
-            mock_test: 'You have used this week\'s free mock tests.',
+            mock_test: 'You have used this week\'s 3 free mock tests.',
             ai_grade: 'You have used this week\'s free AI marking.',
-            arena: 'You have used this week\'s free Challenge Arena games.',
-            ai_generate: 'You have used this month\'s free upload-to-question sets.'
-          }[reason] || '';
-          const PI = {
-            mock_test: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/>',
-            ai_grade: '<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/>',
-            arena: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
-            ai_generate: '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>'
-          };
-          const rows = PRO_FEATURES.map(f => {
-            const u = proState.features && proState.features[f.key];
-            const sub = 'Free: ' + f.free + ' a ' + f.per + (u ? ' (' + u.used + ' of ' + f.free + ' used)' : '');
-            return `<div class="pro4-row">
-              <span class="pro4-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PI[f.key] || ''}</svg></span>
-              <div class="pro4-rm"><div class="pro4-rn">${f.label}</div><div class="pro4-rs">${sub}</div></div>
-              <span class="pro4-rv">${proPlanChoice === 'daily' ? (f.daily + ' a day') : (f.pro + ' a ' + f.per)}</span>
-            </div>`;
-          }).join('') + `<div class="pro4-row">
-              <span class="pro4-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M6 17v-3h12v3"/></svg></span>
-              <div class="pro4-rm"><div class="pro4-rn">Logoligi</div><div class="pro4-rs">Ask questions and study from your own sources. Free: ${TUTOR_CAPS.free[proPlanChoice] || TUTOR_CAPS.free.monthly} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</div></div>
-              <span class="pro4-rv">${(TUTOR_CAPS.pro[proPlanChoice] || TUTOR_CAPS.pro.monthly).toLocaleString('en-US')} a ${PRO_PLANS[proPlanChoice] ? PRO_PLANS[proPlanChoice].unit : 'month'}</span>
-            </div>`;
-          const chosen = PRO_PLANS[proPlanChoice] || PRO_PLANS.monthly;
-          const notes = { daily: '24 hours of Pro. No auto-renew.', weekly: '7 days of Pro. No auto-renew.', monthly: 'Pay month by month. Cancel any time.', yearly: 'About GH\u20b5' + Math.round(PRO_PLANS.yearly.price / 12) + ' a month. Billed once a year.' };
-          const tiles = ['daily', 'weekly', 'monthly'].map(id => { const p = PRO_PLANS[id]; return `<button type="button" onclick="setProPlan('${id}')" class="pro4-tile${proPlanChoice === id ? ' on' : ''}"><span class="pro4-tn">${p.label}</span><span class="pro4-tp">GH\u20b5${p.price}</span><span class="pro4-tu">per ${p.unit}</span></button>`; }).join('');
-          const blurb = active ? 'Your plan is active until ' + escapeHtml(proPlanDateLabel(proState.expiresAt)) + '.' : (why ? why + ' Pro gives you about ten times more.' : 'About ten times more Practice, Challenge Arena and Logoligi.');
-          return `
-            ${proHeaderHTML(active ? 'Extend your plan' : 'Pro subscription')}
-            <div class="pro4-card"><div class="pro4-price">GH\u20b5${chosen.price} <small>per ${chosen.unit}</small></div><div class="pro4-blurb">${blurb}</div></div>
-            <div class="pro4-tiles">${tiles}</div>
-            <div class="pro4-note">${notes[chosen.id] || ''}</div>
-            <div class="pro4-list">${rows}</div>
-            <div class="pro4-cta flex gap-3">
-              <button type="button" onclick="closeCareerSubscribeSheet()" class="sheet-pill flex-1 py-3 rounded-2xl text-sm">Not now</button>
-              <button id="pro-pay-btn" type="button" onclick="startProPayment()" class="sheet-pill sheet-pill-go flex-1 py-3 rounded-2xl text-sm">Subscribe</button>
-            </div>`;
-        }
-        function setProPlan(id){
-          if (!PRO_PLANS[id] || proPayBusy) return;
-          proPlanChoice = id;
-          const box = document.getElementById('careerSubscribeModalContent');
-          proRender();
-        }
-        async function openProSheet(reason){
-          // Once tokens are switched on, running out sends people to the token packs instead of the old plans sheet
-          if (window.__tokensLive && typeof openPayments === 'function') { openPayments('buy'); return; }
-          window.__proSheetReason = reason || '';
-          proView = 'auto';
-          const modal = document.getElementById('careerSubscribeModal');
-          const box = document.getElementById('careerSubscribeModalContent');
-          if (!modal || !box) return;
-          box.innerHTML = proSheetHTML(reason);
-          const wasHidden = modal.classList.contains('hidden');
-          modal.classList.add('pro-page');
-          modal.classList.remove('hidden');
-          try { modal.scrollTop = 0; box.parentElement.scrollTop = 0; } catch (e) {}
-          if (wasHidden && typeof pushModalBackHandler === 'function') pushModalBackHandler(fromPopState => closeCareerSubscribeSheet(fromPopState));
-          // fill in the live usage numbers once they arrive
-          refreshProStatus().then(() => proRender());
-        }
-        async function startProPayment(){
-          if (proPayBusy) return;
-          const plan = PRO_PLANS[proPlanChoice];
-          if (!plan) return;
-          const payEmail = String((typeof currentUserEmail !== 'undefined' && currentUserEmail) || '').trim();
-          if (!payEmail) { openAppAlertModal('Please sign in again to pay.', 'Payment unavailable'); return; }
-          proPayBusy = true;
-          try { await loadPaystackScript(); } catch (err) {
-            proPayBusy = false;
-            openAppAlertModal('Could not load the payment popup. Check your connection and try again.', 'Payment unavailable');
-            return;
-          }
-          function closeProPopup(fromPopState){ teardownPaystackPopup(fromPopState); proPayBusy = false; }
-          const reference = 'stitchpro_' + plan.id + '_' + Date.now();
-          const handler = window.PaystackPop.setup({
-            key: PAYSTACK_PUBLIC_KEY,
-            email: payEmail,
-            amount: plan.price * 100,
-            currency: 'GHS',
-            ref: reference,
-            metadata: { type: 'pro_subscription', plan: plan.id, user_id: (typeof currentUserId !== 'undefined' && currentUserId) || '' },
-            callback: function(response){
-              popModalBackHandler(false);
-              verifyProPayment(plan, response.reference);
-            },
-            onClose: function(){ closeProPopup(false); }
-          });
-          pushModalBackHandler(closeProPopup);
-          handler.openIframe();
-        }
-        async function verifyProPayment(plan, reference){
-          try {
-            const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('You need to be signed in to complete payment: please log in again.');
-            const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/paystack-verify`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken, 'apikey': SUPABASE_ANON_KEY },
-              body: JSON.stringify({ reference })
-            });
-            const data = await res.json();
-            if (!res.ok || data.error) throw new Error(data.error || 'Payment verification failed (' + res.status + ')');
-            if (!data.verified) throw new Error('We could not confirm this payment. If you were charged, contact support with reference ' + reference + '.');
-            proPayBusy = false;
-            closeCareerSubscribeSheet();
-            await refreshProStatus();
-            proView = 'auto';
-            openAppAlertModal('Stittch Pro is active until ' + proPlanDateLabel(proState.expiresAt) + '.', 'Payment confirmed');
-            if (typeof stgRefreshProRow === 'function') stgRefreshProRow();
-          } catch (err) {
-            proPayBusy = false;
-            window.reportError && window.reportError(err, { call: 'verifyProPayment', plan: plan.id });
-            openAppAlertModal(err.message || 'Payment verification failed. Please try again.', 'Payment not confirmed');
-          }
+            arena: 'You have used this week\'s 2 free Challenge Arena games.',
+            ai_generate: 'You have used this month\'s 3 free uploads into questions.'
+          }[feature] || 'You have reached the free limit.';
+          openAppConfirmModal('Get more with Stittch Pro?', why + ' Stittch Pro gives you about ten times more.', 'See plans', () => openPayments('buy'));
         }

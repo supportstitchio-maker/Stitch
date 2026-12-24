@@ -1561,7 +1561,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           } catch (err) {
             if (myToken !== examGradingToken) return;
             console.error('Written-answer grading failed:', err);
-            pending.forEach(({ i }) => { examWrittenGrades[i] = { correct: false, feedback: "Couldn't auto-grade this answer against the marking scheme -- please review it yourself." }; });
+            pending.forEach(({ i }) => { examWrittenGrades[i] = { correct: false, feedback: err && err.lowTokens ? err.message + ' Check this one against the marking scheme yourself.' : "Couldn't auto-grade this answer against the marking scheme -- please review it yourself." }; });
           }
           if (myToken !== examGradingToken) return;
           updateMockTestScoreHistoryAfterGrading();

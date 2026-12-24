@@ -1174,12 +1174,7 @@ try {
             return;
           }
           if (typeof canSendAIPrompt === 'function' && !canSendAIPrompt()) {
-            const window = (typeof aiPromptLimitWindowHit === 'function') ? aiPromptLimitWindowHit() : 'daily';
-            const windowMsg = window === 'monthly'
-              ? `You've used all your Stittch tokens for this month. They reset on the 1st.`
-              : window === 'weekly'
-              ? `You've used all your Stittch tokens for this week. They reset next week.`
-              : `You've used all your daily Stittch tokens for today. They reset tomorrow.`;
+            const windowMsg = aiLimitText('chat');
             aiChatMessages.push({ role:'user', text, attachments, voice: !!viaVoice });
             aiChatMessages.push({ role:'bot', text: windowMsg, promptLimit: true });
             persistAIChatAttachments(attachments);
@@ -3875,7 +3870,7 @@ try {
           return qs;
         }
 
-        // ---- the AI reader for files in any layout (uses the poster's Stittch tokens) ----
+        // ---- the AI reader for files in any layout (counts as one upload into questions for the person posting) ----
         async function courseAiParseQuestions(text){
           const system = 'You turn a teacher\'s question file into multiple-choice quiz questions. Reply with JSON only, no other text: ' +
             '{"questions":[{"text":"question","options":["option",...],"correct":index or null}]}. Keep the wording. Use 2 to 6 options. ' +
@@ -3921,7 +3916,7 @@ try {
           const dim = document.createElement('div'); dim.className = 'cc-sheet-dim'; dim.id = 'cc-sheet-dim'; dim.onclick = () => { closeCourseAddSheet(); courseQuizAiNo(); };
           const sh = document.createElement('div'); sh.className = 'cc-sheet cx-opt-sheet cqi-ask'; sh.id = 'cc-sheet';
           sh.innerHTML = '<div class="grab"></div><h3>Read this file with AI?</h3><p>' + (n ? 'Only ' + n + ' question' + (n === 1 ? '' : 's') + ' could be read with answers in the simple layout.' : "This file isn't in the simple layout, so the free reader couldn't find the questions.") +
-            ' Logoligi can read it in any layout. This uses some of your Stittch tokens.</p>' +
+            ' Logoligi can read it in any layout. This counts as one of your uploads into questions.</p>' +
             '<button type="button" class="go" onclick="closeCourseAddSheet();courseQuizAiYes()">Use AI</button><button type="button" class="no" onclick="closeCourseAddSheet();courseQuizAiNo()">' + (n ? 'Use the ' + n + ' found' : 'Cancel') + '</button>';
           document.body.appendChild(dim); document.body.appendChild(sh);
         }
@@ -13419,7 +13414,7 @@ try {
           };
           if (qs.length) { add(qs); return; }
           say('');
-          openAppConfirmModal('Let Stittch read it?', "We couldn't find numbered questions in this file. Logoligi can read it in any layout. This uses some of your Stittch tokens.", 'Read with AI', async () => {
+          openAppConfirmModal('Let Stittch read it?', "We couldn't find numbered questions in this file. Logoligi can read it in any layout. This counts as one of your uploads into questions.", 'Read with AI', async () => {
             say('<span class="cx-btn-spin dk"></span>Stittch is reading your file...');
             try { qs = await courseAiParseQuestions(text); } catch (err) { qs = []; }
             if (qs.length) add(qs); else { say(''); openAppAlertModal("We couldn't find any questions in that file."); }

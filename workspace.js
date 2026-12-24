@@ -1052,25 +1052,11 @@
   })();
   window.wsGo = function(k){ if (document.body.classList.contains('ws-focus')) { document.body.classList.remove('ws-focus'); var fx = document.getElementById('ws-focus-x'); if (fx) fx.remove(); } if (k === 'tutor') { if (window.TC) TC.open(); return; } if (wsLayerBase) layerClose(false); view = k === 'spaces' ? 'spaces' : 'courses'; if (typeof currentTab !== 'undefined' && currentTab !== 2) { var keepV = view; switchTab(2); view = keepV; } render(); var s = $('screen'); if (s) s.scrollTop = 0; railMark(); };
   /* Desktop rail: highlight the Workspace page that is showing (Home, Tutor or Courses) */
+  /* The number of questions left is shown on the phone Studio page: keep it right without redrawing the page */
   function wsCredits(){
-    try {
-      var n = document.getElementById('dnav-credits-n'); if (!n || typeof remainingAIPromptsToday !== 'function') return;
-      if (typeof payLoad === 'function' && window.payState && !window.payState.loaded && !window.payState.loading) payLoad();
-      if (window.payState && window.payState.loaded && !window.payState.missing) {
-        var bal = window.payState.balance, pb = document.getElementById('dnav-credits-bar'), ps = document.getElementById('dnav-credits-s');
-        n.textContent = bal.toLocaleString('en-US');
-        if (pb) pb.style.width = Math.max(0, Math.min(100, Math.round(bal / 500 * 100))) + '%';
-        if (ps) ps.textContent = 'Never expire. Tap to top up';
-        return;
-      }
-      var left = remainingAIPromptsToday(), bar = document.getElementById('dnav-credits-bar'), sub = document.getElementById('dnav-credits-s');
-      if (left === Infinity) { n.textContent = '\u221e'; if (bar) bar.style.width = '100%'; if (sub) sub.textContent = 'No limit on your plan'; return; }
-      n.textContent = String(left);
-      var cap = (typeof AI_PROMPT_LIMITS !== 'undefined' && AI_PROMPT_LIMITS.daily) || 30;
-      if (bar) bar.style.width = Math.max(0, Math.min(100, Math.round(left / cap * 100))) + '%';
-      if (sub) sub.textContent = 'Refills every day';
-    } catch(e){}
+    try { var b = document.querySelector('.mr-bal'), l = payLimit('chat'); if (b && l) b.textContent = l.left + ' left today'; } catch(e){}
   }
+  window.wsProChanged = wsCredits;
   window.wsCredits = wsCredits;
   /* Learning sub-navigation in the rail: text only; the one that is open is highlighted */
   var subClicked = '';
@@ -2794,12 +2780,12 @@
     return '<div class="ws-comp" id="ws-comp"><div class="ws-chips" id="ws-chips">' + chipsHTML() + '</div>' +
       '<div class="ws-cl"><button class="ws-ci" onclick="document.getElementById(\'ws-file\').click()" aria-label="Attach files">' + I('clip', 22) + '</button>' +
       '<button type="button" class="ws-deep' + (T.deep ? ' on' : '') + '" id="ws-deep" onclick="wsDeep()" aria-pressed="' + (T.deep ? 'true' : 'false') + '" aria-label="Deep answer">' + IC_DEEP + '<span>Deep</span></button></div>' +
-      '<div class="ws-deepnote' + (T.deep ? ' on' : '') + '" id="ws-deepnote">' + IC_INFO + '<span>Deep answer: stronger for hard maths and proofs \u00b7 about ' + costOf('chat_deep') + '\u2013' + (costOf('chat_deep') + 1) + ' tokens</span></div>' +
+      '<div class="ws-deepnote' + (T.deep ? ' on' : '') + '" id="ws-deepnote">' + IC_INFO + '<span>Deep answer: stronger for hard maths and proofs</span></div>' +
       '<textarea id="ws-in" rows="1" placeholder="Ask Logoligi anything..." oninput="wsGrow()" onkeydown="wsKey(event)"></textarea>' +
       '<button class="ws-main" id="ws-main" data-mode="mic" onclick="wsMain()" aria-label="Voice">' + I('mic', 22) + '</button></div>';
   }
-  /* ----- Deep answer: one reply from the stronger model (priced on the server from token_costs.chat_deep).
-     It switches itself off after that answer so nobody spends extra tokens by accident. ----- */
+  /* ----- Deep answer: one reply from the stronger model (part of Stittch Pro, with its own daily limit).
+     It switches itself off after that answer so nobody uses one up by accident. ----- */
   var IC_DEEP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>';
   var IC_INFO = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
   function updateDeep(){
@@ -2807,41 +2793,25 @@
     if (b) { b.classList.toggle('on', !!T.deep); b.setAttribute('aria-pressed', T.deep ? 'true' : 'false'); }
     if (n) n.classList.toggle('on', !!T.deep);
   }
-  window.wsDeep = function(){ T.deep = !T.deep; updateDeep(); };
-
-  /* ----- Token prices: read from token_costs (the same table the server charges from), with the current prices as a fallback ----- */
-  var COSTS = { chat: 1, chat_deep: 3, chat_image: 1, ai_generate: 2, ai_grade: 1, audio_overview: 3, video_overview: 4, talk: 1 };
-  var costsLoaded = false;
-  function costOf(k){ return COSTS[k] != null ? COSTS[k] : 1; }
-  function loadCosts(){
-    if (costsLoaded) return; costsLoaded = true;
-    try {
-      var sb = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null; if (!sb) { costsLoaded = false; return; }
-      sb.from('token_costs').select('action,cost').then(function(r){
-        if (!r || r.error || !Array.isArray(r.data)) { costsLoaded = false; return; }
-        var changed = false;
-        r.data.forEach(function(x){ if (x && x.action && COSTS[x.action] !== x.cost) { COSTS[x.action] = x.cost; changed = true; } });
-        if (changed) { try { if (!$('ws-in') || !$('ws-in').value) render(); } catch(e){} }
-      });
-    } catch(e){ costsLoaded = false; }
+  /* Free accounts do not have deep answers: offer Stittch Pro instead of switching it on */
+  function deepOK(){
+    var l = payLimit('chat_deep'); if (!l || l.left > 0) return true;
+    if (l.pro) toast('No deep answers left today', aiLimitText('chat_deep')); else openAppConfirmModal('Get deep answers with Stittch Pro?', 'A deep answer is thought through more, for hard maths and proofs. Pro gives you ' + l.paid + ' a day.', 'See plans', function(){ openPayments('buy'); });
+    return false;
   }
-  function tk(n){ return n + (n === 1 ? ' token' : ' tokens'); }
-  function costPill(txt, free){ return '<span class="ws-cost' + (free ? ' free' : '') + '">' + txt + '</span>'; }
+  function deepLeft(){ var l = payLimit('chat_deep'); return l ? 'You have ' + l.left + ' left today.' : ''; }
+  window.wsDeep = function(){ if (!T.deep && !deepOK()) return; T.deep = !T.deep; updateDeep(); };
+
+  /* ----- What is left of each limit (the server keeps the count) ----- */
+  function costPill(txt){ return '<span class="ws-cost">' + txt + '</span>'; }
   window.wsPrices = function(){
-    loadCosts();
-    var row = function(a, b, c, free){ return '<div class="ws-prow"><div class="tx"><b>' + a + '</b><small>' + b + '</small></div>' + costPill(c, free) + '</div>'; };
-    sheet('<div class="ws-ptitle">What things cost</div>' +
-      row('Ask a question', 'Normal answer', tk(costOf('chat'))) +
-      row('Deep answer', 'Stronger for hard maths and proofs', 'from ' + costOf('chat_deep')) +
-      row('Question with a photo', 'Snap a page or a problem', tk(costOf('chat_image'))) +
-      row('Talk to Logoligi', 'Hands-free voice', costOf('talk') + ' per reply') +
-      row('Audio overview', 'Logoligi explains your notes out loud', tk(costOf('audio_overview'))) +
-      row('Video lesson', 'Narrated slides to watch', tk(costOf('video_overview'))) +
-      row('Quiz and flashcards', 'Made from each source', costOf('ai_generate') + ' per source') +
-      row('Summary or diagram', 'From your sources', tk(costOf('chat'))) +
-      row('AI marking', 'Written answers in a quiz', tk(costOf('ai_grade'))) +
-      row('Saved overviews', 'Replay any time', 'Free', true) +
-      '<p class="ws-pnote">Very long chats or very big uploads can use a little more. Your 10 free tokens refresh every day.</p>');
+    var on = { day: ' today', week: ' this week', month: ' this month' };
+    var rows = (window.PAY_LIMITS || []).map(function(x){
+      var l = payLimit(x.k), none = l && !l.limit;
+      return '<div class="ws-prow"><div class="tx"><b>' + x.label + '</b><small>' + (none ? 'With Stittch Pro' : (l ? l.limit : x.free) + ' a ' + x.per) + '</small></div>' + costPill(none ? 'Pro' : l ? l.left + ' left' + on[x.per] : x.free + ' a ' + x.per) + '</div>';
+    }).join('');
+    sheet('<div class="ws-ptitle">Your limits</div>' + rows +
+      '<p class="ws-pnote">Photos, voice replies, summaries, audio overviews and video lessons each count as one question. A very long chat or a very big upload can count as more than one.</p>');
   };
 
   window.wsDropChip = function(id){ T.chips = T.chips.filter(function(k){ return k !== id; }); updateChips(); };
@@ -2891,11 +2861,10 @@
     var i = $('ws-in'); var q = i ? i.value.trim() : ''; if (!q || T.busy) return;
     wsStopMic(); stopSay();
     if (needSrc()) return;
-    /* Same daily / weekly / monthly Stittch prompts as Stittch Bot. The server enforces them too; this just answers faster. */
+    /* The server keeps the count of questions; this just answers faster when they are used up. */
     try {
       if (typeof canSendAIPrompt === 'function' && !canSendAIPrompt()) {
-        var win = (typeof aiPromptLimitWindowHit === 'function') ? aiPromptLimitWindowHit() : 'daily';
-        toast('Logoligi limit reached', win === 'monthly' ? 'You have used all your prompts for this month. They reset on the 1st.' : win === 'weekly' ? 'You have used all your prompts for this week. They reset next week.' : 'You have used all your prompts for today. They reset tomorrow.');
+        if (window.payState && window.payState.pro) toast('That is all for today', aiLimitText('chat')); else aiLimitOffer('chat');
         return;
       }
     } catch(e){}
@@ -3061,8 +3030,8 @@
     var m = document.createElement('div'); m.id = 'ws-menu'; m.className = 'ws-menu';
     m.style.top = (r.bottom + 4) + 'px'; m.style.right = Math.max(10, window.innerWidth - r.right) + 'px';
     m.innerHTML = '<button onclick="wsMenuClose();wsTab(\'studio\')">' + I('studio', 20) + 'Studio</button>' +
-      '<button onclick="wsMenuClose();wsOpenSub(\'audio\')">' + I('wave', 20) + 'Audio overview' + costPill(tk(costOf('audio_overview'))) + '</button>' +
-      '<button onclick="wsMenuClose();wsPrices()">' + I('card', 20) + 'Token prices</button><hr>' +
+      '<button onclick="wsMenuClose();wsOpenSub(\'audio\')">' + I('wave', 20) + 'Audio overview</button>' +
+      '<button onclick="wsMenuClose();wsPrices()">' + I('card', 20) + 'Your limits</button><hr>' +
       '<button onclick="wsDrawer()">' + IC_HIST + 'History</button>' +
       '<button onclick="wsDrawer(true)">' + I('search', 20) + 'Search</button>' +
       '<button onclick="wsExportChat()">' + I('dl', 20) + 'Export chat</button>' +
@@ -3198,9 +3167,7 @@
   /* ----- Studio ----- */
   function studioHTML(){
     var cc = counts(), cards = cc.cards, decks = matList().filter(function(x){ return matsOf(x); }).length;
-    loadCosts();
-    var PR = { summary: tk(costOf('chat')), diagrams: tk(costOf('chat')), cheat: tk(costOf('chat')), flashcards: costOf('ai_generate') + ' / source', practice: costOf('ai_generate') + ' / source', talk: costOf('talk') + ' / reply', video: tk(costOf('video_overview')), saved: 'Free' };
-    var t = function(k, ic, c, bg, a, b){ return '<button class="ws-st" style="--tc:' + c + '" onclick="wsOpenSub(\'' + k + '\')"><span class="ic">' + I(ic, 22) + '</span>' + (PR[k] ? costPill(PR[k], k === 'saved') : '') + '<span><b>' + a + '</b><small>' + b + '</small></span></button>'; };
+    var t = function(k, ic, c, bg, a, b){ return '<button class="ws-st" style="--tc:' + c + '" onclick="wsOpenSub(\'' + k + '\')"><span class="ic">' + I(ic, 22) + '</span>' + '<span><b>' + a + '</b><small>' + b + '</small></span></button>'; };
     return '<div class="ws-h2" style="margin-top:6px">Studio</div><div class="ws-stu">' +
       t('summary', 'lines', '#14804a', 'rgba(31,164,99,.14)', 'Summary', 'Key points in 1 min') + t('diagrams', 'tree', '#1673cc', 'rgba(30,144,255,.13)', 'Diagrams', 'Illustrated concepts') +
       t('saved', 'folder', '#6a4fd8', 'rgba(139,108,240,.15)', 'Saved', (function(){ ovSavedLoad(false); var n = (T.ovs || []).length, a = savedSums().length + T.diagrams.length; var bits = [], ps = function(k, w){ if (k) bits.push(k + ' ' + w + (k === 1 ? '' : 's')); }; ps(savedSums().length, 'summary'.replace(/y$/, '')); ps(T.diagrams.length, 'illustration'); ps(n, 'overview'); bits = bits.map(function(b){ return b.replace(/^(\d+) summar(s?)$/, function(m, k, pl){ return k + (pl ? ' summaries' : ' summary'); }); }); return (a + n) ? bits.slice(0, 2).join(' \u00b7 ') + (bits.length > 2 ? ' +' : '') : 'Summaries, illustrations, overviews'; })()) + t('flashcards', 'card', '#c4481f', 'rgba(247,119,74,.16)', 'Flashcards', cards ? cards + ' cards \u00b7 ' + decks + ' decks' : 'Made from your sources') + t('practice', 'pen', '#a0690a', 'rgba(245,158,11,.17)', 'Quiz', (cc.q ? cc.q + ' questions' : 'Mock tests from sources')) + t('cheat', 'book', '#b4286f', 'rgba(224,72,140,.14)', 'Quick revision', 'Everything on one page') +
@@ -3248,7 +3215,7 @@
     var last = null;
     for (var t = 0; t < 2; t++) {
       try { var g = await generateStudyMaterials(s.text, s.name); if (!g.flashcards.length && !g.questions.length) throw new Error('Nothing came back from that source.'); T.mats[s.id] = g; liveRender(); return; }
-      catch(e){ last = e; if (e && /too many|limit|signed in|session/i.test(e.message || '')) break; }
+      catch(e){ last = e; if (e && (e.lowTokens || /too many|limit|signed in|session/i.test(e.message || ''))) break; }
     }
     T.mats[s.id] = { err: (last && last.message && !/JSON|token|position/i.test(last.message)) ? last.message : 'Could not write material for this source. Try again.' }; liveRender();
   }
@@ -3913,7 +3880,7 @@
   };
 
   /* Saved audio overviews and video lessons (Supabase table tutor_overviews, written by tutor-media).
-     The list is loaded without the scripts; a script is fetched when it is opened, and replaying costs no tokens. */
+     The list is loaded without the scripts; a script is fetched when it is opened, and replaying one uses nothing. */
   T.ovs = null; T.ovsBusy = false; T.ovsErr = '';
   async function ovSavedLoad(force){
     if (T.ovsBusy || (T.ovs && !force)) return;
@@ -4507,7 +4474,7 @@
   /* What the Logoligi chat (tutor-chat.js) uses from here */
   window.WSX = { T: T, srcs: srcs, readable: readable, matList: matList, matsOf: matsOf, makeMats: makeMats, nm: nm, chatCtx: chatCtx, SYS: SYS, SUMSYS: SUMSYS, DIAG_FMT: DIAG_FMT, stripDiag: stripDiag, jparse: jparse,
     normDiag: normDiag, saveDiagram: saveDiagram, diagHTML: diagHTML, rich: rich, plain: plain, persist: wsPersistChat, sessList: sessList, sessTitle: sessTitle, saveNow: wsSaveDeleteNow, genSummary: genSummary, genExtras: genExtras, sumKey: sumKey,
-    savedSums: savedSums, SAVED_KEY: SAVED_KEY, lget: lget, lset: lset, costOf: costOf, tk: tk, loadCosts: loadCosts, toBank: toBank, ovFromServer: function(k, o){ return ovFromServer(k, o); }, ovVisual: function(v){ return ovVisual(v); }, ovSavedLoad: ovSavedLoad,
+    savedSums: savedSums, SAVED_KEY: SAVED_KEY, lget: lget, lset: lset, deepOK: deepOK, deepLeft: deepLeft, toBank: toBank, ovFromServer: function(k, o){ return ovFromServer(k, o); }, ovVisual: function(v){ return ovVisual(v); }, ovSavedLoad: ovSavedLoad,
     say: function(t, o, d){ return say(t, o, d); }, sayStop: function(t){ sayStop(t); }, unlock: voUnlock, canSay: function(){ return !!(window.Audio || window.speechSynthesis); }, stopSay: stopSay, prefs: function(){ return LP; }, ovStyle: function(){ return OV_STYLE[LP.style] || 'friendly'; },
     SR: function(){ return SRX(); }, liveLevel: function(){ return vmLevel(); }, liveOn: function(){ return LV.on; }, liveStop: function(){ if (LV.on) window.lvOrb(); }, firstName: firstName, fileToBase64: function(f){ return fileToBase64(f); }, credits: wsCredits, classes: classes, saveFile: function(b, n){ return wsSaveFile(b, n); } };
   window.renderStudy = function(){ render(); };
@@ -4893,7 +4860,7 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
       '<div class="ov-comp" id="ov-comp"><textarea id="ov-in" class="bg-transparent" rows="1" placeholder="' + (OV.kind === 'video' ? 'Ask while you watch...' : 'Ask while you listen...') + '" oninput="ovGrow()" onkeydown="ovKey(event)"></textarea><button class="ov-mainb" id="ov-main" data-mode="mic" onclick="ovMain()" aria-label="Voice">' + I('mic', 22) + '</button></div>';
     document.body.appendChild(d); fsPush();
   }
-  /* Audio overview and Video lesson are written by the Supabase function tutor-media (prices from token_costs,
+  /* Audio overview and Video lesson are written by the Supabase function tutor-media (each counts as a question,
      saved to tutor_overviews). Its answer is turned into the shapes this player already uses. */
   var OV_STYLE = { simple: 'simple', steps: 'friendly', exam: 'exam' };
   function ovFromServer(kind, o){

@@ -132,32 +132,27 @@
     return '<div class="dr-prac"><div>' + l.innerHTML + '</div><div class="dr-box">' + r.innerHTML + '</div></div>';
   });
 
-  /* ---------- Tokens and payments: packs on the left, what you will pay on the right ---------- */
+  /* ---------- Stittch Pro: plans on the left, what you will pay on the right ---------- */
   var CED = '\u20b5';
-  function nf(n){ return Number(n || 0).toLocaleString('en-US'); }
   function sumRows(){
     var P = window.payState, p = PAY_PACKS.find(function(x){ return x.id === P.pack; }) || PAY_PACKS[1], r = function(a, b){ return '<div class="k"><span>' + a + '</span><b>' + b + '</b></div>'; };
-    return '<small>You have</small><strong>' + nf(P.balance) + '</strong><small>tokens. They never expire.</small><hr>' + r(esc(p.name) + ' pack', nf(p.tokens) + ' tokens') + r('After this', nf(Number(P.balance || 0) + p.tokens) + ' tokens') + r('To pay', 'GH' + CED + p.price) +
-      '<button type="button" id="pay-buy-btn" class="dr-b1" onclick="payStart(this)"' + (P.missing ? ' aria-disabled="true"' : '') + '>Buy ' + nf(p.tokens) + ' tokens</button><small>Every study tool shows its price before you use it.</small>';
+    var from = P.pro && P.expiresAt ? new Date(P.expiresAt) : new Date(); if (p.id === 'yearly') from.setFullYear(from.getFullYear() + 1); else from.setDate(from.getDate() + p.days);
+    return '<small>Your plan</small><strong>' + (P.pro ? 'Pro' : 'Free') + '</strong>' + (P.pro ? '<small>Until ' + payUntil(P.expiresAt) + '</small>' : '') + '<hr>' + r('Stittch Pro', esc(p.name)) + r('Active until', payUntil(from)) + r('To pay', 'GH' + CED + p.price) +
+      '<button type="button" id="pay-buy-btn" class="dr-b1" onclick="payStart(this)"' + (P.missing ? ' aria-disabled="true"' : '') + '>' + payBuyLabel() + '</button><small>Pay with mobile money or card. It never renews by itself.</small>';
   }
   onDesk('paymentsHTML', function(old){
     var P = window.payState; if (!P || !window.PAY_PACKS) return;
-    var parts = [['Settings', "openOverlay('profileMenu')"], ['Tokens and payments']], t, c;
-    if (P.tab === 'history') {
-      t = T(old()); c = t.content.querySelector('.ws-crumb b'); if (c) c.textContent = 'Tokens and payments';
-      var s = t.content.querySelector('.pay-subtitle'); if (s) s.remove(); return t.innerHTML;
-    }
-    var html = headed(S.paymentsHTML(old), parts); t = T(html); c = t.content.querySelector('.mr-pg');
-    var foot = t.content.querySelector('.mr-foot'); if (foot) foot.remove();
+    var t = T(headed(S.paymentsHTML(old), [['Settings', "openOverlay('profileMenu')"], ['Stittch Pro']])), c = t.content.querySelector('.mr-pg'), foot = t.content.querySelector('.mr-foot'); if (foot) foot.remove();
     if (P.tab === 'buy') {
-      var bal = c.querySelector('.mr-bigbal'); if (bal) bal.remove();
-      var hp = c.lastElementChild; if (hp && hp.classList.contains('mr-help')) hp.remove();
-      var pk = c.querySelector('.pay-packs'), w = document.createElement('div'); w.className = 'dr-pay';
-      pk.before(w); w.appendChild(pk); w.insertAdjacentHTML('beforeend', '<aside class="dr-box dr-sum" id="dr-paysum">' + sumRows() + '</aside>');
+      c.querySelectorAll('.mr-prost,.mr-payn').forEach(function(e){ e.remove(); });
+      var l = document.createElement('div'), w = document.createElement('div'), tabs = c.querySelector('.mr-chips'), n = tabs.nextElementSibling; w.className = 'dr-pay';
+      while (n) { var nx = n.nextElementSibling; l.appendChild(n); n = nx; }
+      w.appendChild(l); w.insertAdjacentHTML('beforeend', '<aside class="dr-box dr-sum" id="dr-paysum">' + sumRows() + '</aside>'); c.appendChild(w);
     }
     return t.innerHTML;
   });
-  onDesk('paySetPack', function(old, id){ old(id); var e = document.getElementById('dr-paysum'); if (e) e.innerHTML = sumRows(); return null; });
+  onDesk('paySetPack', function(old, id){ old(id); var e = document.getElementById('dr-paysum'); if (e && !P_busy()) e.innerHTML = sumRows(); return null; });
+  function P_busy(){ return !!(window.payState && window.payState.busy); }
 
   /* ---------- My activity ---------- */
   onDesk('profileAnalyticsHTML', function(old, embed){

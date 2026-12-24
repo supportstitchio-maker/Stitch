@@ -566,7 +566,6 @@
   var WAVE = '<svg class="wv" viewBox="0 0 350 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14C60-6 110 2 170 14s120 14 180-6v32H0z"/></svg>';
   function tool(go, icon, label){ return '<button class="ws-tool mr-tool" onclick="' + go + '">' + ic(icon, 22) + '<span>' + label + '</span></button>'; }
   function hw(k){ return ic({ home: 'house', tutor: 'tutor', courses: 'book' }[k], 22) + '<span>' + { home: 'Home', tutor: 'Logoligi', courses: 'Courses' }[k] + '</span>'; }
-  function balance(){ try { var b = window.payState && window.payState.balance; return typeof b === 'number' ? b : null; } catch (e) { return null; } }
   var libQ = '', libF = 'all';
   function kindOf(x){ var e = String(x.ext || '').toLowerCase(); return /pdf/.test(e) ? 'pdf' : /doc/.test(e) ? 'word' : /ppt/.test(e) ? 'slides' : 'other'; }
   var libSrc = [];
@@ -590,14 +589,14 @@
     mic: function(){ return '<button class="ws-circ" onclick="wsTalk()" aria-label="Talk to Logoligi">' + ic('mic', 22) + '</button>'; },
     dock: hw,
     studio: function(o){
-      var tk = function(n){ return n + (Number(n) === 1 ? ' token' : ' tokens'); }, bal = balance();
-      var t = function(k, i, cost, a, b){ return '<button type="button" class="mr-st" onclick="wsOpenSub(\'' + k + '\')"><span class="h">' + ic(i, 23) + '<em>' + cost + '</em></span><b>' + a + '</b><small>' + b + '</small></button>'; };
-      return (bal === null ? '' : '<button type="button" class="mr-bal" onclick="openPayments()">' + tk(bal) + '</button>') +
+      var lim = window.payLimit && payLimit('chat');
+      var t = function(k, i, a, b){ return '<button type="button" class="mr-st" onclick="wsOpenSub(\'' + k + '\')"><span class="h">' + ic(i, 23) + '</span><b>' + a + '</b><small>' + b + '</small></button>'; };
+      return (lim ? '<button type="button" class="mr-bal" onclick="wsPrices()">' + lim.left + ' left today</button>' : '') +
         '<div class="mr-using">' + ic('files', 20) + '<b>' + (o.sources ? 'Using ' + o.sources + (o.sources === 1 ? ' source' : ' sources') : 'No sources yet') + '</b><button type="button" onclick="wsSources()">' + (o.sources ? 'Change' : 'Add one') + '</button></div>' +
-        '<div class="mr-stu">' + t('summary', 'lines', tk(o.chat), 'Summary', 'Key points in a minute') + t('diagrams', 'flow', tk(o.chat), 'Diagram', 'See how it connects') +
-        t('flashcards', 'cards', o.gen + ' a source', 'Flashcards', 'Made from your notes') + t('practice', 'quiz', o.gen + ' a source', 'Quiz', 'Mock test, marked') +
-        t('talk', 'mic', o.talk + ' a reply', 'Talk to Logoligi', 'Hands-free lesson') + t('video', 'circlePlay', tk(o.video), 'Video lesson', 'Narrated slides') +
-        t('cheat', 'zap', tk(o.chat), 'Quick revision', 'Everything on one page') + t('saved', 'bookmark', 'Free', 'Saved', o.saved ? o.saved + (o.saved === 1 ? ' thing' : ' things') + ' you made' : 'All you have made') + '</div>';
+        '<div class="mr-stu">' + t('summary', 'lines', 'Summary', 'Key points in a minute') + t('diagrams', 'flow', 'Diagram', 'See how it connects') +
+        t('flashcards', 'cards', 'Flashcards', 'Made from your notes') + t('practice', 'quiz', 'Quiz', 'Mock test, marked') +
+        t('talk', 'mic', 'Talk to Logoligi', 'Hands-free lesson') + t('video', 'circlePlay', 'Video lesson', 'Narrated slides') +
+        t('cheat', 'zap', 'Quick revision', 'Everything on one page') + t('saved', 'bookmark', 'Saved', o.saved ? o.saved + (o.saved === 1 ? ' thing' : ' things') + ' you made' : 'All you have made') + '</div>';
     },
     library: function(s){
       libSrc = s;
@@ -800,51 +799,54 @@
     return t.innerHTML;
   });
 
-  /* ---------- Tokens and payments ---------- */
+  /* ---------- Stittch Pro ---------- */
   var CED = '\u20b5';
   function nf(n){ return Number(n || 0).toLocaleString('en-US'); }
   function head(title){ return overlayHeader(title, '20px', null, null, { hideOnScroll: true, right: true }); }
   function whenOf(ms){ var d = new Date(ms), now = new Date(), t = new Date(); t.setDate(t.getDate() - 1); return isNaN(d) ? '' : d.toDateString() === now.toDateString() ? 'today' : d.toDateString() === t.toDateString() ? 'yesterday' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); }
-  function buyLabel(p){ return 'Buy ' + nf(p.tokens) + ' tokens for GH' + CED + p.price; }
+  // Free and Pro side by side, with the numbers the server uses
+  function limitTable(S){
+    var say = function(n, per){ return n ? n + ' a ' + per : 'None'; };
+    return '<div class="mr-lim"><div class="h"><span></span><span>Free</span><b>Pro</b></div>' + window.PAY_LIMITS.map(function(x){
+      var f = S.features[x.k] || {}, per = f.period || x.per;
+      return '<div><span>' + x.label + '</span><span>' + say(f.free == null ? x.free : f.free, per) + '</span><b>' + say(f.pro == null ? x.pro : f.pro, per) + '</b></div>';
+    }).join('') + '</div>';
+  }
   onPhone('paymentsHTML', function(old){
-    var S = window.payState, P2 = window.PAY_PACKS, full = old(); if (!S || !P2) return full;
-    var tabs = '<div class="mr-chips" role="tablist">' + [['buy', 'Buy tokens'], ['rewards', 'Rewards'], ['history', 'History']].map(function(x){ return '<button type="button" role="tab" aria-selected="' + (S.tab === x[0]) + '" class="pay-tab ' + (S.tab === x[0] ? 'on' : '') + '" onclick="paySetTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
-    var note = !S.loaded ? '<div class="mr-help" style="margin-top:14px">Loading your balance.</div>' : S.missing ? '<div class="mr-help" style="margin-top:14px">Tokens are not on for your account yet.</div>' : '', body = '', foot = '';
+    var S = window.payState, P2 = window.PAY_PACKS; if (!S || !P2) return old();
+    var tabs = '<div class="mr-chips" role="tablist">' + [['buy', 'Plans'], ['rewards', 'Rewards'], ['history', 'History']].map(function(x){ return '<button type="button" role="tab" aria-selected="' + (S.tab === x[0]) + '" class="pay-tab ' + (S.tab === x[0] ? 'on' : '') + '" onclick="paySetTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
+    var note = !S.loaded ? '<div class="mr-help" style="margin-top:14px">Loading your plan.</div>' : S.missing ? '<div class="mr-help" style="margin-top:14px">Your plan could not load. Check your connection and open this page again.</div>' : '', body = '', foot = '';
     if (S.tab === 'buy') {
-      var cur = P2.find(function(p){ return p.id === S.pack; }) || P2[1];
-      body = '<div class="mr-bigbal"><b>' + nf(S.balance) + '</b><span>tokens left. They never expire.</span></div><div class="mr-sec">Choose a pack</div><div class="pay-packs" role="radiogroup">' + P2.map(function(p){
+      if (S.loaded && !S.missing) note = '<div class="mr-prost">' + (S.pro ? 'You have Stittch Pro until ' + payUntil(S.expiresAt) + '. If you pay now, the new time is added after that.' : 'You are on the free plan. Pro gives you more of Logoligi and your study tools.') + '</div>';
+      body = '<div class="mr-sec">Choose a plan</div><div class="pay-packs" role="radiogroup">' + P2.map(function(p){
         var on = p.id === S.pack;
-        return '<div class="pay-pack mr-pack' + (on ? ' on' : '') + '" onclick="paySetPack(\'' + p.id + '\')" role="radio" aria-checked="' + on + '" tabindex="0"><i></i><div><b>' + esc(p.name) + '</b><small>' + nf(p.tokens) + ' tokens</small></div><div class="p"><b>GH' + CED + p.price + '</b><small>' + CED + (p.price / p.tokens).toFixed(2) + ' each</small></div></div>';
-      }).join('') + '</div><div class="mr-help" style="margin-top:12px">Every study tool shows its price before you use it.</div>';
-      foot = '<div class="mr-foot fix"><button type="button" id="pay-buy-btn" class="mr-b1" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>' + buyLabel(cur) + '</button></div>';
+        return '<div class="pay-pack mr-pack' + (on ? ' on' : '') + '" onclick="paySetPack(\'' + p.id + '\')" role="radio" aria-checked="' + on + '" tabindex="0"><i></i><div><b>' + esc(p.name) + '</b><small>' + esc(p.note) + '</small></div><div class="p"><b>GH' + CED + p.price + '</b><small>' + p.len + '</small></div></div>';
+      }).join('') + '</div><div class="mr-sec">What you get</div>' + limitTable(S) +
+        '<div class="mr-help mr-fine">Photos, voice replies, summaries, audio overviews and video lessons each count as a question to Logoligi. A very long chat or a very big upload can count as more than one.</div>' +
+        '<div class="mr-help mr-payn">Pay with mobile money or card. It never renews by itself.</div>';
+      foot = '<div class="mr-foot fix"><button type="button" id="pay-buy-btn" class="mr-b1" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>' + payBuyLabel() + '</button></div>';
     } else if (S.tab === 'rewards') {
-      var t = T(full), tix = t.content.querySelector('.pay-tixgrid'), locked = !!(S.rw && !S.rw.unlocked);
-      body = '<div class="mr-sec">Have a token code?</div><div class="mr-code"><input id="pay-code-in" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="32" placeholder="Enter code" value="' + esc(S.codeInput) + '" oninput="payCodeInput(this.value)" onkeydown="if(event.key===\'Enter\')payRedeemCode()"><button type="button" onclick="payRedeemCode(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Redeem</button></div>' +
-        '<div class="mr-sec">Tasks' + (S.earned ? '<span>' + nf(S.earned) + ' tokens earned</span>' : '') + '</div>' +
+      var locked = !!(S.rw && !S.rw.unlocked);
+      body = '<div class="mr-sec">Have a code?</div><div class="mr-code"><input id="pay-code-in" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="32" placeholder="Enter code" value="' + esc(S.codeInput) + '" oninput="payCodeInput(this.value)" onkeydown="if(event.key===\'Enter\')payRedeemCode()"><button type="button" onclick="payRedeemCode(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Redeem</button></div>' +
+        '<div class="mr-sec">Tasks</div>' +
         (S.tasks.length ? S.tasks.map(function(k){
-          var done = Math.min(k.progress || 0, k.goal), pct = Math.round(done / k.goal * 100), short = S.rw && S.rw.unlocked && S.rw.remaining < k.tokens;
-          var act = k.status === 'claimed' ? '<em>Claimed</em>' : k.status === 'ready' ? (locked || short ? '<button type="button" class="off" onclick="payWhy(this,\'' + (locked ? 'locked' : 'short') + '\')">' + (locked ? 'Locked' : 'Needs more tokens') + '</button>' : '<button type="button" onclick="payClaimTask(\'' + escapeForJsAttr(String(k.id)) + '\',this)">Claim</button>') : '';
-          return '<div class="mr-task"><div class="h"><div><b>' + esc(k.title) + '</b><small>' + (k.status === 'claimed' ? 'Done' : k.status === 'ready' ? 'Ready to claim' : done ? nf(done) + ' of ' + nf(k.goal) + (k.goal === 1 ? '' : ' done') : esc(k.detail || 'Not started yet')) + '</small></div><span>' + nf(k.tokens) + ' tokens</span>' + act + '</div><div class="bar"><i style="width:' + (k.status === 'claimed' ? 100 : pct) + '%"></i></div></div>';
-        }).join('') : '<div class="mr-help">Tasks show here when there are some for you.</div>') +
-        (locked ? '<div class="mr-help" style="margin-top:14px">Rewards open after your first token purchase.</div>' : S.rw ? '<div class="mr-help" style="margin-top:14px">You can still earn ' + nf(S.rw.remaining) + ' tokens. Buying more raises this.</div>' : '') +
-        (tix ? '<div class="mr-sec">Your coupons</div>' + tix.outerHTML : '');
+          var done = Math.min(k.progress, k.goal), pct = k.status === 'claimed' ? 100 : Math.round(done / k.goal * 100), short = S.rw && S.rw.unlocked && S.rw.remaining < k.days;
+          var act = k.status === 'claimed' ? '<em>Claimed</em>' : k.status !== 'ready' ? '' : locked || short ? '<button type="button" class="off" onclick="payWhy(this,\'' + (locked ? 'locked' : 'short') + '\')">' + (locked ? 'Locked' : 'Limit') + '</button>' : '<button type="button" onclick="payClaimTask(\'' + escapeForJsAttr(String(k.id)) + '\',this)">Claim</button>';
+          return '<div class="mr-task"><div class="h"><div><b>' + esc(k.title) + '</b><small>' + (k.status === 'claimed' ? 'Done' : k.status === 'ready' ? 'Ready to claim' : k.goal === 1 ? esc(k.detail) : nf(done) + ' of ' + nf(k.goal) + ' ' + esc(k.unit)) + '</small></div><span>' + payDays(k.days) + '</span>' + act + '</div><div class="bar"><i style="width:' + pct + '%"></i></div></div>';
+        }).join('') : S.loaded ? '<div class="mr-help">Tasks show here when there are some for you.</div>' : '') +
+        '<div class="mr-help" style="margin-top:16px">' + (locked ? 'Rewards open after your first subscription. ' : '') + 'Free days are added to the end of your plan. You can earn up to ' + (S.rw ? S.rw.cap : 30) + ' in a year' + (S.rw && S.rw.earned ? ', and you have earned ' + S.rw.earned + ' this year.' : '.') + '</div>';
     } else {
       var rows = S.history.slice().sort(function(a, b){ return b.at - a.at; }), last = '';
       body = rows.map(function(r){
-        var d = new Date(r.at), mk = d.toLocaleDateString('en-GB', { month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }), h = '';
+        var d = new Date(r.at), mk = d.toLocaleDateString('en-GB', { month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }), h = '', paid = r.kind === 'purchase';
         if (mk !== last) {
           last = mk; var spent = rows.filter(function(x){ var e = new Date(x.at); return x.kind === 'purchase' && e.getMonth() === d.getMonth() && e.getFullYear() === d.getFullYear(); }).reduce(function(a, x){ return a + Number(x.amount || 0); }, 0);
           h = '<div class="mr-sec">' + mk + (spent ? '<span>GH' + CED + nf(spent) + ' spent</span>' : '') + '</div>';
         }
-        var rc = r.kind !== 'use', sub = [r.kind === 'use' ? r.detail : r.kind === 'coupon' ? 'Coupon' : r.method, whenOf(r.at)].filter(Boolean).join(', ');
-        return h + '<' + (rc ? 'button type="button" onclick="payOpenReceipt(\'' + escapeForJsAttr(String(r.id)) + '\')"' : 'div') + ' class="mr-hist"><div><b>' + esc(r.title) + '</b><small>' + esc(sub) + (rc ? '. <u>See receipt</u>' : '') + '</small></div><span class="' + (r.tokens > 0 ? 'up' : '') + '">' + (r.tokens > 0 ? '+' : '-') + nf(Math.abs(r.tokens)) + '</span></' + (rc ? 'button' : 'div') + '>';
-      }).join('') || (S.loaded ? '<div class="mr-help" style="margin-top:16px">Nothing here yet. Tokens you buy and use will be listed by month.</div>' : '');
+        return h + '<button type="button" onclick="payOpenReceipt(\'' + escapeForJsAttr(String(r.id)) + '\')" class="mr-hist"><div><b>' + esc(paid ? payPlanName(r.plan) + ' plan' : r.title) + '</b><small>' + (paid ? 'Paid ' : r.kind === 'code' ? 'Code, ' : 'Reward, ') + whenOf(r.at) + '. <u>See receipt</u></small></div><span class="' + (paid ? '' : 'up') + '">' + (paid ? 'GH' + CED + nf(r.amount) : payDays(r.days)) + '</span></button>';
+      }).join('') || (S.loaded && !S.missing ? '<div class="mr-help" style="margin-top:16px">Nothing here yet. Your payments and free days will be listed by month.</div>' : '');
     }
-    return '<div class="flex-1 overflow-y-auto pay-page">' + head('Tokens and payments') + '<div class="mr-pg">' + tabs + note + body + '</div></div>' + foot;
-  });
-  onPhone('paySetPack', function(old, id){
-    old(id); var b = document.getElementById('pay-buy-btn'), p = window.PAY_PACKS.find(function(x){ return x.id === id; });
-    if (b && p && b.classList.contains('mr-b1')) b.textContent = buyLabel(p); return null;
+    return '<div class="flex-1 overflow-y-auto pay-page">' + head('Stittch Pro') + '<div class="mr-pg">' + tabs + note + body + '</div></div>' + foot;
   });
 
   /* Wallet: what you can withdraw comes first */

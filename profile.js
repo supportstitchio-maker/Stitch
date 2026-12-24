@@ -2351,8 +2351,8 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             </div>`;
         }
         function stgProRowHTML(){
-          const tokens = (typeof payTokensLabel === 'function') ? payTokensLabel() : '';
-          return stgRow('card', 'Subscriptions', tokens, "openPayments('buy')", { id: 'stg-pro-row' });
+          const plan = (typeof payTokensLabel === 'function') ? payTokensLabel() : '';
+          return stgRow('card', 'Stittch Pro', plan, "openPayments('buy')", { id: 'stg-pro-row' });
         }
         function stgRefreshProRow(){
           const a = document.getElementById('stg-pro-row'), b = document.getElementById('stg-ref-row');

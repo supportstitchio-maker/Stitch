@@ -925,7 +925,7 @@
         }
         var marked = found.filter(function(q){ return q.correct != null; }).length;
         if (!(found.length && marked >= Math.ceil(found.length * 0.6)) && typeof courseAiParseQuestions === 'function') {
-          var useAi = await LW.confirm('Read this file with AI?', (found.length ? 'Only ' + found.length + ' question' + (found.length === 1 ? '' : 's') + ' could be read in the simple layout.' : "This file isn't in the simple layout, so the free reader couldn't find the questions.") + ' Logoligi can read it in any layout. This uses some of your Stittch tokens.', 'Use AI');
+          var useAi = await LW.confirm('Read this file with AI?', (found.length ? 'Only ' + found.length + ' question' + (found.length === 1 ? '' : 's') + ' could be read in the simple layout.' : "This file isn't in the simple layout, so the free reader couldn't find the questions.") + ' Logoligi can read it in any layout. This counts as one of your uploads into questions.', 'Use AI');
           if (useAi) {
             btn.textContent = 'Logoligi is reading your file...';
             try { found = (await courseAiParseQuestions(text)) || []; }
