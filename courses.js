@@ -2936,7 +2936,7 @@ try {
           if (fresh) setTimeout(() => {
             const old = document.getElementById('cxp-done'); if (old) old.remove();
             const t = document.createElement('div'); t.id = 'cxp-done';
-            t.innerHTML = `<span class="ic${window.TUS ? ' tus' : ''}">${window.TUS ? TUS.img('cheer-s') : ''}${sv(24, 2.6)}<path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>Lesson done</b><small>${total - doneN === 0 ? 'Your certificate is waiting' : total - doneN === 1 ? 'One more to go, then your certificate' : (total - doneN) + ' to go, keep walking'}</small></span>`;
+            t.innerHTML = `<span class="ic${window.TUS ? ' tus' : ''}">${window.TUS ? TUS.img('party-s') : ''}${sv(24, 2.6)}<path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>Lesson done</b><small>${total - doneN === 0 ? 'Your certificate is waiting' : total - doneN === 1 ? 'One more to go, then your certificate' : (total - doneN) + ' to go, keep walking'}</small></span>`;
             document.body.appendChild(t); requestAnimationFrame(() => t.classList.add('on'));
             setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400); }, 3200);
           }, 350);
@@ -4577,7 +4577,7 @@ try {
           el.id = 'cxs-done'; el.className = 'cxs-done';
           el.innerHTML = `
             <div class="cel">
-              ${window.TUS ? TUS.party(pct === 100 ? 'yay' : q ? 'star' : 'cheer', pct === 100) : ''}<div class="medal"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
+              ${window.TUS ? TUS.party(pct === 100 ? 'yay' : q ? 'star' : 'party', pct === 100) : ''}<div class="medal"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#1e90ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>
               <h2>${pct === 100 ? 'Course complete' : 'Lesson complete'}</h2>
               <p>${escapeHtml(it.title || 'This lesson')} is done.<br>${next && next.type === 'gradedQuiz' && pct !== 100 ? `Next is a quiz: ${escapeHtml(next.title || 'Quiz')}. You need ${coursePassMarkOf(next)}% to go on.` : pct === 100 ? 'You finished every lesson in this course.' : `You are ${pct}% through the course.`}</p>
               <div class="trio">${q ? box(q.right + '/' + q.total, 'Quiz score') : box(courseItemTypeLabel(it.type), 'Finished')}${box(courseMinutesLabel(courseItemMinutes(it)), 'Learned')}${box(String(left), left === 1 ? 'Lesson left' : 'Lessons left')}</div>

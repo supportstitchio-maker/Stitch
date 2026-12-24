@@ -326,3 +326,10 @@ html body:not(.dark-mode) .cv-chip-x,html:not(#_):not(#__) body:not(.dark-mode) 
 #tus-hi .tus-i{width:78px;height:78px;object-fit:contain}
 #tus-hi.off{opacity:0;transform:scale(.6) translateX(30px)}
 @media (prefers-reduced-motion:reduce){.cxp-paws .pw,.cxp-paws .pr,.mr-node.lit>i,.mr-node.lit>i::after,.tusd *,#cxp-done .tus-i,.tus-res .tus-i,#tus-hov{animation-duration:.01s!important;animation-delay:0s!important}}
+/* desktop: "Back" at the top left does the going back, so the phone arrow stays out of the chat header */
+@media (min-width:1100px){html:not(#_):not(#__):not(#_a):not(#_b):not(#_c) body #app-shell.dnav-has-back .cv-wa-back{display:none!important}}
+/* lesson complete: the party hat and popper pose is wider, so it gets more room */
+.tusd.pop{width:290px;height:252px}
+.tusd.pop .tus-i{width:290px;height:248px;margin-left:-129px}
+.tusd.pop .halo{width:204px;height:204px;margin-left:-102px}
+@media (max-width:1099px) and (max-height:700px){.tusd.pop{width:240px;height:208px}.tusd.pop .tus-i{width:240px;height:205px;margin-left:-107px}.tusd.pop .halo{width:170px;height:170px;margin-left:-85px}}
