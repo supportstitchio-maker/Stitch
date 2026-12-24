@@ -444,7 +444,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   var bars = 0;
   function liveBar(){
     var w = $('convo-composer-wrap'); if (!w) return; w.classList.add('tc-live');
-    if (!$('tc-lbar')) w.insertAdjacentHTML('beforeend', '<div id="tc-lbar" data-st="' + liveSt + '">' + TUS.live() + '<div class="s"><span id="tc-lst" role="status">Listening</span>' + wave(15, 24, 0) + '</div><button type="button" class="e" aria-label="End the talk" onclick="lvEnd()">' + ic('x', 24) + '</button></div>');
+    if (!$('tc-lbar')) w.insertAdjacentHTML('beforeend', '<div id="tc-lbar" data-st="' + liveSt + '">' + TUS.live() + '<div class="s"><span id="tc-lst" role="status">Listening</span>' + wave(window.innerWidth >= 1100 ? Math.max(15, Math.min(72, Math.floor((w.clientWidth - 330) / 6))) : 15, 24, 0) + '</div><button type="button" class="e" aria-label="End the talk" onclick="lvEnd()">' + ic('x', 24) + '</button></div>');
     clearInterval(bars); bars = setInterval(function(){
       var b = document.querySelectorAll('#tc-lbar .tc-wave i'); if (!b.length) { clearInterval(bars); return; }
       var st = liveSt, lv = W.liveLevel(), t = Date.now() / 160, tl = $('tl');

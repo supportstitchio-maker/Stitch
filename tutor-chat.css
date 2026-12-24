@@ -368,3 +368,5 @@ html:not(#_):not(#__):not(#___) body.dark-mode img[src$="#tus"]{background:#000!
 }
 @media (prefers-reduced-motion:reduce){.tus-in{animation-duration:.01s}}
 #tc-chips~#convo-jump-latest-btn{bottom:56px!important}
+/* drop menus have no shadow on desktop either, like the post menu */
+html body #sx-menu:not(#_){box-shadow:none!important;border:1px solid var(--sx-line)!important}
