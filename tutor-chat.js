@@ -40,6 +40,11 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
       var hi = $('tus-hi'); if (hi) hi.classList.toggle('off', !!(T.msgs.length || t || document.activeElement === i));
     }
   };
+  /* sign-in page: he waves above "Welcome" on phones, and stands on the card on desktop */
+  [['#auth-panel-login .auth-login-sub', 'ph'], ['#auth-gate .auth-stage', 'dk']].forEach(function(x){
+    var p = document.querySelector(x[0]); if (!p || p.querySelector('.tus-in.' + x[1])) return;
+    var d = document.createElement('span'); d.className = 'tus-in ' + x[1]; d.setAttribute('aria-hidden', 'true'); d.innerHTML = TUS.img('wave'); p.appendChild(d);
+  });
   /* where @tus works: collaborations and private chats, not meetings, drafts or his own chat */
   function canAsk(id){ var m = attempt(function(){ return convoMeta[id]; }, null); return !!(m && !m.isMeeting && !m.self && id !== TID && (m.icon === 'users' || m.otherUserId)); }
   /* the @ list stays right above the typing space while the keyboard slides up or down */

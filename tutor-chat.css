@@ -334,3 +334,17 @@ html body:not(.dark-mode) .cv-chip-x,html:not(#_):not(#__) body:not(.dark-mode) 
 /* Tus's profile picture: white behind him in light mode, black in dark mode */
 html:not(#_):not(#__):not(#___) body img[src$="#tus"]{background:#fff!important}
 html:not(#_):not(#__):not(#___) body.dark-mode img[src$="#tus"]{background:#000!important}
+/* Sign-in page: Tus waves above "Welcome" (phones) or stands on the card (desktop). He shrinks to fit, and steps away while an email or code is typed */
+.tus-in{display:none;position:absolute;left:50%;bottom:100%;pointer-events:none;transform-origin:50% 100%;animation:tusIn .55s cubic-bezier(.2,1.4,.4,1) both}
+.tus-in .tus-i{height:100%;width:auto}
+@keyframes tusIn{from{opacity:0;transform:translateX(-47%) scale(.6)}to{opacity:1;transform:translateX(-47%)}}
+#auth-panel-login .auth-login-sub{position:relative}
+@media (max-width:699px) and (min-height:600px){
+  #auth-gate:not(.auth-email-mode):not(.auth-verify-mode) .tus-in.ph{display:block;height:min(200px,calc(100vh - 520px - env(safe-area-inset-top)));height:min(200px,calc(100dvh - 520px - env(safe-area-inset-top)));margin-bottom:20px}
+}
+@media (min-width:700px) and (min-height:620px){
+  #auth-gate:has(#auth-panel-login.active){--ts:clamp(0px,calc(440px - 50vh),56px)}
+  #auth-gate:has(#auth-panel-login.active) .auth-stage{top:var(--ts)}
+  #auth-gate:has(#auth-panel-login.active) .tus-in.dk{display:block;height:min(143px,calc(50vh - 297px + var(--ts)));margin-bottom:-5px;z-index:3}
+}
+@media (prefers-reduced-motion:reduce){.tus-in{animation-duration:.01s}}
