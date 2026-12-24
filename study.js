@@ -885,6 +885,7 @@ let studyFabMenuOpen = false;
             'keywords, workings, sense and meaning. ' +
             'Respond with ONLY raw JSON (no markdown fences, no commentary) matching exactly this schema: ' +
             '{"flashcards":[{"term":"string","def":"string"}],"questions":[{"text":"string","type":"mcq","options":["string","string","string","string"],"correct":0},{"text":"string","type":"written","kind":"calc|fill|define|explain|logic","answer":"string","keywords":["string","string"],"workings":"string (calc only, else omit)"}]}. ' +
+            'Keep every flashcard "term" to 1-4 words (the name of the idea only, never a sentence or question) and its "def" to one short sentence. ' +
             'Produce 6 to 10 flashcards and 6 to 10 questions total, mixing multiple-choice and the written kinds as described above.';
           const user = 'Resource name: ' + resourceName + '\n\nExtracted text:\n"""' + trimmed + '"""';
           const raw = await callClaude(system, user, 'materials');

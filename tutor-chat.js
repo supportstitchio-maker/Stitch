@@ -254,7 +254,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
       if (!left) return '<div class="tc-h"><h4>Flashcards</h4><small>Done</small></div><div class="tc-bar"><i style="width:100%"></i></div><p>You went through all ' + n + ' cards.</p>' + acts([bt('Study again', 'TC.cardsAgain(' + at + ')'), bt('Quiz me', 'TC.quiz()', 1)]);
       var k = c.cards[c.q[0]];
       return '<div class="tc-h"><h4>Flashcards</h4><small>' + Math.min(n, done + 1) + ' of ' + n + '</small></div><div class="tc-bar"><i style="width:' + Math.max(4, Math.round(done / n * 100)) + '%"></i></div>' +
-        '<button type="button" class="tc-flip' + (c.flip ? ' back' : '') + '" onclick="TC.flip(' + at + ')"><span>' + E(c.flip ? k.d : k.t) + '</span><small>' + (c.flip ? 'Tap to see the term' : desk() ? 'Click to flip' : 'Tap to flip') + '</small></button>' +
+        '<button type="button" class="tc-flip' + (c.flip ? ' back' : '') + '" onclick="TC.flip(' + at + ')"><span' + (!c.flip && String(k.t).length > 32 ? ' class="lg"' : '') + '>' + E(c.flip ? k.d : k.t) + '</span><small>' + (c.flip ? 'Tap to see the term' : desk() ? 'Click to flip' : 'Tap to flip') + '</small></button>' +
         acts([bt('Again', 'TC.mark(' + at + ',0)'), bt('Almost', 'TC.mark(' + at + ',1)'), bt('Got it', 'TC.mark(' + at + ',2)', 1)]);
     }
     if (c.k === 'sum') {
