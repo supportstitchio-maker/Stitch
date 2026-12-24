@@ -605,7 +605,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           if (headerBar) headerBar.style.display = (rightPanelMode === 'file') ? 'none' : '';
           if (title) title.textContent = rightPanelTitle();
           if (actions) {
-            const modeActionsHTML = (rightPanelMode === 'aihistory') ? rightPanelAIHistoryActionsHTML() : (rightPanelMode === 'contact' ? `<button type="button" onclick="closeContactPanel()" aria-label="Close contact info" title="Close" class="p-2 rounded-full text-gray-500 hover:bg-gray-100">${Icon('close','w-4 h-4')}</button>` : '');
+            const modeActionsHTML = (rightPanelMode === 'aihistory') ? rightPanelAIHistoryActionsHTML() : (rightPanelMode === 'contact' ? `${typeof cpPinBtn === 'function' ? cpPinBtn(activeConvoId) : ''}<button type="button" onclick="closeContactPanel()" aria-label="Close contact info" title="Close" class="p-2 rounded-full text-gray-500 hover:bg-gray-100">${Icon('close','w-4 h-4')}</button>` : '');
             actions.innerHTML = `<div class="flex items-center gap-1">${modeActionsHTML}</div>`;
           }
           if (!body) return;

@@ -204,8 +204,6 @@ html:not(#_):not(#__):not(#___) body.dark-mode #overlay .crs-top .ov-sticky-head
 .cert-body{flex:1;overflow-y:auto;padding:10px 20px 24px}.cert-body img{display:block;width:100%;border-radius:16px;border:1px solid var(--sx-rule)}
 .cert-body h2{font:400 21px/1.3 var(--sx-g);color:var(--sx-ink);margin:24px 0 3px}.cert-body p{font:400 14px/1.5 var(--sx-i);color:var(--sx-sub)}
 .cert-body dl{margin-top:18px;border-top:1px solid var(--sx-rule)}.cert-body dl div{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--sx-rule);font:400 14px/1.4 var(--sx-i)}.cert-body dt{color:var(--sx-sub)}.cert-body dd{color:var(--sx-ink);font-weight:600;margin:0}
-.cert-foot{flex:none;display:flex;gap:10px;padding:12px 20px calc(20px + env(safe-area-inset-bottom,0px))}.cert-foot button{flex:1;padding:15px 0;border-radius:18px;background:var(--sx-soft);color:var(--sx-ink);font:400 15.5px var(--sx-g)}.cert-foot .go{flex:2;background:var(--sx-fill);color:#fff}
-@supports (corner-shape:squircle){.cert-foot button{corner-shape:squircle}}
 /* course modules: the open/close arrow is a plain arrow, no circle behind it (same tap area) */
 html:not(#_):not(#__):not(#___):not(#____) body .cxw-card .cxw-top .chev,html:not(#_):not(#__):not(#___):not(#____) body .cxw-card .cxw-top .chev:is(:hover,:active){background:transparent!important;box-shadow:none!important;border:0!important;filter:none!important}
 html:not(#_):not(#__):not(#___):not(#____) body .cxw-card .cxw-top .chev{margin-right:-9px}
@@ -300,14 +298,27 @@ html:not(#_):not(#__):not(#___):not(#____) body.dark-mode #overlay .mr-node.done
 .mr-node.tus>i>.tus-i{position:absolute;left:50%;bottom:-3px;width:80px;height:78px;margin-left:-40px;object-fit:contain;object-position:50% 100%}
 .mr-node.tus>i>.tus-cheer-s{width:98px;height:93px;margin-left:-47px}
 /* the paws walk to the next lesson, then it lights up */
-.cxp-paws .pw{transform-box:fill-box;transform-origin:center;animation:tusPaw .42s both}
-.cxp-paws .pr{fill:#1e90ff;transform-box:fill-box;transform-origin:center;opacity:0;animation:tusRip .56s both;translate:0 0}
+.cxp-paws .pw{transform-box:fill-box;transform-origin:center;animation:tusPaw .42s calc(var(--at,0s) - var(--e,0s)) both}
+.cxp-paws .pr{fill:#1e90ff;transform-box:fill-box;transform-origin:center;opacity:0;animation:tusRip .56s calc(var(--at,0s) - var(--e,0s)) both;translate:0 0}
 body.dark-mode .cxp-paws .pr{fill:#d4d4d8}
+/* between two modules the prints cross the heading, so they fade again */
+.cxp-paws .pw.bye{animation:tusPaw .42s calc(var(--at,0s) - var(--e,0s)) both,tusBye .6s calc(var(--at,0s) + 1.6s - var(--e,0s)) forwards}
+@keyframes tusBye{to{opacity:0}}
+/* Tus walking: he pops out of the finished lesson, waddles along the path and hops into the next one */
+.mr-walker{position:absolute;width:0;height:0;z-index:3;pointer-events:none;animation:tusGo var(--dur) calc(var(--at) - var(--e,0s)) linear both}
+.mr-walker>div{position:absolute;left:-23px;bottom:-8px;width:46px;height:62px;transform-origin:50% 100%;animation:tusOut .4s calc(var(--at) - .4s - var(--e,0s)) both,tusIn2 .4s calc(var(--at) + var(--dur) - var(--e,0s)) cubic-bezier(.5,0,.8,.6) forwards}
+.mr-walker .tus-i{display:block;width:46px;height:62px;object-fit:contain;transform-origin:50% 100%;animation:tusWad .44s calc(var(--at) - var(--e,0s)) ease-in-out infinite}
+@keyframes tusGo{to{transform:translate(var(--wx),var(--wy))}}
+@keyframes tusOut{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:none}}
+@keyframes tusIn2{0%{opacity:1;transform:none}45%{opacity:1;transform:translateY(-10px) scale(1.06)}100%{opacity:0;transform:translateY(30px) scale(.35)}}
+@keyframes tusWad{0%,100%{transform:rotate(-8deg)}25%{transform:translateY(-5px)}50%{transform:rotate(8deg)}75%{transform:translateY(-5px)}}
+.mr-path.walk:not(.go) :is(.pw,.pr,.mr-walker,.mr-walker>div,.mr-walker .tus-i,.mr-node.lit>i),.mr-path.walk:not(.go) .mr-node.lit>i::after{animation-play-state:paused!important}
 @keyframes tusPaw{0%{opacity:0;transform:scale(2.1);animation-timing-function:cubic-bezier(.5,0,.9,.5)}45%{opacity:1;transform:scale(.78);animation-timing-function:ease-out}72%{opacity:1;transform:scale(1.14)}100%{opacity:1;transform:none}}
 @keyframes tusRip{0%,30%{opacity:0;transform:scale(.4)}42%{opacity:.28;transform:scale(.7)}100%{opacity:0;transform:scale(1.7)}}
-.mr-node.lit>i{position:relative;animation:tusLit .5s var(--d,1.5s) both}
-.mr-node.lit>i::after{content:"";position:absolute;inset:-3px;border-radius:26px;border:4px solid #1e90ff;opacity:0;pointer-events:none;animation:tusRing .65s calc(var(--d,1.5s) + .06s) both}
+.mr-node.lit>i{position:relative;animation:tusLit .5s calc(var(--d,1.5s) - var(--e,0s)) both}
+.mr-node.lit>i::after{content:"";position:absolute;inset:-3px;border-radius:26px;border:4px solid #1e90ff;opacity:0;pointer-events:none;animation:tusRing .65s calc(var(--d,1.5s) + .06s - var(--e,0s)) both}
 body.dark-mode .mr-node.lit>i::after{border-color:#d4d4d8}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____) body.dark-mode #overlay .mr-node.cur>i{border-color:#f2f2f2!important;color:#f2f2f2!important}
 @keyframes tusLit{0%{transform:none;background:var(--mf);border-color:var(--mf);color:#8d98a8}40%{transform:scale(1.12)}70%{transform:scale(.97)}100%{transform:none}}
 @keyframes tusRing{0%{opacity:0;transform:none}8%{opacity:.6}100%{opacity:0;transform:scale(1.4)}}
 /* "Lesson done" card */
@@ -343,7 +354,7 @@ html body:not(.dark-mode) .cv-chip-x,html:not(#_):not(#__) body:not(.dark-mode) 
 #tus-hi{position:absolute;right:18px;top:52%;z-index:3;pointer-events:none;transition:opacity .2s,transform .25s;transform-origin:80% 100%}
 #tus-hi .tus-i{width:78px;height:78px;object-fit:contain}
 #tus-hi.off{opacity:0;transform:scale(.6) translateX(30px)}
-@media (prefers-reduced-motion:reduce){.cxp-paws .pw,.cxp-paws .pr,.mr-node.lit>i,.mr-node.lit>i::after,.tusd *,#cxp-done .tus-i,.tus-res .tus-i,#tus-hov{animation-duration:.01s!important;animation-delay:0s!important}}
+@media (prefers-reduced-motion:reduce){.mr-walker{display:none}.cxp-paws .pw,.cxp-paws .pr,.mr-node.lit>i,.mr-node.lit>i::after,.tusd *,#cxp-done .tus-i,.tus-res .tus-i,#tus-hov{animation-duration:.01s!important;animation-delay:0s!important}}
 /* desktop: "Back" at the top left does the going back, so the phone arrow stays out of the chat header */
 @media (min-width:1100px){html:not(#_):not(#__):not(#_a):not(#_b):not(#_c) body #app-shell.dnav-has-back .cv-wa-back{display:none!important}}
 /* lesson complete: the party hat and popper pose is wider, so it gets more room */
@@ -362,11 +373,90 @@ html:not(#_):not(#__):not(#___) body.dark-mode img[src$="#tus"]{background:#000!
   #auth-gate:not(.auth-email-mode):not(.auth-verify-mode) .tus-in.ph{display:block;height:min(200px,calc(100vh - 520px - env(safe-area-inset-top)));height:min(200px,calc(100dvh - 520px - env(safe-area-inset-top)));margin-bottom:20px}
 }
 @media (min-width:700px) and (min-height:620px){
-  #auth-gate:has(#auth-panel-login.active){--ts:clamp(0px,calc(440px - 50vh),56px)}
-  #auth-gate:has(#auth-panel-login.active) .auth-stage{top:var(--ts)}
+  #auth-gate:has(:is(#auth-panel-login,#auth-panel-verify).active){--ts:clamp(0px,calc(440px - 50vh),56px)}
+  #auth-gate:has(:is(#auth-panel-login,#auth-panel-verify).active) .auth-stage{top:var(--ts)}
   #auth-gate:has(#auth-panel-login.active) .tus-in.dk{display:block;height:min(143px,calc(50vh - 297px + var(--ts)));margin-bottom:-5px;z-index:3}
+  #auth-gate.auth-verify-mode:has(#auth-panel-verify.active) .auth-back{margin-top:var(--ts)!important}
+}
+/* The code page: Tus's arm reaches in from the top right corner and holds out the email. The picture is 1080 x 664 and ends just under the envelope */
+#tus-mail{position:relative;height:0}
+@keyframes tusReach{0%{opacity:1;transform:translate(70%,-60%) rotate(-16deg)}70%{transform:translate(-3%,2%) rotate(1deg)}100%{transform:none}}
+.tus-in.phm,.tus-in.dkm{left:auto;transform-origin:100% 0;animation:tusReach .9s .15s cubic-bezier(.2,.8,.3,1) both}
+html body #auth-gate :is(.phm,.dkm) .tus-i{width:100%;height:auto;max-width:none;display:block}
+@media (max-width:699px) and (min-height:620px){
+  #auth-gate.auth-verify-mode .tus-in.phm{display:block;right:-20px;width:100vw;margin-bottom:8px}
+}
+@media (min-width:700px){
+  #auth-gate.auth-verify-mode:not(.auth-cp-card):has(#auth-panel-verify.active) .tus-in.dkm{display:block;right:0;bottom:auto;top:-74px;width:min(336px,80%)}
+  html body #auth-gate.auth-verify-mode:not(.auth-cp-card) #auth-panel-verify.active{padding-top:48px!important}
 }
 @media (prefers-reduced-motion:reduce){.tus-in{animation-duration:.01s}}
 #tc-chips~#convo-jump-latest-btn{bottom:56px!important}
 /* drop menus have no shadow on desktop either, like the post menu */
 html body #sx-menu:not(#_){box-shadow:none!important;border:1px solid var(--sx-line)!important}
+
+/* "Almost there": Tus sits in the middle with his headset on while the person fills the form. On phones he sits on the Finish button; on a computer he sits on top of the card, or beside it when the window is too short. He steps away when the keyboard is up */
+@keyframes tusSit{from{opacity:0;transform:translateX(-50%) translateY(18px) scale(.7)}to{opacity:1;transform:translateX(-50%)}}
+.tus-in.phc,.tus-in.dkc{animation-name:tusSit}
+#auth-panel-complete-profile .auth-onboarding-footer{position:relative}
+@media (max-width:699px) and (min-height:670px){#auth-gate:has(#auth-panel-complete-profile.active) .tus-in.phc{display:block;left:50%;bottom:auto;top:0;margin:0;translate:0 calc(-100% + 23px);height:min(176px,calc(100vh - 590px));height:min(176px,calc(100dvh - 590px))}}
+@media (min-width:1100px){
+  html body #auth-gate.auth-cp-card.auth-verify-mode .auth-card:not(#_){padding-top:36px!important;padding-bottom:32px!important}
+  html body #auth-gate.auth-cp-card.auth-verify-mode .auth-card .auth-body:not(#_){padding-top:0!important;padding-bottom:0!important}
+  #auth-gate.auth-cp-card .tus-in.dkc{display:block;position:fixed;left:calc(75vw + 115px);bottom:22px;height:min(220px,34vh)}
+}
+@media (min-width:1100px) and (min-height:725px){
+  #auth-gate.auth-cp-card{--th:min(150px,calc(100vh - 651px))}
+  #auth-gate.auth-cp-card .auth-stage:not(#_){top:calc(var(--th)/2 - 3px)}
+  #auth-gate.auth-cp-card .tus-in.dkc{position:absolute;left:50%;bottom:100%;height:var(--th);margin-bottom:-6px;z-index:3}
+}
+
+/* The certificate, lifted by Tus. --h is his height; when he bends to 68% of it his hands drop by 32%, and the certificate drops with them */
+.ct{--h:min(200px,48vw);position:relative;padding-top:56px}
+.ct-up{position:relative;z-index:1;animation:ctUp 1.9s both}
+html body #cert-modal .ct-img{display:block;width:100%;border-radius:0!important;corner-shape:round;border:1px solid #dbe5f1!important;box-shadow:none!important}
+.ct-tus{position:relative;z-index:2;height:var(--h);margin-top:calc(var(--h) * -.08);display:flex;justify-content:center;transform-origin:50% 97%;animation:ctTus 1.9s both}
+html body #cert-modal .ct-tus .tus-i{height:var(--h)!important;width:auto!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+@keyframes ctTus{0%{transform:translateY(120vh) scale(1.1,.68)}30%{transform:translateY(0) scale(1.1,.68);animation-timing-function:ease-in}42%{transform:scale(1.14,.62);animation-timing-function:cubic-bezier(.3,.9,.4,1)}62%{transform:scale(.95,1.07)}78%{transform:scale(1.02,.97)}90%,100%{transform:none}}
+@keyframes ctUp{0%{transform:translateY(calc(120vh + var(--h) * .31))}30%{transform:translateY(calc(var(--h) * .31));animation-timing-function:ease-in}42%{transform:translateY(calc(var(--h) * .37));animation-timing-function:cubic-bezier(.3,.9,.4,1)}62%{transform:translateY(calc(var(--h) * -.068)) rotate(-.6deg)}78%{transform:translateY(calc(var(--h) * .029)) rotate(.4deg)}90%,100%{transform:none}}
+.ct-pop{position:absolute;left:0;right:0;top:64px;height:0;z-index:0}
+.ct-pop i{position:absolute;top:0;width:6px;height:14px;border-radius:3px;background:var(--c);opacity:0;animation:ctPop 1.5s calc(1.08s + var(--s)) cubic-bezier(.15,.8,.4,1) both}
+@keyframes ctPop{0%{opacity:0;transform:translate(0,30px) rotate(var(--r))}12%{opacity:1}55%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(calc(var(--r) + 220deg))}}
+.cert-body{overflow-x:hidden}
+@media (min-width:1100px){.cert-desk .ct{--h:min(190px,24vh);width:min(560px,100%,calc((100vh - 460px) * 1.42));margin:0 auto;padding-top:44px}.cert-desk .ct-pop{top:52px}}
+@media (prefers-reduced-motion:reduce){.ct-up,.ct-tus{animation:none}.ct-pop{display:none}}
+/* Certificate header: the same arrow, gap and height as every other page */
+.cert-page .cert-top{gap:6px;padding:var(--top-safe-pad,20px) 17px 12px}.cert-page .cert-top button{padding:6px 0}html:not(#_):not(#__):not(#___):not(#____) body .cert-page .cert-top>button{padding:6px 0!important;width:24px!important;min-width:0!important;flex:none!important;margin:0!important}.cert-page .cert-top>button svg{width:24px;height:24px}
+.cert-ics{margin-left:auto;display:flex;gap:20px;align-items:center}.cert-page .cert-ics{margin-right:3px}.cert-ics .cert-ic{display:flex;padding:6px 0;color:var(--sx-blue,#1e90ff);position:relative}.cert-ics .cert-ic::after{content:"";position:absolute;inset:-4px -9px}
+body.dark-mode .cert-ics .cert-ic{color:#f2f2f2}
+.cert-info{text-align:center;margin-top:24px}.cert-info h2{margin:0 0 4px!important}.cert-info .m{margin-top:10px}
+.cert-page.cert-desk{z-index:60;animation:none}.cert-desk .ws-hdr{flex:none;display:flex;align-items:center;padding-left:24px!important;padding-right:24px!important}.cert-desk .cert-body{padding:0 24px 24px}
+
+html:not(#_) body #cert-modal.cert-desk .ws-hdr:not(#_):not(#__):not(#___){margin:0!important;width:100%!important;box-sizing:border-box!important}.cert-desk{overflow:hidden}
+
+/* About Tus */
+.tus-info .ti-sub{display:block;font:400 13.5px/1.4 Inter,sans-serif;color:#64748b;margin-top:2px}body.dark-mode .tus-info .ti-sub,body.dark-mode .tus-info .ti-about{color:#9ca3af}
+.tus-info .ti-about{font:400 14.5px/1.5 Inter,sans-serif;color:#4b5563}
+body.dark-mode .tus-info .mg-act svg{color:#f2f2f2!important}
+.tus-info .ti-about{margin-bottom:16px;text-wrap:balance}
+body.dark-mode .tus-info .mr-sec button{color:#f2f2f2!important}
+
+.tus-info .cp-lbl{font-size:15px;font-weight:500}
+/* Computer: the title of the panel beside a chat is the same colour as its icons and the chat header */
+@media (min-width:1100px){
+  html:not(#_):not(#__):not(#___) body:not(.dark-mode) #app-shell.messaging-split #desktop-right-panel-title:not(#_):not(#__){color:#111827!important;-webkit-text-fill-color:#111827!important;background:none!important}
+  html:not(#_):not(#__) body:not(.dark-mode) #desktop-right-panel-actions button:not(#_),html:not(#_):not(#__) body:not(.dark-mode) #desktop-right-panel-actions button:not(#_) svg{color:#111827!important}
+  html:not(#_):not(#__):not(#___) body:not(.dark-mode) .cx-upd:not(#_):not(#__)+button:not(#_) :is(svg,svg *):not(#_):not(#__):not(#___){color:#111827!important;stroke:#111827!important;fill:#111827!important}
+}
+/* Computer: both cards on the left sit a little higher */
+@media (min-width:1100px){#dnav-main-list{translate:0 -36px}#dnav-bottom{translate:0 -20px}}
+html body .app-toast.toast-desk.dct-desk{align-items:center;color:#1e90ff}html body.dark-mode .app-toast.toast-desk.dct-desk{color:#f2f2f2}.dct-desk .dt-title:only-child{font-weight:500}
+/* Info pages: the title sits as close to the back arrow as on every other page, and the pin is at the top right */
+@media (max-width:1099px){
+  html:not(#_):not(#__) body .mg-cphead.mg-cphead:not(#_):not(#__):not(#___){gap:12px!important;padding-left:17px!important;padding-right:17px!important}
+  html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) body .mg-cphead.mg-cphead>.mg-rb:first-child:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){width:24px!important;min-width:0!important;flex:none!important;padding:0!important;margin:0!important;justify-content:flex-start!important}
+  .mg-cphead .cp-pin{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:44px;margin-right:-5px}
+  html:not(#_):not(#__) body .mg-cphead.mg-cphead>.cp-pin+.mg-rb:not(#_):not(#__):not(#___){width:24px!important;margin:0 -7px 0 0!important}
+}
+.cp-pin{color:var(--sx-blue,#1e90ff)}.cp-pin.on svg{fill:currentColor}body.dark-mode .cp-pin{color:#f2f2f2}
+@media (min-width:1100px){.cp-pin{width:34px;height:34px;display:flex;align-items:center;justify-content:center}.cp-pin svg{width:19px;height:19px}}

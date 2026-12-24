@@ -394,8 +394,21 @@
       while (t.scrollWidth > t.clientWidth && s > 14) { s -= .5; t.style.setProperty('font-size', s + 'px', 'important'); }
       t.__fit = t.textContent + t.clientWidth;
     });
+    document.querySelectorAll('#overlay h1:has(+ .cx-upd)').forEach(function(t){
+      if (!t.clientWidth || t.__fit === t.textContent + t.clientWidth) return;
+      var s = 17; t.style.setProperty('font-size', s + 'px', 'important');
+      while (t.scrollWidth > t.clientWidth && s > 14) { s -= .5; t.style.setProperty('font-size', s + 'px', 'important'); }
+      t.__fit = t.textContent + t.clientWidth;
+    });
   }
-  function watch(){ var o = document.getElementById('overlay'); if (!o) { setTimeout(watch, 600); return; } var q = 0; new MutationObserver(function(){ if (q) return; q = requestAnimationFrame(function(){ q = 0; fitTitles(); if (MR.after) MR.after(); }); }).observe(o, { childList: true, subtree: true }); fitTitles(); }
+  // Top of a chat: three or four long names that still do not fit show as first and last name (the full name is on the info page)
+  function fitName(){
+    var e = document.getElementById('chat-header-name'), m = e && typeof convoMeta !== 'undefined' && convoMeta[activeConvoId];
+    if (!M() || !e || e.__fit || !m || m.icon === 'users' || e.scrollWidth <= e.clientWidth) return;
+    var p = e.textContent.trim().split(/\s+/); e.__fit = 1; if (p.length < 3) return;
+    e.title = e.textContent.trim(); e.textContent = p[0] + ' ' + p[p.length - 1]; e.style.setProperty('--nl', Math.max(6, e.textContent.length));
+  }
+  function watch(){ var o = document.getElementById('overlay'); if (!o) { setTimeout(watch, 600); return; } var q = 0; new MutationObserver(function(){ if (q) return; q = requestAnimationFrame(function(){ q = 0; fitTitles(); fitName(); if (MR.after) MR.after(); }); }).observe(o, { childList: true, subtree: true }); fitTitles(); }
   watch();
 
   // Live meeting: start now, or pick a day and time (the app already had both pages)
@@ -646,7 +659,7 @@
   /* Notes and Focus timer pages are added to the body: same header as every other page */
   /* ---------- Course path: same paws, names always on the right ---------- */
   onPhone('coursePawPathHTML', function(old, c, next){
-    var fresh = old(c, next).indexOf(' bounce') > -1;
+    old(c, next);
     var W = 350, ROW = 112, N = 72, xs = [48, 110], y = 0, k = 0, html = '', nodes = [];
     var groups = (c.modules || []).map(function(m, i, a){ return { l: 'Module ' + (i + 1) + ' of ' + a.length, t: m.title || 'Module ' + (i + 1), items: m.items || [] }; }).concat([{ l: 'Last part', t: 'Final project', items: c.finalItems || [] }]).filter(function(g){ return g.items.length; });
     var all = groups.reduce(function(a, g){ return a.concat(g.items); }, []), doneN = all.filter(isCourseItemComplete).length, starts = {};
@@ -660,26 +673,52 @@
     var ready = all.length && doneN === all.length;
     nodes.push({ cert: true, x: xs[k % 2], y: y + N / 2 }); y += N + 24;
     var cur = next ? nodes.findIndex(function(n){ return n.it && n.it.id === next.id; }) : -1, paws = '';
+    var to = next ? cur : ready ? nodes.length - 1 : -1, wk = to > 0 ? walkState(c.id, doneN) : null, wt = wk && walkTimes(nodes[to - 1], nodes[to]);
     nodes.forEach(function(n, i){
-      if (i < nodes.length - 1 && !starts[i + 1]) paws += trail(n, nodes[i + 1], n.it && isCourseItemComplete(n.it) ? 'on' : 'off', fresh && i + 1 === cur);
+      var step = wk && i + 1 === to ? wt : null;
+      if (i < nodes.length - 1 && (!starts[i + 1] || step)) paws += trail(n, nodes[i + 1], n.it && isCourseItemComplete(n.it) ? 'on' : 'off', step, !!starts[i + 1]);
       var it = n.it, done = n.cert ? ready : isCourseItemComplete(it), now = i === cur, quiz = it && courseItemIsQuiz(it.type), q = done && quiz ? courseQuizScoreOf(it) : null;
       var sub = n.cert ? (ready ? 'Ready to open' : 'Finish every lesson to get it') : done ? (q ? 'Done, ' + q.right + ' of ' + q.total + ' right' : 'Done') : [now ? 'Up next' : cap(courseItemTypeLabel(it.type)), it.duration].filter(Boolean).join(', ');
-      var tus = done && !n.cert && window.TUS, go1 = fresh && now, walk = .5 + (starts[i] ? 0 : PAWS * .3 + .1);
+      var tus = done && !n.cert && window.TUS, go1 = !!wk && i === to;
       var go = n.cert ? "openCourseCertificate('" + c.id + "')" : "openCoursePawSheet('" + c.id + "','" + it.id + "')";
-      html += '<button type="button" class="mr-node ' + (done ? 'done' : now ? 'cur' : 'lock') + (tus ? ' tus' : '') + (go1 ? ' lit' : '') + '" style="left:' + (n.x - N / 2) + 'px;top:' + (n.y - N / 2) + 'px" onclick="' + go + '"><i' + (go1 ? ' style="--d:' + walk.toFixed(2) + 's"' : '') + '>' + (tus ? TUS.img(quiz ? 'star-s' : 'cheer-s') : '') + ic(n.cert ? 'award' : done ? 'check' : now ? 'play' : quiz ? 'quiz' : 'lock', 28) + '</i><span><b>' + esc(n.cert ? 'Certificate' : it.title || 'Lesson') + '</b><small>' + esc(sub) + '</small></span></button>';
+      html += '<button type="button" class="mr-node ' + (done ? 'done' : now ? 'cur' : 'lock') + (tus ? ' tus' : '') + (go1 ? ' lit' : '') + '" style="left:' + (n.x - N / 2) + 'px;top:' + (n.y - N / 2) + 'px" onclick="' + go + '"><i' + (go1 ? ' style="--d:' + wt.end.toFixed(2) + 's"' : '') + '>' + (tus ? TUS.img(quiz ? 'star-s' : 'cheer-s') : '') + ic(n.cert ? 'award' : done ? 'check' : now ? 'play' : quiz ? 'quiz' : 'lock', 28) + '</i><span><b>' + esc(n.cert ? 'Certificate' : it.title || 'Lesson') + '</b><small>' + esc(sub) + '</small></span></button>';
     });
-    return '<div class="cxp mr-path" style="height:' + y + 'px"><svg class="cxp-paws" width="' + W + '" height="' + y + '">' + paws + '</svg>' + html + '</div>';
+    if (wk) { html += walkerHTML(nodes[to - 1], nodes[to], wt); setTimeout(walkGo, 60); }
+    return '<div class="cxp mr-path' + (wk ? wk.t0 ? ' walk go' : ' walk' : '') + '"' + (wk ? ' data-c="' + esc(c.id) + '" data-n="' + doneN + '" data-end="' + (wt.end + 1).toFixed(2) + '"' : '') + ' style="height:' + y + 'px' + (wk && wk.t0 ? ';--e:' + ((Date.now() - wk.t0) / 1000).toFixed(2) + 's' : '') + '"><svg class="cxp-paws" width="' + W + '" height="' + y + '">' + paws + '</svg>' + html + '</div>';
   });
   function cap(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
-  var PAWS = 3;
-  // When a lesson was just finished (fresh), each print presses in after the one before it, with a soft ripple under it
-  function trail(a, b, cls, fresh){
+  /* When a lesson was just finished, Tus walks from it to the next one and leaves his prints behind him. It waits until the person is
+     really looking at the path (not behind the "Lesson complete" screen), brings that part of the path into view, and plays once.
+     If the page redraws halfway, it carries on from the same step. */
+  var WK = null, SPEED = 62;
+  function walkState(id, doneN){
+    if (WK && WK.id === id && WK.n === doneN && WK.t0 && Date.now() - WK.t0 < WK.len) return WK;
+    var seen = null; try { seen = localStorage.getItem('cxp-seen-' + id); } catch (e) {}
+    return seen !== null && Number(seen) < doneN ? { id: id, n: doneN, t0: 0 } : null;
+  }
+  function walkTimes(a, b){ var len = Math.hypot(b.x - a.x, b.y - a.y), go = len - 58, dur = go / SPEED; return { len: len, from: 26, go: go, at: .45, dur: dur, end: .45 + dur + .12 }; }
+  function walkerHTML(a, b, t){
+    var ux = (b.x - a.x) / t.len, uy = (b.y - a.y) / t.len, x0 = a.x + ux * t.from, y0 = a.y + uy * t.from;
+    return window.TUS ? '<div class="mr-walker" aria-hidden="true" style="left:' + x0.toFixed(1) + 'px;top:' + y0.toFixed(1) + 'px;--wx:' + (ux * t.go).toFixed(1) + 'px;--wy:' + (uy * t.go).toFixed(1) + 'px;--at:' + t.at + 's;--dur:' + t.dur.toFixed(2) + 's"><div>' + TUS.img('front-s') + '</div></div>' : '';
+  }
+  function walkGo(){
+    var p = document.querySelector('#overlay .mr-path.walk:not(.go)'); if (!p) return;
+    var box = p.closest('.cxs-page') || p.closest('.overflow-y-auto'), w = p.querySelector('.mr-walker') || p.querySelector('.mr-node.lit');
+    var busy = document.hidden || document.getElementById('cxs-done') || currentOverlayKind !== 'courseDetail' || !w || !p.offsetParent;
+    if (!busy) { var r = w.getBoundingClientRect(), top = document.elementFromPoint(Math.min(innerWidth - 4, p.getBoundingClientRect().left + 8), innerHeight * .45); busy = !top || !top.closest('#overlay'); }
+    if (busy) { clearTimeout(walkGo.t); walkGo.t = setTimeout(walkGo, 300); return; }
+    if (box) { var br = box.getBoundingClientRect(), d = r.top - br.top - br.height * .36; if (Math.abs(d) > 40) box.scrollTo({ top: box.scrollTop + d, behavior: 'smooth' }); }
+    WK = { id: p.dataset.c, n: Number(p.dataset.n), t0: Date.now() + 550, len: Number(p.dataset.end) * 1000 };
+    try { localStorage.setItem('cxp-seen-' + WK.id, String(WK.n)); } catch (e) {}
+    setTimeout(function(){ var q = document.querySelector('#overlay .mr-path.walk:not(.go)'); if (q) q.classList.add('go'); }, 550);   // after the page has settled
+  }
+  // Each print presses in just after he steps off that spot, with a soft ripple under it
+  function trail(a, b, cls, fresh, fade){
     var out = '', dx = b.x - a.x, dy = b.y - a.y, ang = Math.atan2(dy, dx), len = Math.hypot(dx, dy), n = 0;
     for (var d = 46; d < len - 40; d += 17, n++) {
-      var s = (n % 2 ? 1 : -1) * 6, at = fresh ? ' style="animation-delay:' + (.5 + n * .3).toFixed(2) + 's"' : '', p = coursePawPrint(0, 0, ang * 57.296 + 90, cls, null);
-      out += '<g transform="translate(' + (a.x + Math.cos(ang) * d + Math.cos(ang + 1.571) * s).toFixed(1) + ' ' + (a.y + Math.sin(ang) * d + Math.sin(ang + 1.571) * s).toFixed(1) + ') scale(.72)">' + (fresh ? '<circle class="pr" r="18"' + at + '/><g class="pw"' + at + '>' + p + '</g>' : p) + '</g>';
+      var s = (n % 2 ? 1 : -1) * 6, at = fresh ? ' style="--at:' + (fresh.at + Math.max(0, d - fresh.from + 12) / SPEED).toFixed(2) + 's"' : '', p = coursePawPrint(0, 0, ang * 57.296 + 90, cls, null);
+      out += '<g transform="translate(' + (a.x + Math.cos(ang) * d + Math.cos(ang + 1.571) * s).toFixed(1) + ' ' + (a.y + Math.sin(ang) * d + Math.sin(ang + 1.571) * s).toFixed(1) + ') scale(.72)">' + (fresh ? '<circle class="pr" r="18"' + at + '/><g class="pw' + (fade ? ' bye' : '') + '"' + at + '>' + p + '</g>' : p) + '</g>';
     }
-    if (n) PAWS = n;
     return out;
   }
   function contBtn(){
@@ -717,7 +756,7 @@
     var seg = ''; for (var i = 0; i < o.total; i++) seg += '<button type="button" class="' + (i === o.idx ? 'cur' : o.isMarked(i) ? 'mark' : o.isAnswered(i) ? 'on' : '') + '" onclick="' + o.jump(i) + '" aria-label="Question ' + (i + 1) + '"></button>';
     var mk = o.isMarked(o.idx);
     card.className = 'mr-q' + (card.classList.contains('ar-fade') ? ' ar-fade' : '');
-    card.innerHTML = '<div class="n"><span>Question ' + (o.idx + 1) + ' of ' + o.total + '</span><button type="button" onclick="' + o.mark + '" class="' + (mk ? 'on' : '') + '">' + ic('bookmark', 18) + (mk ? 'Marked' : 'Mark for later') + '</button></div><div class="sg">' + seg + '</div><h2>' + esc(o.q.text || '') + '</h2>' +
+    card.innerHTML = '<div class="n"><span>Question ' + (o.idx + 1) + ' of ' + o.total + '</span><button type="button" onclick="' + o.mark + '" class="' + (mk ? 'on' : '') + '">' + ic('bookmark', 18) + (mk ? 'Marked' : 'Mark for later') + '</button></div><div class="sg">' + seg + '</div><h2 style="--ql:' + String(o.q.text || '').length + '">' + esc(o.q.text || '') + '</h2>' +
       (o.q.options || []).map(function(x, k){ return '<button type="button" class="op' + (o.sel === k ? ' on' : '') + '" onclick="' + o.pick(k) + '"><i></i><span>' + esc(x) + '</span></button>'; }).join('') + (o.warn ? '<div class="w">' + ic('info', 18) + '<span>' + o.warn + '</span></div>' : '');
     var st = root.querySelector('.ar-strip'); if (st) st.remove();
     return t.innerHTML;
@@ -982,7 +1021,7 @@
   (function(){
     var v = document.querySelector('#auth-panel-verify .auth-info-banner'), f = document.querySelector('#auth-panel-complete-profile .auth-cp-form'); if (!v || !f) return;
     v.insertAdjacentHTML('beforebegin', '<h2 class="mr-ve">Check your email</h2>');
-    f.insertAdjacentHTML('afterbegin', '<h2 class="mr-cph">Your profile</h2><button type="button" class="mr-cpp" id="mr-cpp"><span class="a">' + avatarMediaHTML(null, 'user', 'w-8 h-8') + '</span><i>' + ic('camera', 15) + '</i><span class="t"><b>Add a photo</b><small>Helps classmates recognise you</small></span></button><input type="file" id="mr-cpi" accept="image/*" hidden>');
+    f.insertAdjacentHTML('afterbegin', '<h2 class="mr-cph">Your profile</h2><button type="button" class="mr-cpp" id="mr-cpp"><span class="a">' + avatarMediaHTML(null, 'user', 'w-8 h-8') + '</span><i>' + ic('camera', 15) + '</i><span class="t"><b>Add a photo</b><small>Helps people identify you</small></span></button><input type="file" id="mr-cpi" accept="image/*" hidden>');
     var inp = document.getElementById('mr-cpi'), btn = document.getElementById('mr-cpp');
     btn.onclick = function(){ inp.click(); };
     inp.onchange = function(){

@@ -5182,6 +5182,14 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
   function spinnerHTML(){ return '<span class="dct-spin" aria-hidden="true"></span>'; }
 
   function showBusyToast(label){
+    if (window.innerWidth >= 1100 && typeof deskToastStack === 'function') {   // computers: the same toast as every other notice, never the pill at the top
+      closeConfirmToast();
+      var d = document.createElement('div');
+      d.className = 'app-toast toast-desk dct-desk'; d.setAttribute('role', 'status');
+      d.innerHTML = spinnerHTML() + '<div class="dt-text"><div class="dt-title">' + esc(label) + '</div></div>';
+      deskToastStack().appendChild(d);
+      return d;
+    }
     var el = document.getElementById('delete-confirm-toast');
     if (!el) {
       el = document.createElement('div');

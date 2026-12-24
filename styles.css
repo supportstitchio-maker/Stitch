@@ -16916,3 +16916,45 @@ html:not(#_) body #dtop-bell #dtop-bell-badge:not(#_):not(#__){top:8px;right:8px
 html body #inbox-list .mg-row > .border-2:first-child{ align-self:center !important; padding:0 !important; border:2px solid #c3cad4 !important; }
 html body.dark-mode #inbox-list .mg-row > .border-2:first-child{ border-color:#55585f !important; }
 html body #inbox-list .mg-row.sel > .border-2:first-child{ border-color:#4169e1 !important; }
+
+/* Course page: it only moves up and down. The paw trail is wider than a narrow phone, so the whole page used to slide sideways and shake */
+.cxs-page{ overflow-x:hidden !important; overscroll-behavior-x:none; }
+.mr-path .cxp-paws{ max-width:100%; overflow:hidden !important; }
+
+/* The card on top of a chat with someone you are not connected to: no icons, Gendy heading, squircle buttons, flat */
+.ccb.ccb{ box-shadow:none; border-radius:30px; corner-shape:squircle; }
+.ccb .ccb-title{ font:400 16px/1.35 'Gendy',sans-serif !important; }
+.ccb .ccb-title[style]{ font-size:clamp(12.5px, calc(510px / var(--ccl)), 16px) !important; }   /* two or three names still fit on one line */
+.ccb .ccb-sub{ text-wrap:balance; margin-top:4px; font-size:13px; line-height:1.45; }
+.ccb .ccb-btn{ height:44px; border-radius:22px !important; corner-shape:squircle; font:400 15.5px 'Gendy',sans-serif !important; }
+body.dark-mode .ccb .ccb-yes{ background:#3a3a3d; color:#fff; }
+body.dark-mode .ccb .ccb-no{ background:transparent; border:1px solid #3a3a3d; color:#d4d4d8; }
+/* Name at the top of a chat on phones: it gets smaller for two or three names instead of being cut, and the buttons sit a little closer */
+@media (max-width:699px){
+  html:not(#_):not(#__):not(#___):not(#____) body #overlay #chat-header-name[style*="--nl"]{ font-size:clamp(11.5px, calc((100vw - 248px - var(--vbw,0px)) * 1.6 / var(--nl)), 14.5px) !important; }
+  html:not(#_):not(#__):not(#___):not(#____):not(#a5):not(#a6):not(#a7) body.mr .cv-wa-head:not(.tc-head){ gap:4px !important; }
+  html:not(#_):not(#__):not(#___):not(#____):not(#a5):not(#a6):not(#a7) body.mr .cv-wa-head:not(.tc-head) .cv-wa-main{ padding-right:0 !important; gap:9px !important; }
+  html:not(#_):not(#__):not(#___):not(#____):not(#a5):not(#a6):not(#a7) body.mr .cv-wa-head:not(.tc-head) .cv-wa-acts{ margin:0 !important; gap:0 !important; }
+  html:not(#_):not(#__):not(#___):not(#____):not(#a5):not(#a6):not(#a7) body.mr .cv-wa-head:not(.tc-head) .cv-wa-acts .cv-act{ width:auto !important; margin:0 !important; padding:0 0 0 8px !important; }
+}
+.cv-nm{ display:flex; align-items:center; gap:4px; min-width:0; } .cv-nm > #chat-header-name{ flex:0 1 auto; min-width:0; } #chat-header-vb{ display:inline-flex; flex:none; }
+#chat-header-vb .verified-badge, #inbox-list .verified-badge, .mg-cp .verified-badge{ width:16px; height:16px; flex:none; margin:0; }
+.mg-cp .verified-badge{ display:inline-block; vertical-align:-2px; margin-left:5px; }
+#inbox-list .mg-mid > .flex > .font-semibold{ flex:0 1 auto !important; width:auto !important; min-width:0; }
+.cv-nm:has(#chat-header-vb svg) #chat-header-name{ --vbw:20px; }
+/* Quiz questions (courses, collaborations and practice): smaller, and smaller again as a question gets longer */
+html body :is(.mr-q h2, .cw-tqq, .cq-q):not(#_):not(#__):not(#___):not(#____){ font-size:clamp(14.5px, calc(18.4px - var(--ql,60) * .0155px), 17.5px) !important; line-height:1.42 !important; margin-bottom:16px !important; }
+html body .mr-q .op:not(#_):not(#__):not(#___):not(#____){ font-size:14px !important; min-height:48px !important; padding:10px 14px !important; margin-bottom:9px !important; border-radius:16px !important; gap:12px !important; }
+html body .mr-q .op:not(#_):not(#__):not(#___):not(#____) > i{ width:20px !important; height:20px !important; } html body .mr-q .op.on:not(#_):not(#__):not(#___):not(#____) > i{ border-width:6px !important; }
+html body .cw-ch:not(#_):not(#__):not(#___){ font-size:14px !important; min-height:48px !important; padding:9px 12px !important; margin-bottom:8px !important; }
+html body .mr-q .sg:not(#_):not(#__):not(#___):not(#____){ margin-bottom:18px !important; }
+html body .mr-q .sg:has(button:nth-child(16)):not(#_):not(#__):not(#___):not(#____){ gap:3px !important; } html body .mr-q .sg:has(button:nth-child(31)):not(#_):not(#__):not(#___):not(#____){ gap:1.5px !important; }
+@media (max-width:1099px){ body .cq-foot.cq-foot:not(#_):not(#__):not(#___){ background:#fff !important; } body.dark-mode .cq-foot.cq-foot:not(#_):not(#__):not(#___){ background:#121212 !important; } }
+
+/* Course page: Updates beside the three dots, with a red dot while there is something new */
+.cx-upd{ position:relative; margin-left:auto; flex-shrink:0; }
+@media (max-width:699px){ .cx-upd{ margin-right:-9px !important; } h1.h1:has(+ .cx-upd), #overlay h1:has(+ .cx-upd){ margin-right:0 !important; margin-left:10px !important; } }
+.cx-upd svg{ width:23px; height:23px; }
+@media (min-width:1100px){ body:not(.dark-mode) .cx-upd, body:not(.dark-mode) .cx-upd svg{ color:#1e90ff !important; } }
+.cx-upd i{ position:absolute; top:7px; right:6px; width:9px; height:9px; border-radius:50%; background:#ef4444; box-shadow:0 0 0 2px var(--cxd-bg,#fff); }
+body.dark-mode .cx-upd i{ --cxd-bg:#121212; }

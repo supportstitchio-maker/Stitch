@@ -533,7 +533,7 @@ let studyFabMenuOpen = false;
 
         // Whatever goes wrong behind the scenes, the person only ever sees a short, friendly line.
         // (The real reason is still sent to reportError for us.)
-        const AI_BUSY_TEXT = "Stittch AI isn't available right now. Please try again in a moment.";
+        const AI_BUSY_TEXT = "Tus isn't available right now. Please try again in a moment.";
         const AI_OFFLINE_TEXT = "Can't connect right now. Check your internet and try again.";
         // Never show server setup details (secret names, "not configured") to people, even if they arrive as answer text
         function aiLeaksBackend(t){ return /\(missing [A-Z0-9_]+ secret\)|[A-Z][A-Z0-9]*_API_KEY|AI service is not configured/.test(String(t || '')); }
@@ -572,7 +572,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
+            if (!accessToken) throw new Error('Please log in again to use Tus.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/tutor-media`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken, 'apikey': SUPABASE_ANON_KEY },
@@ -617,7 +617,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
+            if (!accessToken) throw new Error('Please log in again to use Tus.');
             const body = { systemPrompt, userPrompt, task: task || 'chat' };
             if (Array.isArray(images) && images.length) body.images = images;
             if (purpose) body.purpose = purpose;
@@ -663,7 +663,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
+            if (!accessToken) throw new Error('Please log in again to use Tus.');
             const body = { systemPrompt, userPrompt, task: 'chat', stream: true };
             if (Array.isArray(opts.messages) && opts.messages.length) body.messages = opts.messages;
             if (opts.deep) body.deep = true;   // Deep answer: the stronger model, priced from token_costs.chat_deep
@@ -683,7 +683,7 @@ let studyFabMenuOpen = false;
               // Not a stream: either an error from ai-proxy, or (rarely) a plain { text } answer.
               let data = null; try { data = await res.json(); } catch { data = null; }
               if (res.status === 429 && data && data.code === 'chat_limit') {
-                const e = new Error(String(data.error || "You've reached your Tus limit. Please try again later.").replace(/Stittch Tutor/g, 'Tus'));
+                const e = new Error(String(data.error || "You've reached your Tus limit. Please try again later.").replace(/Stitt?ch (Tutor|AI)/g, 'Tus'));
                 e.chatLimit = true; e.limitWindow = data.window || 'daily';
                 throw e;
               }
@@ -736,7 +736,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
+            if (!accessToken) throw new Error('Please log in again to use Tus.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
@@ -770,7 +770,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Stittch AI.');
+            if (!accessToken) throw new Error('Please log in again to use Tus.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {

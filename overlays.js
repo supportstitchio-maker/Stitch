@@ -659,6 +659,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           }
           const ov = document.getElementById('overlay');
           if (ov && !ov.classList.contains('hidden')) {
+            // Phones: back on an info page (a person, a collaboration, Tus) returns to the chat, not out of it
+            if (currentOverlayKind === 'conversation' && window.innerWidth < 1100 && ov.querySelector('.mg-cphead')) { closeConvoProfile(); try { history.pushState({ stitchOverlay: 1 }, ''); } catch (e) {} return; }
             const backAction = overlayBackAction[currentOverlayKind];
             if (backAction) { backAction(true); return; }
             closeOverlay(true);
@@ -812,7 +814,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const menuIconHTML = opts.deskDashes
             ? `<span class="mh-ico-m">${gradIcon(menuIcon)}</span><span class="mh-ico-d">${gradIcon(Icon('dashes','w-5 h-5'))}</span>`
             : (opts.flipMenuIcon ? `<span style="display:flex;transform:scaleX(-1);">${gradIcon(menuIcon)}</span>` : gradIcon(menuIcon));
-          const menuBtn = `<button onclick="${toggleFnName}()" class="${menuBtnClass}"${menuBtnStyle}>${menuIconHTML}</button>`;
+          const menuBtn = `${opts.beforeMenu || ''}<button onclick="${toggleFnName}()" class="${menuBtnClass}"${menuBtnStyle}>${menuIconHTML}</button>`;
           const titleSize = opts.titleSize || 'text-base';
           const titleClass = opts.titleRight
             ? `${titleSize} font-bold font-display grad-text truncate`
@@ -3453,7 +3455,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                 username: p.username || '',
                 photo: p.photo || null,
                 preview: '',
-                time: formatRequestTime(row.created_at),
+                time: formatRequestTime(row.accepted_at || row.created_at),
+                _lastMsgAt: Date.parse(row.accepted_at || row.created_at) || 0,
                 unread: false,
                 read: true,
                 network: true,

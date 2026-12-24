@@ -1419,6 +1419,12 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           // time
           if (typeof currentTab !== 'undefined' && currentTab !== 3) return;
           syncAllConvoPreviewsFromMessages();
+          // Who is verified is asked for at most every half minute; the list redraws only if it changed
+          if (typeof refreshVerifiedUsers === 'function') Promise.resolve(refreshVerifiedUsers()).then(changed => {
+            if (!changed) return;
+            const l = document.getElementById('inbox-list'); if (l && currentTab === 3) l.innerHTML = inboxContent();
+            const v = document.getElementById('chat-header-vb'); if (v && activeConvoId) v.innerHTML = chatVerifiedBadge(convoMeta[activeConvoId]);
+          }).catch(() => {});
           const prevInboxScreenEl = document.getElementById('screen');
           const prevInboxScrollTop = prevInboxScreenEl ? prevInboxScreenEl.scrollTop : 0;
           // Chats that only have the placeholder name fetch the person's real name from their profile
@@ -1889,8 +1895,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           } catch (e) {}
           const tsOf = (c) => {
             const oid = (convoMeta[c.id] && convoMeta[c.id].otherUserId) || c.otherUserId;
-            let t = Math.max(lastById[c.id] || 0, (oid && lastByPerson[oid]) || 0, Number(c._localAt) || 0, Number(c._lastMsgAt) || 0);
+            let t = Math.max(lastById[c.id] || 0, (oid && lastByPerson[oid]) || 0, Number(c._lastMsgAt) || 0);
             const realKnown = t > 0;
+            c._realAt = t;   // the row shows this same time, so the order and the label always agree
             if (!t) {   // nothing loaded yet: a short "how long ago" label on the row ("5m", "3h", "6d", "2w", "Yesterday")
               const r = /^\s*(\d+)\s*(s|m|min|mins|h|hr|hrs|d|w|wk)\s*(ago)?\s*$/i.exec(String(c.time || ''));
               if (r) { const n = parseInt(r[1], 10), u = r[2].toLowerCase(); const ms = u === 's' ? 1e3 : u.charAt(0) === 'm' ? 6e4 : u.charAt(0) === 'h' ? 36e5 : u === 'd' ? 864e5 : 6048e5; t = Date.now() - n * ms; }
@@ -1902,8 +1909,11 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             }
             // A real message time always wins; a guess from the row label only ever moves forward, so it never drops back
             if (realKnown) { c._actAt = t; return t; }
-            if (t > (Number(c._actAt) || 0)) c._actAt = t;
-            return Number(c._actAt) || 0;
+            // Nothing real known: one guess from the label, kept until the label changes. The time this row was added on this phone
+            // (_localAt) is the last resort only, so an old chat that gets rebuilt can never jump to the top
+            if (!c._guessAt || c._guessFor !== c.time) { c._guessAt = t || Number(c._localAt) || 0; c._guessFor = c.time; }
+            c._actAt = c._guessAt;
+            return c._actAt;
           };
           const keyed = arr.map((c, i) => ({ c, i, t: tsOf(c) }));
           keyed.sort((a, b) => ((b.c.pinned ? 1 : 0) - (a.c.pinned ? 1 : 0)) || (b.t - a.t) || (a.i - b.i));
@@ -1949,7 +1959,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           }
           if (inboxFilter === 'collaborations') {
             if (!generalCollabsLoaded && !generalCollabsLoading) loadGeneralCollabs();
-            const list = applyView(shown(collabConvos));
+            const list = sortConvosByRecentActivity(applyView(shown(collabConvos)));
             const discoverHTML = inboxViewFilter === 'all' ? discoverCollabsSectionHTML() : '';
             const spacesPart = inboxViewFilter === 'all' ? sxSpacesHTML() : '';
             if (list.length) return list.map(c => convoRow(c)).join('') + spacesPart + discoverHTML;
@@ -2039,11 +2049,16 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function mentionAtBadge(){
           return `<span class="flex items-center justify-center flex-shrink-0" title="You were mentioned" style="color:#1fc45a;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span>`;
         }
+        // The blue tick beside a verified person's name: in the chat list, at the top of the chat and on their info page
+        function chatVerifiedBadge(c){
+          const id = c && c.icon !== 'users' && !c.isMeeting ? c.otherUserId : null;
+          return id && typeof verifiedNameBadge === 'function' ? verifiedNameBadge(id) : '';
+        }
         function convoRow(c){
           const { id, icon, avatarBg, name, username, preview, photo } = c;
           // Work the label out fresh from when the last message really arrived, so an old "1:33 PM" does not stay up
           // after it has become "9h" (the row order below uses the same moment)
-          const lastAt = Number(c._lastMsgAt) || 0;
+          const lastAt = Number(c._realAt) || Number(c._lastMsgAt) || Number(c._guessAt) || 0;
           const time = lastAt ? formatRequestTime(lastAt) : c.time;
           if (!convoMeta[id]) convoMeta[id] = { icon, avatarBg, name, username, preview, photo };
           const isSel = selectedConvos.has(id);
@@ -2059,7 +2074,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               <div class="mg-av w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden cursor-pointer"${selectMode ? '' : ` onclick="event.stopPropagation(); openPersonProfileForConvo('${escapeForJsAttr(id)}')"`}>${avatarInnerHTML(c,'w-6 h-6')}</div>
               <div class="mg-mid flex-1 min-w-0">
                 <div class="flex items-center gap-1.5">
-                  <div class="font-semibold text-sm ${showUnread ? '' : 'text-gray-700'}">${escapeHtml(name)}</div>
+                  <div class="font-semibold text-sm ${showUnread ? '' : 'text-gray-700'}">${escapeHtml(name)}</div>${chatVerifiedBadge(c)}
                   ${c.pinned ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="#1e90ff" stroke="#1e90ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none" role="img" aria-label="Pinned"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>' : ''}
                 </div>
                 <div class="text-xs ${showUnread ? 'text-gray-800 font-medium' : 'text-gray-500'} truncate">${escapeHtml(convoRowPreviewPrefix(c))}${previewWithIconHTML(preview)}</div>
@@ -2203,7 +2218,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (idx === -1) return;
           const [c] = requestConvos.splice(idx, 1);
           if (typeof syncConnectNotif === 'function') syncConnectNotif({ requestId: c.connectionRequestId || c.id }, 'accepted');
-          primaryConvos.unshift({ ...c, preview: c.preview || 'You are now connected', unread: true, read: false, unreadCount: 1, network: true, _localAt: Date.now() });
+          primaryConvos.unshift({ ...c, preview: c.preview || 'You are now connected', unread: true, read: false, unreadCount: 1, network: true, _localAt: Date.now(), _lastMsgAt: Date.now() });
           queueSaveUserState();
           renderInboxTab();
           if (typeof refreshMessagingBadges === 'function') refreshMessagingBadges();
@@ -2379,8 +2394,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 username: (senderProfile && senderProfile.username) || '',
                 photo: (senderProfile && senderProfile.photo) || null,
                 preview: row.message || '',
-                time: formatRequestTime(row.created_at),
-                _lastMsgAt: Date.parse(row.created_at) || 0,
+                time: formatRequestTime(row.accepted_at || row.created_at),
+                _lastMsgAt: Date.parse(row.accepted_at || row.created_at) || 0,
                 network: false,
               };
               requestConvos.unshift(entry);
@@ -2447,8 +2462,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 username: (profile && profile.username) || '',
                 photo: (profile && profile.photo) || null,
                 preview: 'You are now connected',
-                time: formatRequestTime(row.created_at),
-                _lastMsgAt: Date.parse(row.created_at) || 0,
+                time: formatRequestTime(row.accepted_at || row.created_at),
+                _lastMsgAt: Date.parse(row.accepted_at || row.created_at) || 0,
                 unread: false,
                 read: true,
                 network: true,
@@ -2594,8 +2609,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 username: (profile && profile.username) || '',
                 photo: (profile && profile.photo) || null,
                 preview: 'You are now connected',
-                time: formatRequestTime(row.created_at),
-                _lastMsgAt: Date.parse(row.created_at) || 0,
+                time: formatRequestTime(row.accepted_at || row.created_at),
+                _lastMsgAt: Date.parse(row.accepted_at || row.created_at) || 0,
                 unread: false,
                 read: true,
                 network: true,
@@ -2720,8 +2735,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 username: (profile && profile.username) || '',
                 photo: (profile && profile.photo) || null,
                 preview: row.message ? `You: "${row.message}"` : '',
-                time: formatRequestTime(row.created_at),
-                _lastMsgAt: Date.parse(row.created_at) || 0,
+                time: formatRequestTime(row.accepted_at || row.created_at),
+                _lastMsgAt: Date.parse(row.accepted_at || row.created_at) || 0,
               };
               sentRequestConvos.unshift(entry);
               convoMeta[convoId] = { icon: entry.icon, avatarBg: entry.avatarBg, name: entry.name, username: entry.username, photo: entry.photo, preview: 'Request sent', otherUserId: row.to_user };
@@ -5250,6 +5265,24 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           initConvoJumpToLatestButton();
         }
 
+        // Info pages (a person, a collaboration, Tus): the pin at the top right keeps the chat at the top of Messages. One tap, nothing opens
+        const CP_PIN = '<path d="M12 17v5"/><path d="M9 10.800a2 2 0 0 1-1.100 1.800l-1.800.9A2 2 0 0 0 5 15.200V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.100-1.800l-1.800-.9A2 2 0 0 1 15 10.800V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>';
+        function cpPinBtn(id, cls){
+          const c = chatRowOf(id); if (!c) return '';
+          const on = !!c.pinned, t = on ? 'Unpin this chat' : 'Pin this chat';
+          return `<button type="button" onclick="cpTogglePin('${escapeForJsAttr(id)}')" title="${t}" aria-label="${t}" aria-pressed="${on}" class="cp-pin ${cls || ''}${on ? ' on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CP_PIN}</svg></button>`;
+        }
+        function cpTogglePin(id){
+          const c = chatRowOf(id); if (!c) return;
+          const on = !c.pinned;
+          if (window.CL && CL.row(id)) CL.pin(id, on);
+          else { c.pinned = on; [primaryConvos, requestConvos, collabConvos].forEach(l => l.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))); }
+          queueSaveUserState();
+          document.querySelectorAll('.cp-pin').forEach(b => { const t = on ? 'Unpin this chat' : 'Pin this chat'; b.classList.toggle('on', on); b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', String(on)); });
+          if (typeof currentTab !== 'undefined' && currentTab === 3) { const l = document.getElementById('inbox-list'); if (l && !inboxSearchActive) l.innerHTML = inboxContent(); }
+          if (typeof pushInAppNotification === 'function') pushInAppNotification(on ? 'Pinned' : 'Unpinned', on ? 'This chat stays at the top of Messages.' : 'This chat is back in its usual place.');
+        }
+
         function convoProfileHTML(embed){
           const meta = activeConvoMetaSafe(activeConvoId);
           const isGroup = meta.icon === 'users';
@@ -5294,7 +5327,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               @media (prefers-reduced-motion: reduce){.cp-rise{animation:none;}}
             </style>
             <div id="convo-profile-scroll" ${embed ? '' : 'onscroll="mgCpHeadScroll(this)"'} class="mg-cp ${embed ? '' : 'flex-1 overflow-y-auto'}" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain;">
-              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Collaboration info' : 'Contact info'}</div>${isGroup ? '<span style="width:40px;flex-shrink:0"></span>' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div><div class="cp-dcrumb"><div class="cp-crumb"><button type="button" onclick="closeConvoProfile()">${escapeHtml(meta.name || 'Messaging')}</button><i>|</i><b>${isGroup ? 'Collaboration info' : 'Contact info'}</b></div>${isGroup ? '' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div>`}
+              ${embed ? '' : `<div class="mg-cphead"><button onclick="closeConvoProfile()" aria-label="Back" class="mg-rb cp-press">${IconBold('back','w-5 h-5')}</button><div class="mg-cpttl">${isGroup ? 'Collaboration info' : 'Contact info'}</div>${cpPinBtn(activeConvoId, 'cp-press') || '<span style="width:40px;flex-shrink:0"></span>'}${isGroup ? '' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div><div class="cp-dcrumb"><div class="cp-crumb"><button type="button" onclick="closeConvoProfile()">${escapeHtml(meta.name || 'Messaging')}</button><i>|</i><b>${isGroup ? 'Collaboration info' : 'Contact info'}</b></div>${isGroup ? '' : `<button onclick="toggleCpMenu(event)" aria-label="More" class="mg-rb mg-rb-flat cp-press">${cpDotsIcon()}</button>`}</div>`}
               <div class="p-5 ${window.__cpNoRise ? '' : 'cp-rise'}" style="padding-top:8px;${embed ? 'position:relative;' : ''}">
                 ${(embed && !isGroup) ? `<button onclick="toggleCpMenu(event, true)" aria-label="More" class="cp-float-more cp-press" style="top:12px;right:12px;">${cpDotsIcon()}</button>` : ''}
                 <div class="flex items-center gap-5 mb-4">
@@ -5308,7 +5341,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                         <span class="font-bold text-base truncate">${escapeHtml(convoDisplayName(meta))}</span>
                         ${Icon('edit','w-4 h-4 text-gray-400 flex-shrink-0')}
                       </button>
-                    ` : `<div class="font-bold text-base">${escapeHtml((pd && pd.name) || convoDisplayName(meta))}${pd && pd.pronouns ? ` <span class="font-normal text-gray-400">${escapeHtml(pd.pronouns)}</span>` : ''}</div>`}
+                    ` : `<div class="font-bold text-base">${escapeHtml((pd && pd.name) || convoDisplayName(meta))}${chatVerifiedBadge(meta)}${pd && pd.pronouns ? ` <span class="font-normal text-gray-400">${escapeHtml(pd.pronouns)}</span>` : ''}</div>`}
                     ${!isGroup && pd && pd.username && pd.username !== ((pd && pd.name) || '') ? `<div class="text-sm text-gray-500" style="margin-top:2px;">@${escapeHtml(String(pd.username).replace(/^@/, ''))}</div>` : ''}
                     ${isGroup ? `
                       <button onclick="editCollabDescription()" class="cp-desc flex items-start gap-1.5 max-w-full text-left" title="Edit description" style="margin-top:6px;">
@@ -5650,18 +5683,16 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const name = escapeHtml(convoDisplayName(st.meta));
           if (st.kind === 'sent') {
             return `<div id="convo-connect-banner" class="ccb ccb-note">
-              <div class="ccb-ic">${Icon('clock','w-5 h-5')}</div>
               <div class="ccb-txt"><div class="ccb-title">Invitation sent</div><div class="ccb-sub">You will be connected as soon as ${name} accepts.</div></div>
             </div>`;
           }
           const title = `<span style="display:flex;max-width:100%"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</span><span style="white-space:nowrap;flex-shrink:0">&nbsp;wants to connect</span></span>`;
-          const sub = st.kind === 'incoming' ? 'Accept the invite to chat and call freely, or reject it.' : 'They messaged you and are not in your network. Accept the invite to chat and call freely, or reject it.';
+          const sub = st.kind === 'incoming' ? 'Accept the invite to chat and call freely, or reject it.' : 'You are not connected yet. Accept the invite to chat and call freely, or reject it.';
           const yes = 'Accept invite';
           const no = 'Reject';
           return `<div id="convo-connect-banner" class="ccb">
             <div class="ccb-row">
-              <div class="ccb-ic">${Icon('personPlus','w-5 h-5')}</div>
-              <div class="ccb-txt" style="min-width:0;flex:1"><div class="ccb-title">${title}</div><div class="ccb-sub">${sub}</div></div>
+              <div class="ccb-txt" style="min-width:0;flex:1"><div class="ccb-title" style="--ccl:${Math.max(18, String(convoDisplayName(st.meta) || '').length + 17)}">${title}</div><div class="ccb-sub">${sub}</div></div>
             </div>
             <div class="ccb-actions">
               <button onclick="convoBannerAccept()" class="ccb-btn ccb-yes">${yes}</button>
@@ -5680,7 +5711,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (meta && meta.otherUserId && isUserInMyNetwork(meta.otherUserId)) {
               const nm = escapeHtml(convoDisplayName(meta));
               el.className = 'ccb ccb-note ccb-done';
-              el.innerHTML = `<div class="ccb-ic ccb-ic-ok">${Icon('check','w-5 h-5')}</div><div class="ccb-txt"><div class="ccb-title">You are now connected with ${nm}</div><div class="ccb-sub">You can chat and call freely.</div></div>`;
+              el.innerHTML = `<div class="ccb-txt"><div class="ccb-title">You are now connected with ${nm}</div><div class="ccb-sub">You can chat and call freely.</div></div>`;
               setTimeout(() => { el.classList.add('ccb-out'); setTimeout(() => { try { el.remove(); } catch (e) {} }, 450); }, 2600);
             } else el.remove();
           }
@@ -5834,7 +5865,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               <div class="cv-wa-main flex-1 min-w-0 cursor-pointer" onclick="openConvoProfile()">
                 <div id="chat-header-avatar" class="cv-wa-avatar mg-av">${avatarInnerHTML(meta, 'w-5 h-5')}</div>
                 <div class="flex-1 min-w-0">
-                  <div id="chat-header-name" class="truncate grad-text mg-cname${convoDisplayName(meta).length > 20 ? ' cv-long-name' : ''}" style="font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:15px;line-height:1.25;">${escapeHtml(convoDisplayName(meta))}</div>
+                  <div class="cv-nm"><div id="chat-header-name" class="truncate grad-text mg-cname${convoDisplayName(meta).length > 20 ? ' cv-long-name' : ''}" style="--nl:${Math.max(6, convoDisplayName(meta).length)};font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:15px;line-height:1.25;">${escapeHtml(convoDisplayName(meta))}</div><span id="chat-header-vb">${chatVerifiedBadge(meta)}</span></div>
                   <div id="chat-header-status" class="text-gray-400 chat-status-scroll" style="font-size:11px;line-height:1.25;">${convoLastSeenText(meta)}</div>
                 </div>
               </div>

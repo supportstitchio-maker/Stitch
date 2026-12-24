@@ -2039,6 +2039,25 @@ try {
           x.fillText('Certificate no. ' + String(c.id).slice(-6).toUpperCase() + '-' + name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase(), CX, H - 62);
           return cv;
         }
+        // Under Tus: the course, who made it, when it was finished and the grade, all in the middle
+        function certInfoHTML(c){
+          const grade = courseGradeOf(c).avg, when = (courseAllItems(c) || []).reduce((n, it) => Math.max(n, courseItemDoneAt(it)), 0);
+          const more = canManageCourse(c) ? [] : [when ? 'Finished ' + new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '', grade === null || grade === undefined ? '' : 'Grade ' + grade + '%'].filter(Boolean);
+          return `<div class="cert-info"><h2>${escapeHtml(c.title || 'Course')}</h2><p>${escapeHtml(stitchOrgName(c.org))}</p>${more.length ? `<p class="m">${more.join(', ')}</p>` : ''}</div>`;
+        }
+        // Share and download sit at the top right
+        function certIconsHTML(){
+          const ic = (fn, d, label) => `<button type="button" class="cert-ic" onclick="${fn}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`;
+          return `<span class="cert-ics">${ic('shareCourseCertificate()', '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.600 13.500l6.800 4M15.400 6.500l-6.800 4"/>', 'Share')}${ic('downloadCourseCertificate()', '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19.500h14"/>', 'Download')}</span>`;
+        }
+        // Tus comes up with the certificate in his hands, bends his knees and lifts it over his head
+        function certStageHTML(url, c){
+          const img = `<img class="ct-img" src="${url}" alt="Certificate for ${escapeHtml(c.title || 'this course')}">`;
+          if (!window.TUS) return img;
+          const C = ['#1e90ff', '#ffbe26', '#ff8fa3', '#7cc0ff']; let b = '';
+          for (let i = 0; i < 26; i++) { const a = (180 + i * 180 / 25) * Math.PI / 180, r = i % 2 ? 46 : 58; b += `<i style="left:${(50 + Math.cos(a) * 44).toFixed(1)}%;--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r * .42 - 8)}px;--c:${C[i % 4]};--r:${i * 47 % 360}deg;--s:${(i % 5) * .03}s"></i>`; }
+          return `<div class="ct"><div class="ct-pop" aria-hidden="true">${b}</div><div class="ct-up">${img}</div><div class="ct-tus" aria-hidden="true">${TUS.img('lift')}</div></div>`;
+        }
         async function openCourseCertificate(courseId){
           const c = allCourses.find(x => x.id === courseId); if (!c) return;
           if (!canManageCourse(c)) {
@@ -2059,29 +2078,29 @@ try {
           let m = document.getElementById('cert-modal'); if (m) { if (certBack) return; m.remove(); }
           if (window.innerWidth < 1100) {
             // Phones: the certificate is a page of its own
-            const grade = courseGradeOf(c).avg, when = (courseAllItems(c) || []).reduce((n, it) => Math.max(n, courseItemDoneAt(it)), 0);
             m = document.createElement('div'); m.id = 'cert-modal'; m.className = 'cert-page';
-            m.innerHTML = `<div class="cert-top"><button type="button" onclick="closeCourseCertificate()" aria-label="Back">${gradIcon(IconBold('back', 'w-5 h-5'))}</button><b>Certificate</b></div>
-              <div class="cert-body"><img src="${url}" alt="Certificate for ${escapeHtml(c.title || 'this course')}">
-                <h2>${escapeHtml(c.title || 'Course')}</h2><p>${escapeHtml(stitchOrgName(c.org))}</p>
-                ${canManageCourse(c) ? '' : `<dl>${when ? `<div><dt>Finished</dt><dd>${new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</dd></div>` : ''}${grade === null || grade === undefined ? '' : `<div><dt>Grade</dt><dd>${grade}%</dd></div>`}</dl>${window.TUS ? `<div class="tus-cert">${TUS.img('yay')}</div>` : ''}`}</div>
-              <div class="cert-foot"><button type="button" onclick="shareCourseCertificate()">Share</button><button type="button" class="go" onclick="downloadCourseCertificate()">Download</button></div>`;
+            m.innerHTML = `<div class="cert-top"><button type="button" onclick="closeCourseCertificate()" aria-label="Back">${gradIcon(IconBold('back', 'w-5 h-5'))}</button><b>Certificate</b>${certIconsHTML()}</div>
+              <div class="cert-body">${certStageHTML(url, c)}
+                ${certInfoHTML(c)}</div>`;
             document.body.appendChild(m);
             certBack = false;
             if (typeof pushModalBackHandler === 'function') { certBack = true; pushModalBackHandler(fp => closeCourseCertificate(fp)); }
             return;
           }
-          m = document.createElement('div'); m.id = 'cert-modal';
-          m.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:16px;';
-          m.innerHTML = `<div style="background:#fff;border-radius:28px;padding:16px;width:100%;max-width:640px;max-height:100%;overflow:auto;">
-              <img src="${url}" style="width:100%;border-radius:14px;border:1px solid #e5e7eb;display:block;" alt="Certificate">
-              <div style="display:flex;gap:8px;margin-top:14px;">
-                <button onclick="downloadCourseCertificate()" class="flex-1 rounded-full font-bold text-sm text-white" style="padding:13px 0;background:linear-gradient(135deg,${NAVY},${ROYAL});">Download</button>
-                <button onclick="shareCourseCertificate()" class="flex-1 rounded-full font-bold text-sm" style="padding:13px 0;background:#f3f4f6;color:#374151;">Share</button>
-                <button onclick="document.getElementById('cert-modal').remove()" class="rounded-full font-bold text-sm" style="padding:13px 18px;background:#f3f4f6;color:#374151;">Close</button>
-              </div></div>`;
-          m.addEventListener('click', e => { if (e.target === m) m.remove(); });
+          // Computers: a page of its own too, in the middle column, with the side menu still beside it
+          m = document.createElement('div'); m.id = 'cert-modal'; m.className = 'cert-page cert-desk';
+          const crumb = courseDeskCrumb(c.id).filter(x => x && x[0]);
+          m.innerHTML = `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${crumb.map((x, k) => `<button type="button" onclick="closeCourseCertificate();${k === crumb.length - 1 ? '' : (x[1] || '')}">${x[0]}</button><i>|</i>`).join('')}<b>Certificate</b></div>${certIconsHTML()}</div>
+            <div class="cert-body">${certStageHTML(url, c)}${certInfoHTML(c)}</div>`;
           document.body.appendChild(m);
+          const fit = () => {
+            if (!m.isConnected) { window.removeEventListener('resize', fit); document.removeEventListener('click', out, true); return; }
+            const ov = document.getElementById('overlay'), sc = document.getElementById('screen');
+            const el = ov && ov.offsetParent !== null && ov.getBoundingClientRect().width > 300 ? ov : sc, q = el ? el.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+            [['left', q.left + 'px'], ['top', q.top + 'px'], ['width', q.width + 'px'], ['height', q.height + 'px'], ['right', 'auto'], ['bottom', 'auto']].forEach(x => m.style.setProperty(x[0], x[1], 'important'));
+          };
+          const out = e => { if (!m.contains(e.target)) closeCourseCertificate(); };   // going anywhere else in the app closes it
+          fit(); [80, 300, 600, 1000].forEach(t => setTimeout(fit, t)); window.addEventListener('resize', fit); setTimeout(() => document.addEventListener('click', out, true), 0);
         }
         let certBack = false;
         function closeCourseCertificate(fromPop){
@@ -2442,6 +2461,20 @@ try {
           if (ov) ov.innerHTML = courseDetailHTML();
         }
 
+        // Updates sit at the top beside the three dots. The dot shows while there is one you have not opened yet
+        function courseUpdatesNew(c){
+          const last = (c.announcements || []).reduce((t, a) => Math.max(t, Number(a.timestamp) || 0), 0);
+          try { return last > (Number(localStorage.getItem('course-upd-' + c.id)) || 0); } catch (e) { return false; }
+        }
+        function openCourseUpdates(id){
+          const c = allCourses.find(x => x.id === id);
+          try { if (c) localStorage.setItem('course-upd-' + id, String((c.announcements || []).reduce((t, a) => Math.max(t, Number(a.timestamp) || 0), 0))); } catch (e) {}
+          setCourseDetailTab(courseDetailTab === 'engage' ? 'lessons' : 'engage');
+        }
+        function courseUpdatesBtnHTML(c, on){
+          const fresh = !on && courseUpdatesNew(c);
+          return `<button type="button" class="hdr-circ cx-upd${on ? ' on' : ''}" onclick="openCourseUpdates('${escapeForJsAttr(c.id)}')" title="Updates" aria-label="${fresh ? 'Updates, something new' : 'Updates'}">${gradIcon('<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1.500 1.500 0 0 0 1.500 1.500H8l8.500 4V4.500L8 8.500H5.500A1.500 1.500 0 0 0 4 10z"/><path d="M8 15.500l1.200 4.500h2.300l-1-3.300M19.500 10a3 3 0 0 1 0 4"/></svg>')}${fresh ? '<i></i>' : ''}</button>`;
+        }
         function setCourseDetailTab(tab){
           courseDetailTab = tab;
           pauseAllOverlayMedia();
@@ -2876,6 +2909,7 @@ try {
           return out;
         }
         function coursePawPathHTML(c, next){
+          restoreCoursePathPos(c.id);
           const W = 330, ROW = 156, NODE = 84, BAN = 92;
           // Positions are worked out on a 330 wide grid, then placed as percentages so the path fits narrower phones without the module cards being cut off
           const pc = v => (v / W * 100).toFixed(3) + '%';
@@ -2886,7 +2920,7 @@ try {
           const doneN = all.filter(isCourseItemComplete).length;
           // A lesson was just finished: the trail into the next lesson walks in, and the lesson bounces
           let fresh = false;
-          try { const k = 'cxp-seen-' + c.id, seen = localStorage.getItem(k); if (seen !== null && Number(seen) < doneN && next) fresh = true; localStorage.setItem(k, String(doneN)); } catch (e) {}
+          try { const k = 'cxp-seen-' + c.id, seen = localStorage.getItem(k); if (seen !== null && Number(seen) < doneN && next) fresh = true; if (!(fresh || (window.MR && Number(seen) < doneN)) || seen === null) localStorage.setItem(k, String(doneN)); } catch (e) {}   // the walk itself marks it as seen, once it has really been watched (mobile-refresh.js)
           const sv = (w, sw) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 2}" stroke-linecap="round" stroke-linejoin="round">`;
           const IC = {
             check: sv(34, 2.6) + '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -2943,49 +2977,22 @@ try {
           return `<div class="cxp"><div class="cxp-col" style="width:min(${W}px,100%);height:${y}px"><svg class="cxp-paws" width="100%" height="${y}" viewBox="0 0 ${W} ${y}" preserveAspectRatio="none">${paws}</svg>${html}</div></div>`;
         }
         // Tap a lesson on the path: a sheet with what it is and one button
+        // Tapping a lesson on the path opens it straight away. If something before it is not finished yet,
+        // openCourseItemDetail says which part to finish first
+        // Coming back from it returns to the same place on the path.
         function openCoursePawSheet(cid, itemId){
-          const c = allCourses.find(x => x.id === cid); if (!c) return;
-          const mods = c.modules || [];
-          const all = mods.flatMap(m => m.items || []).concat(c.finalItems || []);
-          const it = all.find(x => x.id === itemId); if (!it) return;
-          const next = courseNextItem(c);
-          const done = isCourseItemComplete(it), cur = !!(next && next.id === it.id), locked = !done && !cur;
-          const mi = mods.findIndex(m => (m.items || []).some(x => x.id === itemId));
-          const left = all.filter(x => !isCourseItemComplete(x)).length;
-          const pos = all.indexOf(it) + 1;
-          // switching from one lesson's sheet to another keeps the same back-button step
-          const prevEl = document.getElementById('cxp-sheet'), keepBack = !!(prevEl && prevEl.__back);
-          if (prevEl) prevEl.remove(); const prevScrim = document.getElementById('cxp-scrim'); if (prevScrim) prevScrim.remove();
-          const chip = t => `<span class="cxp-chip">${escapeHtml(t)}</span>`;
-          const scrim = document.createElement('div'); scrim.id = 'cxp-scrim';
-          const el = document.createElement('div'); el.id = 'cxp-sheet'; el.setAttribute('role', 'dialog');
-          const btn = done ? `<button type="button" class="cxp-go" onclick="closeCoursePawSheet();setTimeout(function(){openCourseItemDetail('${cid}','${itemId}')},320)">Open again</button>`
-            : cur ? `<button type="button" class="cxp-go" onclick="closeCoursePawSheet();setTimeout(function(){openCourseItemDetail('${cid}','${itemId}')},320)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>${courseVideoPos[itemId] ? 'Resume lesson' : 'Start lesson'}</button>`
-            : `<div class="cxp-note">Finish the lessons before this one to unlock it.</div>${next ? `<button type="button" class="cxp-go" onclick="openCoursePawSheet('${cid}','${next.id}')">Go to my next lesson</button>` : ''}`;
-          el.innerHTML = `<div class="cxp-grab"></div>
-            <div class="cxp-k">LESSON ${pos} OF ${all.length}, ${escapeHtml(String(courseItemTypeLabel(it.type) || '').toUpperCase())}</div>
-            <div class="cxp-t">${escapeHtml(it.title || 'Untitled')}</div>
-            ${it.description ? `<div class="cxp-d">${escapeHtml(String(it.description).replace(/<[^>]+>/g, ' ').slice(0, 220))}</div>` : ''}
-            <div class="cxp-chips">${[it.duration ? chip(it.duration) : '', mi > -1 ? chip('Module ' + (mi + 1)) : chip('Final project'), done ? chip('Done') : chip(left + (left === 1 ? ' part left' : ' parts left'))].join('')}</div>
-            ${btn}`;
-          document.body.appendChild(scrim); document.body.appendChild(el);
-          scrim.onclick = () => closeCoursePawSheet();
-          let sy = null, dy = 0, drag = false;
-          el.addEventListener('touchstart', e => { drag = false; dy = 0; sy = e.target.closest('button') ? null : e.touches[0].clientY; }, { passive: true });
-          el.addEventListener('touchmove', e => { if (sy == null) return; const d = e.touches[0].clientY - sy; if (!drag) { if (d < 10) return; drag = true; el.style.transition = 'none'; } dy = Math.max(0, d - 10); el.style.transform = 'translateY(' + dy + 'px)'; e.preventDefault(); }, { passive: false });
-          el.addEventListener('touchend', () => { if (!drag) return; drag = false; el.style.transition = ''; if (dy > 90) closeCoursePawSheet(); else el.style.transform = ''; });
-          scrim.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-          requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on'); });
-          if (keepBack) el.__back = true;
-          else if (typeof pushModalBackHandler === 'function') { el.__back = true; pushModalBackHandler(fromPop => closeCoursePawSheet(true, fromPop)); }
+          const page = document.querySelector('#overlay .cxs-page');
+          coursePathPos = page ? { id: cid, top: page.scrollTop } : null;
+          openCourseItemDetail(cid, itemId);
         }
-        function closeCoursePawSheet(now, fromPop){
-          const el = document.getElementById('cxp-sheet'), scrim = document.getElementById('cxp-scrim');
-          if (!el && !scrim) return;
-          const had = el && el.__back;
-          if (now) { if (el) el.remove(); if (scrim) scrim.remove(); }
-          else { if (el) { el.style.transform = ''; el.classList.remove('on'); } if (scrim) scrim.classList.remove('on'); setTimeout(() => { if (el) el.remove(); if (scrim) scrim.remove(); }, 300); }
-          if (had && !fromPop && typeof popModalBackHandler === 'function') popModalBackHandler(false);
+        let coursePathPos = null;
+        function restoreCoursePathPos(cid){
+          const pos = coursePathPos; if (!pos || pos.id !== cid) return;
+          setTimeout(() => {
+            const page = document.querySelector('#overlay .cxs-page');
+            if (!page || currentOverlayKind !== 'courseDetail') return;
+            coursePathPos = null; page.scrollTop = pos.top;
+          }, 0);
         }
 
         // ---- Learning space for people who have enrolled ----
@@ -3071,9 +3078,9 @@ try {
           return `
             <div class="flex-1 flex flex-col overflow-hidden">
               <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-8 cxs-page">
-                <div class="-mx-5 ov-sticky-wrap cx-hdr-w cx-hdr-c">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', menu, {backFn: 'overlayGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, deskCrumb: courseDeskCrumb(c.id)})}</div>
+                <div class="-mx-5 ov-sticky-wrap cx-hdr-w cx-hdr-c">${menuOverlayHeader(escapeHtml(c.title), courseDetailMenuOpen, 'toggleCourseDetailMenu', menu, {backFn: 'overlayGoBack', shortDashes: true, dotsMenuIcon: true, titleLeft: true, beforeMenu: courseUpdatesBtnHTML(c, tab === 'engage'), deskCrumb: courseDeskCrumb(c.id)})}</div>
                 ${banner}
-                <div class="op-pills cx-tabs" style="margin-top:6px;">${tabBtn('lessons', 'Lessons')}${tabBtn('progress', 'Progress')}${tabBtn('resources', 'Resources')}${tabBtn('engage', 'Updates' + (announcements.length ? ' (' + announcements.length + ')' : ''))}</div>
+                <div class="op-pills cx-tabs" style="margin-top:6px;">${tabBtn('lessons', 'Lessons')}${tabBtn('progress', 'Progress')}${tabBtn('resources', 'Resources')}</div>
                 ${body}
                 <div style="height:24px;"></div>
               </div>
@@ -3914,13 +3921,13 @@ try {
           const dim = document.createElement('div'); dim.className = 'cc-sheet-dim'; dim.id = 'cc-sheet-dim'; dim.onclick = () => { closeCourseAddSheet(); courseQuizAiNo(); };
           const sh = document.createElement('div'); sh.className = 'cc-sheet cx-opt-sheet cqi-ask'; sh.id = 'cc-sheet';
           sh.innerHTML = '<div class="grab"></div><h3>Read this file with AI?</h3><p>' + (n ? 'Only ' + n + ' question' + (n === 1 ? '' : 's') + ' could be read with answers in the simple layout.' : "This file isn't in the simple layout, so the free reader couldn't find the questions.") +
-            ' Stittch AI can read it in any layout. This uses some of your Stittch tokens.</p>' +
+            ' Tus can read it in any layout. This uses some of your Stittch tokens.</p>' +
             '<button type="button" class="go" onclick="closeCourseAddSheet();courseQuizAiYes()">Use AI</button><button type="button" class="no" onclick="closeCourseAddSheet();courseQuizAiNo()">' + (n ? 'Use the ' + n + ' found' : 'Cancel') + '</button>';
           document.body.appendChild(dim); document.body.appendChild(sh);
         }
         async function courseQuizAiYes(){
           if (!courseQuizImport) return;
-          courseQuizImport.busy = 'Stittch AI is reading your file...';
+          courseQuizImport.busy = 'Tus is reading your file...';
           rerenderCourseItemPage();
           try { courseQuizImportShow(await courseAiParseQuestions(courseQuizImport.text || '')); }
           catch (err) {
@@ -3928,7 +3935,7 @@ try {
             courseQuizImport.busy = null;
             if (!had) courseQuizImport = null;
             rerenderCourseItemPage();
-            if (!(err && err.lowTokens)) openAppAlertModal((err && err.message) || "Stittch AI couldn't read that file. Please try again.");
+            if (!(err && err.lowTokens)) openAppAlertModal((err && err.message) || "Tus couldn't read that file. Please try again.");
           }
         }
         function courseQuizAiNo(){ if (!courseQuizImport) return; if (!(courseQuizImport.items || []).length) { courseQuizImport = null; rerenderCourseItemPage(); return; } courseQuizImportShow(courseQuizImport.items); }
@@ -3979,7 +3986,7 @@ try {
             <button type="button" class="cqi-cancel" onclick="cancelCourseQuizImport()">Cancel import</button>`;
         }
         function openCourseQuizFormatHelp(){
-          openAppAlertModal('Number each question, put each option on its own line starting with A, B, C or D, and add an "Answer:" line after the options. For example:\n\n1. What is scarcity?\nA. Too much of everything\nB. Limited resources, unlimited wants\nC. Free goods\nAnswer: B\n\nFiles in any other layout can still be read with Stittch AI.');
+          openAppAlertModal('Number each question, put each option on its own line starting with A, B, C or D, and add an "Answer:" line after the options. For example:\n\n1. What is scarcity?\nA. Too much of everything\nB. Limited resources, unlimited wants\nC. Free goods\nAnswer: B\n\nFiles in any other layout can still be read with Tus.');
         }
         // question bank
         // Steppers change the number in place (the page never re-draws or jumps) and keep going while held down
@@ -4626,7 +4633,7 @@ try {
                     <button onclick="${o.mark}" aria-label="${isMk ? 'Unmark for review' : 'Mark for review'}" class="ar-chip ${isMk ? 'on' : ''}" style="padding:.45rem .6rem;line-height:0;${isMk ? 'color:#dc2626;border-color:#dc2626;background:rgba(220,38,38,.08);' : ''}">${Icon('bookmark','w-4 h-4 inline-block')}</button>
                   </div>
                   <div class="ar-bar mb-4"><i style="width:${Math.round((i + 1) / total * 100)}%;background:linear-gradient(#1e90ff,#1e90ff)"></i></div>
-                  <div class="text-lg font-semibold leading-snug mb-5 cq-q">${escapeHtml(q.text || '')}</div>
+                  <div class="text-lg font-semibold leading-snug mb-5 cq-q" style="--ql:${String(q.text || '').length}">${escapeHtml(q.text || '')}</div>
                   ${opts}
                   ${o.warn ? `<div class="text-xs mt-1" style="color:#b91c1c;font-weight:600;">${Icon('alertTriangle','w-3.5 h-3.5 inline-block mr-1 -mt-0.5')}${o.warn}</div>` : ''}
                   <div class="ar-cardnav">
@@ -13412,7 +13419,7 @@ try {
           };
           if (qs.length) { add(qs); return; }
           say('');
-          openAppConfirmModal('Let Stittch read it?', "We couldn't find numbered questions in this file. Stittch AI can read it in any layout. This uses some of your Stittch tokens.", 'Read with AI', async () => {
+          openAppConfirmModal('Let Stittch read it?', "We couldn't find numbered questions in this file. Tus can read it in any layout. This uses some of your Stittch tokens.", 'Read with AI', async () => {
             say('<span class="cx-btn-spin dk"></span>Stittch is reading your file...');
             try { qs = await courseAiParseQuestions(text); } catch (err) { qs = []; }
             if (qs.length) add(qs); else { say(''); openAppAlertModal("We couldn't find any questions in that file."); }
