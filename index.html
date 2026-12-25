@@ -4,8 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content">
     <!-- stittch.com shows the landing page (welcome.html) to new visitors; _worker.js decides that. This remembers that
-         this person uses the app here, so the address opens the app for them next time. -->
+         this person is in the middle of using the app, so a refresh keeps them in it. -->
     <script>
+      // Keep the address clean: stittch.com, never stittch.com/#
+      (function(){
+        function tidy(){ try { if (/#$/.test(location.href)) history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} }
+        tidy(); window.addEventListener('hashchange', tidy); window.addEventListener('load', tidy);
+        document.addEventListener('click', function(e){ var a = e.target.closest && e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
+      })();
       (function(){
         try {
           var l = window.location;
@@ -15,10 +21,17 @@
           // Links to Help, Privacy or Terms (/?info=privacy) open on their own light page, without the splash or the app
           var info = /[?&]info=(\w+)/.exec(l.search);
           if (info) { document.documentElement.style.display = 'none'; l.replace('/info?p=' + info[1]); return; }
-          var start = /[?&]start=1(&|$)/.test(l.search), known = start;
-          try { known = known || !!localStorage.getItem('stitch-auth'); } catch (e) {}
-          known = known || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true || /stittch_app=1/.test(document.cookie);
-          document.cookie = 'stittch_app=1; path=/; SameSite=Lax' + (l.protocol === 'https:' ? '; Secure' : '') + (known ? '; max-age=31536000' : '');
+          var start = /[?&]start=1(&|$)/.test(l.search), installed = !!window.Capacitor || window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches), session = false;
+          try { session = !!localStorage.getItem('stitch-auth') || !!sessionStorage.getItem('stitch-auth'); } catch (e) {}
+          var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+          // Someone who only opened the address (or a shared link with tracking added) and is not signed in sees the landing page.
+          // Refreshing or going back while signing up stays here, and so does the return from Google.
+          var plain = l.pathname === '/' && l.hash.length < 2 && !l.search.replace(/^\?/, '').split('&').filter(function (p) { return p && !/^(utm_\w+|fbclid|gclid|igshid?|mc_\w+|v)=/.test(p); }).length;
+          if (plain && !start && !installed && !session && nav.type !== 'reload' && nav.type !== 'back_forward') {
+            document.cookie = 'stittch_app=; path=/; max-age=0';
+            document.documentElement.style.display = 'none'; l.replace('/welcome'); return;
+          }
+          document.cookie = 'stittch_app=1; path=/; SameSite=Lax' + (l.protocol === 'https:' ? '; Secure' : '') + '; max-age=' + (installed ? 31536000 : 1800);
           if (start) history.replaceState(null, '', '/' + l.hash);
         } catch (e) {}
       })();

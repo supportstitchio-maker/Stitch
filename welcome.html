@@ -6,7 +6,7 @@
 /* The installed app, a signed-in person or a sign-in return belongs in the app, not here. */
 (function(){try{var l=location,s=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true||!!window.Capacitor;
 try{s=s||!!localStorage.getItem('stitch-auth')||!!sessionStorage.getItem('stitch-auth')}catch(e){}
-if(s||/access_token|provider_token|error_description/.test(l.hash))l.replace('/?start=1'+l.hash)}catch(e){}})();
+if(s||/access_token|provider_token|error_description/.test(l.hash))l.replace('/?start=1'+l.hash);else if(l.pathname==='/welcome'||/#$/.test(l.href))history.replaceState(null,'','/')}catch(e){}})();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Stittch | Your whole academic journey, all in one place</title>
