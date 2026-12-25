@@ -1,6 +1,7 @@
 // Runs Stittch's special addresses on Cloudflare Pages. Keep this file in the main folder of the repo, next to index.html.
 //   /p/<id>         shared post       /u/<username>   shared profile
 //   /r/<id>         receipt check     /icon/<name>    home screen icons
+//   /               the landing page for new visitors and for Google; the app for anyone who already uses it here
 // _routes.json makes sure only these addresses come here. Everything else is served straight from the files.
 const SUPABASE_URL = 'https://ljhitfxfnbvxovdkboyw.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7';
@@ -216,6 +217,16 @@ export default {
     const url = new URL(request.url);
     const file = (path) => env.ASSETS.fetch(new Request(new URL(path, url.origin), { method: request.method, headers: request.headers }));
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
+
+    if (url.pathname === '/') {
+      const uses = /(?:^|;\s*)stittch_app=1/.test(request.headers.get('cookie') || '');
+      const res = await (uses || url.search ? env.ASSETS.fetch(request) : file('/welcome'));
+      const out = new Response(res.body, res);
+      out.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      out.headers.set('Vary', 'Cookie');
+      if (url.hostname.endsWith('.pages.dev')) out.headers.set('X-Robots-Tag', 'noindex'); // only stittch.com belongs on Google
+      return out;
+    }
 
     let m;
     const part = (s) => { try { return decodeURIComponent(s); } catch (e) { return ''; } };

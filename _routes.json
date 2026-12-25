@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/p/*", "/u/*", "/r/*", "/icon/*", "/offline.html"],
+  "include": ["/", "/p/*", "/u/*", "/r/*", "/icon/*", "/offline.html"],
   "exclude": []
 }

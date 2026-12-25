@@ -1,5 +1,5 @@
 {
   "redirects": [
-    { "source": "/:path*", "destination": "https://stittch.com/:path*", "permanent": false }
+    { "source": "/:path*", "destination": "https://stittch.com/:path*", "permanent": true }
   ]
 }

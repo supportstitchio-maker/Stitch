@@ -3,20 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content">
-    <!-- stittch.com shows the landing page (welcome.html) to a visitor who just types the address. Its buttons come back
-         here with ?start=1. The installed app, shared links, sign-in returns and anyone already in the app skip it. -->
+    <!-- stittch.com shows the landing page (welcome.html) to new visitors; _worker.js decides that. This remembers that
+         this person uses the app here, so the address opens the app for them next time. -->
     <script>
       (function(){
         try {
           var l = window.location;
-          if (!/(^|\.)stittch\.com$|\.pages\.dev$/.test(l.hostname) || !/^\/(index\.html)?$/.test(l.pathname)) return;
-          var start = /[?&]start=1(&|$)/.test(l.search), inApp = false;
-          try {
-            inApp = sessionStorage.getItem('stitchInApp') === '1' || !!sessionStorage.getItem('stitch-auth') || !!localStorage.getItem('stitch-auth');
-          } catch (e) {}
-          var installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true || !!window.Capacitor;
-          if (!start && !inApp && !installed && !l.search && !l.hash) { l.replace('/welcome'); return; }
-          try { sessionStorage.setItem('stitchInApp', '1'); } catch (e) {}
+          if (!/(^|\.)stittch\.com$|\.pages\.dev$/.test(l.hostname)) return;
+          var start = /[?&]start=1(&|$)/.test(l.search), known = start;
+          try { known = known || !!localStorage.getItem('stitch-auth'); } catch (e) {}
+          known = known || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true || /stittch_app=1/.test(document.cookie);
+          document.cookie = 'stittch_app=1; path=/; SameSite=Lax' + (l.protocol === 'https:' ? '; Secure' : '') + (known ? '; max-age=31536000' : '');
           if (start) history.replaceState(null, '', '/' + l.hash);
         } catch (e) {}
       })();
