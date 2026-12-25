@@ -1,0 +1,6 @@
+# The landing page: each part has its own address
+/study /welcome 200
+/chat /welcome 200
+/classes /welcome 200
+/courses /welcome 200
+/jobs /welcome 200
