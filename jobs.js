@@ -3014,7 +3014,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           openOverlay('jobDetail');
           recordOpportunityView(id);
           if (!job) oppEnsureLoaded(id);
-          else if (job.type === 'Course' && job._coverStripped && !job.coverImage) oppEnsureCover(id);
+          else if (job._coverStripped && !job.coverImage) oppEnsureCover(id);
         }
         // Listings saved with the picture inside the row hide it from the list for speed;
         // fetch that one picture when the listing is opened so everyone sees the banner
@@ -3049,7 +3049,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             if (job && isJobOwnedByCurrentUser(job)) { openJobDashboard(id); return; }
             const ov = document.getElementById('overlay');
             if (ov) ov.innerHTML = jobDetailHTML();
-            if (job && job.type === 'Course' && job._coverStripped && !job.coverImage) oppEnsureCover(id);
+            if (job && job._coverStripped && !job.coverImage) oppEnsureCover(id);
           }
         }
 
@@ -4524,6 +4524,16 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           if (btn && job) { btn.style.color = job.saved ? ROYAL : '#475569'; btn.classList.toggle('is-saved', !!job.saved); }
         }
 
+        // The poster's photo: only on the opened opportunity, never in the lists.
+        const OPP_COV_CSS = `<style>
+          .op-cov{display:block;width:100%;aspect-ratio:16/9;max-height:340px;padding:0;margin:0 0 18px;border:0;border-radius:0;overflow:hidden;background:#f2f4f7}.op-cov img{display:block;width:100%;height:100%;object-fit:cover}
+          body.dark-mode .op-cov{background:#232325}
+          .op-covadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;height:132px;border:1.5px dashed #cfd6e0;border-radius:0!important;background:#fff;color:#1e90ff;font:400 15px Gendy,Montserrat,sans-serif}body.dark-mode .op-covadd{background:#121212;border-color:#4a4a4e;color:#f2f2f2}
+          .op-newl .op-cov{margin-bottom:10px}.op-covbtns{display:flex;gap:8px}
+        </style>`;
+        function oppCoverHTML(src, title){
+          return src ? `${OPP_COV_CSS}<div class="op-cov"><img src="${escapeHtml(src)}" alt="Photo for ${escapeHtml(title || 'this opportunity')}" onerror="this.parentNode.remove()"></div>` : '';
+        }
         function jobDetailHTML(){
           const job = findJob(activeJobId);
           if (!job) return `${overlayHeader('Opportunity', '20px', null, null, { deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })}<div class="p-5 text-center text-gray-400 text-sm">${oppLoadingIds[activeJobId] ? 'Loading this listing...' : 'This listing is no longer available.'}</div>`;
@@ -4545,7 +4555,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
               ? menuOverlayHeader('Opportunity', jobDetailMenuOpen, 'toggleJobDetailMenu', jobDetailMenuDropdownHTML(job), {titleSize: 'text-lg', icons: jobOwnerIcons(job), deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })
               : overlayHeader('Opportunity', '20px', null, null, { hideOnScroll: true, right: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })}
             <div class="px-5 op-pg" style="padding-top:20px;padding-bottom:50px;">
-              ${(job.type === 'Course' && (job.coverImage || (job.courseId && (allCourses.find(x => x.id === job.courseId) || {}).photo))) ? `<img alt="Post image" src="${job.coverImage || (allCourses.find(x => x.id === job.courseId) || {}).photo}" class="w-full object-cover" style="height:190px;border-radius:24px;margin-bottom:16px;box-shadow:0 6px 18px rgba(15,35,90,0.18);" alt="">` : ''}
+              ${oppCoverHTML(job.coverImage || (isCourse && job.courseId && (allCourses.find(x => x.id === job.courseId) || {}).photo) || '', job.title)}
               <div class="mb-1">
                 <div class="op-title">${escapeHtml(job.title)}</div>
                 <div class="op-sub">${isCourse ? escapeHtml(stitchOrgName(job.org)) : escapeHtml(job.org || '')}</div>
@@ -8371,12 +8381,19 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             // row
             compressImageDataUrl(ev.target.result, 1280, 0.82)
               .then(function(small){ newOppDraft.coverImage = small; window.__oppCoverErr = false; })
-              .catch(function(){ newOppDraft.coverImage = ev.target.result; })
+              .catch(function(){ openAppAlertModal('We could not open that picture. Please try a JPG or PNG.'); })
               .then(function(){ rerenderPostOpportunity(); });
           };
           reader.readAsDataURL(file);
         }
 
+        function oppCoverFieldHTML(){
+          const c = newOppDraft.coverImage, pick = "document.getElementById('opp-cover-input').click()";
+          return `${OPP_COV_CSS}<div class="mb-4"><label class="pa-lab">Photo (optional)</label>
+            ${c ? `<div class="op-cov"><img src="${escapeHtml(c)}" alt="Your photo"></div><div class="op-covbtns"><button type="button" class="auth-intent-chip" onclick="${pick}"><span>Change</span></button><button type="button" class="auth-intent-chip" onclick="clearOppCover()"><span>Remove</span></button></div>`
+              : `<button type="button" class="op-covadd" onclick="${pick}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="3.500"/><circle cx="8.800" cy="9.600" r="1.600"/><path d="m4 17 4.600-4.300 3.200 2.900 3.700-4 4.900 5"/></svg>Add a photo</button>`}
+            <div class="pa-hint" style="margin-top:8px;">People see it when they open your post. It does not show in the list.</div></div>`;
+        }
         function clearOppCover(){
           newOppDraft.coverImage = '';
           rerenderPostOpportunity();
@@ -8402,6 +8419,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           newOppDraft = oppDraftFromJob(job);
           newOppEditingId = id; newOppPage = 0; newOppDraftId = null;
           openOverlay('postOpportunity');
+          if (job._coverStripped && !job.coverImage) oppEnsureCover(id).then(() => { if (!job.coverImage) return; delete job._coverStripped; if (newOppEditingId === id && !newOppDraft.coverImage && currentOverlayKind === 'postOpportunity') { newOppDraft.coverImage = job.coverImage; if (newOppPage === 0 && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) rerenderPostOpportunity(); } });
         }
         function oppDraftFromJob(job){
           return {
@@ -8485,7 +8503,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           let body = ''; try { body = jobDetailBodyHTML(job); } catch (e) { body = `<div class="op-body">${escapeHtml(job.description)}</div>`; }
           const w = document.createElement('div'); w.id = 'op-preview'; w.className = 'op-preview';
           w.innerHTML = `<div class="op-prev-top"><span class="op-sub">Preview: how applicants see it</span><button class="op-link" onclick="closeOppPreview()">Close</button></div>
-            <div class="op-prev-body op-pg"><div class="op-title" style="margin-top:6px;">${escapeHtml(job.title)}</div><div class="op-sub" style="margin-bottom:10px;">${escapeHtml(job.org)}</div>${body}</div>`;
+            <div class="op-prev-body op-pg">${oppCoverHTML(job.coverImage, job.title)}<div class="op-title" style="margin-top:6px;">${escapeHtml(job.title)}</div><div class="op-sub" style="margin-bottom:10px;">${escapeHtml(job.org)}</div>${body}</div>`;
           document.body.appendChild(w);
         }
 
@@ -8555,6 +8573,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         function setNewOppType(type){
           newOppDraft.type = type;
           if (type === 'Course') newOppDraft.mode = 'Online';
+          else if (typeof coverKeyOfUrl === 'function' && coverKeyOfUrl(newOppDraft.coverImage)) newOppDraft.coverImage = '';
           rerenderPostOpportunity();
         }
 
@@ -8651,7 +8670,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               requiredDocs: isCourse ? [] : (d.requiredDocs || []),
               gender: d.gender || 'any',
               description: d.description.trim(),
-              coverImage: (d.type === 'Course' ? d.coverImage : '') || '',
+              coverImage: (isCourse || !/^data:image\/svg/.test(d.coverImage || '')) ? (d.coverImage || '') : '',
               details: oppPostDetails(),
               roles: (!isCourse && oppRolesAllowed(d.type)) ? (d.roles || []).slice(0, OPP_ROLE_MAX) : [],
             };
@@ -9006,6 +9025,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                 </div>
               </div>
               ${(() => { const pc = oppPostConfig(newOppDraft.type); return oppFieldRow(pc ? pc.titleLabel : 'Title', 'title', pc ? pc.titlePh : 'e.g. Research Intern') + oppFieldRow(pc ? pc.orgLabel : 'Organization', 'org', pc ? pc.orgPh : 'e.g. Macro Team'); })()}
+              ${newOppDraft.type === 'Course' ? '' : oppCoverFieldHTML()}
 
               ` : ''}
               ${pg === 1 ? `
