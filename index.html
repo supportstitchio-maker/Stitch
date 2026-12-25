@@ -13,6 +13,7 @@
           var start = /[?&]start=1(&|$)/.test(l.search), known = start;
           try { known = known || !!localStorage.getItem('stitch-auth'); } catch (e) {}
           known = known || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true || /stittch_app=1/.test(document.cookie);
+          if (!known && /[?&]info=/.test(l.search)) return;   // Only reading Help, Privacy or Terms: still a website visitor, so Back returns to the website
           document.cookie = 'stittch_app=1; path=/; SameSite=Lax' + (l.protocol === 'https:' ? '; Secure' : '') + (known ? '; max-age=31536000' : '');
           if (start) history.replaceState(null, '', '/' + l.hash);
         } catch (e) {}
