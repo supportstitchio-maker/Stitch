@@ -57,13 +57,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         // Top right of Opportunities: Saved and Post. The three dots only stay for people with course seller options
         const careerIc = (d, fill) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
         // Phones: when the wallet is the only thing in the three-dots menu, its icon takes the menu's place
-        function careerWalletOnly(){ return window.innerWidth < 1100 && !CAREER_MATCH_ENABLED && !isCurrentUserAdmin() && currentUserCreatorStatus === 'approved'; }
-        function careerIconsHTML(){
-          const on = jobsSub === 'saved';
-          return `<button type="button" id="career-saved-btn" onclick="careerSavedTap()" aria-label="Saved" title="Saved" aria-pressed="${on}">${careerIc('<path d="m18 20-6-3.6L6 20V5.500a1.500 1.500 0 0 1 1.500-1.500h9a1.500 1.500 0 0 1 1.500 1.500z"/>', on)}</button>
-            <button type="button" id="career-post-btn" onclick="morphPlusIcon('career-plus-icon');careerPostTap()" aria-label="Post an opportunity" title="Post an opportunity"><span id="career-plus-icon" class="plus-morph-icon is-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span></button>
-            ${careerWalletOnly() ? `<button type="button" id="career-dashes-btn" data-wallet="1" onclick="openCreatorWallet()" aria-label="Creator wallet" title="Creator wallet">${hdrIcon('wallet', 24)}</button>` : careerMenuPaidItemHTML().trim() ? `<button type="button" id="career-dashes-btn" onclick="toggleCareerMenu()" aria-label="More" title="More">${careerIc('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>')}</button>` : ''}`;
-        }
+        function careerWalletOnly(){ return window.innerWidth < 1100 && !isCurrentUserAdmin() && currentUserCreatorStatus === 'approved'; }
         function careerIconsSync(){ const w = document.getElementById('career-icons'); if (w) w.innerHTML = careerIconsHTML(); }
         let careerBeforeSaved = 'all';
         // Tap once for your saved list, tap again to go back to where you were
@@ -219,7 +213,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         function careerMenuDropdownInnerHTML(){
           return `
             <div style="width:40px;height:4px;border-radius:3px;background:#d1d5db;margin:2px auto 10px;"></div>
-            ${CAREER_MATCH_ENABLED ? careerMenuRowHTML("closeCareerMenuThen(() => openCareerStartForm())", 'file', 'Match with CV') : ''}
             ${careerMenuPaidItemHTML()}`;
         }
 
@@ -5090,16 +5083,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           careerStartResumeUploading = false;
           careerStartResumeUploadPhaseIndex = 0;
         }
-        function openCareerStartForm(){
-          if (!CAREER_MATCH_ENABLED) return;
-          if (careerStartProfile && careerStartProfile.email) {
-            if (careerSubscriptionActive()) openCareerMatchesPage(false);
-            else openCareerStartIntro();
-            return;
-          }
-          resetCareerStartDraft();
-          openOverlay('careerStart');
-        }
         // Unsubscribed users start at the intro pages, then the form questions (pre-filled
         // from their profile if they have one), then the plan page.
         let careerStartIntroThenPlan = false;
@@ -5169,22 +5152,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
         // Mirrors posterAppBack() in "Apply to post": the back arrow and hardware back go one question
         // at a time and only exit from the first one.
-        function careerStartBack(fromPopState){
-          careerPlanBusy = false;
-          if (careerPlanFromMatches && careerStartStepIds[careerStartStepIndex] === 'plan' && careerStartProfile && careerSubscriptionActive()) {
-            careerPlanFromMatches = false;
-            openOverlay('careerMatches');
-            return;
-          }
-          if (careerStartStepIndex > (careerStartSkipIntro ? careerStartStepIds.indexOf('interests') : 0)) {
-            careerStartStepIndex--;
-            careerStartErrors = { interests: '', jobTitle: '', experienceLevel: '', education: '', workStyle: '', age: '', gender: '', fullName: '', email: '', phone: '', resume: '' };
-            rerenderCareerStart();
-            return;
-          }
-          if (overlayReturnTo) { overlayGoBack(); return; }
-          closeOverlay(fromPopState);
-        }
         // Header arrow on the intro + question pages: leaves the whole "Match with CV/Resume" flow
         // from any page. (The floating "Back" pill is what steps back one page: careerStartBack.)
         function careerStartExit(fromPopState){
@@ -5616,7 +5583,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
 
         // Match with CV is switched off for now (kept in the code for when there are many opportunities). Set to true to bring it back.
-        const CAREER_MATCH_ENABLED = false;
+        const CAREER_MATCH_ENABLED = true;
         // ---- Intro pages + subscription plans for "Match with CV/Resume" ----
         const CAREER_PLANS = {
           daily:   { id: 'daily',   label: 'Daily',   price: 20,  unit: 'day',   months: 0, days: 1 },
@@ -6876,48 +6843,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           saveCareerStartProfile();
           rerenderCareerMatches();
         }
-        // Applies once to every ready match that Stittch Bot hasn't already tried
-        let careerAutoApplyRunning = false;
-        async function careerBotAutoApplyRun(){
-          if (!CAREER_MATCH_ENABLED) return;
-          const p = careerBotEnsure();
-          if (!p || !p.autoApply || careerAutoApplyRunning || careerBotBusy || !careerSubscriptionActive()) return;
-          careerAutoApplyRunning = true;
-          try {
-            const prefs = careerBotPrefs();
-            if (!p.botPending) p.botPending = [];
-            let ids = (p.matches || []).filter(m => {
-              const jb = findJob(m.id);
-              if (!(jb && careerBotCanApply(jb) && !careerBotMissingFor(jb).length && !p.botSeen['auto:' + m.id])) return false;
-              return typeof m.score !== 'number' || m.score >= prefs.minScore;
-            }).map(m => m.id);
-            if (prefs.mode === 'review') {
-              let queued = 0;
-              ids.forEach(id => {
-                if (p.botSeen['pend:' + id]) return;
-                p.botSeen['pend:' + id] = 1; p.botPending.push({ jobId: id, ts: Date.now() }); queued++;
-              });
-              if (queued) { careerBotLog(`Stittch Bot is waiting for your OK on ${queued} application${queued === 1 ? '' : 's'}. Open Auto apply to review why.`, '', true, 'approvals'); saveCareerStartProfile(); }
-              return;
-            }
-            if (prefs.dailyLimit > 0) {
-              const since = Date.now() - 86400000;
-              const sentToday = Object.keys(p.botApplied || {}).filter(k => p.botApplied[k].by === 'auto' && p.botApplied[k].ts > since).length;
-              ids = ids.slice(0, Math.max(0, prefs.dailyLimit - sentToday));
-            }
-            let done = 0;
-            for (const id of ids) {
-              p.botSeen['auto:' + id] = 1;
-              const why = await careerBotApplyOne(id, 'auto');
-              if (!why) done++;
-              else if (why === 'Your Stittch Bot subscription has ended.') break;
-            }
-            if (done) { careerBotLog(`Auto apply sent ${done} application${done === 1 ? '' : 's'} for you.`, '', true); saveCareerStartProfile(); }
-          } finally {
-            careerAutoApplyRunning = false;
-            rerenderCareerMatches(true);
-          }
-        }
 
 
         // ---- Auto apply: everything Stittch Bot sent, with outcomes and a short read on how it is
@@ -7199,64 +7124,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               </div>
             </div>`;
         }
-        function careerStartFormHTML(){
-          const stepId = careerStartStepIds[careerStartStepIndex];
-          if (stepId === 'intro1' || stepId === 'intro2') return careerStartIntroHTML(stepId);
-          if (stepId === 'plan') return careerStartPlanHTML();
-          const total = careerStartFormStepIds.length;
-          const stepNum = careerStartFormStepIds.indexOf(stepId) + 1;
-          const isLastStep = stepId === 'resume';
-          const resumeBusy = isLastStep && careerStartResumeUploading;
-          const nextBtnLabel = resumeBusy ? 'Fetching…' : (isLastStep ? 'Submit' : 'Continue');
-          const hint = (careerStartParts(stepId).length === 1 && stepId !== 'age') ? careerStartStepHint(stepId) : '';
-          const segs = careerStartFormStepIds.map((id, i) => `<i style="flex:1;height:2px;border-radius:9px;background:${i < stepNum ? `linear-gradient(90deg, ${NAVY}, ${ROYAL})` : 'rgba(120,130,150,0.30)'};"></i>`).join('');
-          const bg = '';
-          return `
-            ${bg}
-            <div id="career-start-stage-scroll" class="flex-1 overflow-y-auto pa-flow">
-            <div class="pa-sticky">
-            ${overlayHeader('Match with CV/Resume', '20px', 'careerStartExit()', null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', pb:'0px', deskCrumb: [['Jobs', "closeOverlay()"], ['Match with CV']] })}
-            <div class="w-full px-5" style="margin-top:12px;">
-              <div class="max-w-2xl mx-auto" style="display:flex;gap:5px;">${segs}</div>
-            </div>
-            <div class="px-5" style="padding-top:18px;padding-bottom:12px;"><div class="max-w-2xl mx-auto">
-              <div class="pa-kick">Step ${stepNum} of ${total}: ${careerStartPageKick[stepId] || ''}</div>
-              <h2 class="pa-h2">${careerStartStepTitle(stepId)}</h2>
-              <div class="pa-sub">${careerStartStepSub(stepId)}</div>
-            </div></div>
-            </div>
-            <div class="px-5" style="padding-top:2px;padding-bottom:130px;">
-              <div class="max-w-2xl mx-auto">
-                ${hint ? `<div class="pa-hint" style="margin-top:0;">${hint}</div>` : ''}
-                <div id="career-start-step-body" style="margin-top:18px;">
-                  ${careerStartStepBodyHTML()}
-                </div>
-              </div>
-            </div>
-            </div>
-            ${flowFloatBarHTML({
-              errorId: 'career-start-stage-error',
-              wrapId: 'career-start-next-wrap',
-              btnId: 'career-start-submit-btn',
-              backOnclick: 'careerStartBack()',
-              goOnclick: resumeBusy ? '' : 'careerStartNext()',
-              goDisabled: resumeBusy,
-              goLabel: nextBtnLabel,
-              ready: careerStartStepReady(),
-            })}`;
-        }
 
-        function openCareerMatchesPage(forceRecompute){
-          if (!CAREER_MATCH_ENABLED) return;
-          if (careerStartProfile && !careerSubscriptionActive()) { openCareerStartIntro(); return; }
-          careerMatchesError = '';
-          careerBotCheckUpdates();
-          openOverlay('careerMatches');
-          if (!careerStartProfile) return;
-          const hasCachedMatches = Array.isArray(careerStartProfile.matches) && careerStartProfile.matches.length;
-          if (forceRecompute || !hasCachedMatches) refreshCareerMatches();
-          else careerBotAutoApplyRun();
-        }
         function notifyCareerContact(profile, { name, message, jobId, icon } = {}){
           if (!profile) return;
           if (profile.contactMethod === 'email') {
@@ -7277,48 +7145,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const top = sc ? sc.scrollTop : 0;
           ov.innerHTML = build();
           if (top) { const sc2 = ov.querySelector('.overflow-y-auto'); if (sc2) sc2.scrollTop = top; }
-        }
-        async function refreshCareerMatches(){
-          if (!careerStartProfile) return;
-          careerMatchesLoading = true;
-          careerMatchesError = '';
-          rerenderCareerMatches(true);
-          const minSpin = new Promise(resolve => setTimeout(resolve, 1100));
-          const hadMatchesBefore = careerStartProfile.matchesUpdatedAt;
-          const previousMatchIds = new Set((careerStartProfile.matches || []).map(m => m.id));
-          try {
-            const result = await computeCareerMatches(careerStartProfile);
-            careerStartProfile.matches = result.matches.map(m => ({ id: m.job.id, score: m.score, reason: m.reason }));
-            careerStartProfile.priorityId = result.priority ? result.priority.job.id : '';
-            careerStartProfile.priorityReason = result.priority ? result.priority.reason : '';
-            careerStartProfile.matchesUpdatedAt = Date.now();
-            if (hadMatchesBefore) {
-              const newCount = careerStartProfile.matches.filter(m => !previousMatchIds.has(m.id)).length;
-              if (newCount > 0) {
-                notifyCareerContact(careerStartProfile, {
-                  name: 'New matches found',
-                  message: `We found ${newCount} new opportunit${newCount === 1 ? 'y' : 'ies'} matching your Career Space profile.`,
-                  icon: 'briefcase',
-                });
-              }
-            }
-            if (planHasCvAI() && !planHasCvRecommendations()) {
-              careerStartProfile.resumeAIFeedback = await computeResumeAIFeedback(careerStartProfile);
-            } else {
-              careerStartProfile.resumeAIFeedback = '';
-            }
-            saveCareerStartProfile();
-          } catch (e) {
-            console.warn('Could not compute career matches:', e);
-            careerMatchesError = (e && e.code === 'subscription_required')
-              ? 'Your Stittch Bot subscription has ended. Renew to keep getting AI matches.'
-              : "We couldn't refresh your matches -- check your connection and try again.";
-          } finally {
-            await minSpin;
-            careerMatchesLoading = false;
-            rerenderCareerMatches(true);
-          }
-          careerBotAutoApplyRun();
         }
         function handleCareerProfileResumeReplace(event){
           const file = event.target.files && event.target.files[0];
@@ -7378,20 +7204,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
         function planHasCvAI(){
           return true;
-        }
-        async function computeCareerMatches(profile){
-          const jobs = allExploreCards().filter(j => careerGenderCompatible(profile, j));
-          if (!jobs.length) return { matches: [], priority: null };
-          if (!planHasCvRecommendations()) return computeCareerMatchesLocal(profile, jobs);
-          try {
-            const aiResult = await computeCareerMatchesAI(profile, jobs);
-            if (aiResult.matches.length) return aiResult;
-            return computeCareerMatchesLocal(profile, jobs);
-          } catch (e) {
-            if (e && e.code === 'subscription_required') throw e;
-            console.warn('AI opportunity matching failed, falling back to local scoring:', e);
-            return computeCareerMatchesLocal(profile, jobs);
-          }
         }
 
         async function computeResumeAIFeedback(profile){
@@ -7811,7 +7623,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const u = d.dataUrl || d.url || '';
           return u.indexOf('data:') === 0 ? { fileName: d.fileName, url: '', path: '', dataUrl: u } : { fileName: d.fileName, url: u, path: '' };
         }
-        async function careerBotCoverNote(job, p){
+        async function careerBotCoverNote(job, p, strict){
           const letter = (careerBotDocList('openLetter').find(d => d.text) || {}).text || '';
           try {
             const ctx = careerBotAIContext(p);
@@ -7828,7 +7640,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             }) || '').trim();
           } catch (e) {
             if (e && e.code === 'subscription_required') throw e; // lapsed: stop, don't paper over it
-            return letter.slice(0, 500);
+            return strict ? '' : letter.slice(0, 500);
           }
         }
         // Returns '' on success, otherwise a short reason.
@@ -8063,85 +7875,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               <div class="flex">${cnt(matched, 'Matched')}${cnt(applied.length, 'Applied')}${cnt(reviewed, 'Review')}${cnt(short, 'Short-list')}${cnt(offers, 'Offers')}</div>
               ${applied.length ? `<div style="margin-top:14px;">${careerAnalyticsGraphHTML(applied)}</div>` : ''}
             </div>`;
-        }
-        function careerMatchesHTML(){
-          const p = careerStartProfile;
-          if (!p) {
-            return `
-              ${overlayHeader('Match with CV', '20px', 'closeOverlay()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Match with CV']] })}
-              <div class="flex-1 overflow-y-auto px-5 pb-6">
-                <div class="bg-white rounded-3xl p-8 text-center text-gray-500 text-sm">No Career Profile yet -- fill out the quick quiz to get matched with opportunities.</div>
-                <button onclick="startCareerStartQuiz('careerMatches')" class="w-full font-semibold text-sm py-3 rounded-full text-white mt-4 jb-pill" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Get Started</button>
-              </div>`;
-          }
-          const { interestLabels, levelLabel, eduLabel, styleLabel, genderLabel } = careerProfileFiltersSummary(p);
-          const filterChips = [
-            ...interestLabels,
-            p.jobTitle ? `"${p.jobTitle}"` : '',
-            levelLabel, eduLabel, styleLabel,
-            p.age ? `Age ${p.age}` : '', (p.gender && p.gender !== 'none') ? genderLabel : '',
-          ].filter(Boolean);
-          const matches = (p.matches || [])
-            .map(m => ({ job: findExploreCard(m.id), score: m.score, reason: m.reason }))
-            .filter(m => m.job);
-          const priorityJob = p.priorityId ? findExploreCard(p.priorityId) : null;
-          return `
-            <div class="flex-1 overflow-y-auto" style="padding-bottom:30px;">
-            ${careerMatchesHeaderHTML()}
-            <div class="px-5" style="padding-top:20px;">
-              <div class="bg-white rounded-3xl p-4 mb-4 shadow-sm">
-                <div class="flex items-center gap-3">
-                  
-                  <div class="flex-1 min-w-0">
-                    <div class="text-sm font-semibold text-gray-800 truncate">${p.resumeFileName ? escapeHtml(p.resumeFileName) : 'No resume attached'}</div>
-                    <div class="text-xs text-gray-400">${escapeHtml(p.fullName || '')}${p.fullName && p.email ? ', ' : ''}${escapeHtml(p.email || '')}</div>
-                  </div>
-                  
-                </div>
-                <div class="flex items-center gap-2" style="margin-top:5px;">
-                  ${p.resumeDataUrl ? `<button type="button" onclick="careerViewResume()" class="flex-1 text-center text-sm font-semibold py-2.5 rounded-2xl" style="background:rgba(10,37,64,0.08);color:${NAVY};">View</button><button type="button" onclick="careerDownloadResume()" class="flex-1 text-center text-sm font-semibold py-2.5 rounded-2xl" style="background:rgba(10,37,64,0.08);color:${NAVY};">Download</button>` : ''}
-                  <input type="file" id="career-profile-resume-input" accept=".pdf,.doc,.docx" class="hidden" onchange="handleCareerProfileResumeReplace(event)">
-                  <button onclick="document.getElementById('career-profile-resume-input').click()" class="flex-1 text-center text-sm font-semibold py-2.5 rounded-2xl" style="background:#f3f4f6;color:#374151;">${p.resumeFileName ? 'Replace' : 'Attach resume'}</button>
-                </div>
-              </div>
-              ${careerHasBotDocs() ? '' : careerProgressGraphHTML()}
-              ${careerHasBotDocs() ? '' : careerBotUpdatesCardHTML()}
-              <div class="px-1 mb-5">
-                <div class="flex items-center justify-between mb-2.5">
-                  <div class="text-xs font-bold uppercase tracking-wide text-gray-400">What you're looking for</div>
-                  <button onclick="startCareerStartQuiz('careerMatches')" class="text-xs font-semibold" style="color:${NAVY};">Edit</button>
-                </div>
-                ${filterChips.length
-                  ? `<div class="flex flex-col">${filterChips.map((label, i) => `<div class="text-sm font-medium text-gray-700" style="padding:12px 0;${i ? 'border-top:1px solid rgba(128,128,128,0.18);' : ''}">${escapeHtml(label)}</div>`).join('')}</div>`
-                  : '<span class="text-xs text-gray-400">No filters set yet.</span>'}
-              </div>
-              ${p.resumeAIFeedback ? `
-              <div class="px-1 mb-5">
-                <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2">Stittch's take on your resume</div>
-                <div class="text-sm text-gray-700 leading-relaxed">${escapeHtml(p.resumeAIFeedback)}</div>
-              </div>` : ''}
-              <div class="flex flex-col items-center mb-3">
-                <div class="font-semibold text-base font-display grad-text text-center whitespace-nowrap mb-2">Matched opportunities</div>
-                <div class="flex items-center justify-between w-full">
-                  <button onclick="careerBotApplyAll()" ${careerBotBusy ? 'disabled' : ''} class="text-xs font-semibold whitespace-nowrap" style="color:${careerBotBusy ? '#c1c5cc' : NAVY};">${careerBotBusy ? 'Applying…' : 'Apply to all'}</button>
-                  <button type="button" onclick="refreshCareerMatches()" ${careerMatchesLoading ? 'disabled' : ''} class="career-refresh-btn text-xs font-semibold flex items-center gap-1 whitespace-nowrap${careerMatchesLoading ? ' career-refresh-spinning' : ''}" style="color:${NAVY};">${Icon('repost','w-4 h-4')}Refresh</button>
-                </div>
-              </div>
-              ${careerMatchesLoading && !matches.length
-                ? `<div class="bg-white rounded-3xl p-8 text-center text-gray-500 text-sm flex flex-col items-center gap-3">
-                    <div style="width:28px;height:28px;border-radius:9999px;border:3px solid rgba(10,37,64,0.12);border-top-color:${NAVY};animation:classroom-spin 0.9s linear infinite;"></div>
-                    Screening posted opportunities against your profile…
-                  </div>`
-                : careerMatchesError
-                  ? `<div class="bg-white rounded-3xl p-8 text-center text-gray-500 text-sm">${escapeHtml(careerMatchesError)}<button onclick="refreshCareerMatches()" class="block mx-auto mt-3 text-sm font-semibold" style="color:${NAVY};">Try again</button></div>`
-                  : matches.length
-                    ? `<div style="transition:opacity .2s ease;${careerMatchesLoading ? 'opacity:0.45;pointer-events:none;' : ''}">` + (priorityJob && planHasCvRecommendations() ? careerPriorityCalloutHTML({ job: priorityJob, reason: p.priorityReason }) : '') +
-                      matches.map(m => jobCard(m.job) + careerMatchReasonHTML(m, priorityJob && m.job.id === priorityJob.id) + careerBotMatchActionHTML(m.job)).join('') + '</div>'
-                    : `<div class="bg-white rounded-3xl p-8 text-center text-gray-500 text-sm">No strong matches yet -- check back once more opportunities are posted, or widen your filters.</div>`
-              }
-            </div>
-            </div>
-            ${careerSubscribePillHTML()}`;
         }
 
         // ---- Application submission + Paystack payment ----
@@ -11644,3 +11377,429 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               ${embed ? '' : `<div style="padding-bottom:max(24px, env(safe-area-inset-bottom));"></div>`}
             ${embed ? '</div>' : '</div></div>'}`;
         }
+
+        // ---- Match with CV ----
+        // Add your CV, answer five short steps, see what fits. Seeing matches is free. Auto apply (Logoligi gets each
+        // application ready to approve, or sends it) is part of Stittch Pro and works while the app is open.
+        const cvmTick = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+        const cvmDoc = (s) => `<svg viewBox="0 0 24 24" width="${s||24}" height="${s||24}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 3.500h11A1.500 1.500 0 0 1 19 5v14a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19V5a1.500 1.500 0 0 1 1.500-1.500z"/><circle cx="12" cy="8.700" r="1.900"/><path d="M8.600 14c.5-1.600 1.800-2.300 3.400-2.300s2.900.7 3.400 2.300M8.700 17.200h6.600"/></svg>`;
+        // A page under a magnifying glass, the same picture as the reading page
+        const cvmFindIc = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.500 9.200V5A1.500 1.500 0 0 0 17 3.500H6A1.500 1.500 0 0 0 4.500 5v14A1.500 1.500 0 0 0 6 20.500h4.600M8 7.800h7M8 11.300h3.200"/><circle cx="15" cy="15.300" r="3.700"/><path d="m17.800 18.100 2.700 2.700"/></svg>';
+        function careerIconsHTML(){
+          const on = jobsSub === 'saved';
+          return `<button type="button" id="career-cv-btn" onclick="openCareerStartForm()" aria-label="Match with CV" title="Match with CV">${cvmFindIc}</button>
+            <button type="button" id="career-saved-btn" onclick="careerSavedTap()" aria-label="Saved" title="Saved" aria-pressed="${on}">${careerIc('<path d="m18 20-6-3.6L6 20V5.500a1.500 1.500 0 0 1 1.500-1.500h9a1.500 1.500 0 0 1 1.500 1.500z"/>', on)}</button>
+            <button type="button" id="career-post-btn" onclick="morphPlusIcon('career-plus-icon');careerPostTap()" aria-label="Post an opportunity" title="Post an opportunity"><span id="career-plus-icon" class="plus-morph-icon is-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span></button>
+            ${careerWalletOnly() ? `<button type="button" id="career-dashes-btn" data-wallet="1" onclick="openCreatorWallet()" aria-label="Creator wallet" title="Creator wallet">${hdrIcon('wallet', 24)}</button>` : careerMenuPaidItemHTML().trim() ? `<button type="button" id="career-dashes-btn" onclick="toggleCareerMenu()" aria-label="More" title="More">${careerIc('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>')}</button>` : ''}`;
+        }
+
+        const CVM_CSS = `<style>
+          .cvm-note{padding:14px 0 6px!important;margin:0 0 12px!important;background:none!important;color:#4d5f76!important}.cvm-note.bad{color:#b3213f!important}body.dark-mode .cvm-note{color:#b9bec7!important}
+          .cvm-top .pa-h2.pa-h2{font-size:19px!important;line-height:1.35!important;margin:0}.cvm-top .op-body,.cvm-top .op-sub,.cvm-top .say{font-size:13.5px!important;font-weight:400!important;line-height:1.5!important}.cvm-top .op-body{margin-top:4px;color:#4d5f76}body.dark-mode .cvm-top .op-body{color:#b9bec7}.cvm-top .op-btn{margin-top:20px}.cvm-top .op-sub{margin-top:12px}
+          .cvm:has(.sH){display:flex;flex-direction:column;padding-bottom:64px!important}.sH{margin:auto;width:100%;max-width:360px;text-align:center}.sH .op-body{min-height:41px;text-wrap:balance}.sH .seat{margin-top:40px}.cvm-top.sH .op-sub{text-align:center;min-height:21px}.sH .who{height:168px;display:flex;justify-content:center;position:relative;z-index:1;margin-bottom:-6px;pointer-events:none}
+          html body #overlay .sH .who .tus-i.tus-i{height:168px!important;width:auto!important;max-width:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;transform-origin:50% 92%;animation:cvmNod 1.900s ease-in-out infinite}@keyframes cvmNod{0%,100%{transform:rotate(-1.600deg)}50%{transform:rotate(1.600deg) translateY(2px)}}
+          .cvm-top.sH .op-btn{margin-top:0}.cvm-rd{margin-top:26px}.cvm-rd svg{display:block;width:100%;max-width:330px;height:auto;margin:0 auto;overflow:visible}
+          @media(min-width:1100px){.sH{max-width:400px}.sH .seat{margin-top:44px}.sH .who{height:226px;margin-bottom:-8px}html body #overlay .sH .who .tus-i.tus-i{height:226px!important}body #overlay .cvm-top.sH .op-btn:not(#_):not(#__):not(#___){width:100%!important}}
+          @media(prefers-reduced-motion:reduce){.sH .who .tus-i{animation:none!important}}
+          .cvm-h{position:relative;flex-shrink:0}.cvm-ic{position:absolute;z-index:42;right:16px;top:var(--ict,20px);display:flex;gap:13px;color:#1e90ff}.cvm-ic button{width:28px;height:40px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:inherit}body.dark-mode .cvm-ic{color:#fff}@media(min-width:1100px){.cvm-ic{color:#111;right:20px}}
+          .cvm-why{display:flex;gap:8px;margin-top:8px;font-size:13.5px;line-height:1.5;color:#1f2937}.cvm-why svg{flex:none;color:#1e90ff;width:18px;height:18px;margin-top:1px}
+          .cvm-act{display:flex;align-items:center;gap:8px;margin:12px -34px 0 0;min-height:38px}.cvm-act .d{margin:0 auto 0 0!important}.cvm-need{font-size:13px;color:#8a5a00;margin-top:8px}
+          .cvm-tabs{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none}.cvm-rad{width:22px;height:22px;border-radius:50%;border:2px solid #c5cedd;flex:none}.cvm-rad.on{border:7px solid #1e90ff}
+          .cvm-file{display:flex;align-items:center;gap:8px;font-size:13px;color:#1f2937;padding-top:6px;min-width:0}.cvm-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cvm-file button{color:#c42c4b;font-size:13px;flex:none;padding:6px}
+          .cvm-note{background:#eaf4fe;color:#0f3c70;font-size:13.5px;line-height:1.5;padding:12px 14px;margin:14px 0 18px}.cvm-note.bad{background:#fdecef;color:#8f1d36}
+          .cvm .op-prow b,.cvm .op-prow small{white-space:normal}.cvm .op-prow svg{color:#1e90ff;flex:none}.cvm .mb-4 .auth-intent-row{padding:6px 0 0}
+          body.dark-mode .cvm-why,body.dark-mode .cvm-file{color:#e6e6e6}body.dark-mode .cvm-need{color:#f0c36b}
+          @media(prefers-reduced-motion:reduce){.cvm-ln{animation:none}}
+        </style>`;
+        let cvmView = 'start', cvmErr = {}, cvmMsg = '', cvmBad = '', cvmRun = 0, cvmTop = 0, cvmTab = 'all', cvmEditing = false, cvmJob = '', cvmDraft = null, cvmBusy = false;
+        const CVM_STEPS = ['want', 'about', 'study', 'docs', 'auto'], CVM_NAMES = { want: 'What you want', about: 'About you', study: 'Studies and experience', docs: 'Your documents', auto: 'Auto apply' };
+        const cvmP = () => careerStartProfile, cvmWait = (ms) => new Promise(r => setTimeout(r, ms));
+        const cvmPro = () => !!(window.payState && window.payState.pro) || careerSubscriptionActive() || (typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin());
+        const cvmOn = () => !!(cvmP() && cvmP().autoApply && cvmPro());
+        const cvmLoadPro = () => typeof payLoad === 'function' ? payLoad().catch(() => {}) : Promise.resolve();
+        const cvmSave = () => { cvmP().updatedAt = Date.now(); saveCareerStartProfile(); };
+        function cvmShow(v, top){ cvmView = v; if (currentOverlayKind !== 'careerStart') { openOverlay('careerStart'); return; } const sc = document.querySelector('#overlay .overflow-y-auto'), y = sc ? sc.scrollTop : 0; rerenderCareerStart(); const s2 = document.querySelector('#overlay .overflow-y-auto'); if (s2) s2.scrollTop = top === false ? y : 0; }
+        const CVM_IC = {
+          again: '<path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300M19.500 4v4.500H15"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.600"/><circle cx="9" cy="16" r="2.600"/>',
+          help: '<circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.700a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.200.9-1.200 1.700M12 16.700v.01"/>',
+          eye: '<path d="M2.800 12S6 5.800 12 5.800 21.200 12 21.200 12 18 18.200 12 18.200 2.800 12 2.800 12z"/><circle cx="12" cy="12" r="2.800"/>', bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10.300 10.800v5M13.700 10.800v5"/>',
+          save: '<path d="m18 20-6-3.600L6 20V5.500A1.500 1.500 0 0 1 7.500 4h9A1.500 1.500 0 0 1 18 5.500z"/>', sent: '<path d="M20 4L3.500 10.500l6.500 3 3 6.500z"/><path d="M20 4L10 13.500"/>' };
+        const CVM_HELP = {
+          start: ['How it works', 'Add your CV and answer a few questions. Logoligi finds the posts that fit you, then applies for you or gets each one ready for you to approve.'],
+          want: ['What you want', 'Logoligi only looks at the kinds of posts you choose here.'], about: ['About you', 'These go on your applications so the poster can reach you. Only posters you apply to see them.'],
+          study: ['Studies and experience', 'Posts on Stittch ask these same questions. Answer once and you will not type them again.'], docs: ['Your documents', 'If a post asks for something you have not added, Logoligi leaves it and tells you what is missing.'],
+          auto: ['Auto apply', 'You can turn this off or change it at any time from your matches.'] };
+        function cvmHelp(k){ openAppAlertModal(CVM_HELP[k][1], CVM_HELP[k][0]); }
+        function cvmIcons(){
+          const on = currentOverlayKind === 'careerMatches', j = cvmJob && findJob(cvmJob);
+          if (on) return [['Look again', 'again', "cvmFind()"], ['Your CV and answers', '', "cvmShow('hub')"], ['Auto apply settings', 'set', "cvmGo('auto')"]];
+          if (cvmView === 'start') return [['How it works', 'help', "cvmHelp('start')"], ['Saved', 'save', "closeOverlay();jobsSubTab('saved')"]];
+          if (cvmView === 'read' || cvmView === 'find') return [];
+          if (cvmView === 'check') return [['See the post', 'eye', `overlayReturnTo='careerStart';openJobOrClassroom('${cvmJob}')`], [j && j.saved ? 'Saved' : 'Save', 'save', `toggleSaveJob('${cvmJob}');cvmShow('check',false)`, j && j.saved]];
+          if (cvmView === 'sent') return [['What you have applied to', 'sent', "cvmTab='done';openOverlay('careerMatches')"]];
+          if (cvmView === 'hub') return [['View my CV', 'eye', 'careerViewResume()'], ['Delete my CV', 'bin', 'cvmDelete()']];
+          return [['Why we ask', 'help', `cvmHelp('${cvmView}')`], ['View my CV', 'eye', 'careerViewResume()']];
+        }
+        const cvmHead = (t) => `<div class="cvm-h">${overlayHeader(t || 'Match with CV', '20px', currentOverlayKind === 'careerMatches' ? 'closeOverlay()' : CVM_STEPS.includes(cvmView) && !cvmEditing ? 'closeOverlay()' : 'careerStartBack()', null, { center: true, hideOnScroll: false, deskCrumb: t ? [['Jobs', 'closeOverlay()'], ['Match with CV', 'careerStartBack()'], [t]] : [['Jobs', 'closeOverlay()'], ['Match with CV']] })}<div class="cvm-ic">${cvmIcons().map(x => `<button type="button" onclick="${x[2]}" aria-label="${x[0]}" title="${x[0]}">${x[1] ? careerIc(CVM_IC[x[1]], x[3]) : cvmDoc(24)}</button>`).join('')}</div></div>`;
+        const cvmPage = (body, foot, t) => `${CVM_CSS}${cvmHead(t)}<div class="cvm flex-1 overflow-y-auto px-5 op-pg op-apply" style="padding-bottom:110px;">${body}</div>${foot ? `<div class="op-foot">${foot}</div>` : ''}`;
+        const cvmBtn = (t, fn, sec, off) => `<button class="op-btn${sec ? ' sec' : ''}"${sec ? ' style="width:96px;flex-shrink:0;"' : ''} ${off ? 'disabled' : ''} onclick="${fn}">${t}</button>`;
+        const cvmBar = (n, of, t) => { let s = ''; for (let i = 1; i <= of; i++) s += `<i${i <= n ? ' class="on"' : ''}></i>`; return `<div class="mr-step"><div><b>${t}</b><span>Step ${n} of ${of}</span></div><div class="seg">${s}</div></div>`; };
+        const cvmLab = (t, opt) => `<label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">${t}${opt ? ' (optional)' : ''}</label>`;
+        const cvmE = (id) => cvmErr[id] ? `<div class="field-error">${escapeHtml(cvmErr[id])}</div>` : '';
+        // Every answer lives in the profile: own fields by name, poster questions under cvmA
+        const cvmGet = (id) => { const p = cvmP(); return id.startsWith('q.') ? (p.cvmA || {})[id.slice(2)] || '' : p[id] || ''; };
+        function cvmPut(id, v){ const p = cvmP(); if (id.startsWith('q.')) { (p.cvmA = p.cvmA || {})[id.slice(2)] = v; } else p[id] = v; if (cvmErr[id]) { delete cvmErr[id]; } }
+        function cvmChip(id, i){ const o = cvmOpts[id][i]; cvmPut(id, cvmGet(id) === o[0] ? '' : o[0]); cvmSave(); cvmShow(cvmView, false); }
+        const cvmOpts = {};
+        function cvmChips(label, id, opts, opt){ cvmOpts[id] = opts.map(o => Array.isArray(o) ? o : [o, o]); return `<div class="mb-4" data-f="${id}">${label ? cvmLab(label, opt) : ''}<div class="auth-intent-row">${cvmOpts[id].map((o, i) => `<button type="button" aria-pressed="${cvmGet(id) === o[0]}" onclick="cvmChip('${id}',${i})" class="filter-pill ${cvmGet(id) === o[0] ? 'on' : ''}"><span>${escapeHtml(o[1])}</span></button>`).join('')}</div>${cvmE(id)}</div>`; }
+        const cvmIn = (label, id, ph, type, opt, hint) => `<div class="mb-4" data-f="${id}">${cvmLab(label, opt)}<input type="${type || 'text'}" autocomplete="off" value="${escapeHtml(cvmGet(id))}" oninput="cvmPut('${id}',this.value)" onchange="cvmSave()" placeholder="${escapeHtml(ph || '')}" class="w-full bg-gray-100 flow-outline rounded-2xl px-4 py-3 text-sm${cvmErr[id] ? ' field-invalid' : ''}" style="outline:none;">${cvmE(id)}${hint ? `<div class="pa-hint">${hint}</div>` : ''}</div>`;
+        const cvmArea = (label, id, ph, hint, opt, rows) => `<div class="mb-4" data-f="${id}">${label ? cvmLab(label, opt) : ''}<textarea rows="${rows || 4}" oninput="cvmPut('${id}',this.value)" onchange="cvmSave()" placeholder="${escapeHtml(ph || '')}" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm" style="outline:none;resize:none;">${escapeHtml(cvmGet(id))}</textarea>${cvmE(id)}${hint ? `<div class="pa-hint">${hint}</div>` : ''}</div>`;
+
+        // ---- Opening, going back ----
+        function openCareerStartForm(){
+          const p = cvmP(); cvmErr = {}; cvmMsg = cvmBad = ''; cvmEditing = false;
+          if (!(window.payState && window.payState.loaded)) cvmLoadPro().then(() => { if (currentOverlayKind === 'careerMatches') rerenderCareerMatches(true); else if (currentOverlayKind === 'careerStart' && cvmView === 'auto') cvmShow('auto', false); });
+          if (p && p.cvmDone) { openCareerMatchesPage(); return; }
+          cvmView = p && p.resumeFileName ? (p.cvmStep || 'want') : 'start'; openOverlay('careerStart');
+        }
+        function openCareerMatchesPage(){ if (!cvmP() || !cvmP().cvmDone) { openCareerStartForm(); return; } cvmTop = 0; openOverlay('careerMatches'); }
+        function careerStartBack(fromPopState){
+          cvmRun++; cvmErr = {}; cvmMsg = cvmBad = '';
+          if (cvmView === 'read') { cvmShow(cvmP() ? 'want' : 'start'); return; }
+          if (cvmView === 'check' || cvmView === 'sent' || cvmView === 'hub') { openOverlay('careerMatches'); return; }
+          if (cvmEditing) { cvmShow('hub'); return; }
+          if (cvmView === 'find') { if (cvmP() && cvmP().cvmDone) openOverlay('careerMatches'); else cvmShow('auto'); return; }
+          const i = CVM_STEPS.indexOf(cvmView);
+          if (i > 0) { cvmShow(CVM_STEPS[i - 1]); return; }
+          closeOverlay(fromPopState);
+        }
+
+        // ---- 1. Add the CV ----
+        const cvmFileIn = '<input id="cvm-in" type="file" accept=".pdf,.docx" class="hidden" onchange="cvmPick(event)">';
+        // state: '' (add), read, find
+        function cvmTopHTML(state){
+          const T = { '': ['Let your CV find the job', 'Logoligi reads it, finds what fits you and can apply for you. You choose if it asks you first.'], read: ['Reading your CV', 'This takes a few seconds.'], find: ['Finding what fits you', 'Checking every open post against your CV.'] }[state];
+          const btn = state ? '' : `<button class="op-btn" onclick="document.getElementById('cvm-in').click()">Add your CV</button>`, small = state ? '<div class="op-sub"></div>' : '<div class="op-sub">PDF or Word. You can delete it any time.</div>';
+          const h = `<h2 class="pa-h2">${T[0]}</h2><div class="op-body">${T[1]}</div>`;
+          if (state) { setTimeout(cvmReadGo, 0); return `<div class="cvm-top sH" role="status">${h}<div class="cvm-rd">${cvmReadSVG(state)}</div></div>`; }
+          return `<div class="cvm-top sH">${h}<div class="seat"><div class="who">${TUS.img('sit')}</div>${btn}</div>${small}</div>`;
+        }
+        // Reading: a glass moves over the page and each line fills in as it is read.
+        function cvmReadSVG(state){
+          const me = true, H = state === 'read' ? ['Education', 'Skills', 'Experience'] : ['Jobs', 'Internships', 'Scholarships'], X = 75, Y = me ? 122 : 14, W = [[150, 112], [128, 160], [156, 96]];
+          const line = (x, y, w, i) => `<rect x="${x}" y="${y}" width="${w}" height="7" rx="3.500" fill="#dde7f2"/><rect class="ln" data-w="${w}" data-i="${i}" x="${x}" y="${y}" width="0" height="7" rx="3.500" fill="#1e90ff"/>`;
+          const page = `<rect x="${X}" y="${Y}" width="210" height="${me ? 206 : 226}" fill="#fff" stroke="#cfdcea" stroke-width="1.500"/>` + H.map((t, k) => { const y = Y + (me ? 30 : 38) + k * (me ? 60 : 66); return `<text x="${X + 20}" y="${y}" font-family="Gendy,Montserrat,sans-serif" font-size="15" fill="#0f1f33">${t}</text>${line(X + 20, y + 11, W[k][0], k * 2)}${line(X + 20, y + 25, W[k][1], k * 2 + 1)}`; }).join('');
+          let who = '', arm = '';
+          if (me) {
+            const im = (/href="(data:image[^"]+)"/.exec(TUS.live()) || [])[1], e = (x) => `<circle cx="${x}" cy="101" r="80.500" fill="url(#rdE)"/><g class="pu"><circle cx="${x}" cy="101" r="32.500" fill="#1b2352"/><circle cx="${x - 11}" cy="90" r="10.500" fill="#fff"/><circle cx="${x + 12}" cy="113" r="4.500" fill="#fff" opacity=".6"/></g>`;
+            who = `<g transform="translate(92 2) scale(.368)"><image href="${im}" width="475" height="380"/>${e(162)}${e(318)}<path d="M200 192Q239 224 278 192" fill="none" stroke="#0650bd" stroke-width="8.500" stroke-linecap="round"/></g>`;
+            const P = (c) => `<path class="${c}" fill="none" stroke="url(#rdA)" stroke-width="27" stroke-linecap="round"/>`;
+            who += P('ab'); arm = P('af') + '<circle class="hd" r="17" fill="#2b93ff"/><path class="hd" d="M-9 -5Q-1 -12 7 -7" fill="none" stroke="#7cc3ff" stroke-width="5" stroke-linecap="round"/><g fill="#2b93ff"><ellipse cx="77" cy="196" rx="15" ry="11"/><ellipse cx="77" cy="214" rx="15" ry="11"/></g><path d="M70 190Q77 187 84 190M70 208Q77 205 84 208" fill="none" stroke="#7cc3ff" stroke-width="4" stroke-linecap="round"/>';
+          }
+          return `<svg id="cvm-rd" viewBox="0 0 360 ${me ? 336 : 252}" data-y="${Y}" data-me="${me ? 1 : ''}" aria-hidden="true"><defs><radialGradient id="rdE" cx=".5" cy=".46" r=".52"><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#d3e6fb"/></radialGradient><linearGradient id="rdA" gradientUnits="userSpaceOnUse" x1="260" y1="120" x2="330" y2="330"><stop stop-color="#48a7ff"/><stop offset="1" stop-color="#0f6fe6"/></linearGradient><clipPath id="rdC"><circle r="31"/></clipPath></defs>${who}<g>${page}</g><g class="gl"><circle r="31" fill="#fff"/><g clip-path="url(#rdC)"><g class="zm">${page}</g></g><path d="M25 25L45 45" stroke="#1b2352" stroke-width="11" stroke-linecap="round"/><circle r="33" fill="none" stroke="#1b2352" stroke-width="6"/></g>${arm}</svg>`;
+        }
+        function cvmReadGo(){
+          const v = document.getElementById('cvm-rd'); if (!v || v.__on) return; v.__on = 1;
+          const one = (q) => v.querySelector(q), all = (q) => [...v.querySelectorAll(q)], me = v.dataset.me, Y = +v.dataset.y, step = me ? 60 : 66, first = Y + (me ? 48 : 56), K = 1.55;
+          const ln = all('.ln').map(e => ({ e, s: Math.floor(e.dataset.i / 2), w: +e.dataset.w })), still = matchMedia('(prefers-reduced-motion: reduce)').matches, T = 2500, t0 = performance.now();
+          const ease = (x) => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+          (function go(now){
+            if (!v.isConnected) return;
+            const q = still ? .55 : ((now - t0) % (T + 500)) / T, a = Math.min(q, .9999) * 3, k = Math.floor(a), f = a - k, down = k < 2 && f > .74 ? ease((f - .74) / .26) : 0, run = ease(Math.min(1, f / .74));
+            const x = 108 + 138 * run - 138 * down, y = first + step * (k + down);   // along one part, then down to the next
+            one('.gl').setAttribute('transform', `translate(${x} ${y})`); one('.zm').setAttribute('transform', `scale(${K}) translate(${-x} ${-y})`);
+            ln.forEach(o => o.e.setAttribute('width', o.s < k ? o.w : o.s > k ? 0 : Math.min(o.w, run * 170)));
+            if (me) {
+              const hx = x + 50, hy = y + 50;
+              const A = [246, 158], B = [326, 146], C = [Math.max(330, hx + 46), hy - 6], D = [hx, hy], m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], ab = m(A, B), bc = m(B, C), cd = m(C, D), l = m(ab, bc), n = m(bc, cd), z = m(l, n);   // the near half of the arm goes over the page, the far half behind it
+              all('.pu').forEach(p => p.setAttribute('transform', `translate(${(x - 177) / 69 * 24} ${16 + Math.min(1, (y - 150) / 150) * 24})`));
+              all('.ab').forEach(e => e.setAttribute('d', `M${A}C${ab} ${l} ${z}`)); all('.af').forEach(e => e.setAttribute('d', `M${z}C${n} ${cd} ${D}`)); all('.hd').forEach(e => e.setAttribute('transform', `translate(${hx} ${hy})`));
+            }
+            if (!still) requestAnimationFrame(go);
+          })(t0 + 1);
+        }
+        function cvmStartHTML(){ return cvmPage(`${cvmTopHTML('')}${cvmBad ? `<div class="cvm-note bad" role="alert">${cvmBad}</div>` : ''}${cvmFileIn}`); }
+        async function cvmPick(event){
+          const file = event.target.files && event.target.files[0]; if (!file) return;
+          if (!validateOrRejectFile(event.target, file, 'resume')) return;
+          event.target.value = ''; const run = ++cvmRun, was = cvmView; cvmBad = ''; cvmShow('read');
+          const [text, url] = await Promise.all([extractCareerStartResumeText(file), fileToDataUrl(file).catch(() => ''), cvmWait(2700), cvmLoadPro()]);
+          if (run !== cvmRun || currentOverlayKind !== 'careerStart') return;
+          if (String(text || '').replace(/\s+/g, '').length < 40) { cvmBad = 'We could not read any words in that file. If it is a photo or a scan, save your CV from Word as a PDF and try again.'; cvmShow(was); return; }
+          resetCareerStartDraft(); const d = careerStartDraft;
+          const p = careerStartProfile = Object.assign({ interests: [], cvmA: {}, fullName: d.fullName, email: d.email, country: 'Ghana', contactMethod: 'app', autoApply: cvmPro() }, cvmP(), { resumeFileName: file.name, resumeText: text, resumeDataUrl: url });
+          // Fill in what the CV already says
+          const mail = /[\w.+-]+@[\w-]+\.[\w.]+/.exec(text), tel = /(\+\d{3}[\s\d-]{8,13}\d|\b0\d{2}[\s-]?\d{3}[\s-]?\d{4})/.exec(text); p.cvmFilled = false;
+          if (mail && !p.email) { p.email = mail[0]; p.cvmFilled = true; }
+          if (tel && !p.phone) { p.phone = tel[0].trim().replace(/^0/, '+233 '); p.cvmFilled = true; }
+          cvmSave(); careerBotEnsure(); careerBotPrefs(); if (![75, 0].includes(p.botPrefs.minScore)) p.botPrefs.minScore = 75; if (![3, 5, 10].includes(p.botPrefs.dailyLimit)) p.botPrefs.dailyLimit = 5;
+          uploadResumeFileToStorage(file).then(u => { if (u && cvmP() && cvmP().resumeFileName === file.name) { cvmP().resumeDataUrl = u; saveCareerStartProfile(); } });
+          if (cvmEditing) { cvmFind(); return; }
+          cvmStep('want');
+        }
+        function cvmStep(v){ cvmP().cvmStep = v; cvmSave(); cvmErr = {}; cvmShow(v); }
+
+        // ---- 2. The five steps ----
+        const CVM_TYPE = { jobs: 'Job', internships: 'Internship', scholarships: 'Scholarship', volunteering: 'Other' };
+        function cvmType(id){ const a = cvmP().interests, i = a.indexOf(id); if (i < 0) a.push(id); else a.splice(i, 1); delete cvmErr.interests; cvmSave(); cvmShow('want', false); }
+        function cvmWantHTML(){
+          const p = cvmP();
+          return `<div class="mb-4" data-f="interests">${cvmLab('Show me')}<div class="auth-intent-row">${careerInterestOptions.filter(o => CVM_TYPE[o.id]).map(o => `<button type="button" aria-pressed="${p.interests.includes(o.id)}" onclick="cvmType('${o.id}')" class="filter-pill ${p.interests.includes(o.id) ? 'on' : ''}"><span>${o.label}</span></button>`).join('')}</div>${cvmE('interests')}</div>
+            ${cvmChips('Your level', 'experienceLevel', [['entry', 'Student or starting out'], ['mid', 'Some experience'], ['senior', 'Senior']])}${cvmChips('Where can you work?', 'workStyle', [['any', 'Anywhere'], ['remote', 'Remote'], ['hybrid', 'Hybrid'], ['onsite', 'On-site']])}${cvmIn('Field or role', 'jobTitle', 'e.g. Data, nursing, teaching', '', true)}`;
+        }
+        function cvmAboutHTML(){
+          return `<div class="cvm-note">${cvmP().cvmFilled ? 'We filled in what your CV says. ' : ''}Posters need these, so Logoligi puts them on every application.</div>
+            ${cvmIn('Full name', 'fullName', 'e.g. Ama Konadu')}${cvmIn('Email', 'email', 'e.g. you@email.com', 'email')}${cvmIn('Phone', 'phone', 'e.g. +233 24 123 4567', 'tel')}
+            <div class="mb-4" data-f="dob">${cvmLab('Date of birth')}<input type="text" inputmode="numeric" maxlength="10" value="${escapeHtml(cvmGet('dob'))}" oninput="this.value=formatTypedDateDigits(this.value);cvmPut('dob',this.value)" onchange="cvmSave()" placeholder="DD/MM/YYYY" class="w-full bg-gray-100 flow-outline rounded-2xl px-4 py-3 text-sm" style="outline:none;">${cvmE('dob')}</div>
+            ${cvmChips('Gender', 'gender', careerGenders.map(g => [g.id, g.label]))}${cvmIn('City', 'city', 'e.g. Kumasi')}${cvmIn('Country', 'country', 'e.g. Ghana')}`;
+        }
+        // The questions each kind of post asks when you apply by hand, asked once here
+        function cvmQs(){
+          const seen = {}, out = [], types = cvmP().interests.map(i => CVM_TYPE[i]).filter(Boolean), both = types.includes('Internship') && types.includes('Scholarship');
+          types.sort((a, b) => ['Internship', 'Scholarship', 'Job', 'Other'].indexOf(a) - ['Internship', 'Scholarship', 'Job', 'Other'].indexOf(b)).forEach(t => (OPP_APPLY_QS[t] || { fields: [] }).fields.forEach(f => { if (seen[f.id] || f.id === 'fit' || f.id === 'why' || (both && f.id === 'cgpa')) return; seen[f.id] = 1; out.push(f); }));
+          return out;
+        }
+        function cvmStudyHTML(){
+          const q = cvmQs(), one = f => f.kind === 'chips' ? cvmChips(f.label, 'q.' + f.id, f.options, f.opt) : f.kind === 'area' ? cvmArea(f.label, 'q.' + f.id, f.ph, f.hint, f.opt, f.rows) : cvmIn(f.label.replace('for this internship', ''), 'q.' + f.id, f.ph, '', f.opt);
+          return `<div class="cvm-note">Posts ask these every time. Answer once and Logoligi fills them in for you.</div>${q.filter(f => f.kind !== 'area').map(one).join('')}
+            ${cvmArea('Something you have done that you are proud of', 'q.proud', 'I ran the sales for my hall snack shop in Excel for a year...', 'Logoligi uses this to say why you fit each post.')}${q.filter(f => f.kind === 'area').map(one).join('')}`;
+        }
+        function cvmAsk(slot){ return allExploreCards().filter(j => j.type !== 'Course' && (j.requiredDocs || []).some(id => id === slot || (slot === 'openLetter' && /Letter$/.test(id) && !/^custom/.test(id)) || (String(id).startsWith('custom:') && new RegExp({ reference: 'recommend|refer', certificate: 'certificat', degree: 'degree|diploma', writingSample: 'sample', license: 'licen' }[slot] || '$^', 'i').test(id)))).length; }
+        const CVM_DOC_HINT = { openLetter: 'A general letter you have already written', transcript: 'Your results so far', portfolio: 'Work you want to show', idDocument: 'Only sent when a post requires it', degree: 'If you have finished', writingSample: 'An essay or report', certificate: 'Sent with every application', reference: 'From a lecturer or employer', license: 'If your work needs one', otherDocument: 'Anything else that helps you' };
+        function cvmDocsHTML(){
+          const row = s => { const l = careerBotDocList(s.id), n = cvmAsk(s.id), busy = careerBotDocBusy === s.id; return `<div class="op-prow" data-doc="${s.id}" style="align-items:flex-start;"><span class="tx"><b>${s.label}</b><small>${busy ? 'Saving...' : n ? `${n} open post${n > 1 ? 's ask' : ' asks'} for this` : CVM_DOC_HINT[s.id]}</small>${l.map((d, i) => `<span class="cvm-file">${cvmTick}<span>${escapeHtml(d.fileName)}</span><button onclick="cvmDocDel('${s.id}',${i})">Remove</button></span>`).join('')}</span>
+            <input type="file" multiple id="cvm-d-${s.id}" accept="${s.id === 'idDocument' ? '.pdf,.jpg,.jpeg,.png' : '.pdf,.doc,.docx'}" class="hidden" onchange="cvmDocAdd(event,'${s.id}')">${busy || l.length >= CAREER_BOT_MAX_FILES ? '' : `<button class="filter-pill" onclick="document.getElementById('cvm-d-${s.id}').click()">${l.length ? 'Add more' : 'Add'}</button>`}</div>`; };
+          const all = CAREER_BOT_DOC_SLOTS.slice().sort((a, b) => (cvmAsk(b.id) - cvmAsk(a.id)));
+          return `<div class="cvm-note">Your CV and certificates go with every application. The rest is sent only when a post asks for it.</div><div class="op-prow"><span class="tx"><b>CV</b><small>Sent with every application</small><span class="cvm-file">${cvmTick}<span>${escapeHtml(cvmP().resumeFileName)}</span></span></span></div>${all.map(row).join('')}`;
+        }
+        async function cvmDocAdd(ev, id){ const pr = handleCareerBotDoc(ev, id); setTimeout(() => cvmView === 'docs' && currentOverlayKind === 'careerStart' && cvmShow('docs', false), 0); await pr; if (currentOverlayKind === 'careerStart' && cvmView === 'docs') cvmShow('docs', false); else if (currentOverlayKind === 'careerMatches') { rerenderCareerMatches(true); } }
+        function cvmDocDel(id, i){ removeCareerBotDoc(id, i); cvmShow('docs', false); }
+        const cvmPref = (k) => careerBotPrefs()[k];
+        function cvmPrefSet(k, v){ careerBotPrefs(); cvmP().botPrefs[k] = v; cvmSave(); cvmShow(cvmView, false); }
+        function cvmAutoToggle(){
+          if (!cvmPro()) { openAppConfirmModal('Get auto apply with Stittch Pro?', 'Logoligi gets each application ready for you, or sends it for you. Seeing your matches and applying yourself stays free.', 'See plans', () => openPayments('buy')); return; }
+          const p = cvmP(); p.autoApply = !p.autoApply; cvmSave(); if (currentOverlayKind === 'careerMatches') { rerenderCareerMatches(true); if (p.autoApply && cvmPref('mode') === 'auto') cvmAutoRun(); } else cvmShow(cvmView, false);
+        }
+        const cvmPills = (label, k, opts) => `<div class="mb-4">${cvmLab(label)}<div class="auth-intent-row">${opts.map(o => `<button type="button" aria-pressed="${cvmPref(k) === o[0]}" onclick="cvmPrefSet('${k}',${typeof o[0] === 'number' ? o[0] : `'${o[0]}'`})" class="filter-pill ${cvmPref(k) === o[0] ? 'on' : ''}"><span>${o[1]}</span></button>`).join('')}</div></div>`;
+        function cvmAutoHTML(){
+          const on = cvmOn(), m = cvmPref('mode'), rad = (v, b, s) => `<button type="button" role="radio" aria-checked="${m === v}" class="op-prow" onclick="cvmPrefSet('mode','${v}')"><span class="tx"><b>${b}</b><small>${s}</small></span><span class="cvm-rad${m === v ? ' on' : ''}"></span></button>`;
+          return `<div class="op-prow" style="padding-top:18px"><span class="tx"><b>Let Logoligi apply for me</b><small>${on ? 'On. You can turn it off any time.' : cvmPro() ? 'Off. You will see your matches and apply yourself.' : 'Part of Stittch Pro. Seeing your matches and applying yourself is free.'}</small></span>${careerSwitchHTML(on, 'cvmAutoToggle()')}</div>
+            ${on ? `<div role="radiogroup" aria-label="How it applies">${rad('review', 'I approve each one', 'It gets the application ready. Nothing is sent until you say so.')}${rad('auto', 'Apply on its own', 'It sends when a post meets your choices below, then tells you.')}</div><div style="height:18px"></div>
+              ${m === 'auto' ? cvmPills('Which matches?', 'minScore', [[75, 'Strong fits only'], [0, 'Every match']]) + cvmPills('Most in one day', 'dailyLimit', [[3, '3'], [5, '5'], [10, '10']]) : ''}
+              ${cvmPills('How should it sound?', 'tone', [['professional', 'Professional'], ['friendly', 'Friendly'], ['concise', 'Short and direct']])}
+              <div class="mb-4">${cvmLab('Anything it should know or avoid?', true)}<textarea rows="3" maxlength="600" oninput="setCareerBotPrefNotes(this.value)" placeholder="e.g. Only posts in Kumasi or remote. I am free after exams in May." class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm" style="outline:none;resize:none;">${escapeHtml(cvmPref('notes'))}</textarea></div>` : ''}`;
+        }
+        function cvmCheck(v){
+          const p = cvmP(), e = {}, need = (id, m) => { if (!String(cvmGet(id)).trim()) e[id] = m || 'Please fill this in.'; };
+          if (v === 'want') { if (!p.interests.length) e.interests = 'Choose at least one.'; need('experienceLevel', 'Choose one.'); need('workStyle', 'Choose one.'); }
+          if (v === 'about') {
+            need('fullName'); if (!isValidEmail(String(p.email || '').trim())) e.email = 'Enter a valid email address.';
+            const t = normalizeIntlPhone(p.phone); if (t.ok) p.phone = t.display; else e.phone = t.error;
+            const d = parseTypedDateDDMMYYYY(p.dob || '', { allowFuture: false }); if (d.iso) p.dobIso = d.iso; else e.dob = d.error || 'Please enter your date of birth as DD/MM/YYYY.';
+            need('gender', 'Choose one.'); need('city'); need('country'); if (!e.city && !e.country) careerBotEnsure().botContact = { phone: p.phone, location: careerJoinLocation(p.city, p.country) };
+          }
+          if (v === 'study') { cvmQs().concat([{ id: 'proud', kind: 'area' }]).forEach(f => { const x = String(cvmGet('q.' + f.id)).trim(); if (!f.opt && !x) e['q.' + f.id] = f.kind === 'chips' ? 'Choose one.' : 'Please fill this in.'; else if (f.kind === 'area' && x && x.length < 20) e['q.' + f.id] = 'Please write a little more.'; }); }
+          return e;
+        }
+        function cvmNext(){
+          cvmErr = cvmCheck(cvmView);
+          if (Object.keys(cvmErr).length) { cvmShow(cvmView, false); const el = document.querySelector(`#overlay [data-f="${Object.keys(cvmErr)[0]}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+          cvmSave(); if (cvmEditing) { cvmFind(); return; }
+          const i = CVM_STEPS.indexOf(cvmView); if (i < 4) cvmStep(CVM_STEPS[i + 1]); else cvmFind();
+        }
+        function cvmStepHTML(){
+          const i = CVM_STEPS.indexOf(cvmView), body = { want: cvmWantHTML, about: cvmAboutHTML, study: cvmStudyHTML, docs: cvmDocsHTML, auto: cvmAutoHTML }[cvmView]();
+          return cvmEditing ? cvmPage(body, cvmBtn('Save', 'cvmNext()'), CVM_NAMES[cvmView]) : cvmPage(cvmBar(i + 1, 5, CVM_NAMES[cvmView]) + body, (i ? cvmBtn('Back', 'careerStartBack()', 1) : '') + cvmBtn(i === 4 ? 'Find my matches' : 'Continue', 'cvmNext()'));
+        }
+
+        // ---- 3. Matching ----
+        async function cvmFind(){
+          const run = ++cvmRun, p = cvmP(); cvmShow('find');
+          const [res] = await Promise.all([computeCareerMatches(p), cvmWait(2700)]);
+          if (run !== cvmRun || currentOverlayKind !== 'careerStart') return;
+          p.matches = res.matches.map(m => ({ id: m.job.id, score: m.score, reason: m.reason })); p.matchesUpdatedAt = Date.now(); p.cvmDone = true; cvmSave();
+          cvmTab = 'all'; cvmTop = 0; cvmEditing = false; cvmMsg = ''; openOverlay('careerMatches');
+          if (cvmOn() && cvmPref('mode') === 'auto') cvmAutoRun();
+        }
+        const CVM_SKIP = new Set('the and for with your our you are this that from will have has not can job work team good new full short weekly who help read write clean build prepare record collect student students year ghana accra kumasi into using use must week days day two one per all any make'.split(' '));
+        // The posts a person can see here: their kinds, open to them, and not their own
+        const cvmPool = (p) => { const want = new Set((p.interests || []).map(i => CVM_TYPE[i])); return allExploreCards().filter(j => want.has(j.type) && careerGenderCompatible(p, j) && !(j.createdByUserId && j.createdByUserId === currentUserId)); };
+        // Changes when the CV, the answers or the posts change. Until then the last result still holds and nothing is asked again.
+        function cvmSig(p, jobs){
+          const s = [p.resumeText, p.interests, p.experienceLevel, p.workStyle, p.jobTitle, p.city, p.country, cvmPref('notes'), CAREER_BOT_DOC_SLOTS.map(x => careerBotDocList(x.id).map(d => d.fileName)), jobs.map(j => j.id).sort()].join('|'); let h = 5381;
+          for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+          return h + ':' + s.length;
+        }
+        async function computeCareerMatches(profile){
+          const jobs = cvmPool(profile); if (!jobs.length) return { matches: [], priority: null };
+          const sig = cvmSig(profile, jobs), last = cvmMs();
+          if (profile.matchSig === sig) return { matches: last, priority: last[0] || null };
+          profile.matchSig = '';
+          if (navigator.onLine !== false) {
+            try {
+              const r = await careerWithTimeout(computeCareerMatchesAI(profile, jobs), 45000, null);
+              if (r) { r.matches = r.matches.filter(m => m.score >= 50 && m.reason); profile.matchSig = sig; return r; }
+            } catch (e) {}   // no connection, or today's AI matches are used up: match by words instead
+          }
+          return cvmWords(profile, jobs);
+        }
+        function cvmWords(profile, jobs){
+          const cv = new Set(careerTokenize(profile.resumeText)), role = new Set(careerTokenize(profile.jobTitle)), mode = { remote: /remote|online/i, hybrid: /hybrid/i, onsite: /on.?site|in.?person/i }[profile.workStyle];
+          const out = jobs.map(j => {
+            const seen = new Set(), hit = []; let r = 0;
+            (String(j.title + '. ' + (j.description || '')).match(/[A-Za-z0-9+#]{3,}/g) || []).forEach(w => { const k = w.toLowerCase(); if (seen.has(k) || CVM_SKIP.has(k)) return; seen.add(k); if (role.has(k)) r++; if (cv.has(k)) hit.push(w === 'Excel' ? w : k); });
+            const top = hit.slice(0, 3);
+            return { job: j, n: hit.length, score: Math.max(30, Math.min(98, 40 + hit.length * 11 + r * 8) - (mode && j.mode && !mode.test(j.mode) ? 15 : 0)), reason: 'Your CV mentions ' + (top.length > 1 ? top.slice(0, -1).join(', ') + ' and ' + top[top.length - 1] : top[0]) + '.' };
+          }).filter(m => m.n >= 2).sort((a, b) => b.score - a.score).slice(0, 12);
+          return { matches: out, priority: out[0] || null };
+        }
+        const cvmMs = () => (cvmP().matches || []).map(m => ({ job: findExploreCard(m.id), reason: m.reason, score: m.score })).filter(m => m.job);
+        const cvmReady = (j) => careerBotCanApply(j) && !careerBotMissingFor(j).length;
+        const cvmWaiting = () => cvmOn() && cvmPref('mode') === 'review' ? cvmMs().filter(m => cvmReady(m.job) && !(cvmP().botSeen || {})['skip:' + m.job.id]) : [];
+        // Everything sent from here, also posts that have closed since or no longer show up as a match
+        function cvmApplied(ms){
+          const out = ms.filter(m => isJobApplied(m.job)), rec = cvmP().botApplied || {};
+          Object.keys(rec).sort((a, b) => rec[b].ts - rec[a].ts).forEach(id => { const job = !out.some(m => m.job.id === id) && findJob(id); if (job && isJobApplied(job)) out.push({ job, score: rec[id].score || 0, reason: rec[id].reason || '' }); });
+          return out;
+        }
+
+        // ---- 4. Sending ----
+        function cvmAnswers(job){
+          const a = Object.assign({}, cvmP().cvmA), out = {};
+          if (job.type === 'Scholarship' && /^Level|Graduate/.test(a.level || '')) a.level = a.level === 'Graduate' ? 'Postgraduate' : 'Undergraduate';
+          if (!a.cgpa && /cgpa/i.test(a.grade || '')) a.cgpa = a.grade.replace(/^cgpa\s*/i, '');
+          a.why = a.fit = String(a.proud || '').trim().replace(/([^.!?])$/, '$1.') + ' I would like to do the same kind of work ' + (job.org ? 'with ' + job.org : 'with you') + '.'; a.relevant = a.relevant || a.skills || '';
+          oppApplyFields(job).forEach(f => { if (a[f.id]) out[f.id] = a[f.id]; }); return out;
+        }
+        function cvmDocsFor(job){
+          const docs = { resume: careerBotRec(careerBotDocFor('resume')) }, extra = [];
+          (job.requiredDocs || []).filter(id => id !== 'resume').forEach(id => { const d = careerBotDocFor(id); if (d) docs[id] = careerBotRec(d); });
+          careerBotDocList('certificate').forEach(d => extra.push(careerBotRec(d)));
+          return { documents: docs, additionalDocuments: extra };
+        }
+        // The "why you fit" answer, written from the CV for this one post. '' when the AI cannot be reached: the person's own words are used then.
+        const cvmWhy = (f) => f.id === 'why' || f.id === 'fit';
+        async function cvmWrite(job){
+          if (!cvmPro() || navigator.onLine === false || !oppApplyFields(job).some(cvmWhy)) return '';
+          try { return await careerWithTimeout(careerBotCoverNote(job, cvmP(), true), 30000, ''); } catch (e) { return ''; }
+        }
+        async function cvmSend(id, by, answers){
+          const p = cvmP(), job = findJob(id); if (!job || !cvmReady(job)) return false;
+          if (!answers) { answers = cvmAnswers(job); const t = await cvmWrite(job); if (t) oppApplyFields(job).filter(cvmWhy).forEach(f => { answers[f.id] = t; }); }
+          const docs = cvmDocsFor(job); try { await careerBotEnsureHosted(Object.values(docs.documents).concat(docs.additionalDocuments), id); } catch (e) {}
+          if (by === 'auto' && (!cvmOn() || currentOverlayKind === 'jobApply' || !cvmReady(job))) return false;   // switched off, or they are applying to something themselves
+          resetJobApplyDraft(); Object.assign(jobApplyDraft, { fullName: p.fullName, email: p.email, phone: p.phone, dob: p.dob, dobIso: p.dobIso, location: careerJoinLocation(p.city, p.country), answers });
+          const ok = await finalizeJobApplication(id, docs); resetJobApplyDraft(); if (!ok) return false;
+          const m = (p.matches || []).find(x => x.id === id) || {};
+          (p.botApplied = p.botApplied || {})[id] = { ts: Date.now(), by, score: m.score || null, reason: m.reason || '', sent: Object.keys(docs.documents).map(k => k === 'resume' ? 'CV' : oppDocLabel(k)).concat(docs.additionalDocuments.map(() => 'Certificate')) };
+          careerBotEnsure().botSeen[id] = 'applied'; cvmSave(); return true;
+        }
+        let cvmAutoBusy = false;
+        async function cvmAutoRun(){
+          if (cvmAutoBusy || !cvmOn() || navigator.onLine === false) return; cvmAutoBusy = true;
+          try {
+            const p = cvmP(), min = cvmPref('minScore'), since = Date.now() - 864e5, used = Object.values(p.botApplied || {}).filter(x => x.by === 'auto' && x.ts > since).length;
+            const list = cvmMs().filter(m => cvmReady(m.job) && m.score >= min && !(p.botSeen || {})['skip:' + m.job.id]).slice(0, Math.max(0, cvmPref('dailyLimit') - used)); let n = 0;
+            for (const m of list) { if (cvmP() !== p || !cvmOn() || cvmPref('mode') !== 'auto') break; if (await cvmSend(m.job.id, 'auto')) n++; else break; }
+            if (n) { cvmMsg = `Logoligi applied to ${n} for you. See ${n > 1 ? 'them' : 'it'} under Applied.`; cvmTell(cvmMsg, 'applications'); }
+          } finally { cvmAutoBusy = false; }
+          if (currentOverlayKind === 'careerMatches') rerenderCareerMatches(true);
+        }
+        function cvmTell(text, kind){ careerBotLog(text, ''); if (careerBotNotifPrefs()[kind] !== false) notifyCareerContact(cvmP(), { name: 'Logoligi', message: text, icon: 'logoligi' }); }
+        // While the app is open: look for new posts every few hours, then apply, or say there is something to check
+        let cvmBgBusy = false;
+        async function cvmBackground(){
+          const p = cvmP(), at = p && p.matchesUpdatedAt || 0;
+          if (cvmBgBusy || !p || !p.cvmDone || document.hidden || navigator.onLine === false || /^(careerStart|careerMatches|jobApply)$/.test(currentOverlayKind || '') || Date.now() - at < 6 * 36e5 || !cvmPool(p).length) return;
+          cvmBgBusy = true;
+          try {
+            await cvmLoadPro();
+            const had = new Set((p.matches || []).map(m => m.id)), old = (p.matches || []).filter(m => findExploreCard(m.id));
+            // Pro: the AI looks again. Free: new posts are matched by words and join the list
+            const res = cvmPro() ? await computeCareerMatches(p) : cvmWords(p, cvmPool(p).filter(j => !had.has(j.id) && Number(j.createdAt || 0) > at));
+            if (cvmP() !== p || /^(careerStart|careerMatches)$/.test(currentOverlayKind || '')) return;
+            const got = res.matches.map(m => ({ id: m.job.id, score: m.score, reason: m.reason }));
+            p.matches = cvmPro() ? got : old.concat(got).sort((a, b) => b.score - a.score).slice(0, 20); p.matchesUpdatedAt = Date.now(); cvmSave();
+            const n = got.filter(m => !had.has(m.id)).length, on = cvmOn(), auto = on && cvmPref('mode') === 'auto';
+            if (auto) await cvmAutoRun(); else if (n) cvmTell(`${n} new post${n > 1 ? 's fit' : ' fits'} your CV.` + (on ? ' Check and approve when you are ready.' : ''), 'matches');
+          } catch (e) {} finally { cvmBgBusy = false; }
+        }
+        setTimeout(cvmBackground, 25000);
+        setInterval(cvmBackground, 30 * 60000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(cvmBackground, 4000); });
+        function cvmOpenCheck(id){ const sc = document.querySelector('#overlay .overflow-y-auto'); cvmTop = sc ? sc.scrollTop : 0; cvmJob = id; cvmErr = {}; cvmView = 'check';
+          const job = findJob(id), mine = cvmDraft = cvmAnswers(job); cvmWriting = cvmPro() && navigator.onLine !== false && oppApplyFields(job).some(cvmWhy) ? 1 : 0; openOverlay('careerStart');
+          if (cvmWriting) cvmWrite(job).then(t => {
+            if (cvmDraft !== mine) return;
+            cvmWriting = 0; if (t && !mine.__own) { oppApplyFields(job).filter(cvmWhy).forEach(f => { mine[f.id] = t; }); cvmWriting = 2; }
+            if (currentOverlayKind === 'careerStart' && cvmView === 'check' && !cvmBusy) cvmShow('check', false);
+          });
+        }
+        let cvmWriting = 0;   // 1 = Logoligi is writing, 2 = Logoligi wrote it
+        function cvmCheckHTML(){
+          const j = findJob(cvmJob), docs = cvmDocsFor(j), F = oppApplyFields(j), area = F.filter(f => f.kind === 'area');
+          return cvmPage(`<div class="op-row" style="padding-top:2px;"><span class="tx"><b>${escapeHtml(j.title)}</b><small>${escapeHtml([j.org, (j.deadline || '').replace(/^Closes/, 'closes')].filter(Boolean).join(', '))}</small></span></div>
+            <div style="height:14px"></div>${area.map(f => `<div class="mb-4">${cvmLab(f.label)}<textarea rows="5" oninput="cvmDraft['${f.id}']=this.value;cvmDraft.__own=1" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm" style="outline:none;resize:none;">${escapeHtml(cvmDraft[f.id] || '')}</textarea>${cvmWhy(f) ? `<div class="pa-hint">${cvmWriting === 1 ? 'Logoligi is writing this from your CV...' : cvmWriting === 2 ? 'Logoligi wrote this from your CV. Change anything you like.' : 'Made from your answers. Change anything you like.'}</div>` : ''}</div>`).join('')}
+            <div class="mr-sec">What it will send</div>${Object.keys(docs.documents).map(k => [k === 'resume' ? 'CV' : oppDocLabel(k), docs.documents[k].fileName]).concat(docs.additionalDocuments.map(d => ['Certificate', d.fileName])).map(d => `<div class="op-prow">${cvmTick}<span class="tx"><b>${escapeHtml(d[0])}</b><small>${escapeHtml(d[1])}</small></span></div>`).join('')}
+            <div class="mr-sec">Your answers</div>${[['Name', cvmP().fullName], ['Phone', cvmP().phone]].concat(F.filter(f => f.kind !== 'area' && cvmDraft[f.id]).map(f => [f.label, cvmDraft[f.id]])).map(a => `<div class="op-prow"><span class="tx"><small>${escapeHtml(a[0])}</small><b>${escapeHtml(a[1])}</b></span></div>`).join('')}`,
+            cvmBtn('Skip', 'cvmSkip()', 1) + cvmBtn(cvmBusy ? 'Sending...' : 'Approve and send', 'cvmApprove()', 0, cvmBusy), 'Check it');
+        }
+        function cvmSkip(){ careerBotEnsure().botSeen['skip:' + cvmJob] = 1; cvmSave(); openOverlay('careerMatches'); }
+        async function cvmApprove(){
+          if (cvmBusy) return; cvmBusy = true; cvmShow('check', false);
+          const id = cvmJob, a = Object.assign({}, cvmDraft); delete a.__own; let ok = false;
+          try { ok = await cvmSend(id, 'manual', a); } finally { cvmBusy = false; }
+          if (currentOverlayKind === 'careerStart' && cvmView === 'check' && cvmJob === id) cvmShow(ok ? 'sent' : 'check');
+        }
+        function cvmSentHTML(){
+          const j = findJob(cvmJob), nx = cvmWaiting()[0], S = cvmP().botApplied[cvmJob];
+          return cvmPage(`<div style="text-align:center;margin:40px 0 6px;"><div class="op-title">Application sent</div><div class="op-sub" style="margin-top:6px;">${escapeHtml(j.org || 'The poster')} has your application and has been told.</div></div>
+            <div class="cxq-card op-card"><div class="top"><span class="tx"><b>${escapeHtml(j.title)}</b><small>We will tell you when they review it</small></span></div><div class="row"><div class="cell"><b>Today</b><span>Sent</span></div><div class="cell"><b>${S.sent.length}</b><span>${S.sent.length === 1 ? 'Document' : 'Documents'}</span></div><div class="cell"><b>${cvmWaiting().length}</b><span>Still waiting</span></div></div></div>`,
+            nx ? cvmBtn('Done', "openOverlay('careerMatches')", 1) + cvmBtn('Check the next one', `cvmOpenCheck('${nx.job.id}')`) : cvmBtn('Done', "openOverlay('careerMatches')"), 'Sent');
+        }
+
+        // ---- 5. Matches ----
+        function cvmOpen(id){ const sc = document.querySelector('#overlay .overflow-y-auto'); cvmTop = sc ? sc.scrollTop : 0; overlayReturnTo = 'careerMatches'; openJobOrClassroom(id); }
+        function cvmTabTo(t){ cvmTab = t; rerenderCareerMatches(); }
+        const cvmDay = (t) => { const d = new Date(t), n = new Date(), y = new Date(n - 864e5); return d.toDateString() === n.toDateString() ? 'today' : d.toDateString() === y.toDateString() ? 'yesterday' : 'on ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); };
+        function cvmRowHTML(m){
+          const j = m.job, p = cvmP(), days = Math.max(0, Math.ceil((Date.parse(j.deadlineDate) - Date.now()) / 864e5)), app = isJobApplied(j), miss = app ? [] : careerBotMissingFor(j), rec = (p.botApplied || {})[j.id], wait = cvmWaiting().some(x => x.job.id === j.id);
+          const left = isNaN(days) ? '' : days ? days + (days === 1 ? ' day left' : ' days left') : 'Closes today';
+          let act = '';
+          if (app) act = `<span class="op-st grn">${escapeHtml((JOB_STATUS_META[(jobApplication(j) || {}).status] || {}).label || 'Applied')}</span>`;
+          else if (miss.length && cvmOn()) { const raw = (j.requiredDocs || []).find(id => id !== 'resume' && !careerBotDocFor(id)), slot = String(raw).startsWith('custom:') ? (/recommend|refer/i.test(raw) ? 'reference' : /certif/i.test(raw) ? 'certificate' : 'otherDocument') : /Letter$/.test(raw) ? 'openLetter' : raw; act = `<input type="file" id="cvm-m-${j.id}" accept=".pdf,.doc,.docx" class="hidden" onchange="cvmDocAdd(event,'${slot}')"><button class="filter-pill" onclick="document.getElementById('cvm-m-${j.id}').click()">Add it</button>`; }
+          else act = wait ? `<button class="filter-pill on" onclick="cvmOpenCheck('${j.id}')">Check and approve</button>` : `<button class="filter-pill" onclick="cvmOpen('${j.id}')">View and apply</button>`;
+          return `<div class="mr-job" data-job="${j.id}"><div class="tx"><div class="t"><button type="button" style="all:unset;cursor:pointer" onclick="cvmOpen('${j.id}')">${escapeHtml(j.title)}</button></div><div class="s">${escapeHtml([j.org || j.sub, String(j.location || '').replace(', Ghana', '')].filter(Boolean).join(', '))}</div>
+            ${m.reason ? `<div class="cvm-why">${cvmTick}<span>${m.score >= 75 ? '<b style="font-weight:600">Strong fit.</b> ' : ''}${escapeHtml(m.reason)}</span></div>` : ''}${miss.length && cvmOn() ? `<div class="cvm-need">Logoligi needs your ${escapeHtml(miss.join(' and ').toLowerCase())} to apply.</div>` : ''}
+            <div class="cvm-act"><div class="d${days < 7 && !app ? ' soon' : ''}">${app ? (rec ? (rec.by === 'auto' ? 'Logoligi applied ' : 'You approved it ') + cvmDay(rec.ts) + ', ' + rec.sent.length + (rec.sent.length > 1 ? ' documents' : ' document') : '') : left}</div>${act}</div></div>
+            <button type="button" onclick="toggleSaveJob('${j.id}')" data-save-job="${j.id}" aria-label="Save" class="like-tap save-tap opp-card-save${j.saved ? ' is-saved' : ''}">${Icon(j.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5')}</button></div>`;
+        }
+        function careerMatchesHTML(){
+          const p = cvmP(), ms = cvmMs(), wt = cvmWaiting(), ap = cvmApplied(ms), list = cvmTab === 'wait' ? wt : cvmTab === 'done' ? ap : ms, on = cvmOn(), m = cvmPref('mode');
+          if (cvmTop) { const y = cvmTop; cvmTop = 0; requestAnimationFrame(() => { const sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = y; }); }
+          const tab = (k, t, n) => `<button class="filter-pill career-tab-pill flex-shrink-0 ${cvmTab === k ? 'on' : ''}" aria-pressed="${cvmTab === k}" onclick="cvmTabTo('${k}')">${t}${n ? ' ' + n : ''}</button>`;
+          const none = { all: 'No open post matches your CV right now. Look again when new ones are posted, or change what you want.', wait: on ? 'Nothing is waiting for you.' : 'Auto apply is off, so nothing is waiting.', done: 'You have not applied to a match yet.' }[cvmTab];
+          return cvmPage(`<div class="op-prow"><span class="tx"><b>Auto apply</b><small>${!on ? (cvmPro() ? 'Off. You apply yourself.' : 'Part of Stittch Pro. You apply yourself for free.') : m === 'auto' ? `Applies on its own, ${cvmPref('minScore') >= 75 ? 'strong fits only' : 'every match'}, up to ${cvmPref('dailyLimit')} a day` : 'On. You approve each one.'}</small></span>${careerSwitchHTML(on, 'cvmAutoToggle()')}</div>
+            ${cvmMsg ? `<div class="cvm-note" role="status">${cvmMsg}</div>` : ''}<div class="cvm-tabs">${tab('all', 'Matches', ms.length)}${tab('wait', 'Waiting for you', wt.length)}${tab('done', 'Applied', ap.length)}</div>
+            ${list.length ? list.map(cvmRowHTML).join('') : `<div class="op-empty">${none}</div>`}`);
+        }
+        function cvmGo(v){ cvmEditing = true; cvmErr = {}; cvmShow(v); }
+        function cvmHubHTML(){
+          const p = cvmP(), n = CAREER_BOT_DOC_SLOTS.reduce((a, s) => a + careerBotDocList(s.id).length, 0), row = (t, s, fn) => `<button type="button" class="op-prow" onclick="${fn}"><span class="tx"><b>${t}</b><small>${escapeHtml(s)}</small></span><span class="op-chev">${opIcon('chev')}</span></button>`;
+          return cvmPage(`${row('CV', p.resumeFileName, "cvmEditing=true;document.getElementById('cvm-in').click()")}${cvmFileIn}${cvmBad ? `<div class="cvm-note bad" role="alert">${cvmBad}</div>` : ''}${row('What you want', careerInterestOptions.filter(o => p.interests.includes(o.id)).map(o => o.label).join(', '), "cvmGo('want')")}${row('About you', [p.fullName, p.city].filter(Boolean).join(', '), "cvmGo('about')")}${row('Studies and experience', (p.cvmA || {}).school || (p.cvmA || {}).recentRole || 'Your answers', "cvmGo('study')")}${row('Documents', n + (n === 1 ? ' document' : ' documents') + ' and your CV', "cvmGo('docs')")}${row('Auto apply', !cvmOn() ? 'Off' : cvmPref('mode') === 'auto' ? 'Applies on its own' : 'You approve each one', "cvmGo('auto')")}`, '', 'Your CV and answers');
+        }
+        function cvmForget(p){
+          try {
+            const paths = Object.values((p && p.botDocs) || {}).flat().map(d => (/\/application-documents\/(career-profile\/[^?]+)/.exec((d && d.url) || '') || [])[1]).filter(Boolean).map(decodeURIComponent), sb = getSupabaseClient();
+            if (paths.length && sb) sb.storage.from(APPLICATION_DOCUMENT_STORAGE_BUCKET).remove(paths).catch(() => {});
+          } catch (e) {}
+        }
+        function cvmDelete(){ openAppConfirmModal('Delete your CV?', 'Your matches, answers and documents here go with it. Applications you already sent stay with the posters.', 'Delete', function(){ const gone = careerStartProfile; cvmRun++; cvmForget(gone); careerStartProfile = null; saveCareerStartProfile(); if (typeof deleteResumeFileFromStorage === 'function') deleteResumeFileFromStorage(); cvmEditing = false; cvmMsg = ''; cvmView = 'start'; openOverlay('careerStart'); }); }
+        function careerStartFormHTML(){
+          if (cvmView === 'start') return cvmStartHTML();
+          if (cvmView === 'read') return cvmPage(cvmTopHTML('read'));
+          if (cvmView === 'find') return cvmPage(cvmTopHTML('find'));
+          return cvmView === 'check' ? cvmCheckHTML() : cvmView === 'sent' ? cvmSentHTML() : cvmView === 'hub' ? cvmHubHTML() : cvmStepHTML();
+        }
+        function refreshCareerMatches(){ if (cvmP()) cvmFind(); }
+        function careerBotAutoApplyRun(){ if (cvmOn() && cvmPref('mode') === 'auto') cvmAutoRun(); }

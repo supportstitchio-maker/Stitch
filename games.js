@@ -3561,7 +3561,8 @@ let userPoints = 0;
           const el = document.getElementById('app-splash');
           if (!el) return;
           if (instant) { el.remove(); return; }
-          if (splashFlyToSignUp(el)) return;
+          if (window.__stitchFromSite) document.documentElement.classList.add('site-in');   // the page rises in as the sky cover fades
+          else if (splashFlyToSignUp(el)) return;
           el.classList.add('splash-leaving');
           el.addEventListener('animationend', () => el.remove(), { once: true });
           setTimeout(() => { if (el.parentNode) el.remove(); }, 700);
@@ -3633,6 +3634,8 @@ let userPoints = 0;
           let splashDoneAt = 0;
           const liftSplash = () => {
             const waited = Date.now() - splashT0;
+            // From the website: no animation to sit through. In as soon as the page and its scripts are there.
+            if (window.__stitchFromSite && window.__stitchCssReady && (document.readyState !== 'loading' || waited > 4000)) { dismissSplash(); return; }
             if (!splashDoneAt && (splashAnim ? splashAnim.playState === 'finished' : waited > 2600)) splashDoneAt = Date.now();
             const done = splashDoneAt && Date.now() - splashDoneAt >= 180;
             if ((done && window.__stitchCssReady && window.__stitchBgReady) || waited > (window.__stitchCssReady ? 5500 : 30000)) dismissSplash();

@@ -3984,7 +3984,10 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
 
         // Person avatar (photo, or the round user placeholder) for person-related notifications;
         // everything else keeps its themed icon tile.
+        // Alerts from Logoligi (Match with CV) show Logoligi's face
+        const NOTIF_LOGOLIGI = '<img src="/assets/logoligi-face.webp" alt="" style="width:36px;height:36px;object-fit:contain;flex:none">';
         function notifAvatarHTML(n){
+          if (n.icon === 'logoligi') return NOTIF_LOGOLIGI;
           const uid = notifUserIdFor(n);
           if (!uid && typeof notifCollabStack === 'function') { const stk = notifCollabStack(n); if (stk) return stk; }
           if (!uid) return `<div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0" style="color:#9ca3af;">${NotifIcon(n.type === 'like' ? 'like' : n.icon,'w-5 h-5')}</div>`;
@@ -4790,6 +4793,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           } catch (e) { return ''; }
         }
         function notifAvatar2(n){
+          if (n.icon === 'logoligi') return `<div class="nav-av">${NOTIF_LOGOLIGI}</div>`;
           const uid = notifUserIdFor(n);
           if (!uid) { const stk = notifCollabStack(n); if (stk) return stk; }
           if (!uid) return `<div class="nav-av"><div class="nav-av-c nav-av-icon">${n.type === 'reward' ? NotifIcon('gift','w-5 h-5 nav-gift') : NotifIcon(n.type === 'like' ? 'like' : (n.icon || 'bell'),'w-5 h-5')}</div></div>`;

@@ -810,7 +810,7 @@
     return '<div class="mr-lim"><div class="h"><span></span><span>Free</span><b>Pro</b></div>' + window.PAY_LIMITS.map(function(x){
       var f = S.features[x.k] || {}, per = f.period || x.per;
       return '<div><span>' + x.label + '</span><span>' + say(f.free == null ? x.free : f.free, per) + '</span><b>' + say(f.pro == null ? x.pro : f.pro, per) + '</b></div>';
-    }).join('') + '</div>';
+    }).join('') + '<div><span>Auto apply with your CV</span><span>None</span><b>Up to 10 a day</b></div></div>';
   }
   onPhone('paymentsHTML', function(old){
     var S = window.payState, P2 = window.PAY_PACKS; if (!S || !P2) return old();
