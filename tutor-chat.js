@@ -735,6 +735,12 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     return old();
   });
 
+  /* ----- Free answers typed questions and makes summaries, cards and quizzes. The heavy things are part of Stittch Pro
+     (the server checks too). true = not on Pro, and the offer is open ----- */
+  var PRO_ONLY = { photo: ['Send photos', 'Logoligi can read a photo of your notes or a question.'], audio: ['Get audio overviews', 'Logoligi turns your notes into a lesson you can listen to.'], video: ['Get video lessons', 'Logoligi turns your notes into a narrated lesson.'], talk: ['Talk live', 'Speak with Logoligi out loud, like a call.'] };
+  function isFree(){ var s = window.payState; return !!(s && s.loaded && !s.missing && !s.pro); }
+  function proOnly(k){ if (!isFree()) return false; closeAll(); openAppConfirmModal(PRO_ONLY[k][0] + ' with Stittch Pro?', PRO_ONLY[k][1] + ' Typed questions stay free.', 'See plans', function(){ openPayments('buy'); }); return true; }
+
   /* ----- What the buttons call ----- */
   var TC = window.TC = {
     unread: function(){ return UN; },
@@ -749,16 +755,17 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     },
     send: function(q, pics){
       q = String(q || '').trim(); pics = pics || []; if (T.busy) { toast('One moment', 'Logoligi is still answering.'); return; }
+      if (pics.length && proOnly('photo')) return;
       closeAll();
       if (!pics.length && q.length < 46) { var k = /^(please )?(make|create|give|generate|show)?( me)?( some| a| an| my)?\s*(flash ?cards)/i.test(q) ? 'flashcards' : /^(please )?(summari[sz]e|make a summary of|summary of)( (my|the|this|these|our))?( (notes|sources|file|slides|lecture))?\W*$/i.test(q) ? 'summary' : /^(please )?(make|create|give me|generate)?\s*(an? )?(audio (overview|lesson)|podcast)/i.test(q) ? 'audio' : /^(please )?(make|create|give me|generate)?\s*(an? )?video/i.test(q) ? 'video' : /^(please )?quiz me( on (this|my notes|it))?\W*$/i.test(q) ? 'quiz' : '';
-        if (k) { user(q); if (k === 'quiz') { paint(true); TC.quiz(1); } else { paint(true); RUN[k](); } return; } }
+        if (k) { if (PRO_ONLY[k] && proOnly(k)) return; user(q); if (k === 'quiz') { paint(true); TC.quiz(1); } else { paint(true); RUN[k](); } return; } }
       if (limited()) return; fresh = false;
       var m = user(q || 'Help me with this photo'); if (pics.length) m.img = pics[0].dataUrl;
       if (!pics.length) { answer(q); return; }
       Promise.all(pics.slice(0, 3).map(async function(p){ return { mediaType: p.type, data: await W.fileToBase64(p.file) }; })).then(function(l){ answer(q, { imgs: l }); }, function(){ bot('I could not open that photo. Try another one.', { err: true }); paint(true); });
     },
     retry: function(){ var m = T.msgs[T.msgs.length - 1]; if (T.busy) return; if (m && m.err) T.msgs.pop(); var p = T.msgs[T.msgs.length - 1]; if (lastQ && p && p.r === 'u' && (p.t === lastQ.q || lastQ.o.full)) { answer(lastQ.q, lastQ.o); return; } if (lastJob && RUN[lastJob]) RUN[lastJob](); else if (p && p.r === 'u') answer(p.t); },
-    run: function(k){ closeAll(); if (T.busy) { toast('One moment', 'Logoligi is still working.'); return; } fresh = false; if (SAY[k]) user(SAY[k]); RUN[k](); },
+    run: function(k){ closeAll(); if (PRO_ONLY[k] && proOnly(k)) return; if (T.busy) { toast('One moment', 'Logoligi is still working.'); return; } fresh = false; if (SAY[k]) user(SAY[k]); RUN[k](); },
     topic: function(t){ closeAll(); var i = $('convo-input'); if (!i) return; i.value = t || 'Explain '; autoGrowConvoInput(i); i.focus(); i.setSelectionRange(i.value.length, i.value.length); },
     deep: function(){ if (!T.deep && !W.deepOK()) return; T.deep = !T.deep; chips(); if (T.deep) toast('Deep is on', 'Your next answer is thought through more. ' + W.deepLeft()); },
     which: function(tool){ sxMenu(document.querySelector('.tc-turn:last-child .tc-pills'), W.readable().map(function(s){ return ['note', W.nm(s), function(){ pickSrc = s.id; if (tool === 'audio' || tool === 'video') { T.msgs.pop(); } RUN[tool](); }]; })); },
@@ -780,7 +787,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     changeDia: function(at){ var m = byAt(at); TC.topic('Change the diagram "' + (m && m.d.title || '') + '": '); },
     drop: function(at){ T.msgs = T.msgs.filter(function(m){ return m.at !== at; }); paint(); },
     make: function(at){
-      var o = byAt(at); if (!o || T.busy) return; var c = o.card, s = W.readable().filter(function(x){ return x.id === c.src; })[0]; T.msgs = T.msgs.filter(function(m){ return m !== o; }); if (!s) return noNotes('do that from them');
+      var o = byAt(at); if (!o || T.busy || proOnly(o.card.kind)) return; var c = o.card, s = W.readable().filter(function(x){ return x.id === c.src; })[0]; T.msgs = T.msgs.filter(function(m){ return m !== o; }); if (!s) return noNotes('do that from them');
       job(c.kind === 'video' ? 'Making your video lesson. You can leave this chat.' : 'Making your audio overview. You can leave this chat.', c.kind === 'video' ? 'Your video lesson is ready.' : 'Your audio overview is ready.', async function(){
         var r = await callTutorMedia({ task: c.kind + '_overview', notes: String(s.text).slice(0, 38000), title: W.nm(s), style: W.ovStyle(), length: 'medium', hosts: 1 }), d = W.ovFromServer(c.kind, r && r.overview); if (!d) throw new Error('I could not make it. Try again in a moment.');
         var its = items(c.kind, d), words = its.reduce(function(n, x){ return n + x.say.split(/\s+/).length; }, 0), k = { k: 'av', kind: c.kind, id: (r && r.id) || 0, title: d.title, n: its.length, min: Math.max(1, Math.round(words / 150)), first: its[0].title }; if (!k.id) k.id = 'local' + Date.now(); AVD[k.id] = d; T.ovs = null; ovSeen = 0; W.ovSavedLoad(true); return { t: '', card: k }; });
@@ -799,11 +806,11 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     },
     playMine: function(at, b){ var m = byAt(at); if (!m) return; if (mine) { mine.pause(); mine = null; b.innerHTML = PLAY; return; } mine = new Audio(m.voice.src); b.innerHTML = PAUSE; mine.onended = function(){ mine = null; b.innerHTML = PLAY; }; mine.play().catch(function(){ mine = null; b.innerHTML = PLAY; }); },
 
-    talk: function(){ if (convoRecording) { toast('You are recording', 'Send or delete your voice note first.'); return; } if (T.busy) { toast('One moment', 'Logoligi is still answering.'); return; } stopAll(); fresh = false; if (window.lvInline()) { liveSt = 'listen'; liveBar(); } },
+    talk: function(){ if (convoRecording) { toast('You are recording', 'Send or delete your voice note first.'); return; } if (T.busy) { toast('One moment', 'Logoligi is still answering.'); return; } if (proOnly('talk')) return; stopAll(); fresh = false; if (window.lvInline()) { liveSt = 'listen'; liveBar(); } },
     liveState: function(st, cap){ liveSt = st; var bar = $('tc-lbar'), e = $('tc-lst'); if (bar) bar.setAttribute('data-st', st); if (e) e.textContent = st === 'speak' ? 'Talking' : st === 'think' ? 'Thinking' : 'Listening'; if (cap != null) { var was = provis; provis = st === 'speak' ? '' : cap; if (provis !== was) paint(!!provis); } },
     liveEnd: function(){ clearInterval(bars); provis = ''; var b = $('tc-lbar'); if (b) b.remove(); var w = $('convo-composer-wrap'); if (w) w.classList.remove('tc-live'); paint(); },
 
-    attach: function(){ sxMenu($('tc-clip'), [['note', 'Notes (PDF, Word, slides)', function(){ TC.addNotes(); }], ['pic', 'Photo', function(){ $('tc-pic').click(); }], ['sum', 'Paste notes', function(){ TC.paste(); }]]); },
+    attach: function(){ sxMenu($('tc-clip'), [['note', 'Notes (PDF, Word, slides)', function(){ TC.addNotes(); }], ['pic', isFree() ? 'Photo (Pro)' : 'Photo', function(){ if (!proOnly('photo')) $('tc-pic').click(); }], ['sum', 'Paste notes', function(){ TC.paste(); }]]); },
     addNotes: function(){ var f = $('tc-doc'); if (f) f.click(); },
     files: function(ev){
       var fs = [].slice.call(ev.target.files || []); ev.target.value = ''; closeAll(); fresh = false;
@@ -823,7 +830,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
 
     tools: function(){
       if ($('tc-pop')) { toolsClose(); return; }
-      var g = '<div class="tc-grid">' + TOOLS.map(function(x){ return '<button type="button" onclick="TC.go(\'' + x[2] + '\')"><span>' + ic(x[0], 24) + '</span>' + x[1] + '</button>'; }).join('') + '</div>';
+      var g = '<div class="tc-grid">' + TOOLS.map(function(x){ return '<button type="button" onclick="TC.go(\'' + x[2] + '\')"><span>' + ic(x[0], 24) + '</span>' + x[1] + (isFree() && /audio|video/.test(x[2]) ? '<small style="color:#1577e6;font-size:11px;line-height:1.2">Pro</small>' : '') + '</button>'; }).join('') + '</div>';
       if (!desk()) { sheet('<div class="tc-t">Tools</div>' + g); return; }
       var b = document.createElement('div'); b.id = 'tc-pop-bg'; b.onclick = toolsClose; var p = document.createElement('div'); p.id = 'tc-pop'; p.innerHTML = g; document.body.appendChild(b); document.body.appendChild(p); var r = $('tc-tools').getBoundingClientRect(); p.style.left = r.left + 'px'; p.style.bottom = (window.innerHeight - r.top + 8) + 'px';
     },

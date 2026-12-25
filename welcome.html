@@ -1075,7 +1075,7 @@ var J=j.querySelector('.jcs');J.style.minHeight=innerWidth>899?J.offsetHeight+'p
 new IntersectionObserver(function(x,o){if(!x[0].isIntersecting)return;o.disconnect();var i=0;t.textContent='';(function go(){t.textContent=full.slice(0,++i);if(i<full.length)setTimeout(go,38)})()},{threshold:.5}).observe(s)})();
 </script>
 <script>/* Fetch the words for Help, Privacy and Terms as the footer comes near, so a tap opens them at once. */
-(function(){var n=document.querySelector('.fl2');if(!n||!window.IntersectionObserver)return;new IntersectionObserver(function(x,o){if(!x[0].isIntersecting)return;o.disconnect();var l=document.createElement('link');l.rel='prefetch';l.as='script';l.href='/settings.js?v=20261225m2';document.head.appendChild(l)},{rootMargin:'900px'}).observe(n)})();</script>
+(function(){var n=document.querySelector('.fl2');if(!n||!window.IntersectionObserver)return;new IntersectionObserver(function(x,o){if(!x[0].isIntersecting)return;o.disconnect();var l=document.createElement('link');l.rel='prefetch';l.as='script';l.href='/settings.js?v=20261225p1';document.head.appendChild(l)},{rootMargin:'900px'}).observe(n)})();</script>
 <script>/* Coming back from Help, Privacy or Terms: return to the footer, not to the top. */
 (function(){var K='stittch-foot',n=document.querySelector('.fl2'),s;if(!n)return;
 n.addEventListener('click',function(){try{sessionStorage.setItem(K,'1')}catch(e){}});

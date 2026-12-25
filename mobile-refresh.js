@@ -810,19 +810,19 @@
     return '<div class="mr-lim"><div class="h"><span></span><span>Free</span><b>Pro</b></div>' + window.PAY_LIMITS.map(function(x){
       var f = S.features[x.k] || {}, per = f.period || x.per;
       return '<div><span>' + x.label + '</span><span>' + say(f.free == null ? x.free : f.free, per) + '</span><b>' + say(f.pro == null ? x.pro : f.pro, per) + '</b></div>';
-    }).join('') + '<div><span>Auto apply with your CV</span><span>None</span><b>Up to 10 a day</b></div></div>';
+    }).join('') + '<div><span>Photos, audio, video lessons and live talk</span><span>None</span><b>Included</b></div><div><span>Matches from your CV</span><span>Best 3, weekly</span><b>All, any day</b></div><div><span>Auto apply with your CV</span><span>None</span><b>Up to 10 a day</b></div></div>';
   }
   onPhone('paymentsHTML', function(old){
     var S = window.payState, P2 = window.PAY_PACKS; if (!S || !P2) return old();
     var tabs = '<div class="mr-chips" role="tablist">' + [['buy', 'Plans'], ['rewards', 'Rewards'], ['history', 'History']].map(function(x){ return '<button type="button" role="tab" aria-selected="' + (S.tab === x[0]) + '" class="pay-tab ' + (S.tab === x[0] ? 'on' : '') + '" onclick="paySetTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
     var note = !S.loaded ? '<div class="mr-help" style="margin-top:14px">Loading your plan.</div>' : S.missing ? '<div class="mr-help" style="margin-top:14px">Your plan could not load. Check your connection and open this page again.</div>' : '', body = '', foot = '';
     if (S.tab === 'buy') {
-      if (S.loaded && !S.missing) note = '<div class="mr-prost">' + (S.pro ? 'You have Stittch Pro until ' + payUntil(S.expiresAt) + '. If you pay now, the new time is added after that.' : 'You are on the free plan. Pro gives you more of Logoligi and your study tools.') + '</div>';
+      if (S.loaded && !S.missing) note = '<div class="mr-prost">' + (S.pro ? 'You have Stittch Pro until ' + payUntil(S.expiresAt) + '. If you pay now, the new time is added after that.' : 'You are on the free plan. One price covers all of Logoligi: your questions, your study tools and applying with your CV.') + '</div>';
       body = '<div class="mr-sec">Choose a plan</div><div class="pay-packs" role="radiogroup">' + P2.map(function(p){
         var on = p.id === S.pack;
         return '<div class="pay-pack mr-pack' + (on ? ' on' : '') + '" onclick="paySetPack(\'' + p.id + '\')" role="radio" aria-checked="' + on + '" tabindex="0"><i></i><div><b>' + esc(p.name) + '</b><small>' + esc(p.note) + '</small></div><div class="p"><b>GH' + CED + p.price + '</b><small>' + p.len + '</small></div></div>';
       }).join('') + '</div><div class="mr-sec">What you get</div>' + limitTable(S) +
-        '<div class="mr-help mr-fine">Photos, voice replies, summaries, audio overviews and video lessons each count as a question to Logoligi. A very long chat or a very big upload can count as more than one.</div>' +
+        '<div class="mr-help mr-fine">Photos, voice replies, summaries, audio overviews, video lessons, CV matches and applications Logoligi writes each count as a question. A very long chat or a very big upload can count as more than one.</div>' +
         '<div class="mr-help mr-payn">Pay with mobile money or card. It never renews by itself.</div>';
       foot = '<div class="mr-foot fix"><button type="button" id="pay-buy-btn" class="mr-b1" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>' + payBuyLabel() + '</button></div>';
     } else if (S.tab === 'rewards') {
