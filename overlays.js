@@ -3984,10 +3984,11 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
 
         // Person avatar (photo, or the round user placeholder) for person-related notifications;
         // everything else keeps its themed icon tile.
-        // Alerts from Logoligi (Match with CV) show Logoligi's face
-        const NOTIF_LOGOLIGI = '<img src="/assets/logoligi-face.webp" alt="" style="width:36px;height:36px;object-fit:contain;flex:none">';
+        // Alerts from Logoligi (Match with CV) show Logoligi's face, drawn here. Each one gets its own colour names, so hiding one never affects another.
+        let notifFaceN = 0;
+        function notifLogoligi(){ const k = 'lgf' + (++notifFaceN); return `<svg viewBox="40 118 644 502" width="36" height="36" aria-hidden="true" style="flex:none"><defs><linearGradient id="${k}a"><stop stop-color="#52a9ff"/><stop offset=".16" stop-color="#2496ff"/><stop offset=".55" stop-color="#1e8bfa"/><stop offset=".82" stop-color="#0d69e2"/><stop offset="1" stop-color="#1c7cf0"/></linearGradient><radialGradient id="${k}b"><stop offset=".76" stop-color="#fff"/><stop offset="1" stop-color="#d3e6fc"/></radialGradient></defs><path d="M362 188C170 188 47 292 47 418c0 60 95 196 225 196h180c130 0 224-136 224-196 0-126-122-230-314-230z" fill="url(#${k}a)"/><g fill="#a9d4ff"><circle cx="109" cy="364" r="26"/><circle cx="620" cy="364" r="26"/></g><g fill="url(#${k}b)"><circle cx="241" cy="255" r="129"/><circle cx="487" cy="255" r="129"/></g><g fill="#1b2055"><circle cx="233" cy="290" r="51"/><circle cx="470" cy="288" r="51"/><path d="M267 406q95 24 191 0c2 62-42 97-95 97s-97-37-96-97z"/></g><g fill="#fff"><circle cx="214" cy="272" r="18"/><circle cx="451" cy="270" r="18"/><path d="M328 426h70v12h-70z"/></g><g fill="#8d93d8"><circle cx="251" cy="310" r="8"/><circle cx="488" cy="308" r="8"/></g><path d="M321 487q42-28 84 0-42 20-84 0z" fill="#ff8fa3"/></svg>`; }
         function notifAvatarHTML(n){
-          if (n.icon === 'logoligi') return NOTIF_LOGOLIGI;
+          if (n.icon === 'logoligi') return notifLogoligi();
           const uid = notifUserIdFor(n);
           if (!uid && typeof notifCollabStack === 'function') { const stk = notifCollabStack(n); if (stk) return stk; }
           if (!uid) return `<div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0" style="color:#9ca3af;">${NotifIcon(n.type === 'like' ? 'like' : n.icon,'w-5 h-5')}</div>`;
@@ -4793,7 +4794,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           } catch (e) { return ''; }
         }
         function notifAvatar2(n){
-          if (n.icon === 'logoligi') return `<div class="nav-av">${NOTIF_LOGOLIGI}</div>`;
+          if (n.icon === 'logoligi') return `<div class="nav-av">${notifLogoligi()}</div>`;
           const uid = notifUserIdFor(n);
           if (!uid) { const stk = notifCollabStack(n); if (stk) return stk; }
           if (!uid) return `<div class="nav-av"><div class="nav-av-c nav-av-icon">${n.type === 'reward' ? NotifIcon('gift','w-5 h-5 nav-gift') : NotifIcon(n.type === 'like' ? 'like' : (n.icon || 'bell'),'w-5 h-5')}</div></div>`;
