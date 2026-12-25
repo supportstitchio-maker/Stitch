@@ -1,5 +1,5 @@
 // Only offline.html is cached
-const OFFLINE_CACHE = 'stitch-offline-v945';
+const OFFLINE_CACHE = 'stitch-offline-v946';
 const OFFLINE_URL = '/offline.html';
 
 // Runtime cache for user-uploaded media (profile photos, post/glimpse images & videos,
@@ -10,7 +10,7 @@ const MEDIA_CACHE_MAX_ENTRIES = 1000;
 
 // The app's own scripts and styles (the ones named with ?v=) and the last good copy of the page, kept on the phone so
 // opening the app does not wait for the network.
-const APP_CACHE = 'stitch-app-v1';
+const APP_CACHE = 'stitch-app-v2';
 const PAGE_WAIT = 2500;   // on a slow connection, open the saved page after this long
 
 async function appFile(event){
@@ -48,7 +48,8 @@ async function appPage(event){
   const live = fetch(event.request, { cache: 'no-store' }).then((res) => {
     if (res.ok && !res.redirected && res.type === 'basic') {
       const copy = res.clone();
-      event.waitUntil(cache.put('/', copy).catch(() => {}));
+      // Save the app only. The landing page has the same address, and must never be opened in place of the app.
+      event.waitUntil(copy.text().then((t) => t.includes('id="app-splash"') && cache.put('/', new Response(t, { headers: copy.headers }))).catch(() => {}));
     }
     return res;
   });
@@ -123,6 +124,14 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       (new URL(req.url).pathname === '/' ? appPage(event) : fetch(req, { cache: 'no-store' })).catch(async () => {
+        // A weak signal often drops the first try. Try once more before saying there is no internet.
+        if (self.navigator.onLine !== false) {
+          await new Promise((r) => setTimeout(r, 600));
+          try {
+            const again = await fetch(req.url, { cache: 'no-store', credentials: 'same-origin' });
+            if (!again.redirected) return again;
+          } catch (e) {}
+        }
         try {
           const cache = await caches.open(OFFLINE_CACHE);
           const offline = await cache.match(OFFLINE_URL);
