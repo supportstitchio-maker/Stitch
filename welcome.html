@@ -501,7 +501,7 @@ button.hands{width:100%;text-align:left;cursor:pointer}button.hands small{color:
 @keyframes rise1{from{opacity:0;transform:translateY(14px)}}
 
 /* one path, and the rest open to see */
-#chat.open,#lecture.open{padding:0 0 var(--lb,150px)!important}.ot{padding-top:62px!important}.ot h2{font-size:24px}.ot .lead{margin-top:8px;font-size:16px;min-height:0!important}
+#chat.open,#lecture.open{padding:0!important}.ot{padding-top:62px!important}.ot h2{font-size:24px}.ot .lead{margin-top:8px;font-size:16px;min-height:0!important}
 .pc .hb{width:34px;height:34px}.open .pc{min-width:0}
 .row3{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-block:24px 34px}.row3::-webkit-scrollbar{display:none}.row3 .pc{flex:none;width:82%;height:446px;scroll-snap-align:center;box-shadow:0 10px 26px rgba(20,90,180,.15)}
 .row3 .pc.ph1 .m.ph{max-width:150px!important}.row3 .m{max-width:92%!important}.row3 .m.ph{max-width:150px!important}.row3 .pip{width:66px;height:86px}.row3 .pip .ca{width:36px;height:36px;font-size:13px}.row3 .big>.ca{width:84px;height:84px;font-size:29px}.big3 .pc{align-self:stretch!important;justify-self:stretch;width:auto}
@@ -702,7 +702,7 @@ nav.top .o{animation:none;height:44px;font-size:14.5px}
 @media(min-width:900px){#teach{padding-block:120px}.tg{max-width:1180px;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:90px}.th2 h2{font-size:clamp(36px,3vw,46px)}.earn{padding:46px 40px;font-size:18px}.en{font-size:clamp(50px,4.8vw,70px);margin:16px 0 26px}}
 
 /* ==== the lecture hall ==== */
-#lecture.open{padding:0 0 var(--lb,150px)!important}#lecture .ot{text-align:center}#lecture .ot .lead{margin-inline:auto}
+#lecture.open{padding:0!important}#lecture .ot{text-align:center}#lecture .ot .lead{margin-inline:auto}
 .hall{padding-top:24px;z-index:1}.htabs{display:flex;justify-content:center;gap:8px}
 .htabs button{height:46px;padding:0 16px;border-radius:13px;background:#fff;color:#101828;font:400 15px/1 Gendy,Montserrat,sans-serif;white-space:nowrap}.htabs button[aria-selected=true]{background:#1577e6;color:#fff}
 .hs{position:relative;margin-top:20px}.scn{background:#fff;box-shadow:0 24px 60px rgba(20,90,180,.22);border:8px solid #fff;margin-inline:calc(-1*var(--pad) + 8px);position:relative}
@@ -787,6 +787,7 @@ nav.top .o{animation:none;height:44px;font-size:14.5px}
  .upk.upk button{font-size:13px}.wbt.wbt{font-size:14px;height:50px}.cald.cald b{font-size:23px}.wtry.wtry{font-size:12.5px}
 }
 @media(max-width:380px){.hero h1{font-size:24.5px!important}.wh h2,.ot h2,.txt h2,.jh h2,.th2 h2,.fh h2,#cv h2,#lecture h2{font-size:18.5px!important}}
+#lecture.open.open{padding-bottom:var(--lb,150px)!important}
 </style>
 <style>
 #cv{padding-block:78px 0;overflow:clip}.cvg{display:grid;gap:0}.cvt h2{font-size:22px;line-height:1.2}.cvt .lead{margin-top:10px}
