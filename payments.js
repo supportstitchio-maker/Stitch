@@ -372,13 +372,13 @@
   }
   // What the QR opens: the person's own profile, the same link the profile "share / scan" QR uses (/u/<username>),
   // so scanning a receipt shows their profile. Only the public username goes in the link, never a coupon code or any
-  // private detail. If the username isn't known yet, it falls back to the receipt check page (receipt.html, via /r/<id>).
+  // private detail. If the username isn't known yet, it just opens Stittch.
   function myUsername(){
     try { var u = (typeof profileData !== 'undefined' && profileData && profileData.username) ? String(profileData.username).replace(/^@/, '').trim() : ''; return u; } catch (e) { return ''; }
   }
   function receiptLink(rec){
     var u = myUsername();
-    return u ? 'https://stittch.com/u/' + encodeURIComponent(u) + '?s=r' : 'https://stittch.com/r/' + encodeURIComponent(rec.id); // ?s=r = scanned from a receipt (plays the flip animation)
+    return u ? 'https://stittch.com/u/' + encodeURIComponent(u) + '?s=r' : 'https://stittch.com/'; // ?s=r = scanned from a receipt (plays the flip animation)
   }
   // Small caption under the QR: the @username when the QR opens a profile, otherwise the receipt reference.
   function qrCaption(rec, fallback){ var u = myUsername(); return u ? '@' + u : fallback; }

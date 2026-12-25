@@ -11476,7 +11476,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           .cvm-top .pa-h2.pa-h2{font-size:19px!important;line-height:1.35!important;margin:0}.cvm-top .op-body,.cvm-top .op-sub,.cvm-top .say{font-size:13.5px!important;font-weight:400!important;line-height:1.5!important}.cvm-top .op-body{margin-top:4px;color:#4d5f76}body.dark-mode .cvm-top .op-body{color:#b9bec7}.cvm-top .op-btn{margin-top:20px}.cvm-top .op-sub{margin-top:12px}
           .cvm:has(.sH){display:flex;flex-direction:column;padding-bottom:64px!important}.sH{margin:auto;width:100%;max-width:360px;text-align:center}.sH .op-body{min-height:41px;text-wrap:balance}.sH .seat{margin-top:40px}.cvm-top.sH .op-sub{text-align:center;min-height:21px}.sH .who{height:168px;display:flex;justify-content:center;position:relative;z-index:1;margin-bottom:-6px;pointer-events:none}
           html body #overlay .sH .who .tus-i.tus-i{height:168px!important;width:auto!important;max-width:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;transform-origin:50% 92%;animation:cvmNod 1.900s ease-in-out infinite}@keyframes cvmNod{0%,100%{transform:rotate(-1.600deg)}50%{transform:rotate(1.600deg) translateY(2px)}}
-          .cvm-top.sH .op-btn{margin-top:0}.cvm-rd{margin-top:26px}.cvm-rd svg{display:block;width:100%;max-width:330px;height:auto;margin:0 auto;overflow:visible}
+          .cvm-top.sH .op-btn{margin-top:0}.cvm-rd{margin-top:22px}.cvm-rd svg{display:block;width:100%;max-width:min(300px,42vh);height:auto;margin:0 auto;overflow:visible}
           @media(min-width:1100px){.sH{max-width:400px}.sH .seat{margin-top:44px}.sH .who{height:226px;margin-bottom:-8px}html body #overlay .sH .who .tus-i.tus-i{height:226px!important}body #overlay .cvm-top.sH .op-btn:not(#_):not(#__):not(#___){width:100%!important}}
           @media(prefers-reduced-motion:reduce){.sH .who .tus-i{animation:none!important}}
           .cvm-h{position:relative;flex-shrink:0}.cvm-ic{position:absolute;z-index:42;right:16px;top:var(--ict,20px);display:flex;gap:13px;color:#1e90ff}.cvm-ic button{width:28px;height:40px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:inherit}body.dark-mode .cvm-ic{color:#fff}@media(min-width:1100px){.cvm-ic{color:#111;right:20px}}
@@ -11591,38 +11591,49 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (state) { setTimeout(cvmReadGo, 0); return `<div class="cvm-top sH" role="status">${h}<div class="cvm-rd">${cvmReadSVG(state)}</div></div>`; }
           return `<div class="cvm-top sH">${h}<div class="seat"><div class="who">${TUS.img('sit')}</div>${btn}</div>${small}</div>`;
         }
-        // Reading: a glass moves over the page and each line fills in as it is read.
+        // Reading: Logoligi sits with her headphones on and holds the CV up like a newspaper. Her eyes follow each line as it fills in,
+        // every part gets a tick when it is done, and her feet tap along. Everything is in the size of her own drawing (495 x 640).
         function cvmReadSVG(state){
-          const me = true, H = state === 'read' ? ['Education', 'Skills', 'Experience'] : ['Jobs', 'Internships', 'Scholarships'], X = 75, Y = me ? 122 : 14, W = [[150, 112], [128, 160], [156, 96]];
-          const line = (x, y, w, i) => `<rect x="${x}" y="${y}" width="${w}" height="7" rx="3.500" fill="#dde7f2"/><rect class="ln" data-w="${w}" data-i="${i}" x="${x}" y="${y}" width="0" height="7" rx="3.500" fill="#1e90ff"/>`;
-          const page = `<rect x="${X}" y="${Y}" width="210" height="${me ? 206 : 226}" fill="#fff" stroke="#cfdcea" stroke-width="1.500"/>` + H.map((t, k) => { const y = Y + (me ? 30 : 38) + k * (me ? 60 : 66); return `<text x="${X + 20}" y="${y}" font-family="Gendy,Montserrat,sans-serif" font-size="15" fill="#0f1f33">${t}</text>${line(X + 20, y + 11, W[k][0], k * 2)}${line(X + 20, y + 25, W[k][1], k * 2 + 1)}`; }).join('');
-          let who = '', arm = '';
-          if (me) {
-            const im = (/href="(data:image[^"]+)"/.exec(TUS.live()) || [])[1], e = (x) => `<circle cx="${x}" cy="101" r="80.500" fill="url(#rdE)"/><g class="pu"><circle cx="${x}" cy="101" r="32.500" fill="#1b2352"/><circle cx="${x - 11}" cy="90" r="10.500" fill="#fff"/><circle cx="${x + 12}" cy="113" r="4.500" fill="#fff" opacity=".6"/></g>`;
-            who = `<g transform="translate(92 2) scale(.368)"><image href="${im}" width="475" height="380"/>${e(162)}${e(318)}<path d="M200 192Q239 224 278 192" fill="none" stroke="#0650bd" stroke-width="8.500" stroke-linecap="round"/></g>`;
-            const P = (c) => `<path class="${c}" fill="none" stroke="url(#rdA)" stroke-width="27" stroke-linecap="round"/>`;
-            who += P('ab'); arm = P('af') + '<circle class="hd" r="17" fill="#2b93ff"/><path class="hd" d="M-9 -5Q-1 -12 7 -7" fill="none" stroke="#7cc3ff" stroke-width="5" stroke-linecap="round"/><g fill="#2b93ff"><ellipse cx="77" cy="196" rx="15" ry="11"/><ellipse cx="77" cy="214" rx="15" ry="11"/></g><path d="M70 190Q77 187 84 190M70 208Q77 205 84 208" fill="none" stroke="#7cc3ff" stroke-width="4" stroke-linecap="round"/>';
-          }
-          return `<svg id="cvm-rd" viewBox="0 0 360 ${me ? 336 : 252}" data-y="${Y}" data-me="${me ? 1 : ''}" aria-hidden="true"><defs><radialGradient id="rdE" cx=".5" cy=".46" r=".52"><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#d3e6fb"/></radialGradient><linearGradient id="rdA" gradientUnits="userSpaceOnUse" x1="260" y1="120" x2="330" y2="330"><stop stop-color="#48a7ff"/><stop offset="1" stop-color="#0f6fe6"/></linearGradient><clipPath id="rdC"><circle r="31"/></clipPath></defs>${who}<g>${page}</g><g class="gl"><circle r="31" fill="#fff"/><g clip-path="url(#rdC)"><g class="zm">${page}</g></g><path d="M25 25L45 45" stroke="#1b2352" stroke-width="11" stroke-linecap="round"/><circle r="33" fill="none" stroke="#1b2352" stroke-width="6"/></g>${arm}</svg>`;
+          const H = state === 'read' ? ['Education', 'Skills', 'Experience'] : ['Jobs', 'Internships', 'Scholarships'], W = [[256, 180], [206, 268], [262, 160]];
+          const src = (/src="([^"]+)"/.exec(TUS.img('sit')) || [])[1], im = `<image href="${src}" width="495" height="640"/>`;
+          const eye = (x) => `<g><circle cx="${x}" cy="123" r="81.500" fill="url(#rdE)"/><g class="pu"><circle cx="${x}" cy="123" r="32.500" fill="url(#rdP)"/><circle cx="${x - 12}" cy="111" r="10.500" fill="#fff"/><circle cx="${x + 12}" cy="136" r="4.500" fill="#fff" opacity=".6"/></g><g class="lid" opacity="0"><circle cx="${x}" cy="123" r="82" fill="url(#rdL)"/><path d="M${x - 40} 138q40 -40 80 0" fill="none" stroke="#0a3f96" stroke-width="9" stroke-linecap="round"/></g></g>`;
+          const part = (t, k) => { const y = 291 + k * 78; return `<text x="102" y="${y}" font-family="Gendy,Montserrat,sans-serif" font-size="28" fill="#0f1f33">${t}</text>` + W[k].map((w, i) => `<rect x="102" y="${y + 13 + i * 18}" width="${w}" height="10" rx="5" fill="#e3e8ef"/><rect class="ln" data-w="${w}" data-i="${k * 2 + i}" x="102" y="${y + 13 + i * 18}" width="0" height="10" rx="5" fill="#1f8fff"/>`).join('') +
+            `<g class="tk" data-x="392" data-y="${y - 9}" transform="translate(392 ${y - 9}) scale(0)"><circle r="16" fill="#1f8fff"/><path d="M-7.500 .5l5 5.500L8 -5.500" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>`; };
+          const hand = (x, s) => `<g transform="translate(${x} 388) scale(${s} 1)"><path d="M-18 -25C2 -34 33 -27 34 -13C34 -6 29 -3 23 -2C32 0 35 6 33 13C31 26 4 31 -18 24C-34 18 -35 -17 -18 -25Z" fill="url(#rdH)"/><path d="M-12 -15Q3 -21 17 -16" fill="none" stroke="#8fcaff" stroke-width="6" stroke-linecap="round" opacity=".75"/></g>`;
+          const foot = (x, c) => `<g class="ft" data-x="${x}"><g clip-path="url(#${c})">${im}</g></g>`;
+          return `<svg id="cvm-rd" viewBox="-30 -8 555 652" aria-hidden="true"><defs>
+            <radialGradient id="rdE" cx=".5" cy=".46" r=".52"><stop offset=".74" stop-color="#fff"/><stop offset="1" stop-color="#d8e8fb"/></radialGradient><radialGradient id="rdP" cx=".6" cy=".62" r=".6"><stop stop-color="#3b4a9c"/><stop offset="1" stop-color="#141a42"/></radialGradient>
+            <linearGradient id="rdL" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#3fa2ff"/><stop offset="1" stop-color="#1b7ff0"/></linearGradient><linearGradient id="rdH" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#48a7ff"/><stop offset="1" stop-color="#1673ea"/></linearGradient>
+            <clipPath id="rdF1"><ellipse cx="136.500" cy="556.500" rx="75.500" ry="67.500"/></clipPath><clipPath id="rdF2"><ellipse cx="354" cy="556.500" rx="75" ry="67.500"/></clipPath>
+            <filter id="rdS" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#0a3f96" flood-opacity=".22"/></filter></defs>
+            ${im}${eye(168)}${eye(326)}
+            <g class="pg"><path d="M96 330Q6 344 34 392M399 330Q489 344 461 392" fill="none" stroke="url(#rdH)" stroke-width="44" stroke-linecap="round"/>
+              <rect x="50" y="256" width="395" height="272" rx="6" fill="#fff" filter="url(#rdS)"/>${H.map(part).join('')}${hand(48, 1)}${hand(447, -1)}</g>
+            ${foot(136, 'rdF1')}${foot(354, 'rdF2')}</svg>`;
         }
         function cvmReadGo(){
           const v = document.getElementById('cvm-rd'); if (!v || v.__on) return; v.__on = 1;
-          const one = (q) => v.querySelector(q), all = (q) => [...v.querySelectorAll(q)], me = v.dataset.me, Y = +v.dataset.y, step = me ? 60 : 66, first = Y + (me ? 48 : 56), K = 1.55;
-          const ln = all('.ln').map(e => ({ e, s: Math.floor(e.dataset.i / 2), w: +e.dataset.w })), still = matchMedia('(prefers-reduced-motion: reduce)').matches, T = 2500, t0 = performance.now();
-          const ease = (x) => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+          const all = (q) => [...v.querySelectorAll(q)], ln = all('.ln').map(e => ({ e, i: +e.dataset.i, w: +e.dataset.w })), tk = all('.tk'), pu = all('.pu'), lid = all('.lid'), ft = all('.ft'), pg = v.querySelector('.pg');
+          const still = matchMedia('(prefers-reduced-motion: reduce)').matches, LINE = 370, READ = LINE * 6, JOY = 620, REST = 260, LOOP = READ + JOY + REST, t0 = performance.now();
+          const ease = (x) => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2, pop = (x) => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);
+          let ex = 0, ey = 26, last = t0;
           (function go(now){
             if (!v.isConnected) return;
-            const q = still ? .55 : ((now - t0) % (T + 500)) / T, a = Math.min(q, .9999) * 3, k = Math.floor(a), f = a - k, down = k < 2 && f > .74 ? ease((f - .74) / .26) : 0, run = ease(Math.min(1, f / .74));
-            const x = 108 + 138 * run - 138 * down, y = first + step * (k + down);   // along one part, then down to the next
-            one('.gl').setAttribute('transform', `translate(${x} ${y})`); one('.zm').setAttribute('transform', `scale(${K}) translate(${-x} ${-y})`);
-            ln.forEach(o => o.e.setAttribute('width', o.s < k ? o.w : o.s > k ? 0 : Math.min(o.w, run * 170)));
-            if (me) {
-              const hx = x + 50, hy = y + 50;
-              const A = [246, 158], B = [326, 146], C = [Math.max(330, hx + 46), hy - 6], D = [hx, hy], m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], ab = m(A, B), bc = m(B, C), cd = m(C, D), l = m(ab, bc), n = m(bc, cd), z = m(l, n);   // the near half of the arm goes over the page, the far half behind it
-              all('.pu').forEach(p => p.setAttribute('transform', `translate(${(x - 177) / 69 * 24} ${16 + Math.min(1, (y - 150) / 150) * 24})`));
-              all('.ab').forEach(e => e.setAttribute('d', `M${A}C${ab} ${l} ${z}`)); all('.af').forEach(e => e.setAttribute('d', `M${z}C${n} ${cd} ${D}`)); all('.hd').forEach(e => e.setAttribute('transform', `translate(${hx} ${hy})`));
+            const all_ = Math.max(0, now - t0), t = still ? READ * .55 : all_ % LOOP, n = Math.min(5, Math.floor(t / LINE)), f = Math.min(1, (t - n * LINE) / LINE), run = ease(Math.min(1, f / .86)), joy = t > READ && t < READ + JOY, k = Math.min(1, (now - last) / 70); last = now;
+            ln.forEach(o => o.e.setAttribute('width', t >= READ ? (t > READ + JOY ? o.w * (1 - ease((t - READ - JOY) / REST)) : o.w) : o.i < n ? o.w : o.i > n ? 0 : o.w * run));
+            tk.forEach((g, i) => { const s = t > READ + JOY ? 1 - ease((t - READ - JOY) / REST) : pop((t - (i * 2 + 2) * LINE + 60) / 260); g.setAttribute('transform', `translate(${g.dataset.x} ${g.dataset.y}) scale(${Math.max(0, s).toFixed(3)})`); });
+            // eyes: along the line, then back to the start of the next one
+            const w = ln[n].w, tx = t >= READ ? 0 : -30 + (w * run) / 268 * 58, ty = t >= READ ? 14 : 24 + n * 3.4;
+            ex += (tx - ex) * (still ? 1 : k); ey += (ty - ey) * (still ? 1 : k);
+            pu.forEach(p => p.setAttribute('transform', `translate(${ex.toFixed(1)} ${ey.toFixed(1)})`));
+            const blink = !still && t < READ && (all_ % 1900) > 1790; lid.forEach(l => l.setAttribute('opacity', joy && !still || blink ? 1 : 0));
+            const j = joy ? (t - READ) / JOY : 0, up = Math.abs(Math.sin(j * Math.PI * 2)) * (joy ? 13 : 0);
+            if (!still) {
+              v.style.transform = `translateY(${(-up).toFixed(1)}px)`;
+              pg.setAttribute('transform', `rotate(${(Math.sin(all_ / 620) * .9).toFixed(2)} 247 400) translate(0 ${(Math.sin(all_ / 310) * 2).toFixed(1)})`);
+              ft.forEach((g, i) => g.setAttribute('transform', `rotate(${(Math.sin(all_ / 155 + i * Math.PI) * 4).toFixed(2)} ${g.dataset.x} 612)`));
+              requestAnimationFrame(go);
             }
-            if (!still) requestAnimationFrame(go);
           })(t0 + 1);
         }
         function cvmStartHTML(){ return cvmPage(`${cvmTopHTML('')}${cvmBad ? `<div class="cvm-note bad" role="alert">${cvmBad}</div>` : ''}${cvmFileIn}`); }

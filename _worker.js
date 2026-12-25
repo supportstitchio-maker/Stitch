@@ -1,6 +1,6 @@
 // Runs Stittch's special addresses on Cloudflare Pages. Keep this file in the main folder of the repo, next to index.html.
 //   /p/<id>         shared post       /u/<username>   shared profile
-//   /r/<id>         receipt check     /icon/<name>    home screen icons
+//   /icon/<name>    home screen icons
 //   /               the landing page for new visitors and for Google; the app for anyone who already uses it here
 // _routes.json makes sure only these addresses come here. Everything else is served straight from the files.
 const SUPABASE_URL = 'https://ljhitfxfnbvxovdkboyw.supabase.co';
@@ -66,15 +66,25 @@ async function postPage(context) {
 // ---- Receipt scan: a short flip animation (receipt card turns into the profile card), then on into the app ----
 // Only used when the link carries ?s=r (the QR on a Stittch receipt). Every other visit redirects straight away as before.
 const FLIP_HOLD_MS = 2300; // how long the page shows before opening the app (the flip itself takes ~0.9s)
+// No photo: initials on a colour picked from the name. Same rule and colours as in the app (avColor and avLetters in chat.js),
+// so a person has the same colour here as everywhere else in Stittch.
+const AV_COLORS = ['#1f5fbf', '#0f766e', '#b4430f', '#4d7c0f', '#7c3aed', '#be185d', '#92600a', '#0e7490'];
+const avKey = (n) => String(n || '').replace(/\(you\)\s*$/i, '').replace(/^@/, '').trim();
+function avColor(n) { const k = avKey(n).toLowerCase(); let h = 7; for (let i = 0; i < k.length; i++) h = (h * 33 + k.charCodeAt(i)) >>> 0; return AV_COLORS[((h ^ (h >>> 9)) >>> 0) % 8]; }
+function avLetters(n) {
+  const k = avKey(n).replace(/^(mr|mrs|ms|dr|prof)\.?\s+/i, '');
+  const w = k.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter((x) => /\p{L}/u.test(x));
+  return w.length ? (Array.from(w[0])[0] + (w.length > 1 ? Array.from(w[w.length - 1])[0] : '')).toUpperCase() : '';
+}
 function flipTail({ name, username, bio, photo, target }) {
-  const initial = esc(String(name || username || 'S').replace(/^@/, '').trim().charAt(0).toUpperCase() || 'S');
+  const who = avLetters(name) ? name : username, letters = avLetters(who);
   const safePhoto = /^https:\/\//i.test(photo || '') ? photo : '';
   const avatar = safePhoto
     ? `<img src="${esc(safePhoto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`
     : '';
   return `<noscript><meta http-equiv="refresh" content="0;url=${esc(target)}"></noscript>
 <style>
-:root{--bg:#f3f4f7;--ink:#14161b;--mute:#7b8190;--line:#dfe2e8;--card:#fff;--blue:#4169e1}
+:root{--bg:#f3f4f7;--ink:#14161b;--mute:#7b8190;--line:#dfe2e8;--card:#fff;--blue:#1e90ff}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1115;--ink:#f4f5f7;--mute:#8d93a1;--line:#2a2e37;--card:#191c22}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Montserrat',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
@@ -86,7 +96,7 @@ body{display:grid;place-items:center;overflow:hidden;cursor:pointer}
 .back{transform:rotateY(180deg);justify-content:center;padding:28px 24px;text-align:center}
 /* front: a little receipt */
 .front{padding:26px 24px;align-items:stretch}
-.brand{height:22px;width:96px;background:var(--ink);-webkit-mask:url(/assets/stitch-wordmark.png) left center/contain no-repeat;mask:url(/assets/stitch-wordmark.png) left center/contain no-repeat}
+.brand{height:22px;width:96px;background:var(--blue);-webkit-mask:url(/assets/stitch-wordmark.png) left center/contain no-repeat;mask:url(/assets/stitch-wordmark.png) left center/contain no-repeat}
 .front small{display:block;margin-top:14px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .sep{position:relative;margin:22px -24px;border-top:1.5px dashed var(--line)}
 .sep:before,.sep:after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg)}
@@ -96,8 +106,8 @@ body{display:grid;place-items:center;overflow:hidden;cursor:pointer}
 .ok{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#16a34a}
 .ok svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* back: the profile */
-.av{position:relative;width:96px;height:96px;border-radius:50%;background:#cfd4dc;display:grid;place-items:center;opacity:0}
-@media (prefers-color-scheme:dark){.av{background:#454b57}}
+.av{position:relative;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;overflow:hidden;opacity:0}
+.av b{font:600 38px/1 Inter,'Montserrat',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:-.01em;color:#fff}
 .av img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .nm{margin:16px 0 0;font-size:21px;font-weight:800;letter-spacing:-.01em;line-height:1.2;max-width:100%;overflow-wrap:anywhere;opacity:0;transform:translateY(8px)}
 .un{margin:4px 0 0;font-size:14px;font-weight:500;color:var(--mute);opacity:0;transform:translateY(8px)}
@@ -138,7 +148,7 @@ body{display:grid;place-items:center;overflow:hidden;cursor:pointer}
       <div class="ok"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Verified by Stittch</div>
     </div>
     <div class="face back">
-      <div class="av"><svg viewBox="0 0 24 24" width="52" height="52" fill="#fff" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.8 21c.4-4.6 3.8-7.2 8.2-7.2s7.8 2.6 8.2 7.2z"/></svg>${avatar}</div>
+      <div class="av" style="background:${avColor(who)}">${letters ? `<b aria-hidden="true">${esc(letters)}</b>` : `<svg viewBox="0 0 24 24" width="52" height="52" fill="#fff" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.8 21c.4-4.6 3.8-7.2 8.2-7.2s7.8 2.6 8.2 7.2z"/></svg>`}${avatar}</div>
       <h1 class="nm">${esc(name)}</h1>
       ${username ? `<p class="un">@${esc(username)}</p>` : ''}
       ${bio ? `<p class="bio">${esc(bio)}</p>` : ''}
@@ -232,7 +242,8 @@ export default {
     const part = (s) => { try { return decodeURIComponent(s); } catch (e) { return ''; } };
     if ((m = url.pathname.match(/^\/p\/([^/]+)\/?$/))) return postPage({ request, params: { id: part(m[1]) } });
     if ((m = url.pathname.match(/^\/u\/([^/]+)\/?$/))) return profilePage({ request, params: { username: part(m[1]) } });
-    if (/^\/r\/[^/]+\/?$/.test(url.pathname)) return file('/receipt');
+    // The old receipt check page is gone: scanning a receipt only plays the receipt-to-profile animation (/u/<username>?s=r)
+    if (/^\/(?:r(?:\/.*)?|receipt(?:\.html)?\/?)$/.test(url.pathname)) return new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store' } });
     if ((m = url.pathname.match(/^\/icon\/([\w.-]+)$/))) return file('/assets/' + m[1]);
     // Cloudflare shortens /offline.html to /offline. The app asks for the full name, so answer it directly.
     if (url.pathname === '/offline.html') return file('/offline');
