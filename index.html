@@ -3,6 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content">
+    <!-- stittch.com shows the landing page (welcome.html) to a visitor who just types the address. Its buttons come back
+         here with ?start=1. The installed app, shared links, sign-in returns and anyone already in the app skip it. -->
+    <script>
+      (function(){
+        try {
+          var l = window.location;
+          if (!/(^|\.)stittch\.com$|\.pages\.dev$/.test(l.hostname) || !/^\/(index\.html)?$/.test(l.pathname)) return;
+          var start = /[?&]start=1(&|$)/.test(l.search), inApp = false;
+          try {
+            inApp = sessionStorage.getItem('stitchInApp') === '1' || !!sessionStorage.getItem('stitch-auth') || !!localStorage.getItem('stitch-auth');
+          } catch (e) {}
+          var installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true || !!window.Capacitor;
+          if (!start && !inApp && !installed && !l.search && !l.hash) { l.replace('/welcome'); return; }
+          try { sessionStorage.setItem('stitchInApp', '1'); } catch (e) {}
+          if (start) history.replaceState(null, '', '/' + l.hash);
+        } catch (e) {}
+      })();
+    </script>
     <meta name="theme-color" content="#ffffff">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121212">
     <meta name="color-scheme" content="light dark">
@@ -378,8 +396,7 @@
     ">
     <title>Stittch: Study together. Find what’s next.</title>
     <meta name="description" content="Stittch is a free app to share, connect, study together and discover opportunities, internships, courses and scholarships.">
-    <!-- IMPORTANT: replace this with your real production domain (or *.vercel.app) before launch,
-         and keep it in sync with sitemap.xml and robots.txt. -->
+    <!-- The real address. Keep it in sync with sitemap.xml and robots.txt. -->
     <link rel="canonical" href="https://stittch.com/">
 
     <!-- Open Graph: the title, description and image shown when the link is pasted into
@@ -1439,7 +1456,7 @@
     <script src="quizzesAndGames.js?v=20261224zp1"></script>
     <script src="jobs.js?v=20261224zp1"></script>
     <script src="creator.js?v=20261222p1"></script>
-    <script src="settings.js?v=20261224zp1"></script>
+    <script src="settings.js?v=20261225c1"></script>
     <script src="profile.js?v=20261224zp1"></script>
     <script src="overlays.js?v=20261224zp1"></script>
     <script src="games.js?v=20261224zp1"></script>
