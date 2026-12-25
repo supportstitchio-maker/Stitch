@@ -11510,7 +11510,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           again: '<path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300M19.500 4v4.500H15"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.600"/><circle cx="9" cy="16" r="2.600"/>',
           help: '<circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.700a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.200.9-1.200 1.700M12 16.700v.01"/>',
           eye: '<path d="M2.800 12S6 5.800 12 5.800 21.200 12 21.200 12 18 18.200 12 18.200 2.800 12 2.800 12z"/><circle cx="12" cy="12" r="2.800"/>', bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10.300 10.800v5M13.700 10.800v5"/>',
-          save: '<path d="m18 20-6-3.600L6 20V5.500A1.500 1.500 0 0 1 7.500 4h9A1.500 1.500 0 0 1 18 5.500z"/>', sent: '<path d="M20 4L3.500 10.500l6.500 3 3 6.500z"/><path d="M20 4L10 13.500"/>' };
+          save: '<path d="m18 20-6-3.600L6 20V5.500A1.500 1.500 0 0 1 7.500 4h9A1.500 1.500 0 0 1 18 5.500z"/>', sent: '<path fill="currentColor" stroke-width="1.300" stroke-linejoin="round" stroke-linecap="round" d="M2.900 20.600V14.200L14.400 12 2.900 9.800V3.400L21.200 12z"/>' };
         const CVM_HELP = {
           start: ['How it works', 'Add your CV and answer a few questions. Logoligi finds the posts that fit you, then applies for you or gets each one ready for you to approve.'],
           want: ['What you want', 'Logoligi only looks at the kinds of posts you choose here.'], about: ['About you', 'These go on your applications so the poster can reach you. Only posters you apply to see them.'],
@@ -11523,7 +11523,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (cvmView === 'start') return [['How it works', 'help', "cvmHelp('start')"], ['Saved', 'save', "closeOverlay();jobsSubTab('saved')"]];
           if (cvmView === 'read' || cvmView === 'find') return [];
           if (cvmView === 'check') return [['See the post', 'eye', `overlayReturnTo='careerStart';openJobOrClassroom('${cvmJob}')`], [j && j.saved ? 'Saved' : 'Save', 'save', `toggleSaveJob('${cvmJob}');cvmShow('check',false)`, j && j.saved]];
-          if (cvmView === 'sent') return [['What you have applied to', 'sent', "cvmTab='done';openOverlay('careerMatches')"]];
+          if (cvmView === 'sent') return [['See what you have applied to', 'sent', "cvmTab='done';openOverlay('careerMatches')"]];
           if (cvmView === 'hub') return [['View my CV', '', 'careerViewResume()'], ['Delete my CV', 'bin', 'cvmDelete()']];
           return [['Why we ask', 'help', `cvmHelp('${cvmView}')`], ['View my CV', '', 'careerViewResume()']];
         }
