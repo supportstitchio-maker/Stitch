@@ -6193,40 +6193,97 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return { href, name: d.fileName || 'document' };
         }
         async function careerFileBlob(href, name){
-          const r = await fetch(href);
+          const r = await fetch(href); if (!r.ok) throw new Error('file ' + r.status);
           const b = await r.blob();
           const type = (b.type && b.type !== 'application/octet-stream') ? b.type : careerMimeFor(name);
           return new Blob([b], { type });
         }
+        // ---- Opens a stored file inside the app, in a sheet. (It used to open a new browser tab, which phones often block, close or turn into a download.)
+        const CV_VIEW_CSS = `#cvv-scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9600;opacity:0;transition:opacity .2s}#cvv-scrim.on{opacity:1}
+          #cvv{position:fixed;left:0;right:0;bottom:0;z-index:9610;height:calc(100dvh - 48px);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:26px 26px 0 0;overflow:hidden;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}#cvv.on{transform:none}#cvv.sheet-full{border-radius:0}
+          #cvv .g{flex:none;width:40px;height:5px;border-radius:3px;background:#d1d5db;margin:10px auto 0}#cvv .h{flex:none;padding:14px 20px 0}#cvv .t{font:400 19px/1.3 Gendy,Montserrat,sans-serif;color:#1e90ff}#cvv .n{font-size:13px;line-height:1.4;color:#5b6b82;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+          #cvv .cvm-tabs{display:flex;gap:8px;padding:14px 0 0}#cvv .b{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 20px calc(env(safe-area-inset-bottom,0px) + 100px);-webkit-overflow-scrolling:touch}
+          #cvv .who{height:92px;display:flex;justify-content:center;margin-bottom:-5px;position:relative;z-index:1;pointer-events:none}html body #cvv .who .tus-i.tus-i{height:92px!important;width:auto!important;max-width:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+          #cvv .pg{position:relative;background:#fff;border:1px solid #dfe4ec;border-radius:6px;margin:0 0 14px;overflow:hidden;box-shadow:0 4px 18px rgba(15,31,51,.07);cursor:zoom-in}#cvv .pg canvas,#cvv .pg img{display:block;width:100%;height:auto}#cvv .z .pg{width:210%;cursor:zoom-out}#cvv .z .who{visibility:hidden}
+          #cvv .ln{padding:26px 24px 60px;cursor:default}#cvv .ln i{display:block;height:9px;border-radius:5px;background:#e8ecf2;margin-bottom:14px;animation:cvvP 1.200s ease-in-out infinite alternate}@keyframes cvvP{to{opacity:.4}}
+          #cvv .doc{padding:26px 22px;font:400 13.5px/1.6 Inter,Montserrat,sans-serif;color:#1f2937;cursor:default;overflow-wrap:anywhere}#cvv .doc :is(h1,h2,h3){font-weight:700;font-size:16px;margin:14px 0 6px}#cvv .doc h1{font-size:19px}#cvv .doc p{margin:0 0 9px}#cvv .doc ul{list-style:disc;padding-left:20px;margin:0 0 9px}#cvv .doc ol{list-style:decimal;padding-left:20px;margin:0 0 9px}#cvv .doc table{width:100%}#cvv .doc td{vertical-align:top;padding:2px 8px 2px 0}#cvv .doc img{max-width:100%}
+          #cvv .s{font-size:14px;line-height:1.5;color:#4d5f76;margin:0 0 14px}#cvv .w{font:400 14px/1.65 Inter,Montserrat,sans-serif;color:#1f2937;white-space:pre-wrap;overflow-wrap:anywhere}
+          #cvv .f{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 20px calc(env(safe-area-inset-bottom,0px) + 18px);pointer-events:none;z-index:2}html body #cvv .f .op-btn.op-btn:not(#_):not(#__):not(#___){pointer-events:auto;flex:1!important;min-width:0!important;box-shadow:0 4px 16px rgba(15,31,51,.12)!important}
+          body.dark-mode #cvv{background:#1a1a1a;color:#f2f2f2}body.dark-mode #cvv .t{color:#f2f2f2}body.dark-mode #cvv .g{background:#5f5f64}body.dark-mode #cvv :is(.n,.s){color:#b9bec7}body.dark-mode #cvv .w{color:#e6e6e6}
+          @media(min-width:1100px){#cvv{left:50%;right:auto;bottom:auto;top:50%;width:720px;height:min(88vh,980px);border-radius:26px;transform:translate(-50%,-47%);opacity:0;transition:transform .22s,opacity .22s}#cvv.on{transform:translate(-50%,-50%);opacity:1}#cvv .g{display:none}#cvv .h{padding:22px 32px 0}#cvv .b{padding-left:32px;padding-right:32px}#cvv .f{padding:12px 32px 22px}#cvv .t{color:#111}}
+          @media(prefers-reduced-motion:reduce){#cvv,#cvv-scrim{transition:none}#cvv .ln i{animation:none}}`;
+        function closeCareerView(fromPop){
+          const el = document.getElementById('cvv'), sc = document.getElementById('cvv-scrim'); if (!el) return;
+          if (el.__shut) return; el.__shut = true;
+          if (el.__back && !fromPop) { try { popModalBackHandler(false); } catch (e) {} }
+          el.classList.remove('on'); if (sc) sc.classList.remove('on');
+          setTimeout(() => { el.remove(); if (sc) sc.remove(); }, 330);
+        }
         async function careerViewFile(src){
-          const w = window.open('', '_blank');
+          const p = cvmP() || {}, cv = src.kind === 'resume', d = cv ? null : careerBotDocList(src.docId)[src.idx || 0]; if (!cv && !d) return;
+          const name = String((cv ? p.resumeFileName : d.fileName) || 'document'), ext = name.split('.').pop().toLowerCase(), words = String((cv ? p.resumeText : d.text) || '').trim();
+          ['cvv', 'cvv-scrim'].forEach(i => { const o = document.getElementById(i); if (o) { if (o.__back && !o.__shut) { try { popModalBackHandler(false); } catch (e) {} } o.remove(); } });
+          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+          if (!document.getElementById('cvv-css')) { const st = document.createElement('style'); st.id = 'cvv-css'; st.textContent = CV_VIEW_CSS; document.head.appendChild(st); }
+          const scrim = document.createElement('div'); scrim.id = 'cvv-scrim'; scrim.onclick = () => closeCareerView();
+          const el = document.createElement('div'); el.id = 'cvv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', cv ? 'Your CV' : name); el.tabIndex = -1;
+          const swap = cv && currentOverlayKind === 'careerStart', tab = (k, t) => `<button type="button" class="filter-pill career-tab-pill flex-shrink-0" data-k="${k}">${t}</button>`;
+          el.innerHTML = `<div class="g"></div><div class="h"><div class="t">${cv ? 'Your CV' : 'Your document'}</div><div class="n">${escapeHtml(name)}</div>${cv ? `<div class="cvm-tabs">${tab('page', 'The page')}${tab('words', 'What Logoligi reads')}</div>` : ''}</div><div class="b"></div>
+            <div class="f">${swap ? '<input type="file" accept=".pdf,.docx" class="hidden"><button type="button" class="op-btn sec" data-r>Replace</button>' : '<button type="button" class="op-btn sec" data-close>Close</button>'}<button type="button" class="op-btn" data-d>Download</button></div>`;
+          document.body.append(scrim, el);
+          const body = el.querySelector('.b'), who = cv && typeof TUS !== 'undefined' ? `<div class="who">${TUS.img('sit')}</div>` : '';
+          const wait = who + '<div class="pg ln">' + [46, 30, 0, 92, 84, 88, 0, 40, 90, 78, 86].map(w => w ? `<i style="width:${w}%"></i>` : '<i style="opacity:0;animation:none"></i>').join('') + '</div>';
+          let page = null, lines = words, mode = 'page';
+          const show = () => {
+            el.querySelectorAll('[data-k]').forEach(b => { const on = b.dataset.k === mode; b.classList.toggle('on', on); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+            body.classList.remove('z'); body.scrollTop = body.scrollLeft = 0;
+            if (mode === 'words') body.innerHTML = `<p class="s">${lines ? 'These are the words Logoligi matches to posts. If something important is missing here, she cannot use it.' : 'There are no words saved for this CV. Add it again so Logoligi can read it.'}</p><div class="w">${escapeHtml(lines)}</div>`;
+            else if (page) body.replaceChildren(page); else body.innerHTML = wait;
+          };
+          el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { mode = b.dataset.k; show(); });
+          // Tap a page to bring it closer, tap again to go back
+          body.addEventListener('click', e => {
+            const pg = e.target.closest('.pg'); if (!pg || pg.matches('.ln,.doc')) return;
+            const r = pg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, b = body.getBoundingClientRect(); body.classList.toggle('z');
+            const n = pg.getBoundingClientRect(); body.scrollLeft += n.left + x * n.width - b.left - b.width / 2; body.scrollTop += n.top + y * n.height - b.top - b.height / 2;
+          });
+          el.querySelector('[data-d]').onclick = () => careerDownloadFile(src);
+          const c = el.querySelector('[data-close]'); if (c) c.onclick = () => closeCareerView();
+          if (swap) { const f = el.querySelector('input'); el.querySelector('[data-r]').onclick = () => f.click(); f.onchange = ev => { const go = cvmPick(ev); closeCareerView(); return go; }; }
+          el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeCareerView(); } });
+          show(); void el.offsetHeight; requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on'); }); el.focus({ preventScroll: true });
+          try { pushModalBackHandler(() => closeCareerView(true)); el.__back = true; } catch (e) {}
+          const box = document.createElement('div'); box.innerHTML = who;
+          const sheet = (cls) => { const n = document.createElement('div'); n.className = 'pg ' + (cls || ''); box.appendChild(n); return n; };
           try {
-            const f = await careerResolveFile(src);
-            if (!f) { if (w) w.close(); return; }
-            const ext = String(f.name).split('.').pop().toLowerCase();
-            if (ext === 'doc' || ext === 'docx') {
-              if (/^https?:/i.test(f.href)) {
-                const u = 'https://docs.google.com/viewer?url=' + encodeURIComponent(f.href);
-                if (w) w.location.href = u; else window.location.href = u;
-                return;
+            const blob = await Promise.race([(async () => { const f = await careerResolveFile(src); if (!f) throw new Error('none'); return careerFileBlob(f.href, f.name); })(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 20000))]);
+            if (/^(png|jpe?g|gif|webp)$/.test(ext)) { const u = URL.createObjectURL(blob), im = new Image(); im.alt = name; im.src = u; await im.decode(); sheet().appendChild(im); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+            else if (ext === 'pdf') {
+              const lib = await courseLoadLib('pdfjsLib', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'), pdf = await lib.getDocument({ data: await blob.arrayBuffer() }).promise, out = [];
+              for (let i = 1; i <= Math.min(pdf.numPages, 12); i++) {
+                const pg = await pdf.getPage(i), v = pg.getViewport({ scale: 1 }), cw = Math.min(1500, Math.max(900, body.clientWidth * 2 * Math.min(2, window.devicePixelRatio || 1))), vp = pg.getViewport({ scale: cw / v.width }), cn = document.createElement('canvas');
+                cn.width = vp.width; cn.height = vp.height; cn.setAttribute('role', 'img'); cn.setAttribute('aria-label', 'Page ' + i + ' of ' + pdf.numPages);
+                await pg.render({ canvasContext: cn.getContext('2d'), viewport: vp }).promise; if (!el.isConnected) return;
+                sheet().appendChild(cn); let y = null, t = '';
+                (await pg.getTextContent()).items.forEach(o => { const q = Math.round(o.transform[5]); if (y !== null && Math.abs(q - y) > 2 && !t.endsWith('\n')) t += Math.abs(q - y) > 20 ? '\n\n' : '\n'; t += o.str; y = q; }); out.push(t.trim());
+                if (i === 1) { page = box; if (mode === 'page') show(); }
               }
-              if (w) w.close();
-              openAppAlertModal("Word files can't be previewed here, so it is downloading instead.", 'Downloading');
-              careerDownloadFile(src);
-              return;
-            }
-            const blob = await careerFileBlob(f.href, f.name);
-            const u = URL.createObjectURL(blob);
-            if (w) w.location.href = u; else window.location.href = u;
-            setTimeout(() => URL.revokeObjectURL(u), 180000);
+              if (words && out.join('').trim()) { lines = out.join('\n\n').trim(); if (mode === 'words') show(); }
+            } else if (ext === 'docx') {
+              const lib = await courseLoadLib('mammoth', 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js'), dom = new DOMParser().parseFromString((await lib.convertToHtml({ arrayBuffer: await blob.arrayBuffer() })).value, 'text/html');
+              dom.querySelectorAll('script,style,iframe,object').forEach(n => n.remove()); dom.querySelectorAll('a').forEach(a => a.replaceWith(...a.childNodes)); sheet('doc').append(...dom.body.childNodes);
+            } else if (words) sheet('doc').innerHTML = `<div style="white-space:pre-wrap">${escapeHtml(words)}</div>`;
+            else sheet('doc').innerHTML = '<p>This kind of file cannot be shown here. Tap Download to open it.</p>';
           } catch (e) {
-            if (w) w.close();
-            openAppAlertModal("We couldn't open that file. Check your connection and try again.");
+            if (!el.isConnected) return;
+            // The file itself is out of reach (offline, or added on another phone): show the words that were read from it
+            if (!box.querySelector('.pg')) sheet('doc').innerHTML = words ? `<p><b>We could not load the original file, so here are its words.</b></p><div style="white-space:pre-wrap">${escapeHtml(words)}</div>` : `<p>We could not load this file. Check your connection and try again${swap ? ', or tap Replace to add it again' : ''}.</p>`;
           }
+          if (!el.isConnected) return; page = box; if (mode === 'page' && !box.isConnected) show();
         }
         async function careerDownloadFile(src){
           try {
-            const f = await careerResolveFile(src); if (!f) return;
+            const f = await careerResolveFile(src); if (!f) { openAppAlertModal('The original file is not on this phone. Tap Replace to add it again.', 'Nothing to download'); return; }
             const blob = await careerFileBlob(f.href, f.name);
             const u = URL.createObjectURL(blob);
             const a = document.createElement('a'); a.href = u; a.download = f.name;
@@ -7143,7 +7200,8 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (!build) return;
           const sc = ov.querySelector('.overflow-y-auto');
           const top = sc ? sc.scrollTop : 0;
-          ov.innerHTML = build();
+          const hid = top && keepScroll && cvmHeadHid();
+          ov.innerHTML = build(); if (hid) cvmHeadHide();
           if (top) { const sc2 = ov.querySelector('.overflow-y-auto'); if (sc2) sc2.scrollTop = top; }
         }
         function handleCareerProfileResumeReplace(event){
@@ -11410,6 +11468,10 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           .cvm .op-prow b,.cvm .op-prow small{white-space:normal}.cvm .op-prow svg{color:#1e90ff;flex:none}.cvm .mb-4 .auth-intent-row{padding:6px 0 0}
           body.dark-mode .cvm-why,body.dark-mode .cvm-file{color:#e6e6e6}body.dark-mode .cvm-need{color:#f0c36b}
           @media(prefers-reduced-motion:reduce){.cvm-ln{animation:none}}
+          .cvm-ic{transition:opacity .18s ease-out}@media(max-width:1099px){.cvm-h:has(>[data-hos-hidden="1"]) .cvm-ic{opacity:0;pointer-events:none}}
+          /* Back and Continue float over the page: no bar behind them, and the page can be touched between them */
+          html body .cvm~.op-foot.op-foot{background:none!important;pointer-events:none;transition:bottom .2s ease-out}.cvm~.op-foot .op-btn{pointer-events:auto}
+          html body .cvm~.op-foot .op-btn.op-btn:not(#_):not(#__){box-shadow:0 4px 16px rgba(15,31,51,.12)!important;opacity:1}html body.dark-mode .cvm~.op-foot .op-btn.op-btn:not(#_):not(#__){box-shadow:0 4px 16px rgba(0,0,0,.4)!important}
         </style>`;
         let cvmView = 'start', cvmErr = {}, cvmMsg = '', cvmBad = '', cvmRun = 0, cvmTop = 0, cvmTab = 'all', cvmEditing = false, cvmJob = '', cvmDraft = null, cvmBusy = false;
         const CVM_STEPS = ['want', 'about', 'study', 'docs', 'auto'], CVM_NAMES = { want: 'What you want', about: 'About you', study: 'Studies and experience', docs: 'Your documents', auto: 'Auto apply' };
@@ -11420,7 +11482,30 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         const CVM_FREE_MATCHES = 3, cvmSteps = () => cvmPro() ? CVM_STEPS : ['want'];
         const cvmLoadPro = () => typeof payLoad === 'function' ? payLoad().catch(() => {}) : Promise.resolve();
         const cvmSave = () => { cvmP().updatedAt = Date.now(); saveCareerStartProfile(); };
-        function cvmShow(v, top){ cvmView = v; if (currentOverlayKind !== 'careerStart') { openOverlay('careerStart'); return; } const sc = document.querySelector('#overlay .overflow-y-auto'), y = sc ? sc.scrollTop : 0; rerenderCareerStart(); const s2 = document.querySelector('#overlay .overflow-y-auto'); if (s2) s2.scrollTop = top === false ? y : 0; }
+        function cvmShow(v, top){ cvmView = v; if (currentOverlayKind !== 'careerStart') { openOverlay('careerStart'); return; } const sc = document.querySelector('#overlay .overflow-y-auto'), y = sc ? sc.scrollTop : 0, hid = top === false && cvmHeadHid(); rerenderCareerStart(); const s2 = document.querySelector('#overlay .overflow-y-auto'); if (hid) cvmHeadHide(); if (s2) s2.scrollTop = top === false ? y : 0; cvmFloat(); }
+        // The header tucks away on the way down (core.js). Tapping an answer redraws the page, so it has to stay tucked away then too.
+        const cvmHeadEl = () => document.querySelector('#overlay .cvm-h>.ov-sticky-head'), cvmHeadHid = () => { const h = cvmHeadEl(); return !!h && h.dataset.hosHidden === '1'; };
+        function cvmHeadHide(){
+          const h = cvmHeadEl(); if (!h || window.innerWidth >= 1100) return; const n = h.offsetHeight;
+          h.dataset.hosH = n; h.dataset.hosHidden = '1'; h.style.marginTop = -n + 'px'; h.style.transform = 'translateY(-30%)'; h.style.opacity = '0'; h.style.pointerEvents = 'none';
+        }
+        // The keyboard slides over the page, so the floating buttons ride on top of it and the box being typed in stays above them.
+        function cvmFloat(){
+          const foot = document.querySelector('#overlay .cvm~.op-foot'); if (!foot || !foot.offsetParent) return;
+          const vv = window.visualViewport, vk = navigator.virtualKeyboard; let k = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+          if (vk && vk.boundingRect) k = Math.max(k, Math.round(vk.boundingRect.height || 0));
+          const up = k < 80 ? 0 : Math.max(0, Math.round(foot.offsetParent.getBoundingClientRect().bottom - (window.innerHeight - k)));
+          foot.style.bottom = up + 'px'; foot.style.setProperty('padding-bottom', up ? '12px' : '', up ? 'important' : '');
+          const f = document.activeElement, sc = document.querySelector('#overlay .cvm'); if (!up || !f || !sc || !sc.contains(f) || !/^(INPUT|TEXTAREA)$/.test(f.tagName)) return;
+          const low = foot.offsetParent.getBoundingClientRect().bottom - up - foot.offsetHeight - 6, r = f.getBoundingClientRect(), over = Math.min(r.bottom - low, r.top - sc.getBoundingClientRect().top - 34);
+          if (over > 0) { sc.style.paddingBottom = Math.max(parseFloat(sc.style.paddingBottom) || 0, up + 120) + 'px'; sc.scrollTop += over; }
+        }
+        (function(){
+          const go = () => { if (document.querySelector('#overlay .cvm~.op-foot')) requestAnimationFrame(cvmFloat); };
+          if (window.visualViewport) { visualViewport.addEventListener('resize', go); visualViewport.addEventListener('scroll', go); }
+          if (navigator.virtualKeyboard && navigator.virtualKeyboard.addEventListener) navigator.virtualKeyboard.addEventListener('geometrychange', go);
+          ['focusin', 'focusout'].forEach(n => document.addEventListener(n, () => [80, 230, 430, 730].forEach(t => setTimeout(go, t))));
+        })();
         const CVM_IC = {
           again: '<path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300M19.500 4v4.500H15"/>', set: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.600"/><circle cx="9" cy="16" r="2.600"/>',
           help: '<circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.700a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.200.9-1.200 1.700M12 16.700v.01"/>',
@@ -11439,10 +11524,10 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (cvmView === 'read' || cvmView === 'find') return [];
           if (cvmView === 'check') return [['See the post', 'eye', `overlayReturnTo='careerStart';openJobOrClassroom('${cvmJob}')`], [j && j.saved ? 'Saved' : 'Save', 'save', `toggleSaveJob('${cvmJob}');cvmShow('check',false)`, j && j.saved]];
           if (cvmView === 'sent') return [['What you have applied to', 'sent', "cvmTab='done';openOverlay('careerMatches')"]];
-          if (cvmView === 'hub') return [['View my CV', 'eye', 'careerViewResume()'], ['Delete my CV', 'bin', 'cvmDelete()']];
-          return [['Why we ask', 'help', `cvmHelp('${cvmView}')`], ['View my CV', 'eye', 'careerViewResume()']];
+          if (cvmView === 'hub') return [['View my CV', '', 'careerViewResume()'], ['Delete my CV', 'bin', 'cvmDelete()']];
+          return [['Why we ask', 'help', `cvmHelp('${cvmView}')`], ['View my CV', '', 'careerViewResume()']];
         }
-        const cvmHead = (t) => `<div class="cvm-h">${overlayHeader(t || 'Match with CV', '20px', currentOverlayKind === 'careerMatches' ? 'closeOverlay()' : CVM_STEPS.includes(cvmView) && !cvmEditing ? 'closeOverlay()' : 'careerStartBack()', null, { center: true, hideOnScroll: false, deskCrumb: t ? [['Jobs', 'closeOverlay()'], ['Match with CV', 'careerStartBack()'], [t]] : [['Jobs', 'closeOverlay()'], ['Match with CV']] })}<div class="cvm-ic">${cvmIcons().map(x => `<button type="button" onclick="${x[2]}" aria-label="${x[0]}" title="${x[0]}">${x[1] ? careerIc(CVM_IC[x[1]], x[3]) : cvmDoc(24)}</button>`).join('')}</div></div>`;
+        const cvmHead = (t) => `<div class="cvm-h">${overlayHeader(t || 'Match with CV', '20px', currentOverlayKind === 'careerMatches' ? 'closeOverlay()' : CVM_STEPS.includes(cvmView) && !cvmEditing ? 'closeOverlay()' : 'careerStartBack()', null, { center: true, hideOnScroll: true, deskCrumb: t ? [['Jobs', 'closeOverlay()'], ['Match with CV', 'careerStartBack()'], [t]] : [['Jobs', 'closeOverlay()'], ['Match with CV']] })}<div class="cvm-ic">${cvmIcons().map(x => `<button type="button" onclick="${x[2]}" aria-label="${x[0]}" title="${x[0]}">${x[1] ? careerIc(CVM_IC[x[1]], x[3]) : cvmDoc(24)}</button>`).join('')}</div></div>`;
         const cvmPage = (body, foot, t) => `${CVM_CSS}${cvmHead(t)}<div class="cvm flex-1 overflow-y-auto px-5 op-pg op-apply" style="padding-bottom:110px;">${body}</div>${foot ? `<div class="op-foot">${foot}</div>` : ''}`;
         const cvmBtn = (t, fn, sec, off) => `<button class="op-btn${sec ? ' sec' : ''}"${sec ? ' style="width:96px;flex-shrink:0;"' : ''} ${off ? 'disabled' : ''} onclick="${fn}">${t}</button>`;
         const cvmBar = (n, of, t) => { let s = ''; for (let i = 1; i <= of; i++) s += `<i${i <= n ? ' class="on"' : ''}></i>`; return `<div class="mr-step"><div><b>${t}</b><span>Step ${n} of ${of}</span></div><div class="seg">${s}</div></div>`; };

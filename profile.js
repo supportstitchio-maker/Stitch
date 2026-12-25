@@ -2396,65 +2396,126 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             </div>`;
         }
 
-        // ---- Delete account: a pull-up sheet holds the press-and-hold button ----
+        // ---- Delete account: a pull-up sheet. The red button works only after the username and the phrase are typed ----
         function openDeleteAccountSheet(){
           closeDeleteAccountSheet(true);
           if (!document.getElementById('del-acct-css')) {
             const st = document.createElement('style'); st.id = 'del-acct-css';
             st.textContent = '#del-acct-scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9600;opacity:0;transition:opacity .2s;touch-action:none;overscroll-behavior:contain}' +
               '#del-acct-scrim.on{opacity:1}' +
-              '#del-acct{position:fixed;left:0;right:0;bottom:0;z-index:9610;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);max-width:640px;margin:0 auto;touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}' +
+              '#del-acct{position:fixed;left:0;right:0;bottom:0;z-index:9610;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);max-width:640px;margin:0 auto;max-height:calc(100dvh - 24px);overflow-y:auto;box-sizing:border-box;overscroll-behavior:contain}' +
               '#del-acct.on{transform:none}' +
               '#del-acct .da-grab{width:40px;height:5px;border-radius:3px;background:#d1d5db;margin:0 auto 14px}' +
               '#del-acct .da-t{font-family:Gendy,Montserrat,sans-serif;font-weight:400;font-size:21px;color:#111;margin-bottom:8px}' +
               '#del-acct .da-p{font-size:14px;line-height:1.55;color:#4b5563;margin-bottom:10px}' +
-              '#del-acct ul{margin:0 0 18px;padding:0;list-style:none}#del-acct li{font-size:13.5px;color:#4b5563;padding:6px 0;position:relative}' +
-              '#del-acct .da-cancel{width:100%;margin-top:10px;height:48px;border:0;border-radius:16px;corner-shape:squircle;background:#f2f3f5;color:#111;font-size:15px;font-weight:400;font-family:Gendy,Montserrat,sans-serif}' +
-              '#del-acct .hold-btn,#del-acct .hold-btn span{font-family:Gendy,Montserrat,sans-serif;font-weight:400}' +
-              'body.dark-mode #del-acct{background:#1e1e1e}body.dark-mode #del-acct .da-t{color:#f2f2f2}body.dark-mode #del-acct .da-p,body.dark-mode #del-acct li{color:#9aa3b2}' +
-              'body.dark-mode #del-acct .da-grab{background:#5f5f64}body.dark-mode #del-acct .da-cancel{background:#2f2f32;color:#f2f2f2}' +
+              '#del-acct .da-t{display:block;position:static}' +
+              '#del-acct .da-top{touch-action:none;user-select:none;-webkit-user-select:none}' +
+              '#del-acct label{display:block;font-size:14px;line-height:1.45;color:#374151;margin:16px 0 7px}#del-acct label b{font-weight:700;color:#111;overflow-wrap:anywhere}' +
+              '#del-acct input{display:block;width:100%;height:50px;box-sizing:border-box;padding:0 15px;border:1px solid #d9dee7;border-radius:15px;background:#fff;color:#111;font:500 16px/1 Montserrat,sans-serif;outline:0}@supports (corner-shape:squircle){#del-acct input{corner-shape:squircle;border-radius:20px}}' +
+              '#del-acct input:focus{border-color:#1e90ff !important}#del-acct input.ok{border-color:#16a34a !important}#del-acct input.bad{border-color:#dc2626 !important}' +
+              '#del-acct .da-e{display:none;font-size:13px;line-height:1.4;color:#dc2626;margin:6px 2px 0}#del-acct input.bad+.da-e{display:block}' +
+              '#del-acct .da-w{display:flex;align-items:center;gap:9px;margin-top:18px;font-size:14px;font-weight:600;color:#b91c1c}#del-acct .da-w svg{flex:none}' +
+              '#del-acct .da-b{display:flex;gap:10px;margin-top:16px}#del-acct .da-b button{flex:1;height:50px;border:0;border-radius:16px;corner-shape:squircle;font:400 15px/1 Gendy,Montserrat,sans-serif;background:#f2f3f5;color:#111}' +
+              '#del-acct .da-b .da-go{flex:1.35;background:#dc2626;color:#fff;transition:opacity .15s}#del-acct .da-b .da-go:disabled{opacity:.38}' +
+              'body.dark-mode #del-acct label{color:#c3c8d2}body.dark-mode #del-acct label b{color:#f2f2f2}body.dark-mode #del-acct input{background:#262626;border-color:#3f3f44;color:#f2f2f2}body.dark-mode #del-acct .da-w,body.dark-mode #del-acct .da-e{color:#ff8080}' +
+              'body.dark-mode #del-acct{background:#1e1e1e}body.dark-mode #del-acct .da-t{color:#f2f2f2}body.dark-mode #del-acct .da-p{color:#9aa3b2}' +
+              'body.dark-mode #del-acct .da-grab{background:#5f5f64}body.dark-mode #del-acct .da-b .da-cancel{background:#2f2f32;color:#f2f2f2}' +
               '@media(min-width:1100px){#del-acct{left:50%;right:auto;bottom:auto;top:50%;width:460px;border-radius:26px;transform:translate(-50%,-40%);opacity:0;transition:transform .22s,opacity .22s}#del-acct.on{transform:translate(-50%,-50%);opacity:1}#del-acct .da-grab{display:none}}';
             document.head.appendChild(st);
           }
           const scrim = document.createElement('div'); scrim.id = 'del-acct-scrim';
           const el = document.createElement('div'); el.id = 'del-acct'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Delete account');
-          el.innerHTML = '<div class="da-grab"></div><div class="da-t">Delete account</div>' +
-            '<div class="da-p">Once your account is deleted it is gone for good, and we cannot bring it back. You will lose:</div>' +
-            '<ul><li>Your profile, posts and glimpses</li><li>Your messages and collaborations</li><li>Your courses, certificates and saved work</li></ul>' +
-            '<button class="hold-btn hold-danger w-full text-center" data-hold-label="Keep holding\u2026" data-hold-done="Deleting\u2026" aria-label="Delete account. Press and hold to confirm" onpointerdown="stitchHoldStart(event,this,1200,function(){authDeleteAccountNow()})" onpointerup="stitchHoldEnd(this)" onpointerleave="stitchHoldEnd(this)" onpointercancel="stitchHoldEnd(this)" onkeydown="stitchHoldKey(event,this,1200,function(){authDeleteAccountNow()})" onkeyup="stitchHoldEnd(this)" oncontextmenu="return false"><span>Hold to delete account</span></button>' +
-            '<div class="hold-hint">Keep your finger on the button until it fills up.</div>' +
-            '<button class="da-cancel" type="button">Cancel</button>';
+          const phrase = 'delete my account', uname = String((typeof profileData !== 'undefined' && profileData && profileData.username) || '').replace(/^@/, '').trim();
+          const field = (id, want) => '<label for="' + id + '">To confirm, type <b>' + escapeHtml(want) + '</b></label>' +
+            '<input id="' + id + '" data-want="' + escapeHtml(want) + '" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"><div class="da-e" role="alert">This does not match ' + escapeHtml(want) + '</div>';
+          el.innerHTML = '<div class="da-top"><div class="da-grab"></div><div class="da-t">Delete account</div>' +
+            '<div class="da-p">You will lose your profile, posts, messages, collaborations, courses, certificates and saved work.</div></div>' +
+            (uname ? field('da-user', uname) : '') + field('da-phrase', phrase) +
+            '<div class="da-w"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.500v5.500M12 16.500v.1"/></svg><span>This cannot be undone.</span></div>' +
+            '<div class="da-b"><button class="da-cancel" type="button" data-close>Cancel</button><button class="da-go" type="button" disabled>Delete account</button></div>';
           document.body.appendChild(scrim); document.body.appendChild(el);
           // Only a tap that starts on the dimmed background closes the sheet (a finger sliding off the sheet onto it does not)
           let scrimDown = false;
           scrim.addEventListener('pointerdown', function(){ scrimDown = true; });
           scrim.onclick = function(){ if (scrimDown) closeDeleteAccountSheet(); scrimDown = false; };
           el.querySelector('.da-cancel').onclick = function(){ closeDeleteAccountSheet(); };
-          // drag the sheet down to close it (phones)
-          let sy = 0, dy = 0, drag = false;
-          // Only a real downward drag moves it (a tap or a small wobble leaves it still), and the page behind never scrolls
-          scrim.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
-          el.addEventListener('touchstart', function(e){ drag = false; dy = 0; if (e.target.closest('.hold-btn,.da-cancel')) { sy = null; return; } sy = e.touches[0].clientY; }, { passive: true });
-          // The finger can be lifted anywhere (even off the sheet, or while the phone starts its own back swipe), so the
-          // release is also caught on the whole window. A drag past 110px closes the sheet; anything less springs it back.
-          function dragEnd(){
-            if (!drag) return; drag = false;
-            window.removeEventListener('touchend', dragEnd, true); window.removeEventListener('touchcancel', dragEnd, true); window.removeEventListener('pointerup', dragEnd, true);
-            el.style.transition = '';
-            if (dy > 110) closeDeleteAccountSheet(); else el.style.transform = '';
-          }
-          el.addEventListener('touchmove', function(e){
-            e.preventDefault();
-            if (sy == null) return;
-            const d = e.touches[0].clientY - sy;
-            if (!drag) {
-              if (d < 12) return; drag = true; sy += 12; el.style.transition = 'none';
-              window.addEventListener('touchend', dragEnd, true); window.addEventListener('touchcancel', dragEnd, true); window.addEventListener('pointerup', dragEnd, true);
+          // Capital letters, extra spaces and a leading @ do not matter. A box turns red only once what is typed can no longer match.
+          const go = el.querySelector('.da-go'), ins = Array.from(el.querySelectorAll('input'));
+          const clean = function(v){ return String(v || '').replace(/[\s\u00a0\u200b]+/g, ' ').trim().replace(/^@/, '').toLowerCase(); };
+          const check = function(){
+            let all = true;
+            ins.forEach(function(i){
+              const v = clean(i.value), w = clean(i.dataset.want), ok = v === w;
+              i.classList.toggle('ok', ok);
+              i.classList.toggle('bad', !ok && !!v && (document.activeElement !== i || w.indexOf(v) !== 0));
+              const line = ok ? '#16a34a' : i.classList.contains('bad') ? '#dc2626' : '';
+              if (line) i.style.setProperty('border-color', line, 'important'); else i.style.removeProperty('border-color');
+              if (!ok) all = false;
+            });
+            go.disabled = !all; return all;
+          };
+          ins.forEach(function(i, n){
+            i.addEventListener('input', function(){ check(); place(); }); i.addEventListener('blur', check);
+            i.addEventListener('keydown', function(e){ if (e.key !== 'Enter') return; e.preventDefault(); if (ins[n + 1]) ins[n + 1].focus(); else i.blur(); });
+          });
+          go.onclick = function(){ if (!check()) return; closeDeleteAccountSheet(true); authDeleteAccountNow(); };
+          // Phones: while someone types, the sheet opens to the top of the screen, like the Notifications sheet when it is
+          // pulled up, so nothing shows above it. When the keyboard goes, it slides back to its own height.
+          const EASE = 'height 260ms cubic-bezier(0.22,0.85,0.28,1), max-height 260ms cubic-bezier(0.22,0.85,0.28,1)';
+          const setH = function(px){ el.style.setProperty('height', px + 'px', 'important'); el.style.setProperty('max-height', px + 'px', 'important'); };
+          const typing = function(){ const f = document.activeElement; return f && f.tagName === 'INPUT' && el.contains(f) ? f : null; };
+          let kbSeen = false;
+          const keyboard = function(){
+            const vv = window.visualViewport, vk = navigator.virtualKeyboard;
+            let k = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+            if (vk && vk.boundingRect) k = Math.max(k, Math.round(vk.boundingRect.height || 0));
+            return k < 80 ? 0 : k;
+          };
+          const openFull = function(){
+            if (window.innerWidth >= 1100 || !window.matchMedia('(pointer:coarse)').matches) return;
+            if (!el.classList.contains('sheet-full')) {
+              const h = el.getBoundingClientRect().height;
+              el.__defH = h; el.__pullOrig = el.__pullOrig || {};
+              el.style.transition = 'none'; setH(h); void el.offsetHeight;
+              el.style.transition = EASE; el.classList.add('sheet-full'); 
             }
-            dy = Math.max(0, e.touches[0].clientY - sy); el.style.transform = 'translateY(' + dy + 'px)';
-          }, { passive: false });
-          el.addEventListener('touchend', dragEnd);
-          el.addEventListener('touchcancel', dragEnd);
+            setH(window.innerHeight);
+          };
+          const backDown = function(){
+            el.style.paddingBottom = '';
+            if (!el.classList.contains('sheet-full') || el.style.willChange === 'height') return;   // a finger is moving it: the shared sheet code finishes that
+            el.classList.remove('sheet-full');
+            el.style.transition = EASE; setH(el.__defH); el.scrollTop = 0;
+            setTimeout(function(){
+              if (el.classList.contains('sheet-full')) return;
+              el.style.removeProperty('height'); el.style.removeProperty('max-height'); el.style.transition = ''; el.__pullOrig = null; el.__defH = 0;
+            }, 290);
+          };
+          const place = function(){
+            if (!el.isConnected || !el.classList.contains('on')) return;
+            const k = keyboard(), f = typing();
+            if (k) kbSeen = true;
+            if (!f || (!k && kbSeen)) { backDown(); return; }
+            openFull();
+            if (!el.classList.contains('sheet-full')) return;
+            // Room under the buttons, so everything can be scrolled clear of the keyboard
+            const cover = k || Math.round(window.innerHeight * .48);
+            el.style.paddingBottom = (cover + 20) + 'px';
+            const box = el.getBoundingClientRect(), low = window.innerHeight - cover - 14, note = f.nextElementSibling;
+            const to = Math.max(f.getBoundingClientRect().bottom, note.getBoundingClientRect().bottom) - low, from = f.previousElementSibling.getBoundingClientRect().top - Math.max(box.top, 0) - 14;
+            if (to > 0) el.scrollTop += Math.min(to, Math.max(from, 0)); else if (from < 0) el.scrollTop += from;
+          };
+          el.__place = place;
+          if (window.visualViewport) window.visualViewport.addEventListener('resize', place);
+          if (navigator.virtualKeyboard) navigator.virtualKeyboard.addEventListener('geometrychange', place);
+          el.addEventListener('focusin', function(){
+            if (!typing()) return;
+            kbSeen = keyboard() > 0; place();
+            [300, 600].forEach(function(t){ setTimeout(place, t); });
+          });
+          el.addEventListener('focusout', function(){ setTimeout(place, 60); });
+          // Pulling it up or down is done by the shared sheet code (overlays.js), the same as Notifications
+          scrim.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
           // The phone's back gesture / back button closes the sheet instead of leaving the page behind it
           try { if (typeof pushModalBackHandler === 'function') { pushModalBackHandler(function(){ closeDeleteAccountSheet(false, true); }); el.__back = true; } } catch (e) {}
           requestAnimationFrame(function(){ scrim.classList.add('on'); el.classList.add('on'); });
@@ -2463,6 +2524,11 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           const el = document.getElementById('del-acct'), scrim = document.getElementById('del-acct-scrim');
           const legacy = document.getElementById('delete-account-sheet'); if (legacy) legacy.remove();
           if (!el && !scrim) return;
+          if (el && el.__place) {
+            if (window.visualViewport) window.visualViewport.removeEventListener('resize', el.__place);
+            if (navigator.virtualKeyboard) navigator.virtualKeyboard.removeEventListener('geometrychange', el.__place);
+            if (el.contains(document.activeElement)) document.activeElement.blur();
+          }
           // Give back the history step the sheet took when it opened (unless the back gesture itself is closing it)
           if (el && el.__back) { el.__back = false; if (!fromPop) { try { popModalBackHandler(false); } catch (e) {} } }
           if (now) { if (el) el.remove(); if (scrim) scrim.remove(); return; }
