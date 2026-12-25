@@ -3257,88 +3257,122 @@ let userPoints = 0;
           await authEnterApp();
           hideAuthTransitionLoading(true);
         }
-        // ---- Terms screen (shown from the Get Started panel) ----
-        function authShowTerms(fromSignup){
-          const m = document.getElementById('auth-terms-modal');
-          // opened from the sign-up page: the header stays fixed at the top while the text scrolls
-          if (m) { m.classList.toggle('legal-fixed', fromSignup === true); m.scrollTop = 0; }
-          // Same text as the in-app Terms of Service (settings.js)
-          const body = document.getElementById('auth-terms-body');
-          if (body && typeof legalTermsSections === 'function') body.innerHTML = legalDateLineHTML('plain') + legalRenderHTML(legalTermsSections(), 'plain');
-          if (m) { m.style.display = 'block'; m.classList.remove('hidden'); }
-          setStitchPageTitle('Terms of Service');
+        // ---- Help, Privacy, Terms, Contact and Report: one page design for all of them (before sign-in and from the website footer) ----
+        const INFO_TABS = [['help', 'Help'], ['privacy', 'Privacy'], ['terms', 'Terms']];
+        const INFO_CSS = `
+          .ipg{--ink:#0f1f33;--soft:#3d5068;--mute:#5b6b80;--line:#dbe7f3;--bg:#fff;--tint:#eaf4fe;--sky:#cbe7ff;--blue:#1577e6;--on:#fff;min-height:100%;background:var(--bg);color:var(--ink);font:400 16px/1.65 'Montserrat',system-ui,sans-serif;text-align:left}
+          body.dark-mode .ipg{--ink:#f2f2f2;--soft:#c9ccd2;--mute:#a3a8b1;--line:#3a3a3a;--bg:#121212;--tint:#1e1e1e;--sky:#1e1e1e;--blue:#6db6ff;--on:#121212}
+          .ipg *{box-sizing:border-box}.ipg button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;margin:0}
+          .ipg :focus-visible{outline:3px solid #ffc83d;outline-offset:2px}
+          .ipg-h{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+          .ipg-h>div,.ipg-top>div,.ipg-m{max-width:1080px;margin:0 auto;padding-left:20px;padding-right:20px}
+          .ipg-h>div{display:flex;align-items:center;gap:6px;height:62px}
+          .ipg .ipg-b{width:44px;height:44px;margin-left:-11px;display:grid;place-items:center;color:var(--ink);flex:none}
+          .ipg-t{display:flex;gap:4px;margin-left:auto}.ipg .ipg-t button{height:44px;padding:0 14px;font-size:15px;font-weight:600;color:var(--mute);border-radius:12px}.ipg .ipg-t button[aria-current]{background:var(--tint);color:var(--blue)}
+          .ipg-top{background:var(--sky);padding:44px 0 38px}.ipg-top h1{font:400 30px/1.2 'Gendy','Montserrat',sans-serif;margin:0;color:var(--ink)}.ipg-top p{margin:10px 0 0;color:var(--soft);max-width:34em}
+          .ipg-m{padding-top:28px;padding-bottom:72px}
+          .ipg-toc{border:1px solid var(--line);margin-bottom:28px}.ipg-toc summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;font-weight:600}.ipg-toc summary::-webkit-details-marker{display:none}.ipg-toc svg{transition:transform .2s}.ipg-toc[open] summary svg{transform:rotate(180deg)}
+          .ipg-toc div{padding:0 8px 10px}.ipg .ipg-toc div button{display:flex;gap:10px;width:100%;text-align:left;padding:10px 8px;font-size:15px;line-height:1.4;color:var(--soft)}.ipg-toc div button span{min-width:20px;color:var(--mute);font-variant-numeric:tabular-nums}.ipg .ipg-toc div button[aria-current]{color:var(--blue);font-weight:600}
+          .ipg-s{scroll-margin-top:84px;margin-bottom:36px}.ipg .ipg-s:first-child h2{border-top:0;padding-top:0}.ipg-s h2{font:600 19px/1.35 'Montserrat',sans-serif;color:var(--ink);margin:0 0 10px;padding-top:26px;border-top:1px solid var(--line)}.ipg-s p{margin:0 0 14px;color:var(--soft);max-width:68ch;overflow-wrap:anywhere}.ipg-s strong{color:var(--ink);font-weight:600}.ipg-s .k>strong:first-child{display:block}.ipg-s a,.ipg-top a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+          .ipg-q{display:flex;align-items:center;gap:12px;background:var(--bg);padding:0 16px;height:56px;margin-top:22px;max-width:560px;color:var(--mute)}body.dark-mode .ipg-q{background:#2b2b2b}.ipg .ipg-q input.ipg-i.ipg-i.ipg-i.ipg-i{-webkit-appearance:none!important;appearance:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:400 16px 'Montserrat',sans-serif;color:var(--ink);box-shadow:none;padding:0}.ipg-q:focus-within{box-shadow:0 0 0 3px var(--blue)}.ipg-q input::placeholder{color:var(--mute);opacity:1}
+          .ipg-c{margin-bottom:34px}.ipg-c>h2{font:400 21px/1.25 'Gendy','Montserrat',sans-serif;margin:0 0 6px;color:var(--ink)}.ipg-c details{border-bottom:1px solid var(--line)}.ipg-c summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px 0;font-weight:600;line-height:1.45}.ipg-c summary::-webkit-details-marker{display:none}.ipg-c summary svg{flex:none;color:var(--mute);transition:transform .2s}.ipg-c details[open] summary svg{transform:rotate(180deg)}.ipg-c details p{margin:0 0 20px;color:var(--soft);max-width:66ch}
+          .ipg-call{background:var(--tint);padding:24px 20px}.ipg-call h2{font:400 21px/1.25 'Gendy','Montserrat',sans-serif;margin:0;color:var(--ink)}.ipg-call p{margin:8px 0 18px;color:var(--soft);max-width:60ch}.ipg-call div{display:flex;flex-wrap:wrap;gap:10px}.ipg-call a{display:inline-flex;align-items:center;justify-content:center;height:50px;padding:0 22px;border-radius:15px;font-weight:600;font-size:15px;text-decoration:none;background:var(--blue);color:var(--on)}.ipg-call a+a{background:var(--bg);color:var(--blue)}
+          .ipg-none{color:var(--soft);padding:6px 0 26px;margin:0}
+          @media(max-width:359px){.ipg .ipg-t button{padding:0 10px;font-size:14px}}
+          @media(min-width:900px){.ipg-top{padding:64px 0 56px}.ipg-top h1{font-size:42px}.ipg-top p{font-size:18px}.ipg-m{padding-top:52px}.ipg-m.two{display:grid;grid-template-columns:270px minmax(0,1fr);gap:72px;align-items:start}.ipg-toc{position:sticky;top:92px;border:0;margin:0;max-height:calc(100vh - 120px);overflow-y:auto}.ipg-toc summary{pointer-events:none;padding:0 8px 8px}.ipg-toc summary svg{display:none}.ipg-call{padding:30px 32px}.ipg-s h2{font-size:22px}.ipg-s p,.ipg-c details p{font-size:16.5px}}
+          @media(prefers-reduced-motion:reduce){.ipg *{transition:none!important}}`;
+        const infoIcon = (d, s) => `<svg viewBox="0 0 24 24" width="${s || 22}" height="${s || 22}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+        const INFO_DOWN = infoIcon('<path d="M6 9l6 6 6-6"/>', 20);
+        const infoEsc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const INFO_MAIL = () => (typeof LEGAL_SUPPORT_EMAIL !== 'undefined') ? LEGAL_SUPPORT_EMAIL : 'support@stittch.com';
+        function infoLegalHTML(kind){
+          const secs = kind === 'privacy' ? legalPrivacySections() : legalTermsSections();
+          const mail = INFO_MAIL(), link = (p) => p.split(mail).join(`<a href="mailto:${mail}">${mail}</a>`);
+          const cut = (t) => { const m = /^(\d+)\.\s*(.*)$/.exec(t); return m ? [m[1], m[2]] : ['', t]; };
+          return `<div class="ipg-m two"><details class="ipg-toc"${window.innerWidth >= 900 ? ' open' : ''}><summary>On this page${INFO_DOWN}</summary><div>${secs.map((s, i) => `<button type="button" data-go="${i}"><span>${cut(s[0])[0]}</span>${cut(s[0])[1]}</button>`).join('')}</div></details>
+            <div>${secs.map((s, i) => `<section class="ipg-s" data-sec="${i}"><h2>${s[0]}</h2>${s[1].map(p => `<p${/^<strong>[^<]*[.:]<\/strong>/.test(p) ? ' class="k"' : ''}>${link(p)}</p>`).join('')}</section>`).join('')}</div></div>`;
         }
-        function authHideTerms(){
-          const m = document.getElementById('auth-terms-modal');
-          if (m) { m.style.display = 'none'; m.classList.add('hidden'); }
-          resetStitchPageTitle();
+        function infoFaq(){
+          const cats = (typeof helpFAQData !== 'undefined' ? helpFAQData : []).map(c => ({ name: c.category, items: c.items.map(i => [i.q, i.a]) }));
+          if (cats[0]) cats[0].items.push(['How do study groups work?', 'Anyone in a space can start or lead a group. No admin has to approve it.']);
+          if (cats[1]) cats[1].items.push(["Why didn't my upload make anything?", 'It usually means the file looked like a copy of something you already uploaded. Try again with the original file.']);
+          return cats;
         }
-        const FOOTER_INFO_CONTENT = {
-          privacy: {
-            title: 'Privacy Policy',
-            // Rendered from the same source as the in-app Privacy Policy (settings.js)
-            get html(){
-              return (typeof legalPrivacySections === 'function')
-                ? legalDateLineHTML('plain') + legalRenderHTML(legalPrivacySections(), 'plain')
-                : '<p>Questions about privacy? Email support@stittch.com.</p>';
-            }
-          },
-          help: {
-            title: 'Help Center',
-            html: `
-              <h3 style="font-weight:700;padding-top:4px;">Getting started</h3>
-              <p>Register with your email, join or create a space with a space code, and you're set -- upload a document to generate notes, flashcards, and practice questions from it automatically.</p>
-              <h3 style="font-weight:700;padding-top:4px;">Common questions</h3>
-              <p><strong>How do study groups work?</strong> Anyone in a space can start or lead a group -- no admin approval needed.</p>
-              <p><strong>What are the usage limits?</strong> A free account can ask Logoligi 5 questions a day, and gets 3 mock tests, 3 AI-marked written answers and 2 Challenge Arena games a week, plus 3 uploads turned into questions a month. Stittch Pro (GHS 15 a week, GHS 40 a month or GHS 360 a year) gives you much more of each. It never renews by itself.</p>
-              <p><strong>Can Logoligi draw diagrams?</strong> Yes. Open Logoligi, tap Studio, then Diagrams, and describe what you want. It draws trees, cycles and comparisons from your sources, and you can download them as PNG, PDF or SVG.</p>
-              <p><strong>My upload didn't generate anything.</strong> This usually means it looked like a duplicate of something you already uploaded. Try again with the original file.</p>
-              <p>Didn't find your answer? Reach out below and we'll help directly.</p>
-            `
-          },
-          contact: {
-            title: 'Contact Us',
-            html: `
-              <p>Have a question, feedback, or just want to say hi? We'd love to hear from you.</p>
-              <p style="font-size:15px;font-weight:700;color:#111827;margin-top:10px;">support@stittch.com</p>
-              <p>We read every message and typically reply within 24 hours. For account-specific issues, include the email address on your Stittch account so we can look you up quickly.</p>
-            `
-          },
-          report: {
-            title: 'Report an Issue',
-            html: `
-              <p>Run into a bug, broken feature, or something that just doesn't look right? Let us know and we'll take a look.</p>
-              <p style="font-size:15px;font-weight:700;color:#111827;margin-top:10px;">support@stittch.com</p>
-              <p>To help us fix it fast, include: what you were trying to do, what happened instead, and the device/browser you're using. Screenshots help a lot too.</p>
-              <p>If it's an urgent safety or abuse concern involving another user, mention that clearly in your subject line so we can prioritize it.</p>
-            `
-          }
+        function infoFaqHTML(q){
+          const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+          const h = infoFaq().map(c => {
+            const it = c.items.filter(i => { const t = (i[0] + ' ' + i[1] + ' ' + c.name).toLowerCase(); return words.every(w => t.includes(w)); });
+            return it.length ? `<section class="ipg-c"><h2>${infoEsc(c.name)}</h2>${it.map(i => `<details${words.length ? ' open' : ''}><summary>${infoEsc(i[0])}${INFO_DOWN}</summary><p>${infoEsc(i[1])}</p></details>`).join('')}</section>` : '';
+          }).join('');
+          return h || '<p class="ipg-none">No answer matches that. Try another word, or email us below and a real person will reply.</p>';
+        }
+        function infoCallHTML(title, text){
+          const m = INFO_MAIL();
+          return `<div class="ipg-call"><h2>${title}</h2><p>${text}</p><div><a href="mailto:${m}">Email ${m}</a><a href="mailto:${m}?subject=${encodeURIComponent('Problem on Stittch')}">Report a problem</a></div></div>`;
+        }
+        const INFO_PAGES = {
+          help: { title: 'Help Center', head: 'How can we help?', sub: 'Search for an answer, or write to us.' },
+          privacy: { title: 'Privacy Policy', head: 'Privacy Policy' },
+          terms: { title: 'Terms of Service', head: 'Terms of Service' },
+          contact: { title: 'Contact Us', head: 'Contact us', sub: 'Questions, feedback or just hello. We read every message.' },
+          report: { title: 'Report an Issue', head: 'Report a problem', sub: 'Tell us what went wrong and we will look into it.' }
         };
-        // ---- Landing page footer info + splash screen ----
-        function openFooterInfo(kind, fromSignup){
-          const entry = FOOTER_INFO_CONTENT[kind];
-          if (!entry) return;
-          const fm = document.getElementById('footer-info-modal');
-          if (fm) fm.classList.toggle('legal-fixed', fromSignup === true);
-          const titleEl = document.getElementById('footer-info-title');
-          const bodyEl = document.getElementById('footer-info-body');
-          if (titleEl) titleEl.textContent = entry.title;
-          if (bodyEl) bodyEl.innerHTML = entry.html;
-          const m = document.getElementById('footer-info-modal');
-          if (m) { m.style.display = 'block'; m.classList.remove('hidden'); m.scrollTop = 0; }
-          setStitchPageTitle(entry.title);
+        function infoBodyHTML(kind){
+          if (kind === 'privacy' || kind === 'terms') return infoLegalHTML(kind);
+          if (kind === 'help') return `<div class="ipg-m"><div data-faq>${infoFaqHTML('')}</div>${infoCallHTML('Still stuck?', 'A real person reads every message and usually replies within 24 hours. Write from the email on your Stittch account so we can find you.')}</div>`;
+          return `<div class="ipg-m">${kind === 'report'
+            ? infoCallHTML('What to put in your message', 'Say what you were trying to do, what happened instead, and which phone or browser you use. A screenshot helps. If someone is in danger or being abused, say so in the subject so we see it first.')
+            : infoCallHTML('Write to us', 'We usually reply within 24 hours. If it is about your account, write from the email you use on Stittch so we can find you.')}</div>`;
         }
-        function closeFooterInfo(){
-          const m = document.getElementById('footer-info-modal');
+        // Draws a page into one of the two pre-login panels. The tabs swap pages in place, so nothing typed on the sign-up form is lost.
+        function infoShow(m, kind, close){
+          const p = INFO_PAGES[kind];
+          if (!m || !p) return;
+          if (!document.getElementById('ipg-css')) { const s = document.createElement('style'); s.id = 'ipg-css'; s.textContent = INFO_CSS; document.head.appendChild(s); }
+          const legal = kind === 'privacy' || kind === 'terms';
+          const upd = legal && typeof LEGAL_LAST_UPDATED !== 'undefined' ? 'Last updated ' + LEGAL_LAST_UPDATED : '';
+          m.innerHTML = `<div class="ipg"><header class="ipg-h"><div><button type="button" class="ipg-b" aria-label="Back">${infoIcon('<path d="M19 12H5M12 19l-7-7 7-7"/>', 24)}</button>
+            <nav class="ipg-t" aria-label="Help and policies">${INFO_TABS.map(t => `<button type="button" data-tab="${t[0]}"${t[0] === kind ? ' aria-current="page"' : ''}>${t[1]}</button>`).join('')}</nav></div></header>
+            <div class="ipg-top"><div><h1>${p.head}</h1><p>${legal ? upd : p.sub}</p>${kind === 'help' ? `<label class="ipg-q">${infoIcon('<circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/>')}<input type="text" inputmode="search" enterkeyhint="search" class="ipg-i bg-transparent" placeholder="Try payment, calls or profile" aria-label="Search help" autocomplete="off"></label>` : ''}</div></div>
+            ${infoBodyHTML(kind)}</div>`;
+          m.style.display = 'block'; m.classList.remove('hidden', 'legal-fixed'); m.scrollTop = 0;
+          setStitchPageTitle(p.title);
+          m.onclick = (e) => {
+            const b = e.target.closest('button'); if (!b) return;
+            if (b.classList.contains('ipg-b')) return close();
+            if (b.dataset.tab) return infoShow(m, b.dataset.tab, close);
+            if (b.dataset.go) {
+              const d = m.querySelector('.ipg-toc'); if (d && window.innerWidth < 900) d.open = false;
+              const s = m.querySelector(`[data-sec="${b.dataset.go}"]`);
+              if (s) s.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+            }
+          };
+          const q = m.querySelector('.ipg-q input'); if (q) q.oninput = () => { m.querySelector('[data-faq]').innerHTML = infoFaqHTML(q.value); };
+          const secs = [...m.querySelectorAll('.ipg-s')], links = [...m.querySelectorAll('.ipg-toc [data-go]')];
+          let tick = 0;
+          m.onscroll = !secs.length ? null : () => { if (tick) return; tick = requestAnimationFrame(() => { tick = 0; let n = -1; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < 140) n = i; }); links.forEach((l, i) => { if (i === n) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); }); }); };
+        }
+        // Someone who came from the website footer goes back to the website, not to the sign-in screen
+        let infoCameFromSite = false;
+        function infoHide(id){
+          const m = document.getElementById(id);
+          if (infoCameFromSite) { infoCameFromSite = false; history.back(); return; }
           if (m) { m.style.display = 'none'; m.classList.add('hidden'); }
           resetStitchPageTitle();
         }
+        // ---- Terms screen (shown from the Get Started panel) ----
+        function authShowTerms(){ infoShow(document.getElementById('auth-terms-modal'), 'terms', authHideTerms); }
+        function authHideTerms(){ infoHide('auth-terms-modal'); }
+        // ---- Landing page footer info + splash screen ----
+        function openFooterInfo(kind){ infoShow(document.getElementById('footer-info-modal'), kind, closeFooterInfo); }
+        function closeFooterInfo(){ infoHide('footer-info-modal'); }
         // Links from emails: /?info=help, /?info=privacy, /?info=terms, /?info=contact open that page, signed in or not
         function openInfoLink(){
           let k = null;
           try { const q = new URLSearchParams(window.location.search || ''); k = q.get('info'); if (!k) return; q.delete('info'); history.replaceState(null, '', window.location.pathname + (q.toString() ? '?' + q : '') + window.location.hash); } catch (e) { return; }
-          if (k === 'terms') authShowTerms(true);
-          else if (Object.prototype.hasOwnProperty.call(FOOTER_INFO_CONTENT, k)) openFooterInfo(k, true);
+          if (!Object.prototype.hasOwnProperty.call(INFO_PAGES, k)) return;
+          try { infoCameFromSite = history.length > 1 && !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+          if (k === 'terms') authShowTerms(); else openFooterInfo(k);
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openInfoLink); else openInfoLink();
         // The phone's sign-in window takes its top and bottom bar colour from the page's theme colour,

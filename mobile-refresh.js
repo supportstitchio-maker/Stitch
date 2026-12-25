@@ -912,7 +912,7 @@
     var chip = function(x, l){ return '<button type="button" class="' + (x === k ? 'on' : '') + '" onclick="openOverlay(\'' + (x === 'terms' ? 'termsOfService' : 'privacyPolicy') + '\')">' + l + '</button>'; };
     var n = Math.max(1, Math.round(box.textContent.split(/\s+/).length / 220)), first = box.firstElementChild;
     if (first && !/^H\d/.test(first.tagName)) first.insertAdjacentHTML('beforeend', ', ' + n + ' minute read');
-    box.insertAdjacentHTML('beforebegin', '<div class="mr-chips" style="margin-bottom:14px">' + chip('terms', 'Terms') + chip('privacy', 'Privacy') + '</div>' + (k === 'terms' ? '<div class="mr-short"><b>The short version</b><p>Be at least 13. Be kind. Look after the email you sign in with. Tokens cannot be turned back into cash. The full terms below are what counts.</p></div>' : ''));
+    box.insertAdjacentHTML('beforebegin', '<div class="mr-chips" style="margin-bottom:14px">' + chip('terms', 'Terms') + chip('privacy', 'Privacy') + '</div>');
     return t.innerHTML;
   }
 
