@@ -248,8 +248,7 @@
     var soon = list.filter(isSoon).sort(function(a, b){ return daysLeft(a) - daysLeft(b); });
     var open = list.filter(function(j){ return !isSoon(j) && j.type !== 'Course'; });
     var crs = list.filter(function(j){ return j.type === 'Course'; });
-    var sec = function(t, l, solo){ return l.length ? (solo ? '' : '<div class="mr-sec">' + t + '</div>') + l.map(jobCard).join('') : ''; };
-    return sec('Closing soon', soon) + sec('Open now', open) + sec('Courses', crs, !soon.length && !open.length);
+    return soon.concat(open, crs).map(jobCard).join('');   // one list, no headings: the ones closing first are at the top
   }
   onPhone('jobsContent', function(){ if (jobsSub !== 'all' || careerSearchQuery.trim()) return; var c = allExploreCards(); return c.length ? grouped(c) : careerEmptyHTML(); });
   onPhone('careerListOrEmpty', function(old, list){ return list.length ? grouped(list) : undefined; });

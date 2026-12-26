@@ -48,25 +48,15 @@
         // already-warm Supabase session) doesn't make it flash by too quickly to register as a
         const FEED_SKELETON_MIN_VISIBLE_MS = 450;
 
-        // The old refresh spinner is gone: while the feed reloads, the news list shows the same shimmer
-        // skeleton as the first load (see feedRefreshSkeletonInner). The empty element stays so older calls still find it.
+        // Pull to refresh: while the feed reloads, the posts stay on screen and slide down a little to show a ring at the top,
+        // then slide back up with the fresh posts. The grey skeleton is only for the first load, when there is nothing to show yet.
         function pullToRefreshIndicatorHTML(){
-          return `<div id="ptr-indicator" class="w-full flex-shrink-0" style="height:0;overflow:hidden;"></div>`;
+          return `<div id="ptr-indicator" class="ptr${homeFeedRefreshing ? ' on' : ''}" role="status" aria-label="${homeFeedRefreshing ? 'Refreshing' : ''}"><i></i></div>`;
         }
-        // The inside of the news-list skeleton, for #feed-list itself. While reloading it is the very list that was on screen,
-        // turned grey, so News, Academic and Articles each keep their own layout.
-        function feedRefreshSkeletonInner(current){
-          try { return stitchGrey(current && /data-fn-post/.test(current) && !/<gx-t|data-gx/.test(current) ? current : feedSampleList()); } catch (e) { return ''; }
-        }
-        let feedRefreshSkelAt = 0;
-        function showFeedRefreshSkeleton(){
-          const fl = document.getElementById('feed-list'); if (!fl) return;
-          // Up to the top first: the skeleton always starts where the fresh feed will start, never half hidden under the header
-          try { const sc = document.getElementById('screen'); if (sc) sc.scrollTop = 0; } catch (e) {}
-          if (fl.classList.contains('gx')) { feedRefreshSkelAt = Date.now(); return; }
-          fl.setAttribute('data-sig', ''); fl.classList.add('gx'); fl.setAttribute('aria-busy', 'true');
-          fl.innerHTML = feedRefreshSkeletonInner(fl.innerHTML);
-          feedRefreshSkelAt = Date.now();
+        const FEED_PULL_MIN_VISIBLE_MS = 750;
+        function setFeedPull(on){
+          const el = document.getElementById('ptr-indicator'); if (!el) return;
+          el.classList.toggle('on', on); el.setAttribute('aria-label', on ? 'Refreshing' : '');
         }
 
         // Single source of truth for "does this post belong in the home feed right now"
@@ -158,9 +148,7 @@
                 </div>
               </div>
 
-              ${homeFeedRefreshing
-                ? `<div class="fn-feed gx" id="feed-list" data-sig="" aria-busy="true">${feedRefreshSkeletonInner()}</div>`
-                : `<div class="fn-feed" id="feed-list" data-sig="${feedNewsSig(feedVisiblePosts())}">${feedNewsBodyHTML(feedVisiblePosts())}</div>`}
+              <div class="fn-feed" id="feed-list" data-sig="${feedNewsSig(feedVisiblePosts())}">${feedNewsBodyHTML(feedVisiblePosts())}</div>
             </div>`;
           if (screenEl) {
             screenEl.scrollTop = prevScrollTop;
@@ -239,34 +227,28 @@
         // setupPullToRefresh stays as an empty function so core.js can still call it safely.
         function setupPullToRefresh(screenEl){ /* no pull gestures */ }
 
-        function setPullIndicatorHeight(px, animated){
-          const el = document.getElementById('ptr-indicator');
-          if (!el) return;
-          el.style.transition = animated ? 'height .18s ease' : 'none';
-          el.style.height = px + 'px';
-        }
-
         async function startHomeFeedRefresh(){
           if (homeFeedRefreshing) return;
           homeFeedRefreshing = true;
-          showFeedRefreshSkeleton();
+          const startedAt = Date.now();
+          setFeedPull(true);
           resetFeedShuffle();
           try {
-            await loadRemotePosts();
-            await loadPostInteractions();
+            // Never leave the ring turning for ever on a connection that hangs
+            await Promise.race([
+              (async () => { await loadRemotePosts(); await loadPostInteractions(); })(),
+              new Promise(r => setTimeout(r, 15000)),
+            ]);
           } catch (e) {  }
+          // Keep it down long enough to read as a pull rather than a flicker
+          await new Promise(r => setTimeout(r, Math.max(0, FEED_PULL_MIN_VISIBLE_MS - (Date.now() - startedAt))));
           homeFeedRefreshing = false;
-          if (typeof currentTab === 'undefined' || currentTab !== 0) return;
-          // Keep the skeleton up long enough to read as a reload rather than a flicker
-          const wait = Math.max(60, FEED_SKELETON_MIN_VISIBLE_MS - (Date.now() - feedRefreshSkelAt));
-          setTimeout(() => {
-            if (typeof currentTab !== 'undefined' && currentTab === 0) {
-              // Rebuild Top story and Latest from the fresh data, even if the set of stories looks the same
-              try { const nl = document.getElementById('feed-list'); if (nl) { nl.setAttribute('data-sig', ''); if (!nl.hasAttribute('data-skel')) { nl.classList.remove('gx'); nl.removeAttribute('aria-busy'); } } } catch (e) {}
-              if (typeof patchFeedInPlace === 'function') patchFeedInPlace();
-              else renderFeed();
-            }
-          }, wait);
+          if (typeof currentTab !== 'undefined' && currentTab === 0) {
+            // Rebuild Top story and Latest from the fresh data, even if the set of stories looks the same
+            try { const nl = document.getElementById('feed-list'); if (nl) nl.setAttribute('data-sig', ''); } catch (e) {}
+            try { if (typeof patchFeedInPlace === 'function') patchFeedInPlace(); else renderFeed(); } catch (e) {}
+          }
+          setFeedPull(false);
         }
 
         let stories = [
@@ -4165,6 +4147,7 @@
             const pageOpen = ov && !ov.classList.contains('hidden') && ov.innerHTML.trim() !== '';
             const onFeed = typeof currentTab !== 'undefined' && currentTab === 0 && !pageOpen;
             if (onFeed) {
+              scrollPageToTop();
               await startHomeFeedRefresh();
               setTimeout(() => {
                 try { const sc = document.getElementById('screen'); if (sc && currentTab === 0) sc.scrollTop = 0; } catch (e) {}
