@@ -2143,7 +2143,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               <div class="mg-mid flex-1 min-w-0">
                 <div class="flex items-center gap-1.5">
                   <div class="font-semibold text-sm ${showUnread ? '' : 'text-gray-700'}">${escapeHtml(name)}</div>${chatVerifiedBadge(c)}
-                  ${c.pinned ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="#1e90ff" stroke="#1e90ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none" role="img" aria-label="Pinned"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>' : ''}
+                  ${c.pinned ? '<svg viewBox="0 0 24 24" class="cl-pin" width="14" height="14" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none" role="img" aria-label="Pinned"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>' : ''}
                 </div>
                 <div class="text-xs ${showUnread ? 'text-gray-800 font-medium' : 'text-gray-500'} truncate">${escapeHtml(convoRowPreviewPrefix(c))}${previewWithIconHTML(preview)}</div>
               </div>

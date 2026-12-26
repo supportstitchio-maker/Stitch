@@ -2244,6 +2244,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
               const keep = Object.assign({}, local, { applicants: (at !== -1 && rows[at].applicants) || local.applicants || [] });
               if (at === -1) rows.unshift(keep); else rows[at] = keep;
             });
+            warmOpportunityCovers(rows);
             const signature = JSON.stringify(rows);
             jobsData = splitOpportunityRows(rows);
             // Personal details of applicants never go into the on-device listing cache.
@@ -2998,6 +2999,20 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         }
         // Listings saved with the picture inside the row hide it from the list for speed;
         // fetch that one picture when the listing is opened so everyone sees the banner
+        // Listing pictures are fetched as soon as the listings arrive (while signing in), so an opened listing already has its
+        // picture. The images are kept, so the browser does not have to decode them again.
+        const oppCoverWarm = new Map();
+        function warmOpportunityCovers(rows){
+          try { if (navigator.onLine === false || (navigator.connection && navigator.connection.saveData)) return; } catch (e) {}
+          (rows || []).slice(0, 24).forEach(job => {
+            const src = job && job.coverImage;
+            if (!src || typeof src !== 'string' || src.indexOf('http') !== 0 || oppCoverWarm.has(src)) return;
+            const im = new Image(); oppCoverWarm.set(src, im);
+            im.onload = () => { if (im.decode) im.decode().catch(() => {}); };
+            im.onerror = () => { oppCoverWarm.delete(src); };   // tried again with the next refresh
+            im.src = src;
+          });
+        }
         const oppCoverFetching = {};
         async function oppEnsureCover(id){
           if (oppCoverFetching[id]) return;
@@ -4361,6 +4376,29 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           if (!desktop && navigator.share) navigator.share({ title: job.title, text: job.title + (job.org ? ' at ' + job.org : '') + ' on Stittch', url }).catch(err => { if (!err || err.name !== 'AbortError') copy(); });
           else copy();
         }
+        // Top right of a listing: copy the link, or send it on WhatsApp. One tap each, no sheet.
+        const OPP_TOP_ICONS = {
+          link: '<path d="M10 13.500a4.500 4.500 0 0 0 6.600.400l2.700-2.700a4.500 4.500 0 0 0-6.400-6.400l-1.200 1.200"/><path d="M14 10.500a4.500 4.500 0 0 0-6.600-.400l-2.700 2.700a4.500 4.500 0 0 0 6.400 6.400l1.200-1.200"/>',
+          done: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+          wa: '<g transform="translate(-5.300 -5.200) scale(.72)"><path stroke-width="2.200" d="M24 10.200a13.800 13.800 0 0 1 11.900 20.800 13.800 13.800 0 0 1-18.400 5.100L10.400 38l2.100-6.900A13.800 13.800 0 0 1 24 10.200z"/><path fill="currentColor" stroke="none" transform="translate(14.900 14.600) scale(.76)" d="M6.620 10.790c1.440 2.830 3.760 5.140 6.590 6.590l2.200-2.200c.270-.270.670-.360 1.020-.240 1.120.370 2.330.570 3.570.570.550 0 1 .450 1 1V20c0 .550-.450 1-1 1-9.390 0-17-7.610-17-17 0-.550.450-1 1-1h3.500c.550 0 1 .450 1 1 0 1.250.200 2.450.570 3.570.110.350.030.740-.250 1.020l-2.200 2.200z"/></g>'
+        };
+        function oppTopIcon(k){ return `<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OPP_TOP_ICONS[k]}</svg>`; }
+        function oppTopActions(job){
+          return `<span class="opp-top"><button type="button" onclick="oppCopyLink('${job.id}', this)" aria-label="Copy link" title="Copy link">${oppTopIcon('link')}</button><button type="button" onclick="oppSendWhatsApp('${job.id}')" aria-label="Send on WhatsApp" title="Send on WhatsApp">${oppTopIcon('wa')}</button></span>`;
+        }
+        function oppLinkOf(id){ return location.origin + location.pathname + '?opp=' + encodeURIComponent(id); }
+        async function oppCopyLink(id, btn){
+          let ok = false;
+          try { await navigator.clipboard.writeText(oppLinkOf(id)); ok = true; } catch (e) {}
+          if (!ok) { openAppAlertModal('Link: ' + oppLinkOf(id)); return; }
+          if (!btn) return;
+          btn.innerHTML = oppTopIcon('done');
+          clearTimeout(btn._t); btn._t = setTimeout(() => { btn.innerHTML = oppTopIcon('link'); }, 1800);
+        }
+        function oppSendWhatsApp(id){
+          const job = findJob(id); if (!job) return;
+          window.open('https://wa.me/?text=' + encodeURIComponent(job.title + (job.org ? ' at ' + job.org : '') + '\n' + oppLinkOf(id)), '_blank', 'noopener');
+        }
         function checkPendingOppLink(){
           let id = null;
           try { id = new URLSearchParams(window.location.search || '').get('opp'); } catch (e) {}
@@ -4479,7 +4517,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           .op-newl .op-cov{margin-bottom:10px}.op-covbtns{display:flex;gap:8px}
         </style>`;
         function oppCoverHTML(src, title){
-          return src ? `${OPP_COV_CSS}<div class="op-cov"><img src="${escapeHtml(src)}" alt="Photo for ${escapeHtml(title || 'this opportunity')}" onerror="this.parentNode.remove()"></div>` : '';
+          return src ? `${OPP_COV_CSS}<div class="op-cov"><img src="${escapeHtml(src)}" alt="Photo for ${escapeHtml(title || 'this opportunity')}" decoding="sync" onerror="this.parentNode.remove()"></div>` : '';
         }
         function jobDetailHTML(){
           const job = findJob(activeJobId);
@@ -4500,13 +4538,13 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             <div class="flex-1 overflow-y-auto">
             ${canManage
               ? menuOverlayHeader('Opportunity', jobDetailMenuOpen, 'toggleJobDetailMenu', jobDetailMenuDropdownHTML(job), {titleSize: 'text-lg', icons: jobOwnerIcons(job), deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })
-              : overlayHeader('Opportunity', '20px', null, null, { hideOnScroll: true, right: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })}
+              : overlayHeader('Opportunity', '20px', null, null, { hideOnScroll: true, right: true, actions: oppTopActions(job), deskCrumb: [['Jobs', "closeOverlay()"], ['Opportunity']] })}
             <div class="px-5 op-pg" style="padding-top:20px;padding-bottom:50px;">
               ${oppCoverHTML(job.coverImage || (isCourse && job.courseId && (allCourses.find(x => x.id === job.courseId) || {}).photo) || '', job.title)}
               <div class="mb-1">
                 <div class="op-title">${escapeHtml(job.title)}</div>
                 <div class="op-sub">${isCourse ? escapeHtml(stitchOrgName(job.org)) : escapeHtml(job.org || '')}</div>
-                ${(job.createdByUsername || job.createdByName) ? `<div style="margin-top:2px;font-size:12px;color:#94a3b8;">Posted by ${job.createdByUsername ? '@' + escapeHtml(job.createdByUsername) : escapeHtml(job.createdByName)}</div>` : ''}
+                ${(job.createdByUsername || job.createdByName) ? `<div style="margin-top:2px;font-size:12px;color:#94a3b8;">Posted by ${job.createdByUsername ? '@' + escapeHtml(String(job.createdByUsername).replace(/^@+/, '')) : escapeHtml(job.createdByName)}</div>` : ''}
               </div>
               ${jobDetailBodyHTML(job)}
               ${isCourse ? oppHowToCardHTML('How to join', `No application or letter needed: just enroll for free${job.priceType === 'paid' ? ', or pay the enrollment fee where applicable' : ''} to get started.${job.email ? ` Questions go to <span style="font-weight:600;">${escapeHtml(job.email)}</span>.` : ''}`, oppHowNote(job)) : (job.applyMethod === 'website' && job.website ? oppHowToCardHTML('How to apply', `Applications are handled on their website: <a href="${ensureUrlScheme(job.website)}" target="_blank" rel="noopener" style="font-weight:700;color:${NAVY};overflow-wrap:anywhere;">${escapeHtml(job.website)}</a>`, oppHowNote(job)) : oppHowToCardHTML('How to apply', `Applications go straight to the poster here in the app, no email needed. Have ready: <span style="font-weight:600;">${['resume'].concat((job.requiredDocs || []).filter(id => id !== 'resume')).map(id => escapeHtml(oppDocLabel(id))).join(', ')}</span>.`, oppHowNote(job)))}

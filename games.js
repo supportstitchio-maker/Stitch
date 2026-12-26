@@ -1090,7 +1090,7 @@ let userPoints = 0;
           if (banner) banner.textContent = 'Enter your email and we will send you a 6-digit code.';
           const ve = document.getElementById('auth-ve-error'); if (ve) ve.classList.remove('show');
           const verr = document.getElementById('auth-verify-error'); if (verr) verr.classList.remove('show');
-          for (let i = 0; i < 6; i++) { const el = document.getElementById('auth-otp-' + i); if (el) el.value = ''; }
+          authOtpSet('');
           authStopResendCountdown();
           // carry over an email already typed on the first screen (desktop-style field), if any
           const prev = document.getElementById('auth-li-email');
@@ -1189,11 +1189,11 @@ let userPoints = 0;
           document.getElementById('auth-verify-error').classList.remove('show');
           const emailLabel = document.getElementById('auth-verify-email-label');
           if (emailLabel) emailLabel.textContent = email;
-          for (let i = 0; i < 6; i++) { const el = document.getElementById('auth-otp-' + i); if (el) el.value = ''; }
+          authOtpSet('');
           // When restoring after a reload the code was already sent -- don't email another one.
           if (!restoring) { authSendOtp(); authStartResendCountdown(); }
           else { authStopResendCountdown(); authOtpRestore(email); }
-          setTimeout(() => { const first = document.getElementById('auth-otp-0'); if (first) first.focus(); }, 50);
+          setTimeout(() => { const first = document.getElementById('auth-otp'); if (first) first.focus(); }, 50);
         }
         // Desktop: "Almost there" sits in the same centred card as Get Started / Verify code
         // (verify-mode look); phones keep the full-screen page.
@@ -1982,6 +1982,7 @@ let userPoints = 0;
         }
 
         async function authEnterApp(){
+          try { localStorage.setItem('ask-logoligi', '1'); } catch (e) {}   // Messaging says "Ask Logoligi" once after each sign-in
           authClearOnboardingPending();
           authForgetPendingVerify();
           // The account's saved theme (appPrefs) only arrives after the data loads below, which is
@@ -2265,9 +2266,9 @@ let userPoints = 0;
         }
         // ---- OTP resend countdown + input handling ----
         function authResendCode(){
-          for (let i = 0; i < 6; i++) { const el = document.getElementById('auth-otp-' + i); if (el) el.value = ''; }
+          authOtpSet('');
           document.getElementById('auth-verify-error').classList.remove('show');
-          const first = document.getElementById('auth-otp-0');
+          const first = document.getElementById('auth-otp');
           if (first) first.focus();
           authSendOtp();
           authStartResendCountdown();
@@ -2316,16 +2317,23 @@ let userPoints = 0;
           try { if (navigator.vibrate) navigator.vibrate([40, 30, 40]); } catch (e) {}
           setTimeout(() => {
             row.classList.remove('auth-otp-shake');
-            for (let i = 0; i < 6; i++) { const el = document.getElementById('auth-otp-' + i); if (el) el.value = ''; }
-            const first = document.getElementById('auth-otp-0'); if (first) first.focus();
+            authOtpSet('');
+            const first = document.getElementById('auth-otp'); if (first) first.focus();
           }, 520);
         }
-        // The code page uses the phone's own number keyboard: that is where iPhone ("From Mail") and Android offer the emailed
-        // code. They only offer it on the first box, so while nothing is typed yet a tap on any box goes there.
-        function authOtpFocus(e, idx){
-          const first = document.getElementById('auth-otp-0');
-          if (idx > 0 && first && !first.value && !first.disabled) { first.focus(); return; }
-          try { if (e.target.value) e.target.select(); } catch (x) {}
+        // One real box holds the whole code and lies over six drawn ones. Six separate boxes stop phones and browsers from
+        // offering the code; a single "one-time-code" box is what they look for.
+        function authOtpClean(v){ return String(v || '').replace(/[^0-9]/g, '').slice(0, 6); }
+        function authOtpPaint(){
+          const el = document.getElementById('auth-otp'); if (!el) return;
+          const v = authOtpClean(el.value), at = document.activeElement === el ? Math.min(v.length, 5) : -1;
+          for (let i = 0; i < 6; i++) { const b = document.getElementById('auth-otp-' + i); if (b) { b.textContent = v[i] || ''; b.classList.toggle('on', i === at); } }
+        }
+        function authOtpSet(v){ const el = document.getElementById('auth-otp'); if (el) el.value = authOtpClean(v); authOtpPaint(); }
+        function authOtpFocus(){
+          const el = document.getElementById('auth-otp'); if (!el) return;
+          try { el.setSelectionRange(el.value.length, el.value.length); } catch (x) {}
+          authOtpPaint();
         }
 
         // Fills the six boxes from a string of digits (autofill from the phone, or paste). A full 6-digit
@@ -2333,11 +2341,8 @@ let userPoints = 0;
         function authOtpFill(raw){
           const digits = String(raw || '').replace(/[^0-9]/g, '').slice(0, 6);
           if (!digits) return false;
-          for (let i = 0; i < 6; i++) {
-            const el = document.getElementById('auth-otp-' + i);
-            if (el) el.value = digits[i] || '';
-          }
-          const target = document.getElementById('auth-otp-' + Math.min(digits.length, 5));
+          authOtpSet(digits);
+          const target = document.getElementById('auth-otp');
           if (target) target.focus();
           const err = document.getElementById('auth-verify-error');
           if (err) err.classList.remove('show');
@@ -2361,27 +2366,31 @@ let userPoints = 0;
         // to read what you copy, the code you copied from the email shows there ("482913") and one tap fills the boxes.
         // Until then it says "Paste code" (the first tap asks the phone once).
         let authSugCode = '';
+        let authSugBack = false;   // came back from another app (the email) while the code page was open
         function authSugShow(code){
           authSugCode = code || '';
           const btn = document.getElementById('auth-paste-btn'); if (!btn) return;
           const lbl = btn.querySelector('span');
           btn.classList.toggle('has-code', !!authSugCode);
-          const bar = document.getElementById('auth-kp-sug'); if (bar) bar.classList.toggle('on', !!authSugCode);
-          if (lbl) lbl.innerHTML = authSugCode ? '<b>' + authSugCode + '</b>' : '';
+          const show = !!authSugCode || authSugBack;
+          const bar = document.getElementById('auth-kp-sug'); if (bar) bar.classList.toggle('on', show);
+          if (lbl) { delete lbl.dataset.l; lbl.innerHTML = authSugCode ? '<b>' + authSugCode + '</b>' : show ? 'Paste code' : ''; }
         }
-        async function authSugRefresh(){
-          const panel = document.getElementById('auth-panel-verify');
-          if (!panel || !panel.classList.contains('active')) return;
+        async function authSugRefresh(tries){
+          const panel = document.getElementById('auth-panel-verify'), gate = document.getElementById('auth-gate');
+          if (!panel || !panel.classList.contains('active') || (gate && gate.classList.contains('auth-verify-entry'))) return;
           try {
-            if (!navigator.permissions || !navigator.clipboard) return;
-            const st = await navigator.permissions.query({ name: 'clipboard-read' });
-            if (st.state !== 'granted') { authSugShow(''); return; }
-            const txt = await navigator.clipboard.readText();
-            const m = String(txt || '').match(/\b\d{6}\b/);
+            if (!navigator.clipboard || !navigator.clipboard.readText) return;
+            const st = navigator.permissions ? await navigator.permissions.query({ name: 'clipboard-read' }) : null;
+            if (!st || st.state !== 'granted') { authSugShow(''); return; }
+            const m = String(await navigator.clipboard.readText() || '').match(/\b\d{6}\b/);
             authSugShow(m ? m[0] : '');
-          } catch (e) {}
+          } catch (e) {
+            // Right after coming back the phone may not allow reading yet: try again a moment later
+            if ((tries || 0) < 3) setTimeout(() => authSugRefresh((tries || 0) + 1), 350); else authSugShow('');
+          }
         }
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') authSugRefresh(); });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { authSugBack = true; authSugRefresh(); } });
         // The suggestion only shows once there is a code to show. The phone has to allow reading what you copy first, and it
         // can only ask after a tap, so the first tap on the code page (a box, anywhere) asks once.
         let authSugAsked = false;
@@ -2398,25 +2407,16 @@ let userPoints = 0;
             authSugShow(m ? m[0] : '');
           } catch (err) {}
         }, true);
-        window.addEventListener('focus', authSugRefresh);
-        function authOtpInput(e, idx){
-          const raw = e.target.value.replace(/[^0-9]/g, '');
-          // Autofill (e.g. "From Mail" / Google autofill) drops the whole code into one box
-          if (raw.length === 2 && e.inputType === 'insertText') { e.target.value = raw.slice(-1); const n2 = document.getElementById('auth-otp-1'); if (n2) n2.focus(); return; }
-          if (raw.length > 1) { authOtpFill(raw); return; }
-          const val = raw.slice(0, 1);
-          e.target.value = val;
-          if (val && idx < 5) {
-            const next = document.getElementById('auth-otp-' + (idx + 1));
-            if (next) next.focus();
-          }
-          if (val && [0,1,2,3,4,5].every(i => { const b = document.getElementById('auth-otp-' + i); return b && b.value; })) setTimeout(authKeypadDone, 150);
+        window.addEventListener('focus', () => authSugRefresh());
+        function authOtpInput(e){
+          const was = e.target.value, v = authOtpClean(was);
+          if (was !== v) e.target.value = v;
+          authOtpPaint();
+          const err = document.getElementById('auth-verify-error'); if (err && v) err.classList.remove('show');
+          if (v.length === 6) setTimeout(authKeypadDone, 150);
         }
-        function authOtpKeydown(e, idx){
-          if (e.key === 'Backspace' && !e.target.value && idx > 0) {
-            const prev = document.getElementById('auth-otp-' + (idx - 1));
-            if (prev) { prev.value = ''; prev.focus(); }
-          } else if (e.key === 'Enter' || e.key === 'Go') {
+        function authOtpKeydown(e){
+          if (e.key === 'Enter' || e.key === 'Go') {
             e.preventDefault();
             const form = e.target.closest('form');
             if (form) { if (form.requestSubmit) form.requestSubmit(); else authSubmitVerify(e); }
@@ -2919,10 +2919,7 @@ let userPoints = 0;
           const gateV = document.getElementById('auth-gate');
           if (gateV && gateV.classList.contains('auth-verify-entry')) { authVerifySendCode(); return; }
           if (authSubmittingVerify) return;
-          const entered = [0,1,2,3,4,5].map(i => {
-            const el = document.getElementById('auth-otp-' + i);
-            return el ? el.value : '';
-          }).join('');
+          const entered = authOtpClean((document.getElementById('auth-otp') || {}).value);
           const err = document.getElementById('auth-verify-error');
           if (entered.length < 6) {
             err.textContent = 'Enter the full 6-digit code.';
@@ -2934,16 +2931,16 @@ let userPoints = 0;
           // Only the code of the newest tap may verify
           if (authOtpSending) { try { await authOtpSending; } catch (e) {} if (authSubmittingVerify) return; }
           if (!authOtpReady) {
-            for (let i = 0; i < 6; i++) { const el = document.getElementById('auth-otp-' + i); if (el) el.value = ''; }
+            authOtpSet('');
             authOtpNote(authOtpDueAt ? authOtpWaitText() : 'That code no longer works. Tap Resend code to get a new one.', '#b45309');
-            authOtpShake(); const first = document.getElementById('auth-otp-0'); if (first) first.focus();
+            authOtpShake(); const first = document.getElementById('auth-otp'); if (first) first.focus();
             return;
           }
           err.classList.remove('show'); err.style.color = '';
           authSubmittingVerify = true;
           // No full-screen "Verifying" cover here anymore. Stay on the same panel with the code
           // boxes disabled and an inline "Verifying..." on the button.
-          for (let i = 0; i < 6; i++) { const el = document.getElementById('auth-otp-' + i); if (el) el.disabled = true; }
+          { const el = document.getElementById('auth-otp'); if (el) el.disabled = true; }
           const verifyBtn = document.querySelector('#auth-panel-verify .auth-cta');
           const verifyBtnOriginalText = verifyBtn ? verifyBtn.textContent : '';
           if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.style.opacity = '0.6'; verifyBtn.textContent = 'Verifying...'; }
@@ -2974,7 +2971,7 @@ let userPoints = 0;
             }
           } finally {
             authSubmittingVerify = false;
-            for (let i = 0; i < 6; i++) { const el = document.getElementById('auth-otp-' + i); if (el) el.disabled = false; }
+            { const el = document.getElementById('auth-otp'); if (el) el.disabled = false; }
             if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.style.opacity = ''; verifyBtn.textContent = verifyBtnOriginalText || 'Verify & Continue'; }
           }
         }

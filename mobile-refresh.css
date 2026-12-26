@@ -482,8 +482,8 @@ body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-form-sid
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-back:not(#_){left:8px!important}
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-info-banner:not(#_){text-align:center!important;padding:0!important;margin:0 0 26px!important;overflow-wrap:anywhere}
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-otp-row:not(#_){width:100%;gap:8px!important;margin:0!important;padding:0!important}
-body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-otp-row input:not(#_){background:#fff!important;font:600 24px Montserrat,sans-serif!important;color:#0f1f33!important;box-shadow:none!important;flex:1 1 0!important;width:0!important;min-width:0!important;height:56px!important;padding:0!important;text-align:center!important}
-body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-otp-row input:focus:not(#_){border-color:#1e90ff!important}
+body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-otp-row .ob:not(#_){background:#fff!important;font:600 24px Montserrat,sans-serif!important;color:#0f1f33!important;box-shadow:none!important;flex:1 1 0!important;width:0!important;min-width:0!important;height:56px!important;padding:0!important;text-align:center!important}
+body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-otp-row .ob.on:not(#_){border-color:#1e90ff!important}
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-error:not(#_){text-align:center!important;text-wrap:balance;margin:12px 0 0!important}
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-resend:not(#_){text-align:center!important;margin:18px 0 0!important;font-size:13px!important;line-height:1.5!important}
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .rs-a{display:block}

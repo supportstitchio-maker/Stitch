@@ -502,7 +502,7 @@
     <script>
       (function(){
         var h = document.documentElement.classList, cover = !h.contains('no-splash') || h.contains('app-boot');
-        var files = ['styles.css?v=20261226w2', 'mobile-refresh.css?v=20261226v1', 'desktop-refresh.css?v=20261226k1', 'tutor-chat.css?v=20261226k1'], left = files.length;
+        var files = ['styles.css?v=20261226x1', 'mobile-refresh.css?v=20261226x1', 'desktop-refresh.css?v=20261226k1', 'tutor-chat.css?v=20261226x1'], left = files.length;
         window.__stitchCssOne = function(l){
           if (l.__in) return; l.__in = 1; l.media = 'all';
           if (!--left) { window.__stitchCssReady = 1; try { window.dispatchEvent(new Event('stitch-css')); } catch (e) {} }
@@ -541,7 +541,7 @@
         document.addEventListener('DOMContentLoaded', function(){ js = true; go(); });
       })();
     </script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261226w2"><link rel="stylesheet" href="mobile-refresh.css?v=20261226v1"><link rel="stylesheet" href="desktop-refresh.css?v=20261226k1"><link rel="stylesheet" href="tutor-chat.css?v=20261226k1"></noscript>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261226x1"><link rel="stylesheet" href="mobile-refresh.css?v=20261226x1"><link rel="stylesheet" href="desktop-refresh.css?v=20261226k1"><link rel="stylesheet" href="tutor-chat.css?v=20261226x1"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -742,12 +742,13 @@
                   <div class="auth-info-banner">Enter the 6-digit code we sent to <span id="auth-verify-email-label">you</span>.</div>
 
                   <div class="auth-otp-row">
-                    <input id="auth-otp-0" type="text" inputmode="numeric" pattern="[0-9]*" aria-label="6-digit code" onfocus="authOtpFocus(event,0)" enterkeyhint="go" autocomplete="one-time-code" name="one-time-code" autocapitalize="none" autocorrect="off" spellcheck="false" oninput="authOtpInput(event,0)" onkeydown="authOtpKeydown(event,0)" onpaste="authOtpPaste(event)">
-                    <input id="auth-otp-1" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 2" onfocus="authOtpFocus(event,1)" enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,1)" onkeydown="authOtpKeydown(event,1)">
-                    <input id="auth-otp-2" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 3" onfocus="authOtpFocus(event,2)" enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,2)" onkeydown="authOtpKeydown(event,2)">
-                    <input id="auth-otp-3" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 4" onfocus="authOtpFocus(event,3)" enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,3)" onkeydown="authOtpKeydown(event,3)">
-                    <input id="auth-otp-4" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 5" onfocus="authOtpFocus(event,4)" enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,4)" onkeydown="authOtpKeydown(event,4)">
-                    <input id="auth-otp-5" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Digit 6" onfocus="authOtpFocus(event,5)" enterkeyhint="go" maxlength="1" oninput="authOtpInput(event,5)" onkeydown="authOtpKeydown(event,5)">
+                    <input id="auth-otp" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" name="one-time-code" aria-label="6-digit code" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" onfocus="authOtpFocus()" onclick="authOtpFocus()" onblur="authOtpPaint()" oninput="authOtpInput(event)" onkeydown="authOtpKeydown(event)" onpaste="authOtpPaste(event)">
+                    <div class="ob" id="auth-otp-0" aria-hidden="true"></div>
+                    <div class="ob" id="auth-otp-1" aria-hidden="true"></div>
+                    <div class="ob" id="auth-otp-2" aria-hidden="true"></div>
+                    <div class="ob" id="auth-otp-3" aria-hidden="true"></div>
+                    <div class="ob" id="auth-otp-4" aria-hidden="true"></div>
+                    <div class="ob" id="auth-otp-5" aria-hidden="true"></div>
                   </div>
                   <div class="auth-kp-sug" id="auth-kp-sug"><button type="button" id="auth-paste-btn" onclick="authPasteCode()" aria-label="Paste code"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/></svg><span></span></button></div>
                   <div class="auth-error" id="auth-verify-error">That code doesn't match. Check it and try again.</div>
@@ -1463,16 +1464,16 @@
     <script>window.NAVY = window.NAVY || '#1e90ff';</script>
     <script src="core.js?v=20261226u1"></script>
     <script src="feed.js?v=20261226w1"></script>
-    <script src="chat.js?v=20261226v2"></script>
+    <script src="chat.js?v=20261226x1"></script>
     <script src="study.js?v=20261226t1"></script>
     <script src="courses.js?v=20261226t1"></script>
     <script src="quizzesAndGames.js?v=20261224zp1"></script>
-    <script src="jobs.js?v=20261226t1"></script>
+    <script src="jobs.js?v=20261226x1"></script>
     <script src="creator.js?v=20261226t1"></script>
     <script src="settings.js?v=20261226t1"></script>
     <script src="profile.js?v=20261226t1"></script>
-    <script src="overlays.js?v=20261226u1"></script>
-    <script src="games.js?v=20261226t1"></script>
+    <script src="overlays.js?v=20261226x1"></script>
+    <script src="games.js?v=20261226x1"></script>
     <script src="workspace.js?v=20261226t1"></script>
     <script src="payments.js?v=20261225a1"></script>
     <script src="live.js?v=20261224zp1"></script>
@@ -1480,6 +1481,6 @@
 <script src="call-tools.js?v=20261226r1"></script>
 <script src="mobile-refresh.js?v=20261226w1"></script>
 <script src="desktop-refresh.js?v=20261224zp1"></script>
-<script src="tutor-chat.js?v=20261226v2"></script>
+<script src="tutor-chat.js?v=20261226x1"></script>
 </body>
 </html>

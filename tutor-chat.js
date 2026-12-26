@@ -222,15 +222,22 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   window.sxNew = function(){ sxNewMode = ''; if (desk()) activateInboxSearch(); else newSheet(); };
 
   /* ----- Floating buttons, bottom right of the chat list ----- */
+  /* The first time Messaging opens after signing in, the mascot button says "Ask Logoligi", then folds back to the mascot alone */
+  function askOnce(b){
+    if (!attempt(function(){ return localStorage.getItem('ask-logoligi') === '1'; }, false)) return;
+    attempt(function(){ localStorage.removeItem('ask-logoligi'); });
+    b.classList.add('ask'); b.style.width = (44 + b.querySelector('.lb').offsetWidth) + 'px';
+    setTimeout(function(){ b.classList.add('fold'); b.classList.remove('ask'); b.style.width = '44px'; }, 3800);
+  }
   window.sxFabs = function(){
     var f = $('sx-fabs'), kind = attempt(function(){ return currentOverlayKind; }, null), split = desk() && kind === 'conversation';
     var on = attempt(function(){ return currentTab === 3 && (!kind || split) && !inboxSearchActive && !selectMode && inboxFilter !== 'requests' && !document.querySelector('#app-shell.boot-locked') && !!$('inbox-list'); }, false);
     if (!on) { if (f) f.remove(); return; }
     if (!f) {
       f = document.createElement('div'); f.id = 'sx-fabs';
-      f.innerHTML = '<button type="button" class="mini" aria-label="Logoligi" title="Logoligi" onclick="TC.open()"><img src="' + AV + '" alt=""></button>' +
+      f.innerHTML = '<button type="button" class="mini" aria-label="Logoligi" title="Logoligi" onclick="TC.open()"><img src="' + AV + '" alt=""><span class="lb" aria-hidden="true">Ask Logoligi</span></button>' +
         '<button type="button" class="big" aria-label="New" title="New" onclick="sxNew()"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M6 4.500h12A2.500 2.500 0 0120.500 7v8a2.500 2.500 0 01-2.500 2.500h-5.300l-3.600 3a.6.6 0 01-.98-.46V17.500H6A2.500 2.500 0 013.500 15V7A2.500 2.500 0 016 4.500z" fill="#fff"/><path d="M12 8v6M9 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
-      document.body.appendChild(f);
+      document.body.appendChild(f); askOnce(f.firstChild);
     }
     var s = $('screen'), r = s && s.getBoundingClientRect();
     if (desk() && r) { f.style.right = Math.max(16, Math.round(window.innerWidth - r.right + 18)) + 'px'; f.style.bottom = '26px'; } else { f.style.right = ''; f.style.bottom = ''; }
@@ -279,9 +286,9 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     function who(){ return attempt(function(){ return _cachedAuthUser ? String(_cachedAuthUser.id) : ''; }, '') || ''; }
     function keep(){ S.u = who() || S.u; attempt(function(){ localStorage.setItem('chat-list', JSON.stringify(S)); }); }
     attempt(function(){ var o = JSON.parse(localStorage.getItem('chat-list') || 'null'); if (o && o.pins && o.gone) S = o; });
-    function mine(){ var u = who(); if (u && S.u && u !== S.u) S = { u: u, pins: {}, gone: {} }; return S; }   /* someone else signed in on this device */
+    function mine(){ var u = who(); if (u && u !== S.u) S = { u: u, pins: {}, gone: {} }; return S; }   /* someone else signed in on this device */
     function own(id){ return id === TID || id === DID; }
-    function pinned(id){ var p = mine().pins[id]; return !!(p && p.on); }
+    function pinned(id){ var p = mine().pins[id]; return !!(S.u && p && p.on); }   /* only what this account pinned itself */
     /* only real messages count, never the time the list was refreshed */
     function lastAt(c){ var t = Number(c._lastMsgAt) || 0; (conversationMessages[c.id] || []).slice(-5).forEach(function(m){ t = Math.max(t, Number(m && m.time) || 0); }); return t; }
     over('collectUserState', function(old){ var s = old(); mine(); s.chatList = { pins: S.pins, gone: S.gone }; return s; });
@@ -311,7 +318,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
         return 'class="mg-row sx-trow flex items-center gap-4 px-5 cursor-pointer' + (on ? ' sel' : '') + cls + '"' + (on ? ' style="background:rgba(65,105,225,0.14)"' : '') + ' onmousedown="' + p + '" onmouseup="endPress()" onmouseleave="endPress()" ontouchstart="' + p + '" ontouchend="endPress()" ontouchmove="movePress(event)" ontouchcancel="endPress()" onclick="handleRowTap(\'convoTap\',\'' + id + '\')"';
       },
       tick: function(id){ if (!selectMode) return ''; var on = selectedConvos.has(id); return '<div class="w-5 h-5 rounded-full border-2 ' + (on ? 'bg-[' + ROYAL + '] border-[' + ROYAL + ']' : 'border-gray-300') + ' flex items-center justify-center flex-shrink-0">' + (on ? IconBold('check', 'w-3.5 h-3.5 text-white') : '') + '</div>'; },
-      name: function(id, h){ return '<div class="flex items-center gap-1.5">' + h + (pinned(id) ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="#1e90ff" stroke="#1e90ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none" role="img" aria-label="Pinned"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>' : '') + '</div>'; }
+      name: function(id, h){ return '<div class="flex items-center gap-1.5">' + h + (pinned(id) ? '<svg viewBox="0 0 24 24" class="cl-pin" width="14" height="14" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none" role="img" aria-label="Pinned"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>' : '') + '</div>'; }
     };
   })();
   window.sxWithTutorRow = function(list){

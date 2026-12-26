@@ -690,12 +690,12 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           // Desktop: opts.deskCrumb ([[label, onclickOrNull], ...], last item = current page) swaps the back arrow
           // for the same breadcrumb header the Workspace and Courses pages use
           const deskCrumbHTML = (opts.deskCrumb && opts.deskCrumb.length) ? `
-            <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${opts.deskCrumb.map((c, i) => (i === opts.deskCrumb.length - 1 || !c[1]) ? `<b>${c[0]}</b>` : `<button type="button" onclick="${c[1]}">${c[0]}</button>`).join('<i>|</i>')}</div></div>` : '';
+            <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${opts.deskCrumb.map((c, i) => (i === opts.deskCrumb.length - 1 || !c[1]) ? `<b>${c[0]}</b>` : `<button type="button" onclick="${c[1]}">${c[0]}</button>`).join('<i>|</i>')}</div>${opts.actions || ''}</div>` : '';
           return `${deskCrumbHTML}
             <div class="flex-shrink-0 w-full ov-sticky-head${opts.deskCrumb ? ' ov-has-dcrumb' : ''}${opts.deskBig ? ' ov-desk-big' : ''}"${padStyle}${opts.hideOnScroll ? ' data-hos="1"' : (opts.hideOnScroll === false ? ' data-hos-off="1"' : '')}>
               <div class="max-w-2xl mx-auto px-5${pbClass} flex items-center gap-4"${pbStyle}>
                 <button onclick="${backAction || 'overlayGoBack()'}"${opts.close ? ' aria-label="Close" class="ov-x"' : ''}>${gradIcon(opts.close ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>' : IconBold(icon || 'back','w-5 h-5'))}</button>
-                <div class="font-semibold ${titleSize} font-display grad-text${titleClass}">${title}</div>
+                <div class="font-semibold ${titleSize} font-display grad-text${titleClass}">${title}</div>${opts.actions || ''}
               </div>
             </div>`;
         }
