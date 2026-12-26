@@ -3673,48 +3673,22 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           downloadQRCard('person-profile-qr-code', `${p.username || 'stitch-profile'}-qr.png`);
         }
 
-        // Loading placeholder for someone else's profile. It is built from the same wrappers and classes as
-        // personProfileHTML() below (desktop breadcrumb, phone back arrow, 80px avatar, name, username, Posts / Network,
-        // bio, Message / Connect buttons, the three tabs, the photo grid), so nothing moves when the real page replaces it.
-        function personProfileSkeletonHTML(){
-          const sh = (w, h, extra) => `<div class="skel-shimmer" style="width:${w};height:${h}px;border-radius:6px;flex-shrink:0;${extra || ''}"></div>`;
-          const line = (w, lh, bh) => `<div style="height:${lh}px;display:flex;align-items:center;">${sh(w, bh)}</div>`;
-          const pill = (extra) => `<div class="skel-shimmer" style="flex:1 1 0%;min-width:0;height:42px;border-radius:18px;corner-shape:squircle;${extra || ''}"></div>`;
-          return `
-            <div class="flex-1 overflow-y-auto" aria-hidden="true">
-              <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${sh('64px', 14)}<i>|</i>${sh('110px', 14)}</div></div>
-              <div class="px-5 pb-3 flex items-center gap-1 relative pp-mhdr" style="padding-top:var(--top-safe-pad);">
-                <button onclick="overlayGoBack()" aria-label="Close" class="w-10 h-10 flex items-center justify-center pp-x">${gradIcon('<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>')}</button>
-              </div>
-              <div class="p-5">
-                <div class="flex items-center gap-5 mb-4">
-                  <div class="relative flex-shrink-0"><div class="skel-avatar skel-shimmer" style="width:80px;height:80px;"></div></div>
-                  <div class="flex-1">
-                    ${line('58%', 24, 15)}
-                    <div class="ph-username" style="display:flex;align-items:center;">${sh('42%', 10)}</div>
-                    <div class="flex items-start gap-6">
-                      <div>${line('26px', 24, 14)}${line('34px', 17, 9)}</div>
-                      <div>${line('26px', 24, 14)}${line('46px', 17, 9)}</div>
-                    </div>
-                  </div>
-                </div>
-                <div class="mb-4">${line('94%', 20, 11)}${line('62%', 20, 11)}</div>
-                <div class="flex items-center gap-2 mb-4 relative">${pill()}${pill()}<div class="skel-avatar skel-shimmer" style="width:42px;height:42px;"></div></div>
-              </div>
-              <div class="flex border-t border-gray-200">
-                ${[0, 1, 2].map(() => `<div class="flex-1 flex justify-center py-3"><div style="height:20px;display:flex;align-items:center;">${sh('20px', 20, 'border-radius:6px;')}</div></div>`).join('')}
-              </div>
-              <div class="px-5 py-3">
-                <div class="profile-thumb-grid">
-                  ${Array.from({ length: 6 }).map(() => '<div class="aspect-square skel-shimmer"></div>').join('')}
-                </div>
-              </div>
-            </div>`;
+        // Loading placeholder for someone else's profile: the real page with a stand-in person, turned grey by stitchGrey (core.js),
+        // so the sizes, buttons, tabs and picture grid are always the ones the real page uses. The close button stays and works.
+        function personProfileSkeletonHTML(embed){
+          const who = viewedProfile, posts = feedPosts;
+          try {
+            viewedProfile = { id: 'gx', loaded: true, networkLoaded: true, name: 'Ama Mensah', username: 'amamensah', bio: 'Second year Economics student. I write about prices, food and how students live.', networkCount: 24 };
+            feedPosts = Array.from({ length: 9 }, (_, i) => ({ id: i + 1, authorId: 'gx', name: 'Ama', body: '', mediaHtml: '<img src="data:,">' }));
+            const html = stitchGrey(personProfileHTML(embed), '.pp-mhdr');
+            return html.replace(/class="/, 'data-skel="1" class="gx ');
+          } catch (e) { return ''; }
+          finally { viewedProfile = who; feedPosts = posts; }
         }
 
         function personProfileHTML(embed){
           const p = viewedProfile || {};
-          if (!(p.loaded && p.networkLoaded)) return personProfileSkeletonHTML();
+          if (!(p.loaded && p.networkLoaded)) return personProfileSkeletonHTML(embed);
           // NOTE: this used to also require p.connected, on the idea that a photo shouldn't be
           // visible to someone outside this person's network
           const showPhoto = !!p.photo;

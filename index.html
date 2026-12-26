@@ -310,15 +310,14 @@
       .bs-top{ position:absolute; left:21.3px; right:21.3px; top:var(--top-safe-pad,20px); height:42px; gap:14px; }
       .bs-top .bs-wm{ margin-right:auto; }
       .bs-in{ position:absolute; left:0; right:0; top:calc(var(--top-safe-pad,20px) + 74.8px); padding:0 21.3px; }
-      .bs-s{ display:flex; gap:22px; overflow:hidden; height:93.4px; margin:0 -21.3px 11.9px; padding:0 24.3px; box-sizing:border-box; }
-      .bs-s>div{ flex:none; width:68px; } .bs-s>div>i:first-child{ width:68px; height:68px; border-radius:50%; } .bs-s>div>i+i{ width:44px; height:9px; margin:9px auto 0; }
+      .bs-s{ display:flex; gap:18px; overflow:hidden; height:93.4px; margin:0 -21.3px 11.9px; padding:0 24.3px; box-sizing:border-box; }
+      .bs-s>div{ flex:none; width:68px; } .bs-s>div>i:first-child{ width:68px; height:68px; border-radius:50%; } .bs-s>div>i+i{ width:30px; height:9px; margin:9px auto 0; }
       .bs-f{ display:block; } .fn-feed>.bs-f{ padding:0 21.3px; }
-      .bs-c{ display:flex; gap:8px; overflow:hidden; margin:0 0 28px; } .bs-c i{ height:37.6px; border-radius:16px !important; corner-shape:squircle; }
-      .bs-pic{ width:100%; height:201.3px; border-radius:20px !important; }
-      .bs-h{ padding:15px 0 13px; } .bs-h i{ height:15px; margin-bottom:12px; }
-      .bs-by{ gap:8px; height:24px; } .bs-by u,.bs-st u{ flex:1; } .bs-st{ gap:18px; height:23px; margin:12px 0 18px; }
-      .bs-row{ display:flex; gap:16px; border-top:1px solid var(--ln,#eceff5); padding:17px 0 16px; } .bs-row>div{ flex:1; min-width:0; } .bs-row>div>i{ height:12px; margin:4px 0 9px; }
-      .bs-row>i{ width:92px; height:78px; border-radius:14px !important; margin-top:15px; }
+      .bs-c{ display:flex; gap:8px; overflow:hidden; margin:0 0 27.9px; } .bs-c i{ height:37.6px; border-radius:16px !important; corner-shape:squircle; }
+      /* Every bar below is placed at the spot its real text, picture or icon has on the feed (x from the left or right edge, y from the top of its block) */
+      .bs-pic{ width:calc(100% + 2.6px); margin:0 -1.3px; aspect-ratio:16/9.2; border-radius:0 !important; }
+      .bs-a{ position:relative; margin:0 -1.3px; } .bs-a>i{ position:absolute; border-radius:99px; } .bs-a>i.q{ border-radius:0; } .bs-a>i.k{ border-radius:6px; }
+      .bs-t{ height:208px; } .bs-row{ height:123.6px; border-top:1px solid var(--ln,#eceff5); box-sizing:border-box; }
       .bs-d,.bs-side,.bs-right,.bs .bs-dk{ display:none; }
       .bs-nav{ position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom,0px) + 12px); justify-content:center; gap:10px; }
       .bs-pill{ height:58px; padding:0 5px; border-radius:99px; gap:8px; background:var(--cd); box-shadow:var(--sh); }
@@ -329,10 +328,8 @@
         .bs-top{ left:24px; right:24px; top:0; height:76px; gap:15px; } .bs-wm{ height:32px; } .bs .bs-ph,.bs-nav,.bs-f .bs-m{ display:none; } .bs .bs-dk{ display:block; }
         .bs-in{ left:252px; right:372px; top:96px; }
         .bs-s{ gap:16px; height:126.4px; margin-bottom:23px; padding:0 21.3px; border-bottom:1px solid var(--ln,#eceff5); } .bs-s>div{ width:85px; } .bs-s>div>i:first-child{ width:85px; height:85px; } .bs-s>div>i+i{ margin-top:11px; }
-        .bs-c{ margin-bottom:31px; } .bs-d{ display:block; } .bs-d .g{ display:flex; justify-content:space-between; margin-top:24px; }
-        .bs-d .g>div{ width:44.6%; } .bs-d .g>i{ width:51.3%; height:360px; border-radius:20px; } .bs-d .t i{ height:22px; margin-bottom:14px; } .bs-d .p{ margin:26px 0 24px; } .bs-d .p i{ height:11px; margin-bottom:13px; }
-        .bs-st{ height:18px; margin:12px -21.3px 24px; padding:0 21.3px 15px; border-bottom:1px solid var(--ln,#eceff5); box-sizing:content-box; }
-        .bs-row{ padding:22px 0; } .bs-row:first-of-type{ margin-top:20px; } .bs-row>i{ width:210px; height:140px; border-radius:16px !important; margin:0; }
+        .bs-c{ margin:0; } .bs-a{ margin:0; } .bs-d{ display:block; } .bs-l{ height:546px; }
+        .bs-l>u{ position:absolute; left:-21.3px; right:-21.3px; height:1px; background:var(--ln,#eceff5); } .bs-row{ height:200px; } .bs-l+.bs-row{ border-top-color:transparent; }
         .bs-side{ display:block; } .bs-card{ position:absolute; left:16px; width:220px; box-sizing:border-box; padding:14px 11px; border-radius:40px; corner-shape:squircle; border:1px solid #e6eaf3; background:var(--cd); box-shadow:0 10px 32px rgba(10,37,64,.12); }
         html.dark-mode .bs-card{ background:#1e1e1e; border-color:transparent; box-shadow:none; }
         .bs-it{ height:46px; gap:14px; padding:0 14px; margin-bottom:6px; border-radius:22px; corner-shape:squircle; } .bs-it:last-child{ margin-bottom:0; } .bs-it.on{ background:#1e90ff; --bk:rgba(255,255,255,.55); --sw:rgba(255,255,255,.2); } html.dark-mode .bs-it.on{ background:#38383b; --bk:#5a5a5e; }
@@ -505,7 +502,7 @@
     <script>
       (function(){
         var h = document.documentElement.classList, cover = !h.contains('no-splash') || h.contains('app-boot');
-        var files = ['styles.css?v=20261226r1', 'mobile-refresh.css?v=20261226r1', 'desktop-refresh.css?v=20261226k1', 'tutor-chat.css?v=20261226k1'], left = files.length;
+        var files = ['styles.css?v=20261226u1', 'mobile-refresh.css?v=20261226r1', 'desktop-refresh.css?v=20261226k1', 'tutor-chat.css?v=20261226k1'], left = files.length;
         window.__stitchCssOne = function(l){
           if (l.__in) return; l.__in = 1; l.media = 'all';
           if (!--left) { window.__stitchCssReady = 1; try { window.dispatchEvent(new Event('stitch-css')); } catch (e) {} }
@@ -544,7 +541,7 @@
         document.addEventListener('DOMContentLoaded', function(){ js = true; go(); });
       })();
     </script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261226r1"><link rel="stylesheet" href="mobile-refresh.css?v=20261226r1"><link rel="stylesheet" href="desktop-refresh.css?v=20261226k1"><link rel="stylesheet" href="tutor-chat.css?v=20261226k1"></noscript>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261226u1"><link rel="stylesheet" href="mobile-refresh.css?v=20261226r1"><link rel="stylesheet" href="desktop-refresh.css?v=20261226k1"><link rel="stylesheet" href="tutor-chat.css?v=20261226k1"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -557,14 +554,20 @@
         function b(w, h, st){ return '<i style="width:' + w + ';height:' + h + 'px;' + (st || '') + '"></i>'; }
         function l(w){ return '<i style="width:' + w + '"></i>'; }
         function rep(n, f){ var o = ''; for (var i = 0; i < n; i++) o += f(i); return o; }
-        function by(c){ return '<div class="bs-r bs-by">' + b('84px', 10) + (c ? b('62px', 20, 'border-radius:8px') : '') + b('56px', 9) + '<u></u>' + b('16px', 4) + '</div>'; }
-        function row(i){ return '<div class="bs-row"><div>' + l('94%') + l(i % 2 ? '58%' : '72%') + by() + b('60px', 8, 'height:8px;margin:5px 0 0') + '</div><i></i></div>'; }
+        // a(x, middle, width, height): one bar at its real place; a negative x counts from the right edge
+        function a(x, y, w, h, c, k){ return '<i' + (c ? ' class="' + c + '"' : '') + ' style="' + (x < 0 ? 'right:' + (-x - 1) : 'left:' + x) + 'px;top:' + (y - h / 2) + 'px;width:' + w + (typeof w === 'number' ? 'px' : '') + ';height:' + h + 'px;' + (k || '') + '"></i>'; }
+        function row(i){
+          var t = i % 3 !== 1, f = t ? ['calc(100% - 136px)', 'calc(100% - 172px)'] : ['calc(100% - 8px)', '38%'];
+          return '<div class="bs-a bs-row bs-m">' + a(0, 26, f[0], 11) + a(0, 48, f[1], 11) + a(0, 78, 74, 9) + a(t ? -114 : -6, 78, 18, 18, 'k') + a(0, 99, 44, 8) + (t ? a(-1, 61, 92, 78, 'q') : '') + '</div>' +
+            '<div class="bs-a bs-row bs-d">' + a(0, 29, 42, 8) + a(0, 56, i % 2 ? '58%' : '54%', 11) + a(0, 88, '66%', 9) + a(0, 110, '30%', 9) + a(0, 146, 17, 17) + a(24, 146, 74, 9) + a(100, 146, 70, 21, 'k') + a(447, 146, 18, 18, 'k') + a(0, 174, 38, 8) + a(360, 174, 34, 10) + a(404, 174, 28, 10) + a(444, 174, 28, 10) + a(-1, 91, 210, 140, 'q') + '</div>';
+        }
         function story(){ return '<div class="bs-s" aria-hidden="true">' + rep(8, function(){ return '<div><i></i><i></i></div>'; }) + '</div>'; }
         function feed(){
-          return '<div class="bs-f" aria-hidden="true"><div class="bs-c">' + [48, 69, 95, 80].map(function(w){ return l(w + 'px'); }).join('') + '</div>' +
-            '<div class="bs-m"><i class="bs-pic"></i><div class="bs-h">' + l('96%') + l('62%') + '</div>' + by(1) + '</div>' +
-            '<div class="bs-d">' + b('69px', 13) + '<div class="g"><div>' + b('58px', 11, 'margin:2px 0 26px') + '<div class="t">' + l('100%') + l('90%') + l('58%') + '</div><div class="p">' + l('100%') + l('94%') + l('62%') + '</div>' + by() + '</div><i></i></div></div>' +
-            '<div class="bs-r bs-st">' + b('34px', 12) + b('24px', 12) + b('34px', 12) + '</div>' + '<div class="bs-d">' + b('80px', 22) + '</div>' + rep(5, row) + '</div>';
+          return '<div class="bs-f" aria-hidden="true"><div class="bs-c">' + [48, 69, 95, 81].map(function(w){ return l(w + 'px'); }).join('') + '</div>' +
+            '<div class="bs-m"><i class="bs-pic"></i><div class="bs-a bs-t">' + a(0, 28, '98%', 14) + a(0, 56, '79%', 14) + a(0, 87, '87%', 10) + a(0, 110, '89%', 10) + a(0, 143, 68, 9) + a(75, 143, 70, 20, 'k') + a(152, 143, 40, 9) + a(-6, 143, 18, 18, 'k') +
+              [8, 86, 159].map(function(x, n){ return a(x, 178, 19, 19, 'k') + a(x + 25, 178, [18, 14, 9][n], 9); }).join('') + '</div></div>' +
+            '<div class="bs-d"><div class="bs-a bs-l">' + a(0, 36, 69, 10) + a(0, 77, 43, 8) + a(0, 116, 262, 18) + a(0, 152, 274, 18) + a(0, 188, 204, 18) + a(0, 234, 290, 10) + a(0, 258, 293, 10) + a(0, 282, 83, 10) + a(0, 321, 80, 9) + a(101, 321, 47, 9) + a(-1, 244, '51%', 360, 'q') +
+              [8, 73, 133].map(function(x){ return a(x, 445, 14, 14, 'k') + a(x + 19, 445, 18, 9); }).join('') + '<u style="top:469px"></u>' + a(0, 512, 81, 15) + '<u style="top:545px"></u></div></div>' + rep(5, row) + '</div>';
         }
         function ic(s){ return '<div class="bs-r bs-ic">' + b(s + 'px', s, 'border-radius:7px') + '</div>'; }
         function it(w, on, av){ return '<div class="bs-r bs-it' + (on ? ' on' : '') + '">' + (av ? b('38px', 38, 'border-radius:50%;margin-left:-4px') : b('20px', 20)) + b(w + 'px', 11) + '</div>'; }
@@ -573,7 +576,7 @@
             '<i class="bs-ph" style="width:22px;height:22px;border-radius:7px"></i><i class="bs-ph" style="width:22px;height:22px;border-radius:7px"></i><i class="bs-ph" style="width:22px;height:22px;border-radius:7px"></i>' +
             '<i class="bs-dk" style="width:22px;height:22px;border-radius:7px;margin-right:7px"></i><i class="bs-dk" style="width:96px;height:42px;border-radius:22px"></i><i class="bs-dk" style="width:42px;height:42px;border-radius:50%"></i><div class="bs-dk" style="width:78px;margin-left:-6px">' + b('56px', 8, 'margin-bottom:8px') + b('78px', 11) + '</div></div>' +
             '<div class="bs-in">' + story() + feed() + '</div>' +
-            '<div class="bs-side"><div class="bs-card" style="top:calc(76px + (100vh - 566px) / 2)">' + it(34, 1) + it(34) + it(77) + it(58) + it(88) + '</div><div class="bs-card" style="bottom:16px"><div class="bs-r" style="gap:4px;height:38px;margin:0 4px 12px">' + b('92px', 38, 'border-radius:16px') + b('92px', 38, 'border-radius:16px;opacity:.5') + '</div>' + it(57) + it(80, 0, 1) + '</div></div>' +
+            '<div class="bs-side"><div class="bs-card" style="top:calc(76px + (100vh - 586px) / 2)">' + it(34, 1) + it(34) + it(77) + it(88) + '</div><div class="bs-card" style="bottom:36px"><div class="bs-r" style="gap:4px;height:38px;margin:0 4px 8px">' + b('92px', 38, 'border-radius:16px') + b('92px', 38, 'border-radius:16px;opacity:.5') + '</div>' + it(57) + it(80, 0, 1) + '</div></div>' +
             '<div class="bs-right">' + b('84px', 16) + '<div class="bs-r bs-fd">' + b('16px', 16) + b('56%', 10) + '</div>' + rep(9, function(){ return '<div class="bs-r bs-pp">' + b('44px', 44, 'border-radius:50%') + '<div>' + b('56%', 11, 'margin-bottom:9px') + b('80%', 9) + '</div>' + b('78px', 32, 'border-radius:14px') + '</div>'; }) + '</div>' +
             '<div class="bs-r bs-nav"><div class="bs-r bs-pill"><div class="bs-r bs-on">' + b('20px', 20) + b('42px', 11) + '</div>' + ic(22) + ic(22) + '</div><div class="bs-r bs-me">' + b('40px', 40, 'border-radius:50%') + '</div></div></div>';
         }
@@ -1458,9 +1461,9 @@
     <script src="analytics.js?v=20261113g"></script>
     <!-- Safety net: the app's main blue, in case core.js has not loaded yet (other files use it straight away) -->
     <script>window.NAVY = window.NAVY || '#1e90ff';</script>
-    <script src="core.js?v=20261226t1"></script>
-    <script src="feed.js?v=20261224zf1"></script>
-    <script src="chat.js?v=20261226t1"></script>
+    <script src="core.js?v=20261226u1"></script>
+    <script src="feed.js?v=20261226u1"></script>
+    <script src="chat.js?v=20261226u1"></script>
     <script src="study.js?v=20261226t1"></script>
     <script src="courses.js?v=20261226t1"></script>
     <script src="quizzesAndGames.js?v=20261224zp1"></script>
@@ -1468,7 +1471,7 @@
     <script src="creator.js?v=20261226t1"></script>
     <script src="settings.js?v=20261226t1"></script>
     <script src="profile.js?v=20261226t1"></script>
-    <script src="overlays.js?v=20261226t1"></script>
+    <script src="overlays.js?v=20261226u1"></script>
     <script src="games.js?v=20261226t1"></script>
     <script src="workspace.js?v=20261226t1"></script>
     <script src="payments.js?v=20261225a1"></script>
@@ -1477,6 +1480,6 @@
 <script src="call-tools.js?v=20261226r1"></script>
 <script src="mobile-refresh.js?v=20261226r1"></script>
 <script src="desktop-refresh.js?v=20261224zp1"></script>
-<script src="tutor-chat.js?v=20261226t1"></script>
+<script src="tutor-chat.js?v=20261226u1"></script>
 </body>
 </html>

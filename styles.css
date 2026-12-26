@@ -17008,3 +17008,24 @@ body.dark-mode .doc-viewer-scroll{ background:#121212 !important; }
 body.dark-mode .doc-viewer-page{ background:#1f1f1f !important; color:#e0e0e0 !important; box-shadow:none !important; }
 body.dark-mode .doc-viewer-content, body.dark-mode .doc-viewer-content :is(p,li,td,th,h1,h2,h3,h4,h5,h6,span){ color:#e0e0e0 !important; }
 body.dark-mode .doc-viewer-content a{ color:#5cb0ff !important; }
+
+/* ---- Loading skeletons made from the real screens (stitchGrey in core.js) ---- */
+.gx{--gk:#e7ebf3;--gs:rgba(255,255,255,.55);position:relative;pointer-events:none;-webkit-user-select:none;user-select:none;clip-path:inset(0 -24px)}
+body.dark-mode .gx{--gk:#2b2b2b;--gs:rgba(255,255,255,.07)}
+.gx .pp-mhdr{pointer-events:auto}
+.gx::after{content:'';position:absolute;inset:0 -24px;z-index:5;pointer-events:none;background:linear-gradient(90deg,transparent,var(--gs),transparent) no-repeat;background-size:60% 100%;animation:gxSweep 1.4s ease-in-out infinite}
+@keyframes gxSweep{from{background-position:-150% 0}to{background-position:250% 0}}
+html body .gx :not(.pp-mhdr):not(.pp-mhdr *):not(#_):not(#__):not(#___):not(#a_):not(#b_){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
+html body .gx .border-b-2:not(#_):not(#__):not(#___):not(#a_):not(#b_),html body .gx .border-b-2:not(#_):not(#__):not(#___):not(#a_):not(#b_)::after{border-color:var(--gk)!important}
+html body .gx [data-gx]:not(#_):not(#__):not(#___):not(#a_):not(#b_){background:var(--gk)!important;border-color:transparent!important;box-shadow:none!important}
+html body .gx [data-gx]:not(#_):not(#__):not(#___):not(#a_):not(#b_) *{background:none!important;border-color:transparent!important;box-shadow:none!important;filter:none!important}
+html body .gx [data-gxi]:not(#_):not(#__):not(#___){background:var(--gk)!important;border-radius:6px!important}
+html body .gx gx-t:not(#_):not(#__):not(#___){-webkit-box-decoration-break:clone;box-decoration-break:clone;
+  background:radial-gradient(circle closest-side,var(--gk) 96%,transparent) 0 55%/.66em .66em no-repeat,radial-gradient(circle closest-side,var(--gk) 96%,transparent) 100% 55%/.66em .66em no-repeat,linear-gradient(var(--gk),var(--gk)) 50% 55%/calc(100% - .66em) .66em no-repeat!important}
+/* The skeleton's story row: no #story-strip id on it, or real stories would be drawn into the skeleton while it shows */
+html body.mr.mr.mr .gx-strip{border-bottom:0!important;margin-bottom:12px!important}
+body.mr.mr.mr .gx-strip>div{gap:12px!important;padding-bottom:4px!important}
+body.mr.mr.mr .gx-strip>div>*,body.mr.mr.mr .gx-strip .text-xs{width:74px!important}
+body.mr.mr.mr .gx-strip .gl-ring{width:68px!important;height:68px!important}
+body.mr.mr.mr .gx-strip .text-xs{font:500 12.5px var(--mn)!important}
+@media (prefers-reduced-motion:reduce){.gx::after{animation:none}}

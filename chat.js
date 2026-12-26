@@ -9169,7 +9169,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           }
           const keyboardInset = getKeyboardInset(convoInputFocused);
           const keyboardLikelyOpen = keyboardInset > 0 || convoInputFocused;
-          ov.style.bottom = (keyboardLikelyOpen ? keyboardInset : 0) + 'px';
+          // On a computer the page has a fixed bottom edge in the CSS, so the emoji panel needs the stronger rule to lift the message box above it
+          const emojiUp = keyboardLikelyOpen && typeof emojiDockedHeight !== 'undefined' && emojiDockedHeight > 0;
+          ov.style.setProperty('bottom', (keyboardLikelyOpen ? keyboardInset : 0) + 'px', emojiUp ? 'important' : '');
           setConvoKbFiller(keyboardLikelyOpen);
           const composerWrap = document.getElementById('convo-composer-wrap');
           if (composerWrap) composerWrap.style.paddingBottom = (keyboardLikelyOpen ? 10 : 20) + 'px';

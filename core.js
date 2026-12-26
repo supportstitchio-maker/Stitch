@@ -2128,6 +2128,34 @@
         // first-paint skeleton and the one shown while the feed loads are the same screen as the real feed.
         function skeletonStoryRowHTML(count){ return window.stitchSkel.story(count); }
 
+        // Turns a real screen into its own loading skeleton: same layout, every word, picture and button in grey.
+        // Because it starts from the real HTML, a skeleton can never drift away from the screen it stands for.
+        // Buttons and pills become solid shapes, text becomes one bar per line. `keep` = parts left as they are (such as a close button).
+        const GX_SOLID = '.filter-pill,.fn-connect,.fn-lead-img,.fn-th,.fn-ld-pic,.fn-av,.gl-ring,.gx-solid,.profile-thumb-grid>*,#person-profile-action-row>button:not(.hdr-circ),button.rounded-full.overflow-hidden,.gx-pic';
+        function stitchGrey(html, keep){
+          const t = document.createElement('template');
+          t.innerHTML = html;
+          const kept = el => !!(keep && el.closest && el.closest(keep));
+          t.content.querySelectorAll('*').forEach(el => {
+            if (kept(el)) return;
+            Array.from(el.attributes).forEach(a => { if (/^on/i.test(a.name) || a.name === 'href' || a.name === 'title' || a.name === 'aria-label' || (a.name === 'id' && !/^person-profile-/.test(a.value))) el.removeAttribute(a.name); });
+            if (el.tagName === 'BUTTON' || el.tagName === 'A') el.setAttribute('tabindex', '-1');
+          });
+          t.content.querySelectorAll(GX_SOLID).forEach(el => {
+            if (kept(el) || (el.parentElement && el.parentElement.closest('[data-gx]'))) return;
+            el.setAttribute('data-gx', '');
+            el.querySelectorAll('.av-ini').forEach(m => m.remove());
+            el.querySelectorAll('img,video,svg').forEach(m => { if (m.tagName.toLowerCase() === 'svg') m.innerHTML = ''; else m.remove(); });
+          });
+          t.content.querySelectorAll('img,video').forEach(m => { if (!kept(m)) m.remove(); });
+          t.content.querySelectorAll('svg').forEach(s => { if (!kept(s) && !s.closest('[data-gx]')) { s.innerHTML = ''; s.setAttribute('data-gxi', ''); } });
+          const w = document.createTreeWalker(t.content, NodeFilter.SHOW_TEXT), list = [];
+          while (w.nextNode()) { const n = w.currentNode; if (n.nodeValue.trim() && !kept(n.parentElement) && !n.parentElement.closest('[data-gx]')) list.push(n); }
+          list.forEach(n => { const g = document.createElement('gx-t'); n.parentNode.replaceChild(g, n); g.appendChild(n); });
+          const d = document.createElement('div'); d.appendChild(t.content);
+          return d.innerHTML;
+        }
+
         // Real feed data isn't ready yet when these first paint (see renderFeed() in feed.js), so
         // this is what shows in #screen until it is
         let appShellMounted = false;
@@ -3351,7 +3379,7 @@
               homeScreenEl.appendChild(cachedHomeFeedNode);
               cachedHomeFeedNode = null;
               if (typeof setupFeedVideoAutoplay === 'function') setupFeedVideoAutoplay(document.getElementById('feed-list'));
-            } else if (!document.getElementById('feed-list')) {
+            } else if (!document.querySelector('#feed-list:not([data-skel])')) {
               // Only build the feed from scratch when it isn't already sitting on screen
               renderFeed();
             }
@@ -4363,7 +4391,10 @@ function toggleEmojiPicker(targetId, btn){
   paint();
   document.body.appendChild(el);
   place();
-  const outsideCore = target => { if (el.contains(target) || btn.contains(target)) return; if (docked && anchor.contains(target) && target !== input) return; closeEmojiPicker(docked && target !== input); };
+  // The whole message bar, send button included: tapping Send with the panel open sends straight away and the panel stays up
+  let bar = anchor;
+  while (bar.parentElement && bar.parentElement !== document.body && bar.parentElement.id !== 'overlay' && bar.parentElement.offsetHeight <= Math.max(150, input.offsetHeight + 90)) bar = bar.parentElement;
+  const outsideCore = target => { if (el.contains(target) || btn.contains(target)) return; if (docked && (anchor.contains(target) || bar.contains(target)) && target !== input) return; closeEmojiPicker(docked && target !== input); };
   // Like the phone keyboard: swiping through the messages leaves the panel open; only a real tap outside closes it
   let downPt = null;
   const outside = e => {

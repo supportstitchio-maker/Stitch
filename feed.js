@@ -8,13 +8,26 @@
         }
         function isDesktopLayout(){ return !!(window.matchMedia && window.matchMedia('(min-width:1100px)').matches); }
 
-        // Same markup on phone and desktop: the real Home draws one layout and the CSS switches it at 1100px,
-        // so the placeholder does exactly the same (see stitchSkel in index.html).
+        // The Home skeleton is the real Home with stand-in posts, turned grey by stitchGrey (core.js). A change to the
+        // feed's design therefore changes its skeleton too, on phone and desktop.
+        function feedSamplePosts(){
+          const now = Date.now(), pic = '<img src="data:,">';
+          return [['Campus library to stay open all night during exams', 'The library will stay open all night from Monday until the last paper. Bring your student ID.', pic, 9],
+            ['Career fair comes to the Great Hall on Friday', 'More than thirty organisations will be there. Come with a printed copy of your CV.', pic, 1],
+            ['How one hostel shop cut its waste by half', 'A case study of a small shop that started writing down what it sold every day.', pic, 1],
+            ['Why food prices rise faster than wages', 'This essay looks at what happens to a family budget when food prices go up.', pic, 1],
+            ['Five ways to revise a long chapter', 'Long chapters feel heavy because we try to finish them in one sitting.', pic, 1]]
+            .map((x, i) => ({ id: now - 60000 * (i + 2), name: 'Ama Owusu', authorId: 'gx', avatarIcon: 'user', headline: x[0], body: x[0] + '\n' + x[1], postType: 'news', postSub: '', mediaHtml: x[2], likes: x[3] * 11, comments: 12, reposts: 1, shares: 1 }));
+        }
+        function feedSampleStories(){
+          return ['Glimpse', 'Ama', 'Kofi', 'Yaw', 'Akosua', 'Esi', 'Kojo', 'Abena'].map(n => storyBubble({ id: 'gx', name: n, icon: 'user', bg: '', items: [] })).join('');
+        }
+        function feedSampleList(){ return feedNewsBodyHTML(feedSamplePosts()); }
         function feedSkeletonHTML(){
           return `
             <div class="px-5 pb-5 feed-skeleton-marker" style="padding-top:var(--top-safe-pad);">
-              ${skeletonStoryRowHTML(5)}
-              ${window.stitchSkel.feed()}
+              <div class="-mx-5 mb-4 border-b border-gray-100 gx gx-strip" aria-hidden="true"><div class="flex gap-4 overflow-hidden px-5 pb-4">${stitchGrey(feedSampleStories())}</div></div>
+              <div class="fn-feed gx" id="feed-list" data-skel="1" aria-busy="true" aria-hidden="true">${stitchGrey(feedSampleList())}</div>
             </div>`;
         }
 
@@ -40,15 +53,19 @@
         function pullToRefreshIndicatorHTML(){
           return `<div id="ptr-indicator" class="w-full flex-shrink-0" style="height:0;overflow:hidden;"></div>`;
         }
-        // The inside of the news-list skeleton (filter pills, Top story, Latest rows), for #feed-list itself
-        function feedRefreshSkeletonInner(){
-          try { const t = document.createElement('div'); t.innerHTML = window.stitchSkel.feed(); return t.firstElementChild ? t.firstElementChild.innerHTML : ''; } catch (e) { return ''; }
+        // The inside of the news-list skeleton, for #feed-list itself. While reloading it is the very list that was on screen,
+        // turned grey, so News, Academic and Articles each keep their own layout.
+        function feedRefreshSkeletonInner(current){
+          try { return stitchGrey(current && /data-fn-post/.test(current) && !/<gx-t|data-gx/.test(current) ? current : feedSampleList()); } catch (e) { return ''; }
         }
         let feedRefreshSkelAt = 0;
         function showFeedRefreshSkeleton(){
           const fl = document.getElementById('feed-list'); if (!fl) return;
-          fl.setAttribute('data-sig', ''); fl.classList.add('sn'); fl.setAttribute('aria-busy', 'true');
-          fl.innerHTML = feedRefreshSkeletonInner();
+          // Up to the top first: the skeleton always starts where the fresh feed will start, never half hidden under the header
+          try { const sc = document.getElementById('screen'); if (sc) sc.scrollTop = 0; } catch (e) {}
+          if (fl.classList.contains('gx')) { feedRefreshSkelAt = Date.now(); return; }
+          fl.setAttribute('data-sig', ''); fl.classList.add('gx'); fl.setAttribute('aria-busy', 'true');
+          fl.innerHTML = feedRefreshSkeletonInner(fl.innerHTML);
           feedRefreshSkelAt = Date.now();
         }
 
@@ -142,7 +159,7 @@
               </div>
 
               ${homeFeedRefreshing
-                ? `<div class="fn-feed sn" id="feed-list" data-sig="" aria-busy="true">${feedRefreshSkeletonInner()}</div>`
+                ? `<div class="fn-feed gx" id="feed-list" data-sig="" aria-busy="true">${feedRefreshSkeletonInner()}</div>`
                 : `<div class="fn-feed" id="feed-list" data-sig="${feedNewsSig(feedVisiblePosts())}">${feedNewsBodyHTML(feedVisiblePosts())}</div>`}
             </div>`;
           if (screenEl) {
@@ -167,7 +184,7 @@
           // Still showing the cached snapshot (no successful live fetch yet)
           if (typeof feedShowingCachedOnly !== 'undefined' && feedShowingCachedOnly) { renderFeed(); return; }
           const list = document.getElementById('feed-list');
-          if (!list) { renderFeed(); return; }
+          if (!list || list.hasAttribute('data-skel')) { renderFeed(); return; }
           const storyStrip = document.getElementById('story-strip');
           if (storyStrip) storyStrip.innerHTML = stories.map(storyBubble).join('');
           // Uses the same feedVisiblePosts() the initial render uses (see above) so this patch path
@@ -189,7 +206,7 @@
             const scrollEl = document.getElementById('screen');
             const keepTop = scrollEl ? scrollEl.scrollTop : 0;
             list.setAttribute('data-sig', sig);
-            list.classList.remove('sn'); list.removeAttribute('aria-busy');
+            list.classList.remove('gx'); list.removeAttribute('aria-busy');
             list.innerHTML = feedNewsBodyHTML(posts);
             newsFeedApplyFilters();
             if (scrollEl) scrollEl.scrollTop = keepTop;
@@ -245,7 +262,7 @@
           setTimeout(() => {
             if (typeof currentTab !== 'undefined' && currentTab === 0) {
               // Rebuild Top story and Latest from the fresh data, even if the set of stories looks the same
-              try { const nl = document.getElementById('feed-list'); if (nl) { nl.setAttribute('data-sig', ''); nl.classList.remove('sn'); nl.removeAttribute('aria-busy'); } } catch (e) {}
+              try { const nl = document.getElementById('feed-list'); if (nl) { nl.setAttribute('data-sig', ''); if (!nl.hasAttribute('data-skel')) { nl.classList.remove('gx'); nl.removeAttribute('aria-busy'); } } } catch (e) {}
               if (typeof patchFeedInPlace === 'function') patchFeedInPlace();
               else renderFeed();
             }
