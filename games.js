@@ -2993,6 +2993,7 @@ let userPoints = 0;
               return;
             }
             authMarkDeviceTrusted(authPendingEmail);
+            try { showAuthTransitionLoading('', '', true); } catch (e) {}   // code accepted: the skeleton from here on
             // A code was just accepted for this email -- check whether it already has a Stittch profile
             let needsProfileSetup = await authCheckNeedsProfileSetup();
             if (needsProfileSetup === null) {
@@ -3417,8 +3418,7 @@ let userPoints = 0;
             const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
             const nonce = rnd(), state = rnd();
             const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce))), b => b.toString(16).padStart(2, '0')).join('');
-            const dark = document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
-            localStorage.setItem('stitchGoogleTry', JSON.stringify({ nonce, state, dark, back: location.pathname + location.search, at: Date.now() }));
+            localStorage.setItem('stitchGoogleTry', JSON.stringify({ nonce, state, back: location.pathname + location.search, at: Date.now() }));
             window.location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
               client_id: GOOGLE_CLIENT_ID, redirect_uri: location.origin + '/signin', response_type: 'id_token',
               scope: 'openid email profile', nonce: hash, state

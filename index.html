@@ -79,6 +79,7 @@
         var tl = document.getElementById('auth-transition-loading');
         if (tl && !tl.classList.contains('hidden') && tl.classList.contains('skeleton-mode') && !tl.classList.contains('plain-mode')) return false;
         if (h.contains('installed-boot')) return false;
+        if (window.__stitchFreshOAuthReturn === true && h.contains('app-boot') && !window.__stitchNewAccount) return false;   // same, on the way back from Google
         if (h.contains('oauth-returning') && !h.contains('oauth-onboarding')) return false;
         var session = false;
         try { session = !!localStorage.getItem('stitch-auth'); } catch (e) {}
@@ -280,8 +281,13 @@
           if (window.__stitchSkipSplash) { document.documentElement.classList.add('no-splash'); }
           // Signed in and opening the app (not a reload or a sign-in return, where the old screen just stays up): show the
           // loading skeleton at once and keep it until the real page is there.
-          window.__stitchBoot = signedIn && !reloaded && !authReturn;
+          window.__stitchBoot = (signedIn && !reloaded && !authReturn) || window.__stitchFreshOAuthReturn === true;
           if (window.__stitchBoot) document.documentElement.classList.add('app-boot');
+          // Straight back from choosing an account: the skeleton is already in the theme the app will open in
+          if (window.__stitchFreshOAuthReturn === true && window.stitchResolveTheme() === 'dark') {
+            document.documentElement.classList.add('dark-mode');
+            document.querySelectorAll('meta[name="theme-color"]').forEach(function(t){ t.setAttribute('content', '#121212'); t.removeAttribute('media'); });
+          }
           try { localStorage.setItem('stitchSplashSeen', '1'); } catch (e) {}
         } catch (e) { window.__stitchSkipSplash = false; }
       })();
@@ -516,6 +522,9 @@
           var t = document.getElementById('auth-transition-loading'), g = document.getElementById('auth-gate');
           if (t && !t.classList.contains('hidden')) return false;
           if (window.__stitchInApp) return true;
+          // a brand-new account goes on to set up its profile
+          var cp = document.getElementById('auth-panel-complete-profile');
+          if (cp && cp.classList.contains('active')) { window.__stitchNewAccount = true; h.add('new-account'); return true; }   // the class change makes the theme settle before the skeleton lifts
           // the sign-in check is over and there is nobody signed in after all
           return !!window.__stitchRestored && (!g || !g.classList.contains('auth-hidden'));
         }
@@ -1475,7 +1484,7 @@
     <script src="settings.js?v=20261225p1"></script>
     <script src="profile.js?v=20261225r3"></script>
     <script src="overlays.js?v=20261225m2"></script>
-    <script src="games.js?v=20261226g1"></script>
+    <script src="games.js?v=20261226g2"></script>
     <script src="workspace.js?v=20261224zp1"></script>
     <script src="payments.js?v=20261225a1"></script>
     <script src="live.js?v=20261224zp1"></script>
