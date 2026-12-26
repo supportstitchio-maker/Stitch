@@ -14,7 +14,8 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function jsq(s){ return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/</g, '\\x3c'); }
   function meta(cid){ try { return (typeof convoMeta !== 'undefined' && convoMeta[cid]) || null; } catch (e) { return null; } }
-  function isCollab(cid){ return !!cid && String(cid).indexOf('collab-') === 0; }
+  // Older collaborations start with "collab-"; the ones made now are c + time + a random part. Both are collaborations.
+  function isCollab(cid){ return /^(collab-|c\d{12,}-[0-9a-f]{8,}$)/.test(String(cid || '')); }
   function isMeId(id){ var my = me().id; return !!id && (id === my || id === 'me' || (typeof isMe === 'function' && isMe(id))); }
   /* Soft colours for profile pictures without a photo: each person always gets the same one */
   function avTint(seed){ seed = String(seed || '?'); return 'avt avt' + avIndex(seed); }

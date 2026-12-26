@@ -1750,20 +1750,6 @@
 
         const CLASSWORK_STORAGE_BUCKET = 'classwork-files';
 
-        async function uploadClassworkFileToStorage(file, attachmentId){
-          const sb = getSupabaseClient();
-          if (!sb) return null;
-          try {
-            const path = `${attachmentId}-${escapeHtml(file.name)}`;
-            const { error } = await sb.storage.from(CLASSWORK_STORAGE_BUCKET).upload(path, file, { upsert: true });
-            if (error) { console.warn('Tasks file upload failed:', error.message); return null; }
-            const { data } = sb.storage.from(CLASSWORK_STORAGE_BUCKET).getPublicUrl(path);
-            return (data && data.publicUrl) || null;
-          } catch (err) {
-            console.warn('Tasks file upload failed:', err);
-            return null;
-          }
-        }
 
         // The classwork-files bucket is private
         const __cwSignedCache = new Map();
@@ -1786,15 +1772,6 @@
             __cwSignedCache.set(path, { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 });
             return data.signedUrl;
           } catch (e) { return url; }
-        }
-        function openClassworkFile(url){
-          const w = window.open('', '_blank');
-          resolveClassworkUrl(url).then(u => {
-            if (w && !w.closed) w.location.href = u; else window.open(u, '_blank');
-          });
-        }
-        function openClassworkImage(originalUrl){
-          resolveClassworkUrl(originalUrl).then(u => openConvoImageViewer(encodeURIComponent(u), true));
         }
         function hydrateClassworkMedia(root){
           (root || document).querySelectorAll('img[src*="/object/public/classwork-files/"], a[href*="/object/public/classwork-files/"]').forEach(el => {
@@ -2315,24 +2292,18 @@
       <div class="text-[11px] text-gray-400 mt-2" id="callNotesSavedHint">Saved automatically</div>
     </div>
   </div>
-  <!-- Add someone to a running space call (see openLectureAddPeople in courses.js): lists only
-       people who have already joined the space. -->
+  <!-- Add someone to a running live session (see openLectureAddPeople in courses.js): lists only
+       people who have already joined the course. -->
   <div id="lectureAddModal" class="hidden absolute inset-0 z-50 flex items-end justify-center" style="background:rgba(0,0,0,0.5);">
     <div class="bg-white rounded-t-3xl w-full p-5" style="max-width:42rem;box-shadow:0 -10px 40px rgba(0,0,0,0.25);padding-bottom:calc(env(safe-area-inset-bottom, 16px) + 16px);max-height:70vh;display:flex;flex-direction:column;">
       <div class="flex items-center justify-between mb-2">
         <div class="text-lg font-bold text-[${NAVY}] font-display">Add to call</div>
         <button onclick="closeLectureAddPeople()" class="text-gray-400 flex-shrink-0" aria-label="Close">${IconBold('close','w-5 h-5')}</button>
       </div>
-      <div class="text-xs text-gray-400 mb-2">Only people who have joined this space can be added.</div>
+      <div class="text-xs text-gray-400 mb-2">Only people who have joined this course can be added.</div>
       <div id="lectureAddList" class="overflow-y-auto" style="min-height:0;"></div>
     </div>
   </div>
-  <!-- Note: a minimized live lecture is NOT shown as a global floating
-       banner like the 1:1/group call above. Instead it's rendered inline
-       inside classDetailHTML(), pinned just below the Stream/Classwork/
-       People tab row, for as long as the person is looking at that
-       space's detail screen (see lectureMinimizedBannerHTML in
-       courses.js) -- minimizing a lecture always returns to that screen. -->
   <!-- Plays a minimized call's remote audio so it's still audible while
        browsing elsewhere -- the call screen's own <video>/<audio>
        elements are destroyed the moment #overlay is cleared, so without
@@ -2356,8 +2327,8 @@
   <div id="leaveClassModal" class="hidden absolute inset-0 z-40 flex items-end justify-center confirm-sheet-wrap" style="background:rgba(0,0,0,0.5);" onclick="if(event.target===this) closeLeaveClassModal()">
     <div class="bg-white w-full p-6 text-center confirm-sheet" style="max-width:640px;border-radius:24px 24px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,0.2);"><div style="width:40px;height:4px;border-radius:9999px;background:rgba(10,37,64,0.18);margin:-8px auto 16px;"></div>
       <div class="sheet-top-icon w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4" id="leaveClassModalIcon" style="background:rgba(107,114,128,0.16);color:#6b7280;">${IconBold('back','w-5 h-5')}</div>
-      <div class="text-lg font-bold text-[${NAVY}] font-display mb-2" id="leaveClassModalTitle">Leave this space?</div>
-      <div class="text-sm text-gray-500 mb-6" id="leaveClassModalMessage">You'll be removed from this space and its materials until you rejoin.</div>
+      <div class="text-lg font-bold text-[${NAVY}] font-display mb-2" id="leaveClassModalTitle">Leave?</div>
+      <div class="text-sm text-gray-500 mb-6" id="leaveClassModalMessage">You can come back later.</div>
       <div class="flex gap-3">
         <button onclick="closeLeaveClassModal()" id="leaveClassModalCancelBtn" class="sheet-pill flex-1 py-3 rounded-2xl text-sm">Cancel</button>
         <button onclick="confirmLeaveClassroomYes()" id="leaveClassModalConfirmBtn" class="sheet-pill sheet-pill-go flex-1 py-3 rounded-2xl text-sm">Leave</button>
@@ -2474,7 +2445,6 @@
        form, or the + badge on the story bubble) can trigger it, regardless of
        which tab or overlay is currently showing. -->
   <input type="file" id="profile-photo-input" accept="image/*" class="hidden" onchange="handleProfilePhotoSelected(event)">
-  <input type="file" id="class-photo-input" accept="image/*" class="hidden" onchange="handleClassPhotoSelected(event)">
   <input type="file" id="course-photo-input" accept="image/*" class="hidden" onchange="handleCoursePhotoSelected(event)">
   <input type="file" id="glimpse-media-input" accept="image/*,video/*" class="hidden" onchange="handleGlimpseMediaSelected(event)">
 
@@ -3133,23 +3103,6 @@
           if (rsShell) rsShell.classList.toggle('ws-resources', dActiveId === 'dcnav-resources');
         }
 
-        function enterClassroomTab(){
-          if (currentTab === 2) return;
-          currentTab = 2;
-          for (let i = 0; i < 5; i++) {
-            const el = document.getElementById('nav-' + i);
-            if (el) el.className = navClass(i === 2);
-            const dEl = document.getElementById('dnav-' + i);
-            if (dEl) dEl.className = `dnav-item ${i === 2 ? 'dnav-active' : ''} ${i === 3 ? 'relative' : ''} ${i === 4 ? 'dnav-pill' : ''}`;
-          }
-          const topBar = document.getElementById('top-bar');
-          const bottomNav = document.getElementById('bottom-nav');
-          const appShell = document.getElementById('app-shell');
-          if (appShell) { appShell.classList.add('classroom-active'); appShell.classList.remove('home-active'); }
-          if (topBar) topBar.style.display = 'none';
-          if (appShell) appShell.style.paddingTop = '0';
-          if (bottomNav) bottomNav.style.display = 'none';
-        }
 
         // ---- Career-start floating pill: dismissed/collapsed state ----
         function careerStartPillDismissedKey(){
@@ -3413,7 +3366,7 @@
             });
           }
           else if (n === 1) { renderJobMarket(); if (typeof loadOpportunitiesRemote === 'function') loadOpportunitiesRemote().then(() => { if (currentTab === 1) { const content = document.getElementById('jobs-content'); if (content) content.innerHTML = jobsContent(); } }); }
-          else if (n === 2) { if (typeof window.wsGo === 'function') window.wsGo('courses'); else renderClassroomWithLoading(); }
+          else if (n === 2) { window.wsGo('courses'); }
           else if (n === 3) { renderInboxTab(); loadIncomingConnectionRequests(); loadMyAcceptedIncomingRequests(); loadMyAcceptedOutgoingRequests(); loadMyPendingOutgoingRequests(); if (typeof refreshNetworkCount === 'function') refreshNetworkCount(); if (typeof reconcileUnreadMessages === 'function') reconcileUnreadMessages(); if (typeof reconcileConvoOrder === 'function') reconcileConvoOrder(); if (typeof refreshAllContactPhotos === 'function') refreshAllContactPhotos(); }
           else {
             const profileScreenEl = document.getElementById('screen');
@@ -3503,193 +3456,13 @@
           else if (n === 4) openRightPanel('profile');
         }
 
-        let classroomLoadToken = 0;
         // Set on a fresh login/signup (see authEnterApp) and cleared the first time the classroom
         // finishes loading
         let classroomNeedsLoadingAnimation = true;
 
         // ---- Classroom loading transition + leave-class modal ----
-        function classroomSkelHelpers(){
-          const b = (w, h, extra) => `<div class="sk" style="width:${w};height:${h}px;${extra || ''}"></div>`;
-          const circ = () => `<div class="ws-circ" aria-hidden="true" style="visibility:hidden;"></div>`;
-          const tool = `<div class="ws-tool" style="pointer-events:none;"><span class="i">${b('22px', 22, 'border-radius:7px;')}</span>${b('64%', 13)}</div>`;
-          return { b, circ, tool };
-        }
-        function classroomHomeSkeletonInner(){
-          const { b, circ, tool } = classroomSkelHelpers();
-          // Phones: the same markup as the real home (built by workspace.js), so nothing is displaced
-          let mob = '';
-          try { if (typeof window.wsHomeSkeletonHTML === 'function') mob = window.wsHomeSkeletonHTML(); } catch (e) { mob = ''; }
-          if (mob && window.innerWidth < 1100) return `<div class="ws-page sk-ws-page sk-ws-exact" style="padding-bottom:0;overflow:hidden;height:100%;box-sizing:border-box;">${mob}</div>`;
-          return `<div class="ws-page sk-ws-page" style="padding-bottom:0;overflow:hidden;height:100%;box-sizing:border-box;">
-            <div class="ws-hdr ws-hdr-s ws-hdr-home">
-              ${circ()}
-              <div class="ws-hdr-t" style="display:flex;justify-content:center;">${b('120px', 22, 'border-radius:8px;')}</div>
-              ${circ()}
-            </div>
-            ${b('52%', 32, 'margin:6px 0 8px;border-radius:10px;')}
-            ${b('46%', 12, 'margin-bottom:16px;')}
-            ${b('58%', 18, 'margin:22px 0 10px;border-radius:8px;')}
-            <div class="ws-card ws-cont" style="pointer-events:none;">
-              <div class="r">
-                <div style="flex:1;min-width:0;">${b('42%', 15, 'margin-bottom:8px;')}${b('68%', 12)}</div>
-                ${b('40px', 40, 'border-radius:50%;flex-shrink:0;')}
-              </div>
-              <div class="ws-acts">
-                <div style="padding:11px 0;display:flex;justify-content:center;">${b('20px', 16)}</div>
-                <div style="padding:11px 0;display:flex;justify-content:center;border-left:1px solid var(--ws-line);">${b('20px', 16)}</div>
-                <div style="padding:11px 0;display:flex;justify-content:center;border-left:1px solid var(--ws-line);">${b('20px', 16)}</div>
-              </div>
-            </div>
-            ${b('36%', 18, 'margin:22px 0 10px;border-radius:8px;')}
-            <div class="ws-tools">${tool}${tool}${tool}${tool}${tool}${tool}</div>
-          </div>`;
-        }
-        function classroomLoadingMarkup(){
-          const { b } = classroomSkelHelpers();
-          return `
-            <div id="classroom-loading-overlay" class="classroom-slide-cover sk-ws-cover" aria-busy="true" aria-label="Loading workspace">
-              ${classroomHomeSkeletonInner()}
-              <div class="ws-dock sk-ws-dock" aria-hidden="true">
-                <button type="button" tabindex="-1" disabled>${b('24px', 24, 'border-radius:8px;')}</button>
-                <button type="button" tabindex="-1" disabled>${b('24px', 24, 'border-radius:8px;')}</button>
-                <button type="button" tabindex="-1" disabled>${b('24px', 24, 'border-radius:8px;')}</button>
-              </div>
-            </div>`;
-        }
-        // Desktop: the skeleton covers the whole app (top strip with profile, labelled left menu, page), not just the page.
-        // Shell pieces come from stitchDeskSkel (index.html); the page below is built from the same classes and
-        // order as the real Workspace home (homeDesk in workspace.js): greeting + Challenge Arena / Practice tests, four stat cards,
-        // the continue card, Practice and focus beside Recently added, "What would you like to do?" actions, recent files and past chats.
-        function classroomDeskCoverHTML(){
-          const { b } = classroomSkelHelpers();
-          const D = window.stitchDeskSkel;
-          const np = 'pointer-events:none;';
-          const row = `<div class="wd-row" style="${np}">${b('42px', 42, 'border-radius:13px;flex-shrink:0;')}<div class="wd-row-t">${b('52%', 15, 'margin-bottom:6px;')}${b('38%', 12)}</div></div>`;
-          const stat = `<div class="wd-stat" style="${np}"><div class="wd-stat-t">${b('46%', 14)}</div>${b('34%', 38, 'margin-top:14px;border-radius:10px;')}${b('58%', 13, 'margin-top:8px;')}</div>`;
-          const pill = `<div class="wd-pill" style="${np}">${b('20px', 20, 'border-radius:6px;')}${b('62%', 15)}</div>`;
-          const link = (w) => `<span style="display:inline-flex;align-items:center;gap:8px;">${b('16px', 16, 'border-radius:5px;')}${b(w, 13)}</span>`;
-          const act = `<div class="wd-act" style="${np}">${b('30px', 30, 'border-radius:9px;flex-shrink:0;')}<div class="wd-act-t">${b('62%', 17, 'margin-bottom:5px;')}${b('80%', 13)}</div>${b('18px', 18, 'border-radius:6px;flex-shrink:0;')}</div>`;
-          const cardH = (t, s, a) => `<div class="wd-card-h"><div style="flex:1;">${b(t, 25, 'border-radius:8px;')}${b(s, 14, 'margin-top:5px;')}</div>${b(a, 14, 'margin-top:4px;')}</div>`;
-          // Same header the real Workspace home draws (ws-hdr ws-hdr-s ws-hdr-home + ws-crumb), so its position comes from the same CSS and can never drift.
-          // The bell is kept (hidden) because it is what gives the real header its 42px height.
-          const hdr = `<div class="ws-hdr ws-hdr-s ws-hdr-home"><div class="ws-crumb">${b('72px', 14)}<i>|</i>${b('62px', 14)}</div><div class="ws-circ" aria-hidden="true" style="visibility:hidden;"></div></div>`;
-          const main = `<div class="skd-main"><div class="ws-page sk-ws-page" style="padding-bottom:0;overflow:hidden;height:100%;box-sizing:border-box;">
-            ${hdr}
-            <div class="ws-dsk-only wd">
-            <div class="wd-top"><div style="flex:1;">${b('36%', 44, 'border-radius:12px;')}${b('30%', 15, 'margin-top:10px;')}</div><div style="display:flex;gap:10px;">${b('172px', 50, 'border-radius:16px;')}${b('160px', 50, 'border-radius:16px;')}</div></div>
-            <div class="wd-stats">${stat}${stat}${stat}${stat}</div>
-            <div class="wd-two wd-one">
-              <div class="wd-card wd-cont wd-flowcard wd-fcard" style="${np}">
-                <div class="wd-cont-r"><div style="flex:1;">${b('38%', 32, 'border-radius:10px;')}${b('34%', 14, 'margin-top:8px;')}</div>${b('118px', 44, 'border-radius:16px;flex-shrink:0;')}</div>
-                ${b('34%', 15, 'margin:26px 0 12px;')}
-                <div class="wd-pills">${pill.repeat(15)}</div>
-              </div>
-            </div>
-            <div class="wd-two wd-two-eq wd-pair">
-              <div class="wd-card wd-fcard" style="${np}">${cardH('48%', '62%', '0px')}${row}${row}${row}</div>
-              <div class="wd-card wd-fcard" style="${np}">${cardH('48%', '62%', '62px')}${row}${row}${row}${row}</div>
-            </div>
-            <div class="wd-two wd-one wd-chats">
-              <div class="wd-card wd-fcard" style="${np}">${cardH('40%', '70%', '72px')}${row}${row}${row}</div>
-            </div>
-            </div>
-          </div></div>`;
-          return `<div id="classroom-desk-cover" class="skd-wrap sk-ws-desk" aria-busy="true" aria-label="Loading workspace">${D.top('ws')}${D.rail('ws')}${main}</div>`;
-        }
-        function showClassroomDeskCover(){
-          if (!(window.matchMedia && window.matchMedia('(min-width:1100px)').matches)) return;
-          let el = document.getElementById('classroom-desk-cover'); if (el) el.remove();
-          document.body.insertAdjacentHTML('beforeend', classroomDeskCoverHTML());
-        }
-        function hideClassroomDeskCover(){
-          const el = document.getElementById('classroom-desk-cover'); if (!el) return;
-          el.classList.add('out'); setTimeout(() => { if (el.isConnected) el.remove(); }, 400);
-        }
 
-        function renderClassroomWithLoading() {
-          // Only the first entry into Classroom this session gets the spin-up animation
-          if (!classroomNeedsLoadingAnimation) {
-            studyFabMenuOpen = false;
-            if (typeof studyFabScrollCleanup === 'function') { studyFabScrollCleanup(); studyFabScrollCleanup = null; }
-            renderStudy();
-            morphPlusIcon('study-fab-icon');
-            const classroomNav = document.getElementById('classroom-nav');
-            if (classroomNav && currentTab === 2) classroomNav.style.display = '';
-            return;
-          }
 
-          const screenEl = document.getElementById('screen');
-          if (!screenEl) return;
-          const myToken = ++classroomLoadToken;
-
-          screenEl.style.position = 'relative';
-          screenEl.innerHTML = classroomLoadingMarkup();
-          showClassroomDeskCover();
-          const wsLockShell = document.getElementById('app-shell');
-          if (wsLockShell) wsLockShell.classList.add('ws-locked');
-
-          let dots = 0;
-          const dotTimer = setInterval(() => {
-            const el = document.getElementById('classroom-loading-text');
-            if (!el || myToken !== classroomLoadToken) { clearInterval(dotTimer); return; }
-            dots = (dots + 1) % 4;
-            el.textContent = 'Loading workspace' + '.'.repeat(dots);
-          }, 350);
-
-          const CLASSROOM_LOAD_MS = 5000; 
-          setTimeout(() => {
-            clearInterval(dotTimer);
-            const wsUnlockShell = document.getElementById('app-shell');
-            if (wsUnlockShell) wsUnlockShell.classList.remove('ws-locked');
-            if (!(myToken === classroomLoadToken && currentTab === 2)) hideClassroomDeskCover();
-            if (myToken === classroomLoadToken && currentTab === 2) {
-              classroomNeedsLoadingAnimation = false;
-              revealClassroom(myToken);
-            }
-          }, CLASSROOM_LOAD_MS);
-        }
-
-        function revealClassroom(token) {
-          const screenEl = document.getElementById('screen');
-          if (!screenEl || token !== classroomLoadToken) return;
-
-          studyFabMenuOpen = false;
-          if (typeof studyFabScrollCleanup === 'function') { studyFabScrollCleanup(); studyFabScrollCleanup = null; }
-          renderStudy();
-          morphPlusIcon('study-fab-icon');
-
-          const classroomNav = document.getElementById('classroom-nav');
-          if (classroomNav) classroomNav.style.display = 'none';
-
-          if (window.matchMedia && window.matchMedia('(min-width:1100px)').matches) { screenEl.style.position = ''; hideClassroomDeskCover(); return; }
-
-          screenEl.style.position = 'relative';
-          screenEl.style.overflowX = 'hidden';   // the cover slides out sideways: no sideways scrollbar flicker
-          screenEl.insertAdjacentHTML('afterbegin', classroomLoadingMarkup());
-          const overlay = document.getElementById('classroom-loading-overlay');
-          if (!overlay) return;
-
-          void overlay.offsetWidth;
-          let done = false;
-          const finishReveal = () => {
-            if (done) return; done = true;
-            overlay.remove();
-            screenEl.style.position = '';
-            screenEl.style.overflowX = '';
-            if (classroomNav && currentTab === 2) classroomNav.style.display = '';
-          };
-          // Only the cover's own slide ends the reveal. Anything inside the skeleton that finishes a
-          // transition bubbles up here too, and it used to remove the cover half way through the slide.
-          overlay.addEventListener('transitionend', (e) => { if (e.target === overlay && e.propertyName === 'transform') finishReveal(); });
-          // The page behind was just built in this same frame. Wait until the cover has been painted once
-          // (two frames) so the slide starts on a free frame and runs smoothly from its first pixel.
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            if (!overlay.isConnected) return;
-            overlay.classList.add('slide-out');
-          }));
-          setTimeout(finishReveal, 1100);
-        }
 
         let leaveClassModalAction = null; 
         function openLeaveClassModal(action, title, message, icon){
@@ -3698,8 +3471,8 @@
           const titleEl = document.getElementById('leaveClassModalTitle');
           const messageEl = document.getElementById('leaveClassModalMessage');
           const iconEl = document.getElementById('leaveClassModalIcon');
-          if (titleEl) titleEl.textContent = title || 'Leave this space?';
-          if (messageEl) messageEl.textContent = message || "You'll be removed from this space and its materials until you rejoin.";
+          if (titleEl) titleEl.textContent = title || 'Leave?';
+          if (messageEl) messageEl.textContent = message || "You can come back later.";
           if (iconEl) iconEl.innerHTML = IconBold(icon || 'back', 'w-5 h-5');
           // Same two pills as the sign-out sheet: grey dismiss, black confirm.
           const yesBtn = document.getElementById('leaveClassModalConfirmBtn');
@@ -4129,7 +3902,7 @@ window.addEventListener('online', () => { realOfflineCheck(); });
 // Keep the keyboard open after sending a message or comment. It only closes when the
 // person closes it (down arrow or back gesture).
 (function keepKeyboardOnSend(){
-  var SEND_RE = /send|addStreamComment|submitGlimpse|submitMessageRequestCompose|postComment|submitComment/i;
+  var SEND_RE = /send|submitGlimpse|submitMessageRequestCompose|postComment|submitComment/i;
   var lastId = '';
   function isTextField(el){
     if (!el || el === document.body) return false;

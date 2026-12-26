@@ -30,11 +30,9 @@
           return rows.reduce((n, r) => pred(r) ? n + Number(r.amount || 0) : n, 0);
         }
         function creatorProductName(type, id){
-          const cls = (typeof myClasses !== 'undefined') ? myClasses.find(c => c.id === id) : null;
-          if (cls) return cls.name;
           const course = (typeof allCourses !== 'undefined') ? allCourses.find(c => c.id === id) : null;
           if (course) return course.title;
-          return type === 'course' ? 'Course' : 'Space';
+          return 'Course';
         }
         async function creatorPeopleByIds(ids){
           const out = {};
@@ -211,7 +209,7 @@
 
         function walletStudentsHTML(){
           const paid = walletState.payments.filter(x => x.status === 'paid');
-          if (!paid.length) return creatorEmpty('No students yet. When someone pays to join one of your spaces, they appear here.', ghostWith(walletState, 'payments', ghostPay(1).concat(ghostPay(1)), walletStudentsHTML));
+          if (!paid.length) return creatorEmpty('No students yet. When someone pays to join one of your courses, they appear here.', ghostWith(walletState, 'payments', ghostPay(1).concat(ghostPay(1)), walletStudentsHTML));
           const groups = {};
           paid.forEach(x => { (groups[x.product_type + ':' + x.product_id] = groups[x.product_type + ':' + x.product_id] || []).push(x); });
           return Object.keys(groups).map(k => {
@@ -464,7 +462,7 @@
 
         function openReportClass(productType, productId, productName){
           reportClassDraft = { productType, productId, productName: productName || '', reason: '', details: '' };
-          openOverlayFrom(currentOverlayKind === 'courseDetail' ? 'courseDetail' : 'classDetail', 'reportClass');
+          openOverlayFrom('courseDetail', 'reportClass');
         }
         function setReportClassReason(r){ reportClassDraft.reason = r; creatorRerender('reportClass'); }
         function setReportClassDetails(v){ if (reportClassDraft) reportClassDraft.details = v; }
@@ -483,7 +481,7 @@
               product_type: d.productType, product_id: d.productId, reporter_id: uid, reason: d.reason, details: (d.details || '').trim().slice(0, 1000), status: 'open',
             });
             if (error) throw error;
-            notifyAllAdminsRemote({ type: 'class_reported', title: 'Space reported', message: `"${d.productName || 'A space'}" was reported (${d.reason}). Review it on the Admin Dashboard.` });
+            notifyAllAdminsRemote({ type: 'class_reported', title: 'Course reported', message: `"${d.productName || 'A course'}" was reported (${d.reason}). Review it on the Admin Dashboard.` });
             reportClassBusy = false;
             overlayGoBack();
             openAppAlertModal('Thanks. An admin will take a look.', 'Report sent');
@@ -513,10 +511,6 @@
                 <button id="report-class-submit-btn" onclick="submitClassReport()" class="w-full py-3 rounded-full text-white font-semibold text-sm" style="${creatorNavyBtn}">Send report</button>
               </div>
             </div>`;
-        }
-        // Shown on class and course pages for anyone who isn't the teacher.
-        function reportClassButtonHTML(productType, id, name){
-          return `<button onclick="openReportClass('${productType}','${escapeForJsAttr(id)}','${escapeForJsAttr(name || '')}')" class="w-full flex items-center justify-center gap-2 rounded-2xl py-2.5 mb-4 font-semibold text-xs text-gray-500 border border-gray-200 bg-white">${Icon('flag', 'w-3.5 h-3.5')} Report this ${productType === 'course' ? 'course' : 'class'}</button>`;
         }
 
         // ============================================================
@@ -560,7 +554,7 @@
             title: creatorProductName(r.product_type, r.product_id),
             by: course ? (course.instructor || course.creatorName || '') : '',
             img: course ? (course.photo || '') : '',
-            label: r.product_type === 'course' ? 'Course bought' : 'Space joined',
+            label: 'Course bought',
             amount: Number(r.gross_amount || 0), currency: 'GHS',
             reference: r.paystack_reference || '', at: r.paid_at ? new Date(r.paid_at).getTime() : Date.now(),
             onStart: enrolled ? function(){ try { openCourseDetail(course.id); } catch (e) {} } : null
@@ -595,7 +589,6 @@
         let adminCreatorData = { loading: false, loaded: false, missing: [], apps: [], creators: [], payouts: [], reports: [], payments: [], ledger: [], audit: [], cancels: [], people: {} };
         let adminPaymentSearch = '';
         let adminCreatorOpenId = null;
-        let adminCreatorOpenClasses = {};
         let adminPayoutRejectId = null;
 
         // One row per person: their creator_profiles row if they have one, otherwise a pending
@@ -618,7 +611,7 @@
           const pendingPayouts = d.payouts.filter(p => p.status === 'pending_approval').length;
           const openReports = d.reports.filter(r => r.status === 'open' || r.status === 'reviewing').length;
           const n = x => x ? ` (${x})` : '';
-          return [['creators', 'Creators' + n(pendingApps)], ['payouts', 'Payouts' + n(pendingPayouts)], ['classreports', 'Space reports' + n(openReports)], ['payments', 'Payments'], ['money', 'Money'], ['cancellations', 'Cancellations' + n(d.cancels.filter(c => c.status === 'new').length)], ['audit', 'Audit log']];
+          return [['creators', 'Creators' + n(pendingApps)], ['payouts', 'Payouts' + n(pendingPayouts)], ['classreports', 'Reports' + n(openReports)], ['payments', 'Payments'], ['money', 'Money'], ['cancellations', 'Cancellations' + n(d.cancels.filter(c => c.status === 'new').length)], ['audit', 'Audit log']];
         }
 
         async function loadAdminCreatorData(){
@@ -680,7 +673,7 @@
             out.push(btn('bg-gray-100 text-gray-600', `adminDo('reject_creator',{userId:'${uid}'},'Reject this application?','They are told it was not approved.','Reject')`, 'Reject'));
           } else if (c.status === 'approved') {
             out.push(btn('bg-amber-50 text-amber-700', `adminDo('${c.payouts_held ? 'release_payouts' : 'hold_payouts'}',{userId:'${uid}'},'${c.payouts_held ? 'Release payouts?' : 'Hold payouts?'}','${c.payouts_held ? 'They can withdraw again.' : 'They cannot withdraw until you release them.'}','${c.payouts_held ? 'Release' : 'Hold'}')`, c.payouts_held ? 'Release payouts' : 'Hold payouts'));
-            out.push(btn('bg-red-50 text-red-500', `adminDo('suspend_creator',{userId:'${uid}'},'Suspend this creator?','Their spaces stop selling and they cannot withdraw.','Suspend')`, 'Suspend'));
+            out.push(btn('bg-red-50 text-red-500', `adminDo('suspend_creator',{userId:'${uid}'},'Suspend this creator?','Their courses stop selling and they cannot withdraw.','Suspend')`, 'Suspend'));
           } else if (c.status === 'suspended') {
             out.push(btn('text-white', `adminDo('reinstate_creator',{userId:'${uid}'},'Reinstate this creator?','They can sell and withdraw again.','Reinstate')" style="${creatorNavyBtn}`, 'Reinstate'));
           }
@@ -690,14 +683,6 @@
         async function toggleAdminCreator(uid){
           adminCreatorOpenId = adminCreatorOpenId === uid ? null : uid;
           refreshAdminDashboardDom();
-          if (adminCreatorOpenId && !adminCreatorOpenClasses[uid]) {
-            try {
-              const sb = getSupabaseClient();
-              const { data } = await sb.from(CLASSES_TABLE).select('id, data').eq('teacher_id', uid).limit(100);
-              adminCreatorOpenClasses[uid] = (data || []).map(r => ({ id: r.id, name: (r.data && r.data.name) || 'Space', paused: !!(r.data && r.data.isPaused) }));
-            } catch (e) { adminCreatorOpenClasses[uid] = []; }
-            refreshAdminDashboardDom();
-          }
         }
 
         function adminCreatorCardHTML(c){
@@ -708,7 +693,6 @@
           const reports = creatorOpenReportsCount(c.user_id);
           const open = adminCreatorOpenId === c.user_id;
           const statusChip = { pending: ['Waiting', 'bg-amber-50 text-amber-600'], approved: ['Approved', 'bg-emerald-50 text-emerald-600'], suspended: ['Suspended', 'bg-red-50 text-red-500'] }[c.status || 'pending'];
-          const classes = adminCreatorOpenClasses[c.user_id];
           return `
             <div class="${creatorCard} p-4 mb-3">
               <button onclick="toggleAdminCreator('${escapeForJsAttr(c.user_id)}')" class="w-full text-left">
@@ -726,10 +710,6 @@
                     <div><div class="text-[10px] text-gray-400">Pending</div><div class="font-semibold">${ghs(b.pending)}</div></div>
                     <div><div class="text-[10px] text-gray-400">Lifetime</div><div class="font-semibold">${ghs(b.lifetime)}</div></div>
                   </div>
-                  <div class="font-semibold text-gray-500 mb-1">Spaces</div>
-                  ${classes === undefined ? '<div class="text-gray-400 mb-2">Loading…</div>' : classes.length ? classes.map(k => `
-                    <div class="flex items-center justify-between py-1.5"><span class="truncate pr-2">${escapeHtml(k.name)}${k.paused ? ' <span class="text-red-500">(paused)</span>' : ''}</span>
-                      <button onclick="adminDo('${k.paused ? 'unpause_class' : 'pause_class'}',{classId:'${escapeForJsAttr(k.id)}'},'${k.paused ? 'Resume this space?' : 'Pause this space?'}','${k.paused ? 'It can be joined and bought again.' : 'It stops selling until you resume it.'}','${k.paused ? 'Resume' : 'Pause'}')" class="text-xs font-semibold flex-shrink-0" style="color:${ROYAL};">${k.paused ? 'Resume' : 'Pause'}</button></div>`).join('') : '<div class="text-gray-400 mb-2">No spaces yet.</div>'}
                   <div class="font-semibold text-gray-500 mt-3 mb-1">Recent payments</div>
                   ${sales.slice(0, 5).map(p => `<div class="flex justify-between py-1"><span class="truncate pr-2">${escapeHtml(personName(d.people, p.buyer_id))} · ${creatorDate(p.paid_at)}</span><span class="font-semibold flex-shrink-0">${ghs(p.gross_amount)}</span></div>`).join('') || '<div class="text-gray-400">No sales yet.</div>'}
                 </div>` : ''}
@@ -813,7 +793,6 @@
               <div class="text-[11px] text-gray-400 mt-1">${escapeHtml(r.reason)} · reported by ${escapeHtml(personName(d.people, r.reporter_id))} · ${creatorDate(r.created_at)}</div>
               ${r.details ? `<div class="text-xs text-gray-600 mt-2 whitespace-pre-line">${escapeHtml(r.details)}</div>` : ''}
               ${open ? `<div class="flex gap-2 mt-3 flex-wrap">
-                ${act('bg-amber-50 text-amber-700', `adminDo('pause_class',{classId:'${escapeForJsAttr(r.product_id)}',reportId:'${id}'},'Pause this space?','It stops selling until you resume it.','Pause')`, 'Pause space')}
                 ${creatorId ? act('bg-amber-50 text-amber-700', `adminDo('hold_payouts',{userId:'${escapeForJsAttr(creatorId)}',reportId:'${id}'},'Hold this creator\\'s payouts?','They cannot withdraw until you release them.','Hold')`, 'Hold payouts') : ''}
                 ${act('bg-gray-100 text-gray-600', `adminDo('dismiss_report',{reportId:'${id}'})`, 'Dismiss')}
               </div>` : ''}

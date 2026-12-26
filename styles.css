@@ -16815,15 +16815,15 @@ body.dark-mode .cxp-tip{ background:#f2f2f2; color:#121212; }
 body.dark-mode .cxp-tip:after{ border-top-color:#f2f2f2; }
 
 /* Code screen: suggestion bar on top of the number pad (like a phone keyboard's): the copied code, tap to fill */
-#auth-gate .auth-kp-sug{ grid-column:1 / -1; display:none; justify-content:center; margin:-2px 0 2px; }
+#auth-gate .auth-kp-sug{ display:none; justify-content:center; margin:14px 0; }
 #auth-gate .auth-kp-sug.on{ display:flex; }
-#auth-gate .auth-keypad .auth-kp-sug button{ height:40px; min-width:52px; padding:0 16px; gap:8px; border-radius:14px; corner-shape:squircle; font-size:14px; font-weight:600; background:#fff; color:#0f1f33; box-shadow:0 1px 0 rgba(15,31,51,.18); }
+#auth-gate .auth-kp-sug button{ display:inline-flex; align-items:center; border:1px solid #dbe3f2; height:40px; min-width:52px; padding:0 16px; gap:8px; border-radius:14px; corner-shape:squircle; font-size:14px; font-weight:600; background:#fff; color:#0f1f33; box-shadow:0 1px 0 rgba(15,31,51,.18); }
 #auth-gate .auth-kp-sug button svg{ color:#1e90ff; flex-shrink:0; }
 #auth-gate .auth-kp-sug button span{ display:flex; align-items:baseline; gap:8px; }
 #auth-gate .auth-kp-sug button span:empty{ display:none; }
 #auth-gate .auth-kp-sug button small{ font-size:11.5px; font-weight:500; color:#6b7a90; }
 #auth-gate .auth-kp-sug button b{ font-size:17px; font-weight:700; letter-spacing:.12em; }
-body.dark-mode #auth-gate .auth-keypad .auth-kp-sug button{ background:#3a3a3a; color:#fff; }
+body.dark-mode #auth-gate .auth-kp-sug button{ background:#3a3a3a; border-color:transparent; color:#fff; }
 body.dark-mode #auth-gate .auth-kp-sug button svg{ color:#f2f2f2; }
 body.dark-mode #auth-gate .auth-kp-sug button small{ color:#b0b0b0; }
 

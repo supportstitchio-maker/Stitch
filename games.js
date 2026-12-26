@@ -1320,7 +1320,7 @@ let userPoints = 0;
           const cat = ((typeof POSTER_CATEGORY_OPTIONS !== 'undefined' ? POSTER_CATEGORY_OPTIONS : []).find(o => o[0] === d.businessCategory) || [])[1] || '-';
           const row = (label, value, page) => `<div class="pa-sumrow"><span class="pa-sumlab">${label}</span><span class="pa-sumval">${value}</span><a href="#" onclick="authPosterAppGoTo('${page}'); return false;" class="pa-edit">Edit</a></div>`;
           const ok = v => v ? '<span style="color:#16a34a;">Uploaded</span>' : '<span style="color:#e11d48;">Missing</span>';
-          const selling = d.sellPaid ? (d.paidType === 'both' ? 'Paid courses and spaces' : d.paidType === 'courses' ? 'Paid courses' : 'Paid spaces') : 'Opportunities only';
+          const selling = d.sellPaid ? (d.paidType === 'both' ? 'Paid courses and meetings' : d.paidType === 'courses' ? 'Paid courses' : 'Paid meetings') : 'Opportunities only';
           return `<div style="margin-bottom:16px;">
             ${row('Business', escapeHtml(d.businessName || '-'), 'business')}
             ${row('Category', escapeHtml(cat), 'business')}
@@ -2075,7 +2075,6 @@ let userPoints = 0;
             subscribeToUserNotifications(),
             loadUnreadNotificationsRemote(),
             feedReadyLoads,
-            loadMyClasses(),
             loadCoursesRemote(),
             loadOpportunitiesRemote(),
             glimpsesReadyLoads,
@@ -2089,7 +2088,6 @@ let userPoints = 0;
             subscribeToCoursesRealtime(),
             startCoursesPolling(),
             startOpportunitiesPolling(),
-            subscribeToClassesRealtime(),
             subscribeToCollabMembership(),
             subscribeToFeedActivity(),
             (typeof startFeedPolling === 'function' ? startFeedPolling() : null),
@@ -2304,32 +2302,11 @@ let userPoints = 0;
             countdown.textContent = ' Resend in 0:' + String(Math.min(59, authResendSecondsLeft)).padStart(2, '0');
           }
         }
-        // In-app number pad for the verify page: fills the six boxes without opening the phone keyboard
-        // "Done" key (bottom-right of the number pad): same as the old Verify & Continue button
+        // All six digits are in: same as pressing Verify & Continue
         function authKeypadDone(){
           if (typeof authSubmittingVerify !== 'undefined' && authSubmittingVerify) return;
           const f = document.querySelector('#auth-panel-verify form');
           if (f && f.requestSubmit) f.requestSubmit(); else if (f) authSubmitVerify({ preventDefault(){} });
-        }
-        function authKeypadPress(key){
-          if (typeof authSubmittingVerify !== 'undefined' && authSubmittingVerify) return;
-          const boxes = [0,1,2,3,4,5].map(i => document.getElementById('auth-otp-' + i));
-          if (boxes.some(b => !b || b.disabled)) return;
-          const err = document.getElementById('auth-verify-error');
-          if (err) err.classList.remove('show');
-          if (key === 'del') {
-            let last = -1;
-            boxes.forEach((b, i) => { if (b.value) last = i; });
-            if (last >= 0) { boxes[last].value = ''; boxes[last].focus(); }
-            return;
-          }
-          const next = boxes.findIndex(b => !b.value);
-          if (next === -1) return;
-          boxes[next].value = key;
-          const after = boxes[Math.min(next + 1, 5)];
-          if (after) after.focus();
-          // all six boxes filled: verify straight away
-          if (boxes.every(b => b.value)) setTimeout(authKeypadDone, 150);
         }
         // Wrong code: the boxes shake, then clear so the next try can start right away
         function authOtpShake(){
@@ -2343,20 +2320,13 @@ let userPoints = 0;
             const first = document.getElementById('auth-otp-0'); if (first) first.focus();
           }, 520);
         }
-        // The on-screen number pad is for phones only. On a computer (wide screen + mouse) the six boxes
-        // take the real keyboard, like before.
-        function authApplyOtpInputMode(){
-          let desk = false;
-          try { desk = window.matchMedia('(min-width:700px) and (hover:hover) and (pointer:fine)').matches; } catch (e) {}
-          for (let i = 0; i < 6; i++) {
-            const el = document.getElementById('auth-otp-' + i);
-            if (!el) continue;
-            el.readOnly = !desk && i !== 0; // first box stays editable so the phone can autofill the emailed code into it
-            el.setAttribute('inputmode', desk ? 'numeric' : 'none');
-          }
+        // The code page uses the phone's own number keyboard: that is where iPhone ("From Mail") and Android offer the emailed
+        // code. They only offer it on the first box, so while nothing is typed yet a tap on any box goes there.
+        function authOtpFocus(e, idx){
+          const first = document.getElementById('auth-otp-0');
+          if (idx > 0 && first && !first.value && !first.disabled) { first.focus(); return; }
+          try { if (e.target.value) e.target.select(); } catch (x) {}
         }
-        authApplyOtpInputMode();
-        window.addEventListener('resize', authApplyOtpInputMode);
 
         // Fills the six boxes from a string of digits (autofill from the phone, or paste). A full 6-digit
         // code is submitted straight away.
@@ -2387,7 +2357,7 @@ let userPoints = 0;
             say('Copy the code from your email first');
           }
         }
-        // Code suggestion above the number pad, like a phone keyboard's suggestion bar: once the phone has allowed this app
+        // Code suggestion under the boxes, like a phone keyboard's suggestion bar: once the phone has allowed this app
         // to read what you copy, the code you copied from the email shows there ("482913") and one tap fills the boxes.
         // Until then it says "Paste code" (the first tap asks the phone once).
         let authSugCode = '';
@@ -2413,13 +2383,13 @@ let userPoints = 0;
         }
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') authSugRefresh(); });
         // The suggestion only shows once there is a code to show. The phone has to allow reading what you copy first, and it
-        // can only ask after a tap, so the first tap on the code page (a box, a number key, anywhere) asks once.
+        // can only ask after a tap, so the first tap on the code page (a box, anywhere) asks once.
         let authSugAsked = false;
         document.addEventListener('pointerdown', async (e) => {
           if (authSugAsked) return;
           const panel = document.getElementById('auth-panel-verify');
           if (!panel || !panel.classList.contains('active')) return;
-          if (!e.target.closest('#auth-panel-verify, #auth-keypad')) return;
+          if (!e.target.closest('#auth-panel-verify')) return;
           authSugAsked = true;
           try {
             if (navigator.permissions) { const st = await navigator.permissions.query({ name: 'clipboard-read' }); if (st.state !== 'prompt') { authSugRefresh(); return; } }
@@ -2432,6 +2402,7 @@ let userPoints = 0;
         function authOtpInput(e, idx){
           const raw = e.target.value.replace(/[^0-9]/g, '');
           // Autofill (e.g. "From Mail" / Google autofill) drops the whole code into one box
+          if (raw.length === 2 && e.inputType === 'insertText') { e.target.value = raw.slice(-1); const n2 = document.getElementById('auth-otp-1'); if (n2) n2.focus(); return; }
           if (raw.length > 1) { authOtpFill(raw); return; }
           const val = raw.slice(0, 1);
           e.target.value = val;
@@ -2976,8 +2947,6 @@ let userPoints = 0;
           const verifyBtn = document.querySelector('#auth-panel-verify .auth-cta');
           const verifyBtnOriginalText = verifyBtn ? verifyBtn.textContent : '';
           if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.style.opacity = '0.6'; verifyBtn.textContent = 'Verifying...'; }
-          const keypadDone = document.querySelector('#auth-keypad .auth-keypad-done');
-          if (keypadDone) { keypadDone.disabled = true; keypadDone.style.opacity = '0.5'; }
           try {
             let error;
             ({ error } = await sb.auth.verifyOtp({
@@ -3007,7 +2976,6 @@ let userPoints = 0;
             authSubmittingVerify = false;
             for (let i = 0; i < 6; i++) { const el = document.getElementById('auth-otp-' + i); if (el) el.disabled = false; }
             if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.style.opacity = ''; verifyBtn.textContent = verifyBtnOriginalText || 'Verify & Continue'; }
-            if (keypadDone) { keypadDone.disabled = false; keypadDone.style.opacity = ''; }
           }
         }
         // Decides whether the signed-in account still has to go through sign-up/onboarding
@@ -3304,7 +3272,7 @@ let userPoints = 0;
         }
         function infoFaq(){
           const cats = (typeof helpFAQData !== 'undefined' ? helpFAQData : []).map(c => ({ name: c.category, items: c.items.map(i => [i.q, i.a]) }));
-          if (cats[0]) cats[0].items.push(['How do study groups work?', 'Anyone in a space can start or lead a group. No admin has to approve it.']);
+          if (cats[0]) cats[0].items.push(['How do study groups work?', 'Start a collaboration in Messages and add the people you study with. Inside it you can make groups, set assignments and quizzes, and share files.']);
           if (cats[1]) cats[1].items.push(["Why didn't my upload make anything?", 'It usually means the file looked like a copy of something you already uploaded. Try again with the original file.']);
           return cats;
         }

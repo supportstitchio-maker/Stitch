@@ -1025,7 +1025,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         // someone has applied to post (pending or approved) without ticking the paid-courses box
         function openPaidSellerApplicationForm(){
           if (isCurrentUserAdmin()) { openAppAlertModal('Admins can already create paid courses.'); return; }
-          if (currentUserPaidSellerRequested) { openAppAlertModal(`Your request to sell paid courses and spaces is with an admin -- you'll hear back within ${PAID_SELLER_APPROVAL_HOURS} hours.`); return; }
+          if (currentUserPaidSellerRequested) { openAppAlertModal(`Your request to sell paid courses is with an admin -- you'll hear back within ${PAID_SELLER_APPROVAL_HOURS} hours.`); return; }
           resetPosterAppDraft();
           posterAppDraft.intent = 'post';
           posterAppDraft.sellPaid = true;
@@ -1085,7 +1085,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         const PAID_SELLER_MIN_PLAN_WORDS = 15;
         // The paid-seller questions, in order
         const PAID_SELLER_STAGES = ['paidtype', 'paidplan', 'paidprice', 'paidpay', 'paidpayout', 'paidconfirm'];
-        const PAID_TYPE_OPTIONS = [['courses', 'Paid courses', 'money'], ['meetings', 'Paid live spaces / meetings', 'video'], ['both', 'Both', 'grid']];
+        const PAID_TYPE_OPTIONS = [['courses', 'Paid courses', 'money'], ['meetings', 'Paid live meetings', 'video'], ['both', 'Both', 'grid']];
         const PAID_PRICE_OPTIONS = [['under50', 'Under GH₵50', 'tagOutline'], ['50-200', 'GH₵50 – 200', 'tagOutline'], ['200-500', 'GH₵200 – 500', 'tagOutline'], ['500plus', 'GH₵500+', 'tagOutline'], ['unsure', 'Not sure yet', 'helpCircleOutline']];
         const PAID_PAYOUT_OPTIONS = [['momo', 'Mobile money', 'phoneMoneyOutline'], ['bank', 'Bank account', 'bankOutline']];
         function paidOptionLabel(list, key){ const hit = list.find(([k]) => k === key); return hit ? hit[1] : ''; }
@@ -1109,7 +1109,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         // What the person wants to post, one list for opportunities and for courses / paid spaces
         const POSTER_PLAN_GROUPS = [
           { title: 'Opportunities', items: [['jobs','Jobs','briefcase'],['internships','Internships','graduateOutline'],['scholarships','Scholarships','trophy'],['parttime','Part-time','clock'],['others','Others','plus']] },
-          { title: 'Courses and spaces', items: [['freecourses','Free courses','book'],['paidcourses','Paid courses','tagOutline'],['paidclasses','Paid live spaces','users'],['paidmeetings','Paid meetings','video'],['paidsessions','1:1 sessions','search']] }
+          { title: 'Courses and live classes', items: [['freecourses','Free courses','book'],['paidcourses','Paid courses','tagOutline'],['paidclasses','Paid live classes','users'],['paidmeetings','Paid meetings','video'],['paidsessions','1:1 sessions','search']] }
         ];
         const POSTER_PLAN_PAID_KEYS = ['paidcourses','paidclasses','paidmeetings','paidsessions'];
         function posterPlanLabel(key){
@@ -1178,7 +1178,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           if (i >= 0) { posterAppStageIdx = i; posterAppRenderStage(); }
         }
         function posterAppHeaderTitle(){
-          return posterAppPaidOnlyApproved() ? 'Paid courses & spaces' : 'Apply to post';
+          return posterAppPaidOnlyApproved() ? 'Paid courses' : 'Apply to post';
         }
         function setPosterAppSellPaid(checked){
           posterAppDraft.sellPaid = !!checked;
@@ -1240,7 +1240,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           if (stage === 'iddoc') return 'Submit a government-issued ID from any country';
           if (stage === 'selfie') return "A quick live selfie so we can confirm it's really you";
           if (stage === 'paidchoice') return 'Will you also be posting paid courses and paid meetings?';
-          if (stage === 'paidtype') return 'Are you selling courses, paid live spaces or meetings, or both?';
+          if (stage === 'paidtype') return 'Are you selling courses, live meetings, or both?';
           if (stage === 'paidplan') return 'Tell us exactly what you will post';
           if (stage === 'paidprice') return 'Roughly what will most of your listings cost?';
           if (stage === 'paidpay') return 'Payment plan and withdrawals';
@@ -1256,7 +1256,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           if (stage === 'selfie') return "We automatically check that this is a live photo and that it matches your ID -- an admin still reviews everything.";
           if (stage === 'paidchoice') return 'Tick the box if yes. If not, you can apply later from \"Sell courses\" in the Career Space menu.';
           if (stage === 'paidplan') return `What topics will you teach, who is it for, and what will students walk away with? At least ${PAID_SELLER_MIN_PLAN_WORDS} words.`;
-          if (stage === 'paidprice') return 'Just a ballpark -- you set the real price on each course or space, and you can change it later.';
+          if (stage === 'paidprice') return 'Just a ballpark -- you set the real price on each course, and you can change it later.';
           if (stage === 'paidpayout') return "You'll add the actual mobile money number or bank details later, when you make your first withdrawal. Nothing to enter now.";
           return '';
         }
@@ -1350,7 +1350,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
                   ${row(`Students pay online. Your earnings go into your Stittch wallet. ${PAID_SELLER_SCHEDULE_TEXT}`)}
                   ${row(`The minimum withdrawal is <b>${PAID_SELLER_MIN_WITHDRAWAL}</b>.`)}
                   ${row(`Withdrawals are reviewed and <b>approved within ${PAID_SELLER_APPROVAL_HOURS} hours</b>, then sent to your mobile money or bank account.`)}
-                  ${row(`If a space is reported, Stittch can pause it and hold payouts while we look into it.`)}
+                  ${row(`If a course is reported, Stittch can pause it and hold payouts while we look into it.`)}
                 </ul>
               </div>`;
           }
@@ -1587,7 +1587,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             await savePaidSellerAnswers(sb, user);
             notifyAllAdminsRemote({
               type: 'paid_seller_application',
-              title: 'New paid courses & spaces request',
+              title: 'New paid courses request',
               message: `${(typeof profileData !== 'undefined' && profileData.name) || 'A user'} wants to sell paid courses and meetings. Selling: ${paidOptionLabel(PAID_TYPE_OPTIONS, posterAppDraft.paidType) || 'n/a'}. Plan: ${(posterAppDraft.paidPlan || '').trim().slice(0, 200)}`,
             });
             return true;
@@ -1623,7 +1623,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           closeOverlay();
           openAppAlertModal(
             paidOnlyApproved
-              ? `Thanks! Your request to sell paid courses and spaces is with an admin -- you'll receive an update within ${PAID_SELLER_APPROVAL_HOURS} hours.`
+              ? `Thanks! Your request to sell paid courses is with an admin -- you'll receive an update within ${PAID_SELLER_APPROVAL_HOURS} hours.`
               : posterAppDraft.intent === 'post'
                 ? "Thanks! Your application is with an admin for review -- you'll receive an update within 72 hours."
                 : "You're all set to explore Career Space."
@@ -2041,16 +2041,8 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         // Delivers a notifications row into local notifData (see addNotif in overlays.js).
         function deliverRemoteNotification(row){
           if (!row || typeof addNotif !== 'function') return;
-          // Silent signal: this account left a space on another device, so drop it here too (no notice shown)
-          if (row.type === 'class_left') {
-            try {
-              const cid = (row.metadata && row.metadata.class_id) || row.job_id;
-              if (cid && typeof applyRemoteClassDelete === 'function') applyRemoteClassDelete({ old: { id: cid }, selfLeft: true });
-              const sb = getSupabaseClient();
-              if (sb && row.id != null) sb.from(NOTIFICATIONS_TABLE).delete().eq('id', row.id).then(() => {}, () => {});
-            } catch (e) {}
-            return;
-          }
+          // Old silent signal from Spaces (gone now): never shown as a notice
+          if (row.type === 'class_left') return;
           const iconByType = {
             application_message: 'comment',
             interview_scheduled: 'calendar',
@@ -2096,18 +2088,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
               studyReminders.push({ id: rid, title: 'Interview: ' + (md.jobTitle || 'your interview'), type: 'Interview', date: md.date, time: md.time, lead: 60 });
               if (typeof queueSaveUserState === 'function') queueSaveUserState();
             }
-          }
-          // Approved into a space: load it into the Spaces list now
-          if (row.type === 'class_join_approved') {
-            try {
-              Promise.resolve(typeof loadMyClasses === 'function' ? loadMyClasses() : null).then(() => {
-                if (typeof currentTab !== 'undefined' && currentTab === 2 && !currentOverlayKind) {
-                  const el = document.getElementById('study-content');
-                  if (el && typeof studyContent === 'function') el.innerHTML = studyContent();
-                  else if (typeof renderStudy === 'function') renderStudy();
-                }
-              });
-            } catch (e) {}
           }
           addNotif({
             id: 'srv-notif-' + row.id,
@@ -3408,23 +3388,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           let overview = ''; try { overview = dashboardCoursesOverviewHTML(mine); } catch (e) {}
           return dashboardAnalyticsSectionHTML('Your courses', 'How learners are moving through them. Tap a course for its full page.', blocks + overview);
         }
-        function dashboardSpaceCardsHTML(){
-          if (typeof myClasses === 'undefined' || typeof classAnalytics !== 'function') return '';
-          const mine = myClasses.filter(c => c.role === 'teacher' && !c.isCourse);
-          if (!mine.length) return '';
-          const blocks = mine.map((cls, i) => {
-            let A; try { A = classAnalytics(cls); } catch (e) { return ''; }
-            const letters = ['A', 'B', 'C', 'D', 'F'];
-            return `
-              <div style="padding:${i ? '18px' : '2px'} 0 4px;${i ? 'border-top:1px solid #f3f4f6;' : ''}">
-                <div class="font-semibold text-sm truncate" style="color:${NAVY};">${escapeHtml(cls.name || 'Space')}</div>
-                ${dashboardStatRowHTML([[A.joined.length, 'Members'], [A.average === null ? '-' : A.average + '%', 'Average score', ROYAL], [A.completion === null ? '-' : A.completion + '%', 'Work handed in', '#1e90ff']])}
-                ${A.ranked.length ? `<div class="text-[11px] text-gray-400" style="margin-bottom:4px;">Grade spread</div>${insightsBarChartHTML(letters, letters.map(l => A.dist[l] || 0), '#1e90ff')}` : '<div class="text-xs text-gray-400">Charts appear once work is graded.</div>'}
-              </div>`;
-          }).join('');
-          let overview = ''; try { overview = dashboardSpacesOverviewHTML(mine); } catch (e) {}
-          return dashboardAnalyticsSectionHTML('Your spaces', 'Scores and hand-ins across the spaces you run.', blocks + overview);
-        }
         // One chart with a title and a short plain-language description above it
         function dashboardChartBlockHTML(title, desc, inner){
           return `<div style="margin:18px 0 6px;">
@@ -3473,20 +3436,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           return dashboardChartBlockHTML('Where all your learners are', 'Every learner across all of your courses, grouped by how far along they are.', pie)
                + dashboardChartBlockHTML('Reach vs. progress', 'Each dot is a course. Dots further right have more learners, and dots higher up have learners who are further through the content.', scatter);
         }
-        function dashboardSpacesOverviewHTML(mine){
-          const all = mine.map(cls => { try { return { cls, A: classAnalytics(cls) }; } catch (e) { return null; } }).filter(Boolean);
-          const dist = { A: 0, B: 0, C: 0, D: 0, F: 0 };
-          all.forEach(x => ['A', 'B', 'C', 'D', 'F'].forEach(l => { dist[l] += x.A.dist[l] || 0; }));
-          const pie = actPieHTML([
-            { label: 'A', value: dist.A, color: ROYAL }, { label: 'B', value: dist.B, color: '#1e90ff' },
-            { label: 'C', value: dist.C, color: '#7cc4ff' }, { label: 'D', value: dist.D, color: '#7c8cf5' },
-            { label: 'F', value: dist.F, color: '#cdd5e2' },
-          ], 'Grades will show up here once work is graded.');
-          const pts = all.filter(x => x.A.average !== null).map(x => ({ x: x.A.joined.length, y: x.A.average, size: 14, color: ROYAL, tip: (x.cls.name || 'Space') + ': ' + x.A.joined.length + ' members, ' + x.A.average + '% average' }));
-          const scatter = actScatterHTML(pts, { xLeft: 'Smaller', xRight: 'Larger', yMax: '100%', empty: 'Spaces will be plotted here once some work is graded.' });
-          return dashboardChartBlockHTML('How students are grading', 'The letter grades earned by students across every space you run.', pie)
-               + dashboardChartBlockHTML('Size vs. average score', 'Each dot is a space. Further right means more members, higher up means a better average score.', scatter);
-        }
         function dashboardAnalyticsHTML(){
           let activity = '';
           // Draw the activity charts in the app's blues, then put the original colours back
@@ -3498,16 +3447,14 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           }
           catch (e) { console.warn('Dashboard activity failed:', e); }
           finally { Object.assign(ACT_COLORS, savedColors); actDescMode = false; }
-          let courses = '', spaces = '';
+          let courses = '';
           try { courses = dashboardCourseCardsHTML(); } catch (e) {}
-          try { spaces = dashboardSpaceCardsHTML(); } catch (e) {}
           return `
             <div class="dash-flat op-pg" style="margin-top:34px;">
               <div class="op-title">Analytics</div>
-              <div class="text-xs" style="color:#6b7280;line-height:1.55;margin-top:6px;">Everything you do on Stittch, charted in one place: how your posts perform, how your courses and spaces are going, and how your time and money are spent.</div>
+              <div class="text-xs" style="color:#6b7280;line-height:1.55;margin-top:6px;">Everything you do on Stittch, charted in one place: how your posts perform, how your courses are going, and how your time and money are spent.</div>
               ${dashboardAnalyticsSectionHTML('Your activity', 'Posts, reactions, profile views, jobs and time on Stittch.', activity)}
               ${courses}
-              ${spaces}
             </div>`;
         }
 
@@ -10816,8 +10763,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             reposts: myPosts.reduce((s,p)=>s+(p.reposts||0),0), shares: myPosts.reduce((s,p)=>s+(p.shares||0),0),
             glimpseViews: myGlimpses.reduce((s, g) => s + (g.viewers ? g.viewers.length : 0), 0),
             glimpsesPosted: myGlimpses.filter(g => !g.failed).length,
-            classesCreated: myClasses.filter(c => c.role === 'teacher').length,
-            classesJoined: myClasses.filter(c => c.role !== 'teacher').length,
             jobs, appliedJobs, posted: jobs.filter(j => j.mine).length, saved: jobs.filter(j => j.saved).length,
             tracked, succ, fail, prog,
             reqOk, reqPending, reqFail, sent, received: D.received || [],
@@ -11043,7 +10988,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
 
           // ---- one short paragraph about this section and this document, before the numbers and
           // charts ----
-          const intro = 'My Activity is your personal summary of how you use Stittch: the posts you share and the reactions and comments they earn, who views your profile and Glimpses, your spaces, opportunities and network, your payments, and the time you spend in the app. '
+          const intro = 'My Activity is your personal summary of how you use Stittch: the posts you share and the reactions and comments they earn, who views your profile and Glimpses, your courses, opportunities and network, your payments, and the time you spend in the app. '
             + 'This document is a snapshot saved on the date above, so every number reflects your account at that moment and will change as you keep using Stittch. '
             + 'The tiles and charts that follow turn those numbers into pictures, so you can see at a glance what your audience responds to and where to focus next.';
           color('#4b5563'); font(9, false);
@@ -11193,15 +11138,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           section(C.pink, 'Profile and Glimpse views', 'Who is looking at you', 85);
           tiles([{ v: A.views.length, l: 'Profile views', c: C.pink }, { v: A.glimpseViews, l: 'Glimpse views', c: C.purple }, { v: A.glimpsesPosted, l: 'Glimpses posted', c: C.cyan }]);
           lines(wk.labels, [{ name: 'Profile views', color: C.pink, values: wV }]);
-
-          // ---- classes ----
-          section(C.green, 'Spaces', 'Created vs joined', 55);
-          pie([{ label: 'Created', value: A.classesCreated, color: C.blue }, { label: 'Joined', value: A.classesJoined, color: C.green }], 'Create or join a space and it shows up here.');
-          if (myClasses.length) {
-            font(9, false);
-            myClasses.forEach(c => { ensure(6); fill(c.role === 'teacher' ? C.blue : C.green); doc.circle(M + 1.5, y + 0.8, 1.2, 'F'); color('#374151'); doc.text(clip(c.name || c.title || 'Space', CW - 40), M + 6, y + 2); color('#9ca3af'); doc.text(c.role === 'teacher' ? 'Created' : 'Joined', M + CW, y + 2, { align: 'right' }); y += 6; });
-            y += 3;
-          }
 
           // ---- opportunities ----
           section(C.amber, 'Opportunities', 'What you posted, interacted with and how your applications went', 110);
@@ -11451,11 +11387,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                 </div>
                 ${insightsLineChartHTML(wk.labels, [{ name: 'Profile views', color: ACT_COLORS.pink, values: wViews, area: true }])}
                 ${A.viewsMissing ? `<div class="text-[11px] text-gray-400" style="margin-top:8px;">Profile views start counting once view tracking is switched on for your account.</div>` : ''}`)}
-
-              ${actSectionHTML(ACT_COLORS.green, 'Spaces', 'Created vs joined', actPieHTML([
-                { label: 'Created', value: A.classesCreated, color: ACT_COLORS.blue },
-                { label: 'Joined', value: A.classesJoined, color: ACT_COLORS.green },
-              ], 'Create or join a space and it shows up here.'))}
 
               ${actSectionHTML(ACT_COLORS.amber, 'Opportunities', 'What you posted, interacted with and how your applications went', `
                 <div class="text-xs font-semibold text-gray-600" style="margin-bottom:8px;">Posted vs interacted with</div>

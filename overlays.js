@@ -1,4 +1,4 @@
-const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'newMeeting', 'meetingCreated', 'meetingJoin', 'tagPeoplePicker', 'aiClass', 'conversation', 'addToCall', 'incomingCall', 'incomingLectureCall', 'joinClassroom', 'classPaymentConfirm', 'createClassroom', 'classDetail', 'inviteStudents', 'inviteCoTeacher', 'newAnnouncement', 'scheduleLecture', 'classworkCreateMenu', 'newClasswork', 'newQuiz', 'newPoll', 'classworkDetail', 'classSettings', 'editClass', 'studyTimetable', 'studyReminders', 'classAnnouncements', 'classNotifications', 'profileMenu', 'profileQR', 'newMessage', 'myContacts', 'newCollaboration', 'profileAnalytics', 'careerAnalytics', 'careerMenu', 'notifications', 'notificationSettings', 'savedItems', 'blockedAccounts', 'payments', 'termsOfService', 'privacyPolicy', 'helpCenter', 'contactUs', 'reportIssue', 'practiceTests', 'examTake', 'jobDetail', 'reportOpportunity', 'jobApply', 'jobDashboard', 'posterDashboard', 'postOpportunity', 'courseDetail', 'courseItemDetail', 'courseEnroll', 'coursePeople', 'courseAnalytics', 'newCourse', 'creatorWallet', 'creatorWithdraw', 'reportClass', 'receipts', 'courseAddModule', 'courseAddItemPage', 'courseAddResource', 'personProfile', 'personProfileQR', 'personNetwork', 'postFeed', 'careerStart', 'careerMatches', 'careerAutoApply', 'careerSubscription', 'careerSaved', 'careerDocuments', 'careerNotifications', 'careerPreferences', 'careerCancelReason', 'careerCancelDetail', 'careerMatching', 'myFullProfile', 'forwardMessage'];
+const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'newMeeting', 'meetingCreated', 'meetingJoin', 'tagPeoplePicker', 'aiClass', 'conversation', 'addToCall', 'incomingCall', 'incomingLectureCall', 'scheduleLecture', 'studyTimetable', 'studyReminders', 'classAnnouncements', 'profileMenu', 'profileQR', 'newMessage', 'myContacts', 'newCollaboration', 'profileAnalytics', 'careerAnalytics', 'careerMenu', 'notifications', 'notificationSettings', 'savedItems', 'blockedAccounts', 'payments', 'termsOfService', 'privacyPolicy', 'helpCenter', 'contactUs', 'reportIssue', 'practiceTests', 'examTake', 'jobDetail', 'reportOpportunity', 'jobApply', 'jobDashboard', 'posterDashboard', 'postOpportunity', 'courseDetail', 'courseItemDetail', 'courseEnroll', 'coursePeople', 'courseAnalytics', 'newCourse', 'creatorWallet', 'creatorWithdraw', 'reportClass', 'receipts', 'courseAddModule', 'courseAddItemPage', 'courseAddResource', 'personProfile', 'personProfileQR', 'personNetwork', 'postFeed', 'careerStart', 'careerMatches', 'careerAutoApply', 'careerSubscription', 'careerSaved', 'careerDocuments', 'careerNotifications', 'careerPreferences', 'careerCancelReason', 'careerCancelDetail', 'careerMatching', 'myFullProfile', 'forwardMessage'];
         const overlayBackAction = {
           classAnnouncements: (fromPopState) => noticeBoardBack(fromPopState === true),
           // Phone back on the meeting pages steps back one page instead of leaving to the inbox
@@ -6,21 +6,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             if (typeof meetingKindFromMeetings !== 'undefined' && meetingKindFromMeetings) { if (fromPopState) overlayHistoryPushed = false; openCreateMenu(); return; }
             closeOverlay(fromPopState);
           },
-          // Phone back on the announcement composer returns to the Stream page instead of leaving to the feed
-          newAnnouncement: (fromPopState) => { if (fromPopState) overlayHistoryPushed = false; discardAnnouncementDraft(); },
           meetingCreated: (fromPopState) => { if (fromPopState) overlayHistoryPushed = false; openCreateMenu(); },
           newMeeting: (fromPopState) => { if (fromPopState) overlayHistoryPushed = false; if (typeof meetingInline !== 'undefined' && meetingInline) { meetingInline = false; closeOverlay(fromPopState); if (typeof renderInboxTab === 'function') renderInboxTab(); return; } openOverlay('meetingKind'); },
-          // Phone back on People / Class profile / My class report returns to the class page instead
-          // of leaving the class
-          classDetail: (fromPopState) => {
-            if (typeof CLASS_SUBPAGES !== 'undefined' && CLASS_SUBPAGES.includes(classDetailTab)) {
-              // Stay inside the space: put back the history entry the phone back button just used
-              if (fromPopState) { try { history.pushState({ stitchOverlay: 'classDetail' }, ''); } catch (e) {} }
-              classSubPageBack();
-              return;
-            }
-            closeOverlay(fromPopState);
-          },
           courseDetail: (fromPopState) => {
             // Going back into another overlay after the browser already popped this one's history
             // entry: clear the flag so the next overlay pushes a fresh entry of its own
@@ -62,7 +49,6 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           careerStart: (fromPopState) => careerStartBack(fromPopState),
           careerMatching: (fromPopState) => { if (typeof clearCareerMatchingTimers === 'function') clearCareerMatchingTimers(); closeOverlay(fromPopState); },
           conversation: (fromPopState) => { if (typeof closeConversationOverlay === 'function') closeConversationOverlay(fromPopState); else closeOverlay(fromPopState); },
-          classPaymentConfirm: () => cancelClassPaymentConfirm(),
         };
         const modalBackStack = [];
         // ---- Modal back-button (history) handling ----
@@ -103,8 +89,6 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         let overlayHistoryPushed = false;
 
         let noticeBoardMenuOpen = false;
-        let joinClassMenuOpen = false;
-        let createClassMenuOpen = false;
 
 
 
@@ -112,18 +96,6 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function toggleNoticeBoardMenu(){
           noticeBoardMenuOpen = !noticeBoardMenuOpen;
           renderClassAnnouncementsTab();
-        }
-        function toggleJoinClassMenu(){
-          joinClassMenuOpen = !joinClassMenuOpen;
-          document.getElementById('overlay').innerHTML = joinClassroomHTML();
-        }
-        function toggleCreateClassMenu(){
-          createClassMenuOpen = !createClassMenuOpen;
-          document.getElementById('overlay').innerHTML = createClassroomHTML();
-        }
-        function toggleClassDetailMenu(){
-          classDetailMenuOpen = !classDetailMenuOpen;
-          document.getElementById('overlay').innerHTML = classDetailHTML();
         }
 
         function activeNavBarHeight(){
@@ -362,13 +334,6 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           else if (kind === 'addToCall') ov.innerHTML = addToCallHTML();
           else if (kind === 'incomingCall') ov.innerHTML = incomingCallHTML();
           else if (kind === 'incomingLectureCall') ov.innerHTML = incomingLectureCallHTML();
-          else if (kind === 'joinClassroom') ov.innerHTML = joinClassroomHTML();
-          else if (kind === 'classPaymentConfirm') ov.innerHTML = classPaymentConfirmHTML();
-          else if (kind === 'createClassroom') ov.innerHTML = createClassroomHTML();
-          else if (kind === 'classDetail') ov.innerHTML = classDetailHTML();
-          else if (kind === 'inviteStudents') ov.innerHTML = inviteStudentsHTML();
-          else if (kind === 'inviteCoTeacher') ov.innerHTML = inviteCoTeacherHTML();
-          else if (kind === 'newAnnouncement') ov.innerHTML = newAnnouncementHTML();
           else if (kind === 'scheduleLecture') ov.innerHTML = scheduleLectureHTML();
           else if (kind === 'lectureCall') {
             inLectureCall = true;
@@ -376,17 +341,9 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             if (rightPanelMode === 'notebook') renderRightPanelBody();
             else if (window.innerWidth >= 1100) openRightPanel('notebook');
           }
-          else if (kind === 'classworkCreateMenu') ov.innerHTML = classworkCreateMenuHTML();
-          else if (kind === 'newClasswork') ov.innerHTML = newClassworkHTML();
-          else if (kind === 'newQuiz') ov.innerHTML = newQuizHTML();
-          else if (kind === 'newPoll') ov.innerHTML = newPollHTML();
-          else if (kind === 'classworkDetail') ov.innerHTML = classworkDetailHTML();
-          else if (kind === 'classSettings') ov.innerHTML = classSettingsHTML();
-          else if (kind === 'editClass') ov.innerHTML = editClassHTML();
           else if (kind === 'studyTimetable') ov.innerHTML = studyTimetableHTML();
           else if (kind === 'studyReminders') ov.innerHTML = studyRemindersHTML();
           else if (kind === 'classAnnouncements') { renderClassAnnouncementsTab(); openRightPanel('pinned'); }
-          else if (kind === 'classNotifications') ov.innerHTML = classNotificationsHTML();
           else if (kind === 'profileMenu') ov.innerHTML = profileMenuHTML();
           else if (kind === 'profileQR') { ov.innerHTML = profileQRHTML(); initProfileQRCode(); }
           else if (kind === 'newMessage') { newMessageSearchActive = false; newMessageSearchQuery = ''; ov.innerHTML = newMessageHTML(); }
@@ -850,34 +807,6 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         }
 
         // ---- Join/Create class forms ----
-        function classDetailMenuDropdown(isTeacher){
-          const rows = [
-            { onclick: "toggleClassDetailMenu(); openOverlayFrom('classDetail', 'classNotifications')", icon: 'bell', label: 'Notifications' },
-            { onclick: "toggleClassDetailMenu(); classDetailSwitchTab('people')", icon: 'users', label: 'People' },
-            { onclick: "toggleClassDetailMenu(); openClassMessages()", icon: 'comment', label: 'Messages' + (typeof classMsgUnreadTotal === 'function' && classMsgUnreadTotal() ? ' (' + classMsgUnreadTotal() + ')' : '') },
-            isTeacher
-              ? { onclick: "toggleClassDetailMenu(); classDetailSwitchTab('profile')", icon: 'chart', label: 'Space profile' }
-              : { onclick: "toggleClassDetailMenu(); classDetailSwitchTab('report')", icon: 'doc', label: 'My space report' }
-          ];
-          if (isTeacher) {
-            rows.push({ onclick: 'toggleClassDetailMenu(); openEditClass()', icon: 'edit', label: 'Edit space' });
-            rows.push({ onclick: 'toggleClassDetailMenu(); confirmDeleteCurrentClass()', icon: 'trash', label: 'Delete space', cls: 'text-red-500' });
-          } else {
-            rows.push({ onclick: 'toggleClassDetailMenu(); confirmLeaveCurrentClass()', icon: 'back', label: 'Leave space', cls: 'text-red-500' });
-          }
-          return classMenuSheetHTML('toggleClassDetailMenu', rows);
-        }
-        function classDetailHeaderHTML(title, isTeacher){
-          return `
-            <div class="w-full px-5 relative" style="padding-top:var(--top-safe-pad);padding-bottom:calc(0.75rem + 10px);">
-              <div class="flex items-center justify-between">
-                <button onclick="if(window.wsConfirmExitSpace){wsConfirmExitSpace()}else{openLeaveClassModal(function(){closeOverlay();switchTab(3)}, 'Leave this space?', 'Leave this space? You can join anytime from Messages.')}" title="Leave space" class="hdr-circ">${gradIcon(IconBold('back','w-5 h-5'))}</button>
-                <h1 class="nm-wrap nm-left text-base font-bold font-display" style="flex:1 1 0;min-width:0;margin:0 12px;text-align:left;"><span class="nm-inner grad-text">${escapeHtml(title)}</span></h1>
-                <button onclick="toggleClassDetailMenu()" class="hdr-circ">${gradIcon(Icon('menuDrop','w-6 h-6'))}</button>
-              </div>
-              ${classDetailMenuOpen ? classDetailMenuDropdown(isTeacher) : ''}
-            </div>`;
-        }
 
         function placeholderDropdownMenu(toggleFnName){
           if (toggleFnName && window.innerWidth < 1100) {
@@ -887,49 +816,6 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             <div class="absolute w-52 bg-white rounded-2xl border border-gray-100 py-2 z-20 menu-dropdown-inset" style="right:1.25rem;top:3.5rem;">
               <div class="px-4 py-2.5 text-sm text-gray-400 menu-item-pill">More options coming soon</div>
             </div>`;
-        }
-
-        function joinClassDropdownMenu(){
-          return classMenuSheetHTML('toggleJoinClassMenu', [
-            { onclick: 'pasteJoinClassCode()', icon: 'clip', label: 'Paste code from clipboard' },
-            { onclick: 'showJoinClassHelp()', icon: 'help', label: 'How do I get a space code?' }
-          ]);
-        }
-
-        function createClassDropdownMenu(){
-          return classMenuSheetHTML('toggleCreateClassMenu', [
-            { onclick: 'resetCreateClassForm()', icon: 'trash', label: 'Clear form', cls: 'text-red-500' },
-            { onclick: 'showCreateClassHelp()', icon: 'help', label: 'What do these fields mean?' }
-          ]);
-        }
-
-        async function pasteJoinClassCode(){
-          if (joinClassMenuOpen) toggleJoinClassMenu();
-          const input = document.getElementById('join-code-input');
-          try {
-            const text = await navigator.clipboard.readText();
-            if (input && text) input.value = text.trim().toUpperCase();
-            if (!text) openAppAlertModal('Your clipboard is empty. Copy a space code first, then try again.');
-          } catch (e) {
-            openAppAlertModal("Couldn't read your clipboard. You may need to allow clipboard access, or just type the code in manually.");
-          }
-        }
-
-        function showJoinClassHelp(){
-          if (joinClassMenuOpen) toggleJoinClassMenu();
-          openAppAlertModal('Ask a moderator or a fellow member already in the space for the space code. It\'s usually 6-8 letters or numbers, shown at the top of the space in their app.');
-        }
-
-        function askResetCreateClassForm(){ openAppConfirmModal('Clear this form?', 'Everything you typed here will be removed.', 'Clear', resetCreateClassForm); }
-        function resetCreateClassForm(){
-          if (createClassMenuOpen) toggleCreateClassMenu();
-          const ids = ['create-name-input','create-section-input','create-subject-input','create-description-input'];
-          ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-        }
-
-        function showCreateClassHelp(){
-          if (createClassMenuOpen) toggleCreateClassMenu();
-          openAppAlertModal('Space Name: what members will see (required).\nSection: an optional label like "Section B" if you teach more than one group.\nSubject: an optional label like "Biology" to help members find the space.');
         }
 
         let selectedMediaItems = [];
@@ -4454,15 +4340,10 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             n.read = true;
             queueSaveUserState();
             refreshNotifBadge();
-            currentClassId = n.classId;
-            if (n.workId && typeof openClassworkDetail === 'function') {
-              openClassworkDetail(n.workId);
-            } else {
-              // Join-request / new-enrollment notices set tab:'people' so tapping them lands straight on
-              // the roster (where Approve/Deny live) instead of the stream
-              classDetailTab = n.tab || 'stream';
-              openOverlay('classDetail');
-            }
+            closeOverlay();
+            // Course sessions open their course; anything older was a space, and that now lives in Collaborations
+            if (String(n.classId).indexOf('course:') === 0 && typeof openCourseDetail === 'function') openCourseDetail(String(n.classId).slice(7));
+            else { switchTab(3); if (typeof inboxFilterTab === 'function') inboxFilterTab('collaborations'); }
             return;
           }
           if (/^cw_/.test(n.type || '') && n.collabId) {
@@ -4854,7 +4735,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function notifCollabStack(n){
           try {
             const cid = n && n.convoId;
-            if (!cid || String(cid).indexOf('collab-') !== 0 || typeof convoMeta === 'undefined') return '';
+            if (!cid || !/^(collab-|c\d{12,}-[0-9a-f]{8,}$)/.test(String(cid)) || typeof convoMeta === 'undefined') return '';
             const m = convoMeta[cid]; if (!m) return '';
             const all = (m.members || []);
             let ppl = all.filter(x => !x.mine);
@@ -5244,7 +5125,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             time: (typeof formatNotifTime === 'function' && n.createdAt) ? formatNotifTime(n.createdAt) : '',
             body: n.body || n.message || '',
             openFn: isCancel ? 'openAdminCancellations()' : (canOpen ? `openNotifTarget('${n.id}')` : ''),
-            openLabel: isCancel ? 'See cancellations' : 'Open space'
+            openLabel: isCancel ? 'See cancellations' : 'Open'
           });
           if ((typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classAnnouncements') || noticeSheetOpen()) renderClassAnnouncementsTab();
         }
@@ -5332,7 +5213,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             </div>` : '';
           return `${nbPills}
                 ${stitchCard}
-                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">' + (sc.k === 'tutor' ? 'No Logoligi notifications yet.' : 'No space announcements yet.') + '</div>'}</div>
+                <div class="nb-list">${classroomNotifs.length ? noticePinnedFirstHTML(classroomNotifs) : '<div class="op-empty">' + (sc.k === 'tutor' ? 'No Logoligi notifications yet.' : 'No announcements yet.') + '</div>'}</div>
                 ${sc.k === 'all' && window.__nbFilter !== 'pinned' && !nbCourseListHTML().includes('op-empty') ? '<div class="op-sec nb-lab">Courses</div>' + nbCourseListHTML() : ''}`;
         }
 

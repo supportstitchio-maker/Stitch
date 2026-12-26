@@ -23,7 +23,7 @@
   function peerName(entry){ try { return entry && entry.userId ? callMemberName(entry.userId) : 'Someone'; } catch (e) { return 'Someone'; } }
   function send(p){ try { sendCallSignal(p); } catch (e) {} }
   function toast(t){ try { callToast(t); } catch (e) { try { LW.toast(t); } catch (e2) {} } }
-  function isCollabId(c){ return /^collab-/.test(String(c || '')); }
+  function isCollabId(c){ return /^(collab-|c\d{12,}-[0-9a-f]{8,}$)/.test(String(c || '')); }
   function can(k){ var c = cid(); return !(window.CW && isCollabId(c)) || CW.allows(c, k); }
   function guard(k){ var c = cid(); if (window.CW && isCollabId(c)) return CW.guard(c, k); return true; }
   function userCan(uid, k){ var c = cid(); if (!(window.CW && isCollabId(c))) return true; return CW.allowsUser(c, k, uid); }

@@ -470,10 +470,9 @@ body.mr.mr.mr .cq-foot .fb[data-step="1"] .flow-pill-back{display:none!important
 body.mr.mr.mr .mr-post .cs-hl:not(#_):not(#__):not(#___),body.mr.mr.mr .mr-post .cs-para:not(#_):not(#__):not(#___){background:none!important;border:0!important;box-shadow:none!important;padding-left:0!important}
 body.mr.mr.mr .career-job-row .b span{font:500 12.5px var(--mn)!important;text-transform:none!important;letter-spacing:0!important;color:var(--mm)}
 body.mr.mr.mr #auth-gate .auth-cp-desk-head:not(#_){display:none!important}
-/* Code page: the sky look, centred over the number pad, and every two boxes are exactly as wide as the key under them */
+/* Code page: the sky look, centred over the phone keyboard */
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .mr-ve{display:none}
-body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-scroll-inner:not(#_){display:flex!important;flex-direction:column!important;justify-content:safe center!important;box-sizing:border-box!important;padding:56px 0 calc(272px + env(safe-area-inset-bottom))!important}
-body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry):has(.auth-kp-sug.on) .auth-scroll-inner:not(#_){padding-bottom:calc(322px + env(safe-area-inset-bottom))!important}
+body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-scroll-inner:not(#_){display:flex!important;flex-direction:column!important;justify-content:safe center!important;box-sizing:border-box!important;padding:56px 0 calc(330px + env(safe-area-inset-bottom))!important}
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-stage:not(#_){margin:0!important;padding:0!important;flex:none!important;min-height:0!important;height:auto!important}
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-card:not(#_){width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important}
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-body:not(#_){padding:0 20px!important;margin:0!important}
@@ -491,9 +490,6 @@ body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .rs-a{display:
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .rs-or{display:none}
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) #auth-resend-btn:not(#_):not(.hidden){display:block;margin:2px auto 0!important;padding:6px 12px!important;color:#1e90ff!important;font-size:14px!important}
 body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) #auth-resend-countdown:not(.hidden){display:block;margin-top:2px;padding:6px 0;font-weight:600}
-body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-keypad:not(#_){background:#fff!important;box-shadow:none!important;border-radius:0!important;padding-left:20px!important;padding-right:20px!important;column-gap:8px!important}
-body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-keypad>button:not(.auth-keypad-del):not(.auth-keypad-done):not(#_){background:#f3f5f8!important;border:0!important;box-shadow:none!important;border-radius:16px!important;color:#101828!important}
-body.mr.mr.mr #auth-gate.auth-verify-mode:not(.auth-verify-entry) .auth-keypad>button:not(.auth-keypad-del):not(.auth-keypad-done):not(#_):active{background:#e6eaf2!important}
 body.mr.mr.mr #auth-gate:has(#auth-panel-complete-profile.active) .auth-head:not(#_){display:none!important}
 body.mr.mr.mr.dark-mode #editProfileModalContent .ep-mhdr .font-display:not(#_){margin-left:18px!important;color:var(--mi)!important;background:none!important;-webkit-text-fill-color:var(--mi)!important}
 body.mr.mr.mr:has(.ws-comp) .ws-dock::before{display:block!important;bottom:0!important;height:calc(env(safe-area-inset-bottom,0px) + 150px)!important;background:linear-gradient(to top,var(--mbg) 62%,transparent)!important}

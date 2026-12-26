@@ -601,7 +601,7 @@
       return '<div class="mr-lib">' + (s.length ? '<label class="mr-srch">' + ic('search', 19) + '<input type="text" placeholder="Search your files" value="' + esc(libQ) + '" oninput="MR.ws.find(this.value)"></label><div class="mr-chips">' + chips.map(function(c){ return '<button type="button" data-f="' + c[0] + '" class="' + (libF === c[0] ? 'on' : '') + '" onclick="MR.ws.filter(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join('') + '</div>' : '') +
         '<div id="mr-lib-rows">' + libRows() + '</div>' +
         '<button type="button" class="mr-drop" onclick="document.getElementById(\'ws-file\').click()">' + ic('upload', 24) + '<b>Add a file to study from</b><small>PDF, Word or PowerPoint</small></button>' +
-        '<div class="mr-two"><button type="button" class="mr-b2" onclick="wsPaste()">Paste notes</button><button type="button" class="mr-b2" onclick="wsPickCourse()">From a space</button></div>' +
+        '<div class="mr-two"><button type="button" class="mr-b2" onclick="wsPaste()">Paste notes</button></div>' +
         '<div class="mr-foot"><button type="button" class="mr-b1" onclick="document.getElementById(\'ws-file\').click()">Upload a file</button></div></div>';
     },
     // Tutor answer: plain text, the files it came from, then what to do next

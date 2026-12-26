@@ -238,27 +238,24 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   window.addEventListener('resize', function(){ sxFabs(); });
   setInterval(function(){ sxFabs(); }, 700);   /* follows pages that open and close without going through the usual functions */
   ['openOverlay', 'closeOverlay', 'switchTab'].forEach(function(n){ var o = window[n]; window[n] = function(){ sxMenuClose(); var r = o.apply(this, arguments); spaceLook(); sxFabs(); return r; }; });
-  /* A space opened from Messages keeps the same page look it has always had */
-  var inSpace = false;
+  /* The Notice Board opened over Messages keeps the study page look */
+  var onBoard = false;
   function spaceLook(){
     var k = attempt(function(){ return currentOverlayKind; }, null), tab = attempt(function(){ return currentTab; }, 0), sh = $('app-shell'); if (!sh) return;
-    if (k === 'classDetail' || k === 'classAnnouncements') inSpace = true; else if (!k || k === 'conversation' || k === 'notifications' || k === 'examTake') inSpace = false;
-    if (tab === 3) sh.classList.toggle('classroom-active', inSpace);
-    /* phones: courses count as Opportunities and spaces as Messages in the bottom bar */
-    window.__navFor2 = inSpace ? 3 : 1;
+    if (k === 'classAnnouncements') onBoard = true; else if (!k || k === 'conversation' || k === 'notifications' || k === 'examTake') onBoard = false;
+    if (tab === 3) sh.classList.toggle('classroom-active', onBoard);
+    /* phones: courses count as Opportunities in the bottom bar */
+    window.__navFor2 = onBoard ? 3 : 1;
     /* back from a lesson: the progress shown under Opportunities > Courses is up to date */
     if (!k && tab === 1 && !desk() && jobsSub === 'courses' && !careerSearchQuery) { var jc = $('jobs-content'); if (jc) jc.innerHTML = jobsContent(); }
     if (tab === 2 && k !== 'conversation') [0, 1, 3, 4].forEach(function(i){ var b = $('nav-' + i); if (b) b.classList.toggle('nav-on', i === window.__navFor2); });
-    if (inSpace && tab === 2) { [2, 3].forEach(function(i){ var b = $('dnav-' + i); if (b) b.classList.toggle('dnav-active', i === 3); }); }
+    if (onBoard && tab === 2) { [2, 3].forEach(function(i){ var b = $('dnav-' + i); if (b) b.classList.toggle('dnav-active', i === 3); }); }
     /* desktop: the side menu has no Courses item, so Jobs stays lit while a course page is open */
     else if (tab === 2 && !document.querySelector('#desktop-nav .dnav-item.dnav-active:not(.dn-th)')) { var dj = $('dnav-1'); if (dj) dj.classList.add('dnav-active'); }
     if (k !== 'examTake') sh.classList.remove('sx-quiz');
   }
 
-  window.sxSpacesHTML = function(){ return ''; };   // the Spaces list is gone; an older saved chat.js may still ask for it
   function notices(id){ return (typeof notifData !== 'undefined' ? notifData : []).some(function(n){ return n.source === 'classroom' && n.classId === id && !n.read; }); }
-  window.sxNotices = function(id){ window.wsNoticeScopeOnce = { k: 'space', id: id }; openClassroomNavOverlay('classAnnouncements'); };
-  if (typeof window.wsNoticeScope === 'function') { var oScope = window.wsNoticeScope; window.wsNoticeScope = function(){ if (window.wsNoticeScopeOnce) { var s = window.wsNoticeScopeOnce; window.wsNoticeScopeOnce = null; return s; } return oScope.apply(this, arguments); }; }
   /* ----- Logoligi in the chat list ----- */
   var UN = Number(attempt(function(){ return localStorage.getItem('tc-unread'); }, 0)) || 0;
   function setUn(n){ UN = n; attempt(function(){ localStorage.setItem('tc-unread', String(n)); }); if (typeof refreshMessagingBadges === 'function') refreshMessagingBadges(); }
@@ -669,7 +666,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   var ovSeen = 0;
   function panelBody(){
     return (PK === 'history' ? '<button type="button" class="tc-chip" onclick="TC.newChat()">' + ic('plus', 16) + 'New chat</button><label class="sx-in">' + ic('search', 18) + '<input type="text" value="' + E(hq) + '" placeholder="Search chats" autocomplete="off" oninput="TC.find(this.value)"></label>'
-      : PK === 'resources' ? '<button type="button" class="tc-chip" onclick="TC.addNotes()">' + ic('plus', 16) + 'Add file</button><button type="button" class="tc-chip" onclick="TC.paste()">' + ic('note', 16) + 'Paste notes</button>' + (W.classes().length ? '<button type="button" class="tc-chip" onclick="TC.fromSpace()">' + ic('res', 16) + 'From a space</button>' : '') : '') + '<div id="tc-rows">' + panelRows() + '</div>';
+      : PK === 'resources' ? '<button type="button" class="tc-chip" onclick="TC.addNotes()">' + ic('plus', 16) + 'Add file</button><button type="button" class="tc-chip" onclick="TC.paste()">' + ic('note', 16) + 'Paste notes</button>' + '' : '') + '<div id="tc-rows">' + panelRows() + '</div>';
   }
   var TITLES = { history: 'History', saved: 'Saved', resources: 'Resources', info: 'Contact info' };
   function drawPanel(){
@@ -812,9 +809,8 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     },
     paste: function(){ sheet('<div class="tc-t">Paste notes</div><input id="tc-pt" class="tc-inp" placeholder="Name, such as Week 4"><textarea id="tc-px" class="tc-inp" rows="8" placeholder="Paste your notes here"></textarea><button type="button" class="tc-bt b tc-start" onclick="TC.pasted()">Add notes</button>', { dialog: true }); },
     pasted: function(){ var n = $('tc-pt').value.trim() || 'Pasted notes', t = $('tc-px').value.trim(); if (t.length < 40) { toast('Paste a little more', 'A few sentences at least.'); return; } closeAll(); var id = 'px' + Date.now(); T.extra.unshift({ id: id, name: n, text: t }); pickSrc = id; user(n); T.msgs[T.msgs.length - 1].file = { name: n }; bot('I have read ' + n + '. What should we do with it?', { ask: [['Summarize', 'TC.run(\'summary\')'], ['Flashcards', 'TC.run(\'flashcards\')'], ['Quiz me', 'TC.quiz()']] }); paint(true); save(); },
-    fromSpace: function(){ sxMenu(document.querySelector('.tc-side .tc-chip:last-of-type, #sx-sheet .tc-chip:last-of-type'), W.classes().map(function(c){ return ['res', c.name, function(){ T.cls = c.id; refreshPanel(); toast('Added', 'Files from ' + c.name + ' are ready to use.'); }]; })); },
     ask4: function(id){ closeAll(); pickSrc = id; var s = W.srcs().filter(function(x){ return x.id === id; })[0]; if (!s) return; bot('What should we do with ' + W.nm(s) + '?', { ask: [['Summarize', 'TC.run(\'summary\')'], ['Flashcards', 'TC.run(\'flashcards\')'], ['Quiz me', 'TC.quiz()']] }); paint(true); },
-    delRes: function(id){ var s = W.srcs().filter(function(x){ return x.id === id; })[0]; confirmDel('Remove this file?', (s ? s.name : 'This file') + ' will be removed from your tutor.', function(){ if (T.extra.some(function(x){ return x.id === id; })) T.extra = T.extra.filter(function(x){ return x.id !== id; }); else if (/^cw/.test(id)) T.cls = null; else removeUploadedResource(id); refreshPanel(); }); },
+    delRes: function(id){ var s = W.srcs().filter(function(x){ return x.id === id; })[0]; confirmDel('Remove this file?', (s ? s.name : 'This file') + ' will be removed from your tutor.', function(){ if (T.extra.some(function(x){ return x.id === id; })) T.extra = T.extra.filter(function(x){ return x.id !== id; }); else removeUploadedResource(id); refreshPanel(); }); },
 
     tools: function(){
       if ($('tc-pop')) { toolsClose(); return; }
@@ -866,7 +862,6 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   /* ----- Every old way into the tutor now opens the chat ----- */
   var to = function(fn){ return function(){ TC.open(); setTimeout(fn, 60); }; };
   window.openAIClass = window.wsContinue = function(){ TC.open(); };
-  window.wsTutorFromCourse = function(id){ T.cls = id; attempt(function(){ closeOverlay(); }); TC.open(); };
   window.wsTalk = to(function(){ TC.talk(); }); window.wsQuiz = to(function(){ TC.quiz(); }); window.wsFlash = to(function(){ TC.run('flashcards'); }); window.wsSources = to(function(){ TC.panel('resources'); }); window.wsHistory = to(function(){ TC.panel('history'); });
   window.wsOverview = function(k){ TC.open(); setTimeout(function(){ TC.run(k); }, 60); };
   window.wsAsk = function(q){ TC.open(); TC.send(q); };

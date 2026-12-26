@@ -588,11 +588,11 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           if (inWorkspaceNow() && (rightPanelMode === 'discover' || rightPanelMode === 'profile' || rightPanelMode === 'notes')) return 'Notes';
           if (rightPanelMode === 'notes') return 'Notes';
           if (rightPanelMode === 'discover') return 'Discover';
-          if (rightPanelMode === 'notebook') return inLectureCall ? 'Space Pad' : (inExamAnnotate ? 'Annotate' : 'Notebook');
+          if (rightPanelMode === 'notebook') return inLectureCall ? 'Class Pad' : (inExamAnnotate ? 'Annotate' : 'Notebook');
           if (rightPanelMode === 'jobplan') return 'Plan Here';
           if (rightPanelMode === 'aihistory') return 'Chat History';
           if (rightPanelMode === 'pinned') return 'Pinned Messages';
-          if (rightPanelMode === 'contact') { try { const m = activeConvoMetaSafe(activeConvoId); if (m && m.icon === 'users') return (window.CW && /^collab-/.test(String(activeConvoId || ''))) ? 'Collaboration info' : 'Group info'; } catch (e) {} return 'Contact details'; }
+          if (rightPanelMode === 'contact') { try { const m = activeConvoMetaSafe(activeConvoId); if (m && m.icon === 'users') return (window.CW && /^(collab-|c\d{12,}-[0-9a-f]{8,}$)/.test(String(activeConvoId || ''))) ? 'Collaboration info' : 'Group info'; } catch (e) {} return 'Contact details'; }
           if (rightPanelMode === 'file') return (lecturePreview && lecturePreview.name) || 'File';
           return '';
         }
@@ -1017,9 +1017,9 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
 
         function classPadBodyHTML(prefix){
           return `
-            <textarea id="${prefix}-notebook-draft-input" oninput="notebookDraft=this.value" placeholder="Jot a quick note for this space..." class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-3 resize-none" rows="3">${escapeHtml(notebookDraft)}</textarea>
+            <textarea id="${prefix}-notebook-draft-input" oninput="notebookDraft=this.value" placeholder="${inLectureCall ? 'Jot a quick note for this session...' : 'Jot a quick note...'}" class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-3 resize-none" rows="3">${escapeHtml(notebookDraft)}</textarea>
             <button onclick="addNotebookNote()" class="w-full py-2.5 rounded-full font-medium text-sm text-white mb-5" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Add note</button>
-            <div class="flex items-center justify-between mb-3"><div class="font-semibold text-sm text-gray-700">${inLectureCall ? 'Space Pad' : (inExamAnnotate ? 'Annotate' : 'Notebook')}</div><div id="${prefix}-notebook-select-bar">${notebookSelectBarHTML()}</div></div>
+            <div class="flex items-center justify-between mb-3"><div class="font-semibold text-sm text-gray-700">${inLectureCall ? 'Class Pad' : (inExamAnnotate ? 'Annotate' : 'Notebook')}</div><div id="${prefix}-notebook-select-bar">${notebookSelectBarHTML()}</div></div>
             <div id="${prefix}-notebook-notes-list">${notebookNotesHTML()}</div>
             ${inLectureCall ? `
             <div id="${prefix}-classpad-resources-list">${classPadResourcesHTML()}</div>` : ''}`;
@@ -1052,7 +1052,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         }
 
         function notebookNotesHTML(){
-          if (!notebookNotes.length) return `<div class="text-gray-400 text-sm text-center py-10">Notes you jot down during space will show up here.</div>`;
+          if (!notebookNotes.length) return `<div class="text-gray-400 text-sm text-center py-10">Notes you jot down will show up here.</div>`;
           return notebookNotes.map(n => {
             const expanded = notebookExpandedIds.has(n.id);
             return `

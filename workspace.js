@@ -1,5 +1,5 @@
-/* Workspace redesign: Home, Courses, Course page, Create/Join sheet and Logoligi.
-   Loaded after the other scripts: it replaces renderStudy() and classDetailHTML(). */
+/* Study pages: Courses and Logoligi.
+   Loaded after the other scripts: it replaces renderStudy(). */
 (function(){
   'use strict';
   var st = document.createElement('style');
@@ -785,7 +785,7 @@
   }
 
   /* ---------- Shared pieces ---------- */
-  var view = 'courses';        // courses | spaces (the tutor is a conversation in Messages: tutor-chat.js)
+  var view = 'courses';        // courses (the tutor is a conversation in Messages: tutor-chat.js)
   var PAL = [['#1fa463','#0e8a55'],['#3b6fe0','#2a4fc4'],['#f7774a','#ee5f36'],['#8b6cf0','#6a4fd8'],['#14a3b8','#0d7f94'],['#e0488c','#c02f72']];
   function pal(c){
     var t = ((c.subject || '') + ' ' + (c.name || '')).toLowerCase(), i;
@@ -822,28 +822,15 @@
     try { if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classAnnouncements') { if (typeof noticeBoardBack === 'function') noticeBoardBack(); else closeOverlay(); return true; } } catch(e){}
     return false;
   };
-  /* Phone header: Messages is an icon next to the bell (the Messages pill is hidden on phones by CSS) */
-  function msgHdrBtn(n){
-    return '<button class="ws-circ ws-hdr-msg" onclick="openClassMessages()" aria-label="Messages' + (n ? ', ' + n + ' unread' : '') + '">' +
-      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 4.5h12A2.5 2.5 0 0120.5 7v8a2.5 2.5 0 01-2.5 2.5h-5.3l-3.6 3a.6.6 0 01-.98-.46V17.5H6A2.5 2.5 0 013.5 15V7A2.5 2.5 0 016 4.5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.8 9.4h8.4M7.8 12.8h5.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' +
-      (n ? '<i class="ws-tab-cnt" style="top:2px;right:0">' + (n > 9 ? '9+' : n) + '</i>' : '') + '</button>';
-  }
   function backBtn(fn){
     return '<button class="ws-circ ws-back" onclick="if(wsCloseNotices())return;' + fn + '" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4" stroke="#1e90ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
   }
-  /* Desktop breadcrumb for a space's pages: Workspace | Spaces | Space name (| People) */
-  function spaceCrumb(cls, last, nameFn){
-    var sep = '<i>|</i>', nm = E(String(cls && cls.name || 'Space')), pre = 'if(wsCloseNotices())return;';
-    return '<div class="ws-crumb"><button type="button" onclick="' + pre + 'wsExitTo(\'home\')">Messaging</button>' + sep + '<button type="button" onclick="' + pre + 'wsExitTo(\'spaces\')">Spaces</button>' + sep +
-      (last ? '<button type="button" onclick="' + (nameFn || 'wsCTab(\'dashboard\')') + '">' + nm + '</button>' + sep + '<b>' + E(last) + '</b>' : '<b>' + nm + '</b>') + '</div>';
-  }
-  window.wsSpaceCrumb = spaceCrumb;
-  var WS_TRIG = { 'Workspace':'menu', 'Spaces':'plus', 'Courses':'dots', 'Library':'dotsh', 'Resources':'menu', 'Flashcards':'sliders', 'Quiz':'target', 'Summary':'ringdots', 'Saved':'menur', 'Diagrams':'dotgrid' };
+  var WS_TRIG = { 'Workspace':'menu', 'Courses':'dots', 'Library':'dotsh', 'Resources':'menu', 'Flashcards':'sliders', 'Quiz':'target', 'Summary':'ringdots', 'Saved':'menur', 'Diagrams':'dotgrid' };
   function dotsBtn(n, key){
     /* the unread dot only shows on pages whose menu actually has the Notice Board in it */
     var hasNotice = (WS_MENUS[key] || [['home', 'tutor'], ['notice']]).some(function(g){ return g.indexOf('notice') >= 0; });
     if (!hasNotice || key === 'Courses' || key === 'Logoligi') n = 0;
-    return '<button class="ws-circ ws-hdr-dots" onclick="wsHomeMenu(event,\'' + String(key || '').replace(/[^\w ]/g, '') + '\')" aria-label="' + (key === 'Spaces' ? 'Create or join a space' : 'More options') + '" aria-haspopup="menu">' + I(WS_TRIG[key] || 'menu', 22) + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
+    return '<button class="ws-circ ws-hdr-dots" onclick="wsHomeMenu(event,\'' + String(key || '').replace(/[^\w ]/g, '') + '\')" aria-label="' + 'More options' + '" aria-haspopup="menu">' + I(WS_TRIG[key] || 'menu', 22) + (n ? '<i class="ws-dot"></i>' : '') + '</button>';
   }
   /* Phone design (mobile-refresh.js): only below 1100px and only when that file loaded */
   function mrOn(){ return !!(window.MR && MR.ws && MR.on()); }
@@ -859,7 +846,7 @@
     else if (title === 'Logoligi' && mrOn()) bell = MR.ws.mic();   /* phones: talk to the tutor from the header */
     var go = 'if(wsCloseNotices())return;' + (backFn || 'wsLeave()'), cb = function(t){ return '<button type="button" onclick="' + go + '">' + E(t) + '</button>'; }, sep = '<i>|</i>';
     var crumb = '<div class="ws-crumb">' + (title === 'Workspace' ? cb('Feed') + sep + '<b>Overview</b>'
-      : (view === 'tutor' && title !== 'Logoligi' ? cb('Messaging') + sep + cb('Logoligi') + sep + '<b>' + E(title) + '</b>' : cb(title === 'Spaces' || title === 'Quiz' ? 'Messaging' : 'Feed') + sep + (title === 'Quiz' ? cb('Logoligi') + sep : '') + '<b>' + E(title) + '</b>')) + '</div>';
+      : (view === 'tutor' && title !== 'Logoligi' ? cb('Messaging') + sep + cb('Logoligi') + sep + '<b>' + E(title) + '</b>' : cb(title === 'Quiz' ? 'Messaging' : 'Feed') + sep + (title === 'Quiz' ? cb('Logoligi') + sep : '') + '<b>' + E(title) + '</b>')) + '</div>';
     var gapC = (view === 'tutor' || (typeof wsLayerBase !== 'undefined' && wsLayerBase)) ? ' ws-hdr-gap' : '';
     return '<div class="ws-hdr ws-hdr-s' + (extraCls ? ' ' + extraCls : '') + (moreBtn ? ' ws-hdr-m' : '') + (homeBare ? ' ws-hdr-hb' : '') + gapC + '">' + crumb + backBtn(backFn || 'wsLeave()') +
       '<div class="ws-hdr-t"><b>' + E(title) + '</b></div>' +
@@ -870,16 +857,7 @@
     var n = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0;
     return '<div class="ws-fl"><div class="ws-fl-in">' + backBtn(backFn || 'wsLeave()') +
       (title ? '<div class="ws-hdr-t"><b>' + E(title) + '</b></div>' : '') +
-      dotsBtn(n, title) + '</div></div><div class="ws-fl-sp"></div>' +
-      (function(){
-        var lab = ({ people: 'People', profile: 'Space profile', report: 'Space report' })[classDetailTab] || '';
-        var inCls = false; try { inCls = currentOverlayKind === 'classDetail' && typeof CLASS_SUBPAGES !== 'undefined' && CLASS_SUBPAGES.indexOf(classDetailTab) > -1; } catch(e){}
-        var c = classes().filter(function(k){ return k.id === currentClassId; })[0];
-        /* the page shows Space profile to teachers and Space report to members, whichever of the two tabs was opened */
-        if (c && (classDetailTab === 'profile' || classDetailTab === 'report')) lab = c.role === 'teacher' ? 'Space profile' : 'Space report';
-        if (!inCls || !lab || !c) return '';
-        return '<div class="ws-hdr ws-dcrumb">' + spaceCrumb(c, lab, 'classSubPageBack()') + '</div>';
-      })();
+      dotsBtn(n, title) + '</div></div><div class="ws-fl-sp"></div>';
   }
   window.wsFloatNav = floatNav;
   window.wsHeader = header;
@@ -974,16 +952,7 @@
   }
   /* Runs first: overlays.js calls window.__wsPop at the top of its own popstate listener (it registers before this file, so it
      would otherwise run first and send you out to the Feed). Returns true when this page handled the step. */
-  /* Leaving a space with Yes fires two history steps back to back (the sheet's, then the page's) but the app only
-     suppresses one of them, so the second looked like a real back press and sent you to the Feed. Let the first
-     through and swallow the last. */
-  var wsLeaveGuard = 0;
   function wsPopHandler(e){
-    if (wsLeaveGuard > 0) {
-      wsLeaveGuard--;
-      if (wsLeaveGuard === 0) { e.stopImmediatePropagation(); return true; }
-      return false;
-    }
     /* Our own history steps first: the entry we land on may carry the app's tab/overlay state, which must not
        reach the app-wide back handler (it would send you out to the Feed) */
     if (wsSwallow > 0) { wsSwallow--; e.stopImmediatePropagation(); return true; }
@@ -1018,7 +987,6 @@
       if (lp && lp.view === 'tutor' && lp.sub === 'chat') { popNav(); return; }
       T.sub = 'chat'; render(); return;
     }
-    if (view === 'spaces') { view = 'courses'; switchTab(3); try { inboxFilterTab('collaborations'); } catch(e){} return; }
     /* On the Workspace home itself the arrow simply exits it: no previous-page lookup */
     nav.length = 0;
     if (wsPushed > 0) { var n = wsPushed; wsPushed = 0; swallowPop(1); try { history.go(-n); } catch(e){} }
@@ -1027,10 +995,9 @@
   // tells the notice board which page you're on
   window.wsNoticeScope = function(){
     var k = typeof currentOverlayKind !== 'undefined' ? currentOverlayKind : '';
-    if (k === 'classDetail') return { k: 'space', id: currentClassId };
     if (k === 'courseDetail') return { k: 'courses', id: currentCourseId };
     if (view === 'courses' || view === 'tutor') return { k: view };
-    return { k: view === 'spaces' ? 'space' : 'all' };
+    return { k: 'all' };
   };
   // The warm cream and brown theme (ws-theme.css, light mode only) is on while the Workspace tab is open, and on any course page,
   // however the course was opened (Home, a link, a profile), so courses always look the same.
@@ -1050,7 +1017,7 @@
     function watch(){ var ov = document.getElementById('overlay'), sh = document.getElementById('app-shell'); if (!ov) { setTimeout(watch, 500); return; } var mo = new MutationObserver(q); mo.observe(ov, { childList: true, attributes: true, attributeFilter: ['class'] }); if (sh) mo.observe(sh, { attributes: true, attributeFilter: ['class'] }); q(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
   })();
-  window.wsGo = function(k){ if (document.body.classList.contains('ws-focus')) { document.body.classList.remove('ws-focus'); var fx = document.getElementById('ws-focus-x'); if (fx) fx.remove(); } if (k === 'tutor') { if (window.TC) TC.open(); return; } if (wsLayerBase) layerClose(false); view = k === 'spaces' ? 'spaces' : 'courses'; if (typeof currentTab !== 'undefined' && currentTab !== 2) { var keepV = view; switchTab(2); view = keepV; } render(); var s = $('screen'); if (s) s.scrollTop = 0; railMark(); };
+  window.wsGo = function(k){ if (document.body.classList.contains('ws-focus')) { document.body.classList.remove('ws-focus'); var fx = document.getElementById('ws-focus-x'); if (fx) fx.remove(); } if (k === 'tutor') { if (window.TC) TC.open(); return; } if (wsLayerBase) layerClose(false); view = 'courses'; if (typeof currentTab !== 'undefined' && currentTab !== 2) { var keepV = view; switchTab(2); view = keepV; } render(); var s = $('screen'); if (s) s.scrollTop = 0; railMark(); };
   /* Desktop rail: highlight the Workspace page that is showing (Home, Tutor or Courses) */
   /* The number of questions left is shown on the phone Studio page: keep it right without redrawing the page */
   function wsCredits(){
@@ -1058,35 +1025,16 @@
   }
   window.wsProChanged = wsCredits;
   window.wsCredits = wsCredits;
-  /* Learning sub-navigation in the rail: text only; the one that is open is highlighted */
-  var subClicked = '';
   window.wsSubGo = function(k){
-    /* Course page sub-features: act on the open course, without closing it */
-    if (['lectures','recordings','tasks','resources','people','report'].indexOf(k) >= 0) {
-      var inCls = false; try { inCls = currentOverlayKind === 'classDetail'; } catch(e){}
-      if (!inCls) { try { toast('Open a space first', 'Pick a space, then use these.'); } catch(e){} return; }
-      subClicked = k;
-      try { if (typeof sheetClose === 'function' && $('ws-sheet')) sheetClose(); } catch(e){}
-      try { if (typeof CLASS_SUBPAGES !== 'undefined' && CLASS_SUBPAGES.indexOf(classDetailTab) >= 0 && k !== 'people' && k !== 'report') classDetailSwitchTab('dashboard'); } catch(e){}
-      if (k === 'lectures' || k === 'recordings') window.wsCTab('lectures');
-      else if (k === 'tasks') window.wsCTab('classwork');
-      else if (k === 'resources') window.wsOpenResources();
-      else if (k === 'people') window.wsOpenPeople();
-      else if (k === 'report') window.wsOpenReport();
-      setTimeout(wsSubMark, 60); return;
-    }
     /* Notice Board opens the same page as the Notice Board button in the menu (no close-then-open) */
     if (k === 'notice') {
       try { if (typeof sheetClose === 'function' && $('ws-sheet')) sheetClose(); } catch(e){}
-      subClicked = k;
       try { if (currentOverlayKind !== 'classAnnouncements') openClassroomNavOverlay('classAnnouncements'); } catch(e){}
       setTimeout(wsSubMark, 60); return;
     }
     try { if (currentOverlayKind && typeof closeOverlay === 'function') closeOverlay(); } catch(e){}
     try { if (typeof sheetClose === 'function' && $('ws-sheet')) sheetClose(); } catch(e){}
-    subClicked = k;
     if (k === 'workspace') { wsRailGo('home'); setTimeout(wsSubMark, 60); return; }
-    if (k === 'spaces') { wsRailGo('spaces'); setTimeout(wsSubMark, 60); return; }
     if (/^courses/.test(k)) { var cf = k === 'courses' ? 'all' : k.slice(8); kFilter = cf; wsRailGo('courses'); try { if (window.wsKFilter) window.wsKFilter(cf); } catch(e){} setTimeout(wsSubMark, 60); return; }
     if (k === 'library') wsSources();
     else if (k === 'quiz') wsQuiz();
@@ -1098,19 +1046,6 @@
   };
   /* Desktop rail Back label: the Workspace, Courses and every other page except the Feed. In the Workspace it keeps its own
      exit; elsewhere it closes the open page, or returns to the Feed from Opportunities, Messages and Profile */
-  /* One step back inside a space; returns false when the space is already on its Dashboard (nothing left to step out of) */
-  function wsSpaceStepBack(){
-    var cdt = ''; try { cdt = classDetailTab; } catch(e){}
-    if (cdt === 'messages') {
-      var inThread = false; try { inThread = !!classMsgThread || !!classMsgFromPeople; } catch(e){}
-      if (inThread && typeof classMsgBack === 'function') { classMsgBack(); return true; }
-      window.wsCTab('dashboard'); return true;
-    }
-    if (typeof CLASS_SUBPAGES !== 'undefined' && CLASS_SUBPAGES.indexOf(cdt) > -1) { classSubPageBack(); return true; }
-    if (cTab === 'stream') { window.wsStreamBack(); return true; }
-    if (cTab && cTab !== 'dashboard') { window.wsCTab('dashboard'); return true; }
-    return false;
-  }
   window.dnavBack = function(){
     try {
       /* Edit Profile is a modal on top of the Profile tab (not an overlay): Back closes it and lands on Profile, not the Feed */
@@ -1124,18 +1059,6 @@
     } catch(e){}
     try {
       var sh = document.getElementById('app-shell');
-      /* Inside a space the Back button steps out one page at a time: task page -> Tasks, chat -> Messages list, any tab -> Dashboard,
-         then the Workspace (asks first), and only the Workspace's own Back goes on to the Feed */
-      if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind && typeof currentClassId !== 'undefined' && currentClassId && /^(newClasswork|newQuiz|newPoll|classworkCreateMenu|newAnnouncement|classSettings|editClass)$/.test(currentOverlayKind)) {
-        if (window.wsCloseNotices && wsCloseNotices()) return;
-        if (window.wsTaskStepBack && wsTaskStepBack(currentOverlayKind)) return;
-      }
-      if (sh && sh.classList.contains('classroom-active') && typeof currentOverlayKind !== 'undefined' && (currentOverlayKind === 'classworkDetail' || currentOverlayKind === 'classDetail')) {
-        if (window.wsCloseNotices && wsCloseNotices()) return;
-        if (currentOverlayKind === 'classworkDetail') { classDetailTab = 'classwork'; cTab = 'classwork'; openOverlay('classDetail'); return; }
-        if (wsSpaceStepBack()) return;
-        window.wsClassBack(); return;
-      }
       /* Course pages: Back steps through the pages you came through (wizard steps first, then course page -> Students -> ...),
          lands on the Courses list and only then, from the list itself, goes on to the Feed. It must run before the Workspace exit below. */
       if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind && typeof COURSE_NAV_KINDS !== 'undefined' && COURSE_NAV_KINDS.test(currentOverlayKind)) {
@@ -1177,7 +1100,7 @@
       var rail = document.getElementById('dnav-sub'); if (!rail || rail.offsetParent === null) return;
       rail.querySelectorAll('.dsn').forEach(function(b){ if (/^\s*assignments?\s*$/i.test(b.textContent || '') || /^assign/i.test(b.getAttribute('data-k') || '')) b.remove(); });
       var act = '', grp = 'home', inCls0 = false;
-      try { inCls0 = currentOverlayKind === 'classDetail' || currentOverlayKind === 'lectureCall'; } catch(e){}
+      try { inCls0 = currentOverlayKind === 'lectureCall'; } catch(e){}
       if (inCls0 || (view === 'courses' && !currentOverlayKind)) grp = 'course';
       else if (view === 'tutor') grp = 'tutor';
       /* one scrollable list: every sub-feature is always shown */ rail.querySelectorAll('.dsn[hidden]').forEach(function(b){ b.hidden = false; });
@@ -1186,16 +1109,9 @@
       if (ovk) act = ovk;
       else if (view === 'tutor' && pageSubs[T.sub]) act = (T.sub === 'savedSum') ? 'saved' : (T.sub === 'summary' && T.sumMode === 'cheat') ? 'cheat' : T.sub;
       else {
-        var ovOpen = false, inSpace = false; try { ovOpen = !!currentOverlayKind; if (currentOverlayKind === 'practiceTests') act = 'quiz'; inSpace = currentOverlayKind === 'classDetail'; /* in a live call the sidebar keeps Lectures selected */ if (currentOverlayKind === 'lectureCall') act = 'lectures'; } catch(e){}
+        var ovOpen = false; try { ovOpen = !!currentOverlayKind; if (currentOverlayKind === 'practiceTests') act = 'quiz'; /* in a live call the sidebar keeps Lectures selected */ if (currentOverlayKind === 'lectureCall') act = 'lectures'; } catch(e){}
         if (!act && currentOverlayKind === 'classAnnouncements') act = 'notice';
-        if (!act && inSpace) {
-          var cdt = ''; try { cdt = classDetailTab; } catch(e){}
-          if (cdt === 'report') act = 'report';
-          else if (cdt === 'people' || cTab === 'people') act = 'people';
-          else if (cTab === 'lectures') act = (subClicked === 'recordings') ? 'recordings' : 'lectures';
-          else if (cTab === 'classwork') act = (subClicked === 'resources') ? 'resources' : 'tasks';
-        }
-        if (!act && !ovOpen) { if (view === 'courses') act = (kFilter && kFilter !== 'all') ? 'courses-' + kFilter : 'courses'; else if (view === 'spaces') act = 'spaces'; else if (view === 'home') act = 'workspace'; }
+        if (!act && !ovOpen) { if (view === 'courses') act = (kFilter && kFilter !== 'all') ? 'courses-' + kFilter : 'courses'; }
       }
       var onB = null; rail.querySelectorAll('.dsn:not([hidden])').forEach(function(b){ var on = b.getAttribute('data-k') === act; b.classList.toggle('on', on); if (on) onB = b; });
       if (onB && rail.getAttribute('data-act') !== act) { rail.setAttribute('data-act', act); var box = $('dnav-sub-list'); if (box) box.scrollTo({ top: Math.max(0, onB.offsetTop - box.clientHeight / 2 + onB.offsetHeight / 2), behavior: 'smooth' }); }
@@ -1203,11 +1119,11 @@
     } catch(e){}
   }
   window.wsSubMark = wsSubMark;
-  setInterval(function(){ wsSubMark(); try { if (typeof currentOverlayKind !== 'undefined' && (currentOverlayKind === 'classDetail' || currentOverlayKind === 'lectureCall')) { var h = document.getElementById('dcnav-home'); if (h && !h.classList.contains('dnav-active')) railMark(); } } catch(e){} }, 500);
+  setInterval(function(){ wsSubMark(); try { if (typeof currentOverlayKind !== 'undefined' && (currentOverlayKind === 'lectureCall')) { var h = document.getElementById('dcnav-home'); if (h && !h.classList.contains('dnav-active')) railMark(); } } catch(e){} }, 500);
   function railMark(){
     wsCredits(); wsSubMark();
-    var cur = (view === 'spaces') ? 'home' : view, open = false;
-    try { open = !!currentOverlayKind; if (currentOverlayKind === 'classDetail' || currentOverlayKind === 'lectureCall') { open = false; cur = 'home'; } /* Subscriptions & Payments sits under Home in the header trail, so Home stays selected */ if (currentOverlayKind === 'payments' && document.getElementById('app-shell').classList.contains('classroom-active')) { open = false; cur = 'home'; } /* Every course page (detail, enroll, lessons, students, analytics, create/edit) keeps Courses selected */ if (/^course/.test(currentOverlayKind || '') || currentOverlayKind === 'newCourse') { open = false; cur = 'courses'; } } catch(e){}
+    var cur = view, open = false;
+    try { open = !!currentOverlayKind; if (currentOverlayKind === 'lectureCall') { open = false; cur = 'home'; } /* Subscriptions & Payments sits under Home in the header trail, so Home stays selected */ if (currentOverlayKind === 'payments' && document.getElementById('app-shell').classList.contains('classroom-active')) { open = false; cur = 'home'; } /* Every course page (detail, enroll, lessons, students, analytics, create/edit) keeps Courses selected */ if (/^course/.test(currentOverlayKind || '') || currentOverlayKind === 'newCourse') { open = false; cur = 'courses'; } } catch(e){}
     ['home','tutor','courses'].forEach(function(k){
       var el = document.getElementById('dcnav-' + k);
       if (el) el.classList.toggle('dnav-active', !open && k === cur);
@@ -1223,537 +1139,12 @@
   };
 
   /* ---------- Class helpers ---------- */
-  function classes(){ try { return myClasses || []; } catch(e){ return []; } }
-  function materials(c){ return (c.classwork || []).filter(function(w){ return w.type === 'material'; }); }
-  function members(c){ try { return classRosterList(c).length; } catch(e){ return (c.students || []).length; } }
-  function teacher(c){ return c.teacherName || c.ownerName || (c.role === 'teacher' && typeof profileData !== 'undefined' ? profileData.name : '') || c.section || ''; }
-  /* True when I'm in this lecture's call and have minimised it: the call panel then takes the live card's place */
-  function inMyCall(l){
-    try { return !!(l && l.status === 'live' && typeof liveLectureState !== 'undefined' && liveLectureState.connected && typeof lectureMinimized !== 'undefined' && lectureMinimized && liveLectureState.lectureId === l.id && typeof lectureInlineCallPanelHTML === 'function'); } catch(e){ return false; }
-  }
-  function liveLec(c){ return (c.lectures || []).filter(function(l){ return l.status === 'live'; })[0]; }
-  function todayLec(c){
-    var d = new Date(), iso = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    return (c.lectures || []).filter(function(l){ return l.status !== 'live' && l.date === iso; })[0];
-  }
-  // Timestamp of when the moderator added a stream post, resource or task. Newer items carry createdAt/timestamp;
-  // older ones only have it inside their id ('a-1700000000000', 'w-1700000000000').
-  function itemTime(x){
-    if (!x) return 0;
-    var t = x.createdAt || x.timestamp || 0;
-    if (!t && x.id) { var m = String(x.id).match(/(\d{12,14})/); if (m) t = parseInt(m[1], 10); }
-    return +t || 0;
-  }
-  var RECENT_MS = 3 * 24 * 3600 * 1000;
-  function spaceCreatedAt(c){ return parseInt(String(c && c.id).replace(/\D/g,'')) || 0; }
-  /* Only a real post, resource or task added in the last 3 days counts. Nothing posted = no "Recently updated" */
-  function recentlyUpdated(c){
-    var now = Date.now(), born = spaceCreatedAt(c);
-    var items = (c.announcements || []).filter(function(a){ return a && ((a.text && String(a.text).trim()) || (a.attachments && a.attachments.length)); })
-      .concat((c.classwork || []).filter(function(w){ return w && !w.draft; }));
-    return items.some(function(x){
-      var t = itemTime(x);
-      /* Ignore anything stamped at (or before) the moment the space was made: that's setup, not an update */
-      if (!t || now - t >= RECENT_MS) return false;
-      if (born && t - born < 60000) return false;
-      return true;
-    });
-  }
-  function badge(c){
-    var l = liveLec(c); if (l) return 'Live now';
-    var t = todayLec(c); if (t) return 'Live today \u00b7 ' + E(t.time || '');
-    if (recentlyUpdated(c)) return 'Recently updated';
-    return c.role === 'teacher' ? 'Teaching' : 'Enrolled';
-  }
-  function progress(c){
-    try {
-      var g = (c.classwork || []).filter(classGradable); if (!g.length) return 0;
-      var id = myId(), n = g.filter(function(w){ return classItemSubmitted(w, id); }).length;
-      return Math.round(n / g.length * 100);
-    } catch(e){ return 0; }
-  }
-  function courseCard(c, ix){
-    var p = pal(c);
-    return '<div class="ws-cc" style="background:linear-gradient(135deg,' + p.a + ',' + p.b + ')" onclick="wsOpenCourse(\'' + c.id + '\')">' +
-      motif(c, ix, 'md') + '<span class="bd">' + badge(c) + '</span>' +
-      '<h3>' + E(String(c.name || '').toUpperCase()) + '</h3><p>' + E(teacher(c)) + (teacher(c) ? '<br>' : '') + materials(c).length + ' resources</p></div>';
-  }
-  /* Moderator removes a member from the space (asks first) */
-  window.wsRemoveMember = function(id){
-    var cls = classes().filter(function(c){ return c.id === currentClassId; })[0];
-    if (!cls || cls.role !== 'teacher' || !id) return;
-    var nm = 'this member';
-    try { var st = (cls.students || []).filter(function(x){ return x.id === id; })[0]; var pr = (typeof classStudentProfiles !== 'undefined' && classStudentProfiles[id]) || {}; nm = (st && typeof classStudentName === 'function') ? classStudentName(cls, st) : (pr.name || (st && st.name) || nm); } catch(e){}
-    var go = function(){ if (typeof removeClassMember === 'function') removeClassMember(cls.id, id); };
-    if (typeof openAppConfirmModal === 'function') openAppConfirmModal('Remove ' + nm + '?', "They'll lose access to this space and its materials until they rejoin.", 'Remove', go, 'trash');
-    else if (confirm('Remove ' + nm + '?')) go();
-  };
-  window.wsOpenPerson = function(id){ if (id && typeof openPersonProfile === 'function') openPersonProfile(id); };
-  window.wsMsgPerson = function(id){
-    var cls = classes().filter(function(c){ return c.id === currentClassId; })[0];
-    if (cls && cls.role === 'teacher' && id !== myId() && typeof openClassMsgFromPeople === 'function') { openClassMsgFromPeople(id); return; }
-    wsOpenPerson(id);
-  };
 
-  /* People page: same compact rows as the space's member list (no bio), with delete + message icons for moderators */
-  function wsPeopleRow(cls, id, nm, photo, sub, o){
-    o = o || {};
-    var teach = cls.role === 'teacher', me = myId();
-    var isSelf = !!id && id === me;
-    var canMsg = teach && !!id && !isSelf && !o.pending;
-    var canRm = canMsg && id !== cls.teacherId;
-    var av = '<span class="ws-av">' + (typeof avatarMediaHTML === 'function' ? avatarMediaHTML(photo, 'user', 'w-6 h-6', nm) : E(String(nm || '?').charAt(0).toUpperCase())) + '</span>';
-    var fn = canMsg ? 'wsMsgPerson' : 'wsOpenPerson';
-    var tap = (id && !o.pending && !(teach && isSelf)) ? ' onclick="' + fn + '(\'' + id + '\')"' : ' style="cursor:default"';
-    return '<div class="ws-row"' + tap + '>' + av + '<div style="flex:1;min-width:0"><b>' + E(nm) + '</b><small>' + E(sub) + '</small></div>' +
-      (o.extra || '') +
-      (canRm ? '<button class="ws-msgb ws-rmb" onclick="event.stopPropagation();wsRemoveMember(\'' + id + '\')" aria-label="Remove ' + E(nm) + '">' + (typeof Icon === 'function' ? Icon('trash', 'w-4 h-4') : 'x') + '</button>' : '') +
-      (canMsg ? '<button class="ws-msgb" onclick="event.stopPropagation();wsMsgPerson(\'' + id + '\')" aria-label="Message ' + E(nm) + '">' + I('msg', 18) + '</button>' : '') + '</div>';
-  }
-  var origPeoplePage = window.classPeopleTabHTML;
-  window.classPeopleTabHTML = function(cls){
-    if (typeof origPeoplePage !== 'function') return '';
-    try { setTimeout(function(){ loadClassStudentProfiles(cls); }, 0); } catch(e){}
-    var teach = cls.role === 'teacher', co = cls.coTeachers || [];
-    var roster = []; try { roster = classRosterList(cls); } catch(e){}
-    var reqs = (teach && cls.joinPolicy === 'approved' && cls.pendingRequests) ? cls.pendingRequests : [];
-    var tabBtn = function(k, label, on){ return '<button type="button" data-people-tab="' + k + '" onclick="classPeopleTab(this,\'' + k + '\')" class="filter-pill flex-shrink-0 ' + (on ? 'on' : '') + '">' + label + '</button>'; };
-    var invBtn = function(fn){ return '<div class="flex justify-end mb-2"><button onclick="' + fn + '" class="filter-pill nowrap-pill justify-center" style="padding-left:20px;padding-right:20px;">' + Icon('personPlus', 'w-4 h-4') + ' Invite</button></div>'; };
-    var tId = cls.teacherId || '', tPhoto = '', tName = '';
-    try { tPhoto = teach ? profileData.photo : ((classTeacherProfiles[tId] || {}).photo || ''); } catch(e){}
-    try { tName = String(classTeacherDisplayName(cls)).replace(/<[^>]*>/g, ''); } catch(e){ tName = 'Moderator'; }
-    var mods = wsPeopleRow(cls, tId, tName, tPhoto, 'Moderator');
-    if (teach) mods += co.map(function(t, i){
-      return '<div class="ws-row" style="cursor:default"><span class="ws-av">' + avFace(String(t.email || '').split('@')[0].replace(/[._-]+/g, ' '), 'user', 'w-6 h-6') + '</span><div style="flex:1;min-width:0"><b>' + E(t.email) + '</b><small>Invite pending</small></div>' +
-        '<button onclick="cancelCoTeacherInvite(\'' + cls.id + '\', ' + i + ')" style="font-size:12px;font-weight:600;color:var(--ws-sub);flex-shrink:0">Cancel</button></div>';
-    }).join('');
-    var members = roster.length ? roster.map(function(s2){
-      var nm = (typeof classStudentName === 'function') ? classStudentName(cls, s2) : (s2.name || 'Member');
-      var prof = (s2.id && typeof classStudentProfiles !== 'undefined' && classStudentProfiles[s2.id]) || {};
-      var extra = (teach && s2.pending) ? '<button onclick="event.stopPropagation();cancelStudentInvite(\'' + cls.id + '\', ' + s2._studentIndex + ')" style="font-size:12px;font-weight:600;color:var(--ws-sub);flex-shrink:0">Cancel</button>' : '';
-      return wsPeopleRow(cls, s2.id, nm, prof.photo || s2.photo || '', s2.pending ? 'Invited' : 'Member', { pending: !!s2.pending, extra: extra });
-    }).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub);margin-top:12px">No other members yet.' + (teach ? ' Share the space code or invite people.' : '') + '</div>';
-    var reqHtml = '';
-    if (reqs.length) {
-      var royal = (typeof ROYAL !== 'undefined') ? ROYAL : '#1e90ff';
-      reqHtml = '<div data-people-panel="reqs" style="display:none;">' + reqs.map(function(r){
-        return '<div class="ws-row" style="cursor:default"><span class="ws-av">' + (typeof avatarMediaHTML === 'function' ? avatarMediaHTML(r.photo, 'user', 'w-6 h-6', r.name || r.username) : '') + '</span>' +
-          '<div style="flex:1;min-width:0"><b>' + E(r.name || 'Unnamed') + '</b>' + (r.username ? '<small>@' + E(r.username) + '</small>' : '') + '</div>' +
-          '<button onclick="denyClassJoinRequest(\'' + cls.id + '\', \'' + r.userId + '\')" aria-label="Deny" class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-white" style="border:1.5px solid #d1d5db;color:#6b7280;margin-right:8px">' + IconBold('close', 'w-3.5 h-3.5') + '</button>' +
-          '<button onclick="approveClassJoinRequest(\'' + cls.id + '\', \'' + r.userId + '\')" aria-label="Approve" class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-white" style="border:1.5px solid ' + royal + ';color:' + royal + ';">' + IconBold('check', 'w-3.5 h-3.5') + '</button></div>';
-      }).join('') + '</div>';
-    }
-    return '<div class="people-tabs-root">' +
-      '<div class="pill-bleed flex gap-2 overflow-x-auto no-scrollbar pb-1" style="margin-bottom:12px;">' + tabBtn('mods', 'Moderators ' + (1 + (teach ? co.length : 0)), true) + tabBtn('members', 'Members ' + roster.length, false) + (reqs.length ? tabBtn('reqs', 'Requests ' + reqs.length, false) : '') + '</div>' +
-      '<div data-people-panel="mods">' + (teach ? invBtn('openInviteCoTeacherOverlay()') : '') + mods + '</div>' +
-      reqHtml +
-      '<div data-people-panel="members" style="display:none;">' + ((teach && roster.length) ? invBtn('openInviteStudentsOverlay()') : '') + members + '</div></div>';
-  };
-  window.wsOpenCourse = function(id){ cTab = 'dashboard'; cHist = []; tabsX = 0; if (typeof openClassDetailWithLoading === 'function') openClassDetailWithLoading(id); else openClassDetail(id); };
 
   /* One-line motivation under the Hello greeting.
      A new message is chosen at every sign-in (and kept for the rest of that session so it doesn't flicker). */
-  var WS_QUOTES = [
-  "You are amazing, keep going",
-  "Every page you read makes you stronger",
-  "Small steps today, big results tomorrow",
-  "You showed up, and that already counts",
-  "Your effort is building something great",
-  "Keep going, your future self is proud of you",
-  "Progress is progress, however small",
-  "You are more capable than you think",
-  "One more chapter, one step closer",
-  "Today is a great day to learn something new",
-  "Believe in the work you are putting in",
-  "Your dedication is inspiring",
-  "Great things start with a single focused hour",
-  "You have got this, one task at a time",
-  "Consistency beats talent, and you are consistent",
-  "Keep shining, the world needs your ideas",
-  "Hard work is quietly turning into success",
-  "You are growing with every question you ask",
-  "Don't stop now, you are closer than you think",
-  "Your curiosity is your superpower",
-  "Every expert was once a beginner like you",
-  "Stay patient, your effort is paying off",
-  "You are building habits that will carry you far",
-  "Mistakes are proof that you are trying",
-  "Rest if you must, but never quit",
-  "Your future is being written by what you do today",
-  "You are doing better than you give yourself credit for",
-  "Learning is the best investment you can make",
-  "Keep your head up, the best is coming",
-  "You are one good session away from a breakthrough",
-  "Focus on progress, not perfection",
-  "You deserve the success you are working toward",
-  "Every challenge you beat makes you stronger",
-  "Be proud of how far you have come",
-  "Your hard work will speak for itself",
-  "Make today count, you can do it",
-  "You are exactly where you need to be to grow",
-  "The effort you give today is a gift to tomorrow",
-  "Stay curious, stay bold, keep learning",
-  "You are capable of amazing things",
-  "Keep pushing, greatness takes time",
-  "Your potential has no ceiling",
-  "Start where you are, use what you have, do what you can",
-  "Every minute you study is a minute invested in you",
-  "You are not behind, you are on your own path",
-  "Courage is learning something even when it is hard",
-  "Keep believing, keep building, keep going",
-  "Your mind is a muscle, and you are training it well",
-  "Good things come to those who keep working",
-  "You make hard work look good",
-  "Today's effort is tomorrow's confidence",
-  "Keep going, you are writing your own success story",
-  "Nothing can stop a determined learner",
-  "You are bright, brave and getting better every day",
-  "Take a deep breath, then take the next step",
-  "Greatness is built one day at a time",
-  "You are doing the work, and it shows",
-  "Success loves people who do not give up",
-  "Trust the process, trust yourself",
-  "You are stronger than any difficult topic",
-  "Each lesson brings you closer to your goals",
-  "Your best work is still ahead of you",
-  "Keep stacking small wins",
-  "You are allowed to be proud of yourself today",
-  "Keep learning, the world is full of wonders",
-  "You turn effort into results",
-  "Believe it, then go and make it happen",
-  "Your determination is your greatest asset",
-  "The more you learn, the more you can do",
-  "Stay focused, you are closer than yesterday",
-  "You bring something special to everything you study",
-  "Dream big and work steadily",
-  "Show up for yourself today",
-  "You are a work in progress, and a wonderful one",
-  "Keep going, even slow progress is still progress",
-  "Your hard work is planting seeds for a bright future",
-  "Study now, celebrate later",
-  "You are doing something that matters",
-  "Every question you ask makes you wiser",
-  "You can learn anything you set your mind to",
-  "Make your goals bigger than your doubts",
-  "Keep moving forward, you are doing great",
-  "You are building the person you want to become",
-  "Discipline is a gift you give your future self",
-  "You are never too old or too late to learn",
-  "One day or day one, you chose day one",
-  "Your effort today will make you proud tomorrow",
-  "Be kind to yourself, you are learning",
-  "Hard days build strong learners",
-  "You are on the right track",
-  "The best time to start is now, and you are here",
-  "Keep your goals in sight and your effort steady",
-  "Your story is only getting better",
-  "You are unstoppable when you stay consistent",
-  "Push a little more, you are almost there",
-  "Wisdom grows with every page you turn",
-  "Keep your spirit high and your focus higher",
-  "You have the power to improve every day",
-  "You are a champion in the making",
-  "Celebrate how far you have come",
-  "Keep going, brilliant things take time",
-  "Your ideas matter, keep sharing them",
-  "Confidence comes from doing, so keep doing",
-  "You are making your dreams more real each day",
-  "Don't compare your chapter one to someone's chapter ten",
-  "Every effort you make counts",
-  "Keep learning, keep growing, keep glowing",
-  "You can do hard things",
-  "The work you do in silence will make noise later",
-  "You are enough, and you are growing",
-  "Aim high, study smart, rest well",
-  "Your focus today shapes your results tomorrow",
-  "You are proof that effort pays off",
-  "Stay hungry for knowledge",
-  "Take it step by step, you are doing wonderfully",
-  "Your journey is unique, and it is worth it",
-  "Keep going, success is closer than it feels",
-  "You are learning faster than you realise",
-  "Winners are just learners who never quit",
-  "Be the student who keeps showing up",
-  "Your attitude today is your altitude tomorrow",
-  "You are the author of your own success",
-  "Let your hard work be louder than your doubts",
-  "You are exactly the kind of person who succeeds",
-  "Keep your promises to yourself",
-  "Learn something today that your past self didn't know",
-  "Every day is a fresh chance to improve",
-  "Your perseverance is beautiful",
-  "Think big, start small, keep going",
-  "You are making real progress, trust it",
-  "Keep going, the view from the top is worth it",
-  "Your brain is growing every time you try",
-  "Don't wait for motivation, you are already moving",
-  "You are capable, prepared and ready",
-  "Make each hour count and you will make each year count",
-  "You bring light to every room you study in",
-  "Keep your chin up and your notes organised",
-  "You are doing the hard part, showing up",
-  "Your goals are valid, and you can reach them",
-  "Little by little, you will get there",
-  "Keep believing in the person you are becoming",
-  "Every great journey is just many small steps",
-  "You are a star in the making",
-  "Hold on to your dreams, then work for them",
-  "Nothing worth having comes easy, and you know it",
-  "You are brave for trying again",
-  "Keep going, tomorrow's you will say thank you",
-  "Stay patient with yourself, you are learning",
-  "You have everything it takes to do well",
-  "Every effort plants a seed that will grow",
-  "Let curiosity lead you today",
-  "You are not alone, and you are doing great",
-  "Strong minds are built on steady habits",
-  "Give it your best, and the rest will follow",
-  "You are growing in ways you cannot yet see",
-  "Keep up the energy, you are doing brilliantly",
-  "Today is yours, make it a good one",
-  "You have already come so far, keep going",
-  "Your commitment is paying off",
-  "Success is the sum of small efforts repeated daily",
-  "Keep learning, the best investment is you",
-  "You are doing important work for your future",
-  "Be fearless in the pursuit of what sets your mind on fire",
-  "Take pride in every small victory",
-  "You have the strength to finish what you start",
-  "You are on your way to something wonderful",
-  "Study with purpose, live with joy",
-  "Every day you try, you win a little",
-  "Stay positive and keep moving",
-  "You have a bright mind, use it boldly",
-  "Your effort is never wasted",
-  "Make it happen, one lesson at a time",
-  "You can and you will",
-  "Be proud, you are putting in the work",
-  "Keep going, your hard work is noticed",
-  "You are changing your life one habit at a time",
-  "Your growth is worth the effort",
-  "Get up, show up, never give up",
-  "The best view comes after the hardest climb",
-  "You are learning for a reason, keep that reason close",
-  "Stay committed, the results will come",
-  "You make progress every time you open a book",
-  "Bright ideas start with a curious mind like yours",
-  "You are doing great, even on slow days",
-  "Keep reaching, you are closer to the stars than you think",
-  "Be the reason your future self smiles",
-  "You are growing into someone extraordinary",
-  "Excellence is a habit, and you are building it",
-  "Keep your eyes on the goal and your heart in the work",
-  "You are brilliant, keep proving it to yourself",
-  "Hold your head high and keep learning",
-  "You've got the talent, now keep up the practice",
-  "Welcome back, today is full of possibility",
-  "Good to see you, let us make today productive",
-  "Your hard work deserves a moment of pride",
-  "Take your time, you are learning at the right pace",
-  "Even on tough days, you are moving forward",
-  "You inspire people more than you know",
-  "Keep up the great work, it is paying off",
-  "Small daily improvements add up to big results",
-  "You are an amazing learner, never forget that",
-  "Your mind is full of potential, keep exploring",
-  "Take today one step at a time",
-  "You are building a bright future right now",
-  "You are doing things many people only dream of",
-  "Fall seven times, stand up eight",
-  "Keep your spirit strong and your goals clear",
-  "You were made for more than giving up",
-  "You are a fast learner and a fearless thinker",
-  "Every day you improve is a day well spent",
-  "Take the leap, you are more ready than you think",
-  "Cheers to your effort today",
-  "You turn challenges into stepping stones",
-  "Don't give up, great things are on the way",
-  "Your resilience is remarkable",
-  "Keep going, you are a true go-getter",
-  "You are leaving your comfort zone and growing for it",
-  "Keep the faith, keep the focus",
-  "Your best days are still to come",
-  "Great job showing up, now let us shine",
-  "You hold the key to your own success",
-  "Your work ethic is admirable",
-  "Keep learning loudly and proudly",
-  "You are doing wonderfully, keep it up",
-  "Think of how proud you will be when you finish",
-  "You are the hero of your own story",
-  "Ask, learn, grow, repeat",
-  "Keep going, the finish line is in sight",
-  "You have already beaten the version of you who didn't start",
-  "Keep taking action, results will follow",
-  "Be bold enough to try, wise enough to keep learning",
-  "You are a brilliant mind in motion",
-  "Make today better than yesterday",
-  "Never underestimate the power of one more try",
-  "You have what it takes, so use it",
-  "Your future thanks you for working today",
-  "Celebrate progress, however small it looks",
-  "You are proof that dedication works",
-  "Keep climbing, the top is worth it",
-  "Study hard, dream harder",
-  "You are on fire, keep that energy going",
-  "Your best is always enough",
-  "Don't stop until you are proud",
-  "Your dreams are not too big, keep going",
-  "Today's lesson is tomorrow's strength",
-  "You light up every goal you chase",
-  "Smart, steady and unstoppable, that is you",
-  "Keep a good attitude and good things will come",
-  "You are doing something amazing right now",
-  "You have the courage to keep learning",
-  "Every sunrise is a new chance to grow",
-  "Be patient, big things are growing in you",
-  "You are the kind of student the world needs",
-  "Keep up the momentum, you are flying",
-  "You write your own success with every effort",
-  "Believe in yourself the way we believe in you",
-  "Your journey inspires others",
-  "Make every study session a step toward your dream",
-  "Hard work, kindness and curiosity will take you far",
-  "You deserve every good thing coming your way",
-  "Never lose faith in your own growth",
-  "Put your heart into it and watch what happens",
-  "You are a gift to your classmates and your future",
-  "Your best chapter hasn't been written yet",
-  "Stay strong, stay curious, stay you",
-  "Be proud of the effort, not only the outcome",
-  "You are amazing, and the proof is in your progress",
-  "Keep going, you are doing a wonderful job",
-  "Keep your spark alive, it takes you far",
-  "Whatever you are learning today, you will master it",
-  "Take a bow for the effort you have given",
-  "You have the mind and the heart to succeed",
-  "Your hard work is building doors that will open soon",
-  "Wake up, work hard, shine bright",
-  "Every skill you learn is a treasure you keep forever",
-  "Keep it up, you are making it look easy",
-  "You were born to learn and grow",
-  "There is no limit to what you can achieve",
-  "Take courage, the best is yet to come",
-  "You belong in the room where great things happen",
-  "You are on a roll, keep rolling"
-  ];
-  function wsPickQuote(){
-    var n = WS_QUOTES.length, last = -1, idx;
-    try { last = parseInt(localStorage.getItem('stitchWsQuoteLast'), 10); } catch (e) {}
-    if (isNaN(last)) last = -1;
-    idx = Math.floor(Math.random() * n);
-    if (n > 1 && idx === last) idx = (idx + 1 + Math.floor(Math.random() * (n - 1))) % n;   // never the same one twice in a row
-    try { localStorage.setItem('stitchWsQuoteLast', String(idx)); sessionStorage.setItem('stitchWsQuote', String(idx)); } catch (e) {}
-    return idx;
-  }
   var __wsQuoteMem = null;
   window.wsResetQuote = function(){ __wsQuoteMem = null; try { sessionStorage.removeItem('stitchWsQuote'); } catch (e) {} };
-  function wsQuote(){
-    if (__wsQuoteMem == null) {
-      var s = NaN;
-      try { s = parseInt(sessionStorage.getItem('stitchWsQuote'), 10); } catch (e) {}
-      __wsQuoteMem = (!isNaN(s) && s >= 0 && s < WS_QUOTES.length) ? s : wsPickQuote();
-    }
-    return WS_QUOTES[__wsQuoteMem];
-  }
-
-  /* ---------- Home (desktop layout) ----------
-     Greeting + create button, stat cards, a continue card beside your spaces, a grid of things to do,
-     then recent sources and tutor sessions. Phones keep the original home (ws-mob-only); this block is ws-dsk-only. */
-  function homeDesk(cs, last, nm){
-    var hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 16 ? 'Good afternoon' : 'Good evening';
-    var nCrs = 0, nSrc = 0, nSaved = 0, list = [], sess = [];
-    try { nCrs = allCrs().filter(crsEnrolled).length; } catch(e){}
-    try { list = srcs(); nSrc = list.length; } catch(e){}
-    try { syncQuizBank(); nSaved = courseBank.length; } catch(e){}
-    try { sess = sessList().filter(function(x){ return x.tutor; }).slice(0, 4); } catch(e){}
-    var stat = function(lbl, n, cap, ic, col, go){
-      return '<button type="button" class="wd-stat" onclick="' + go + '"><div class="wd-stat-t"><span>' + lbl + '</span></div>' +
-        '<b>' + n + '</b><small>' + cap + '</small></button>';
-    };
-    var act = function(fn, ic, col, bg, t, s){
-      return '<button class="wd-act" onclick="' + fn + '"><span class="wd-act-i">' + I(ic, 24) + '</span>' +
-        '<span class="wd-act-t"><b>' + t + '</b><small>' + s + '</small></span><span class="wd-act-go">' + I('back', 18) + '</span></button>';
-    };
-    var pill = function(fn, ic, col, t){ return '<button class="wd-pill" onclick="' + fn + '"><i style="color:' + col + '">' + I(ic, 20) + '</i>' + t + '</button>'; };
-    var practiceRows = [['wsPractice()', 'ptest', 'Practice tests', 'Past questions and mock tests, timed or at your own pace'], ['wsNotes()', 'file', 'Notes', 'Write and keep your own study notes'], ['wsFocusTimer()', 'focus', 'Focus timer', wsFocusToday() + ' minutes focused today']].map(function(x){
-      return '<button class="wd-row" onclick="' + x[0] + '"><span class="wd-dot wd-grey">' + I(x[1], 18) + '</span><span class="wd-row-t"><b>' + x[2] + '</b><small>' + x[3] + '</small></span></button>';
-    }).join('');
-    var spaces = cs.length ? cs.slice(0, 5).map(function(c){
-      var p = pal(c);
-      return '<button class="wd-row" onclick="wsOpenCourse(\'' + c.id + '\')"><span class="wd-dot wd-grey">' + E(String(c.name || 'S').charAt(0).toUpperCase()) + '</span>' +
-        '<span class="wd-row-t"><b>' + E(c.name) + '</b><small>' + E(teacher(c)) + (teacher(c) ? ' · ' : '') + members(c) + ' members</small></span></button>';
-    }).join('') : '<div class="wd-empty">No spaces yet.<div><button class="wd-btn-s" onclick="wsCreateJoin(\'create\')">Create</button><button class="wd-btn-s wd-btn-o" onclick="wsCreateJoin(\'join\')">Join</button></div></div>';
-    var recent = list.length ? list.slice(0, 4).map(function(x){
-      return '<button class="wd-row" onclick="wsSources()"><span class="wd-ft">' + ftInner((x.ext || 'doc').slice(0, 4).toUpperCase()) + '</span>' +
-        '<span class="wd-row-t"><b>' + E(x.name) + '</b><small>' + E(x.from || '') + '</small></span></button>';
-    }).join('') : '<div class="wd-empty">Nothing uploaded yet.</div>';
-    var chats = sess.length ? sess.map(function(x){
-      var n = (x.messages || []).length;
-      return '<button class="wd-row" onclick="wsOpenChat(' + x.id + ')"><span class="wd-ft">AI</span>' +
-        '<span class="wd-row-t"><b>' + E(lbl(sessTitle(x), 48)) + '</b><small>' + n + (n === 1 ? ' message' : ' messages') + '</small></span></button>';
-    }).join('') : '<div class="wd-empty">No conversations yet.</div>';
-    return '<div class="ws-dsk-only wd">' +
-      '<div class="wd-top"><div><h1 class="wd-h1">' + (nm ? 'Hello, ' + E(nm) : 'Hello') + '</h1>' +
-      '<p class="wd-sub">' + E(wsQuote()) + '</p></div>' +
-      '<div class="wd-acts"><button class="wd-cta wd-cta-alt" onclick="wsNotes()">' + I('file', 18) + 'Notes</button><button class="wd-cta" onclick="wsPractice()">' + I('ptest', 18) + 'Practice tests</button></div></div>' +
-      '<div class="wd-stats">' + stat('Focus', wsFocusToday() + 'm', 'Focused today', 'focus', '#1e90ff', "wsFocusTimer()") + stat('Courses', nCrs, 'You are enrolled in', 'courses', '#1fa463', "wsGo('courses')") +
-        stat('Sources', nSrc, 'In your library', 'book', '#f59e0b', "wsSources()") + stat('Quizzes', nSaved, 'Practice questions', 'pen', '#8b6cf0', "wsQuiz()") + '</div>' +
-      '<div class="wd-two wd-one">' +
-        '<div class="wd-card wd-cont wd-flowcard wd-fcard wd-tap" onclick="if(!event.target.closest(\'button\'))wsContinue()">' +
-          '<div class="wd-cont-r"><div><h2>' + E(last ? last.title : 'Logoligi') + '</h2><p>' + (last ? 'Continue where you stopped.' : 'Add your sources and start studying.') + '</p></div>' +
-          '<button class="wd-cta wd-cta-s ws-navy" onclick="wsContinue()">Continue</button></div>' +
-          '<p class="wd-pick">Pick how you want to study today.</p>' +
-          '<div class="wd-pills">' +
-            pill('wsSources()', 'book', '#1e90ff', 'Resources') + pill('wsOpenSub(\'flashcards\')', 'card', '#f7774a', 'Flashcards') +
-            pill('wsGo(\'tutor\')', 'studio', '#1fa463', 'Studio') + pill('wsQuiz()', 'pen', '#8b6cf0', 'Quiz me') +
-            pill('wsOpenSub(\'summary\')', 'lines', '#14a3b8', 'Summaries') + pill('wsOpenSub(\'saved\')', 'folder', '#f59e0b', 'Saved') +
-            pill('wsOpenSub(\'diagrams\')', 'tree', '#e0488c', 'Diagrams') + pill('wsOpenSub(\'cheat\')', 'lines', '#b4286f', 'Quick revision') +
-            pill('wsOpenSub(\'video\')', 'play', '#e24d3f', 'Video') + pill('wsGo(\'tutor\')', 'board', '#8b6cf0', 'Talk to Stittch') +
-            pill('wsSources()', 'upload', '#f59e0b', 'Add sources') + pill('wsGo(\'courses\')', 'courses', '#14a3b8', 'Browse courses') +
-            pill('wsPractice()', 'ptest', '#1fa463', 'Practice tests') + pill('wsNotes()', 'file', '#f59e0b', 'Notes') + pill('wsFocusTimer()', 'focus', '#1e90ff', 'Focus timer') +
-          '</div></div>' +
-      '</div>' +
-      '<div class="wd-two wd-two-eq wd-pair">' +
-        '<div class="wd-card wd-fcard"><div class="wd-card-h"><div><h3>Practice and focus</h3><small>Test yourself or study without distractions</small></div></div>' + practiceRows + '</div>' +
-        '<div class="wd-card wd-fcard"><div class="wd-card-h"><div><h3>Recently added</h3><small>Files you added lately</small></div><button onclick="wsSources()">Library ' + I('back', 14) + '</button></div>' + recent + '</div>' +
-      '</div>' +
-      '<div class="wd-two wd-one wd-chats">' +
-        '<div class="wd-card wd-fcard"><div class="wd-card-h"><div><h3>Past chats</h3><small>Pick up an earlier conversation</small></div><button onclick="wsGo(\'tutor\')">New chat ' + I('back', 14) + '</button></div>' + chats + '</div>' +
-      '</div></div>';
-  }
-
-  /* ---------- Home ---------- */
-  function homeHTML(){
-    var cs = classes(), last = lget('ws-tutor-last', null), nm = firstName();
-    return header('Workspace', '', '', 'ws-hdr-home') + homeDesk(cs, last, nm) + '<div class="ws-mob-only">' +
-      '<h1 class="ws-h1 font-display">' + (nm ? 'Hello, ' + E(nm) : 'Hello') + '</h1><div class="ws-sub">' + E(wsQuote()) + '</div>' +
-
-      '<div class="ws-h2">Continue with Logoligi</div>' +
-      '<div class="ws-card ws-cont"><div class="r" onclick="wsContinue()"><div><b>' + E(last ? last.title : 'Logoligi') + '</b><small>' + (last ? 'Continue where you stopped' : 'Add your sources and start studying') + '</small></div><span class="ws-cap">' + I('cap', 20) + '</span></div>' +
-      '<div class="ws-acts"><button onclick="wsOpenSub(\'summary\')" aria-label="Summary">' + I('lines') + '</button><button onclick="wsOpenSub(\'saved\')" aria-label="Saved">' + I('folder') + '</button><button onclick="wsOpenSub(\'diagrams\')" aria-label="Diagrams">' + I('tree') + '</button></div></div>' +
-      '<div class="ws-h2">Study tools</div><div class="ws-tools">' +
-      '<button class="ws-tool" onclick="wsSources()"><span class="i" style="color:#1e90ff">' + I('book', 22) + '</span>Resources</button>' +
-      '<button class="ws-tool" onclick="wsQuiz()"><span class="i" style="color:#1fa463">' + I('pen', 22) + '</span>Quiz</button>' +
-      '<button class="ws-tool" onclick="wsOpenSub(\'flashcards\')"><span class="i" style="color:#f7774a">' + I('card', 22) + '</span>Flashcards</button>' +
-      '<button class="ws-tool" onclick="wsPractice()"><span class="i" style="color:#8b6cf0">' + I('ptest', 22) + '</span>Practice tests</button>' +
-      '<button class="ws-tool" onclick="wsNotes()"><span class="i" style="color:#f59e0b">' + I('file', 22) + '</span>Notes</button>' +
-      '<button class="ws-tool" onclick="wsFocusTimer()"><span class="i" style="color:#1e90ff">' + I('focus', 22) + '</span>Focus timer</button></div>' + '</div>';
-  }
-
-  /* Phone loading skeleton for the Workspace home, built from the same markup and classes as the real
-     home (header, greeting, Tutor card, Study tools), so every block sits exactly where the real one lands. */
-  window.wsHomeSkeletonHTML = function(){
-    var nm = firstName();
-    var t = function(txt){ return '<span class="sk sk-txt">' + E(txt) + '</span>'; };
-    var hdr = header('Workspace', '', '', 'sk-ws-hdr');
-    var tool = function(label){ return '<div class="ws-tool" style="pointer-events:none"><span class="i"><span class="sk" style="display:block;width:22px;height:22px;border-radius:7px"></span></span>' + t(label) + '</div>'; };
-    return hdr + '<div class="ws-mob-only sk-ws-mob">' +
-      '<h1 class="ws-h1 font-display">' + t(nm ? 'Hello, ' + nm : 'Hello') + '</h1><div class="ws-sub">' + t('The work you do in silence will make') + '</div>' +
-      '<div class="ws-h2">' + t('Continue with Logoligi') + '</div>' +
-      '<div class="ws-card ws-cont" style="pointer-events:none"><div class="r"><div><b>' + t('Logoligi') + '</b><small>' + t('Add your sources and start studying') + '</small></div><span class="ws-cap sk" style="background-image:none"></span></div>' +
-      '<div class="ws-acts"><button tabindex="-1"><span class="sk" style="display:block;width:20px;height:16px;border-radius:5px"></span></button><button tabindex="-1"><span class="sk" style="display:block;width:20px;height:16px;border-radius:5px"></span></button><button tabindex="-1"><span class="sk" style="display:block;width:20px;height:16px;border-radius:5px"></span></button></div></div>' +
-      '<div class="ws-h2">' + t('Study tools') + '</div><div class="ws-tools">' + tool('Resources') + tool('Quiz') + tool('Flashcards') + tool('Practice tests') + tool('Notes') + tool('Focus timer') + '</div></div>';
-  };
 
   /* ---------- Practice tests, Challenge Arena and the Focus timer ---------- */
   window.wsPractice = function(){ if (typeof openPracticeTestsOverlay === 'function') { try { syncQuizBank(); } catch (e) {} openPracticeTestsOverlay(); } };
@@ -1785,7 +1176,6 @@
   };
   window.wsArena = function(){ try { syncQuizBank(); } catch (e) {} if (typeof openChallengeSetupModal === 'function') openChallengeSetupModal(); };
   function focusLog(){ var d = lget('ws-focus-log', {}); var k = new Date().toDateString(); var v = d[k]; if (typeof v === 'number') v = { m: v, s: 0 }; return { all: d, key: k, today: v || { m: 0, s: 0 } }; }
-  window.wsFocusToday = function(){ try { return Math.round(focusLog().today.m); } catch (e) { return 0; } };
   function focusAdd(mins, session){
     var f = focusLog(), t = f.today; t.m = (t.m || 0) + mins; if (session) t.s = (t.s || 0) + 1; f.all[f.key] = t;
     var keys = Object.keys(f.all); if (keys.length > 40) keys.slice(0, keys.length - 40).forEach(function(k){ delete f.all[k]; });
@@ -1910,25 +1300,6 @@
   if (FT.run) ftStartTick();
 
   /* ---------- Spaces list ---------- */
-  var cFilter = 'all', cQuery = '';
-  function spaceList(){
-    var q = cQuery.trim().toLowerCase();
-    var list = classes().filter(function(c){
-      if (cFilter === 'enrolled' && c.role === 'teacher') return false;
-      if (cFilter === 'teaching' && c.role !== 'teacher') return false;
-      return !q || String(c.name || '').toLowerCase().indexOf(q) > -1 || String(c.subject || '').toLowerCase().indexOf(q) > -1;
-    });
-    return list.length ? list.map(courseCard).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub);padding:28px">' + (classes().length ? 'No spaces match that.' : 'No spaces yet. Create one or join with a code.') + '</div>';
-  }
-  function chips(){ return [['all','All'],['enrolled','Enrolled'],['teaching','Teaching']].map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (cFilter === x[0] ? 'on' : '') + '" onclick="wsFilter(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join(''); }
-  window.wsFilter = function(k){ cFilter = k; var l = $('ws-clist'), c = $('ws-cchips'); if (l) l.innerHTML = spaceList(); if (c) c.innerHTML = chips(); };
-  window.wsSearch = function(v){ cQuery = v || ''; var l = $('ws-clist'); if (l) l.innerHTML = spaceList(); };
-  function spacesHTML(){
-    var n = classes().length;
-    return header('Spaces', n + (n === 1 ? ' space' : ' spaces'), 'wsLeave()') +
-      '<div class="ws-search">' + I('search', 18) + '<input type="text" placeholder="Search spaces" oninput="wsSearch(this.value)" value="' + E(cQuery) + '"></div>' +
-      '<div class="ws-chips" id="ws-cchips">' + chips() + '</div><div id="ws-clist">' + spaceList() + '</div>';
-  }
 
 
   /* ---------- Courses (real, creator-made courses, with illustrations) ---------- */
@@ -2008,51 +1379,8 @@
       '<div class="ws-chips" id="ws-kchips">' + crsChips() + '</div><div id="ws-klist">' + crsListHTML() + '</div>';
   }
 
-  /* ---------- Create / Join sheet ---------- */
-  /* Create | Join switch at the top of the sheet (restored from the earlier version) */
-  function wsCJSeg(tab){
-    return '<div class="ws-seg"><button class="filter-pill flex-shrink-0 ' + (tab === 'create' ? 'on' : '') + '" onclick="wsCreateJoin(\'create\')">Create space</button>' +
-      '<button class="filter-pill flex-shrink-0 ' + (tab === 'join' ? 'on' : '') + '" onclick="wsCreateJoin(\'join\')">Join space</button></div>';
-  }
-  window.wsCreateJoin = function(tab){
-    tab = tab || 'create';
-    if (tab === 'join') { wsJoinPanel(); return; }
-    try { resetNewClassDraft(); } catch(e){}
-    var create = wsCJSeg('create') + '<div class="ws-pn-title">Create a space</div><div class="ws-pn-sub">Set up a space for your class or group, then invite people with its code.</div>' +
-      '<label class="ws-lab">Space name</label><input id="create-name-input" class="ws-in" placeholder="e.g. Biology 101 \u00b7 Animal Kingdom">' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><label class="ws-lab">Subject</label><input id="create-subject-input" class="ws-in" placeholder="Biology"></div>' +
-      '<div><label class="ws-lab">Year</label><input id="create-section-input" class="ws-in" placeholder="2026 \u2013 2027"></div></div>' +
-      '<textarea id="create-description-input" class="hidden"></textarea>' +
-      '<div style="margin-top:14px">' + (typeof newClassEntranceHTML === 'function' ? newClassEntranceHTML() : '') + '</div>' +
-      '<button class="ws-cta" onclick="wsSubmitCreate()">Create space</button>';
-    sheet(create);
-    var sh = $('ws-sheet'); if (sh) sh.classList.add('ws-pn-create');
-  };
-  /* Join has its own panel: a code-first screen with no tabs, so it no longer looks like Create */
-  function wsJoinPanel(){
-    var join = wsCJSeg('join') + '<div class="ws-pn-title">Join a space</div>' +
-      '<div class="ws-pn-sub">Ask the moderator or a member for the space code, or paste the invite link.</div>' +
-      '<label class="ws-lab">Space code</label><input id="join-code-input" class="ws-in ws-join-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. ECN4821" onkeydown="if(event.key===\'Enter\'){wsSubmitJoin()}">' +
-      '<div class="ws-join-hint">6 to 8 letters or numbers, no spaces or symbols.</div>' +
-      '<button id="join-class-btn" class="ws-cta" onclick="wsSubmitJoin()">Join space</button>';
-    sheet(join);
-    var sh = $('ws-sheet'); if (sh) sh.classList.add('ws-pn-join');
-    setTimeout(function(){ var i = $('join-code-input'); if (i && window.innerWidth >= 1100) i.focus(); }, 320);
-  }
-  window.wsSubmitCreate = function(){
-    var n = $('create-name-input'); if (!n || !n.value.trim()) { toast('Enter a space name'); return; }
-    submitCreateClassroom(); setTimeout(sheetClose, 120);
-  };
-  window.wsSubmitJoin = function(){
-    var n = $('join-code-input'); if (!n || !n.value.trim()) { toast('Enter a space code'); return; }
-    var raw = n.value.trim();
-    if (/[\/?=]/.test(raw)) { var m = raw.match(/(?:code|join|c)[=\/]([A-Za-z0-9]{6,8})\b/i) || raw.match(/([A-Za-z0-9]{6,8})\/?\s*$/); if (m) n.value = m[1]; }
-    submitJoinClassroom(); setTimeout(sheetClose, 120);
-  };
 
-  /* ---------- Course page (replaces classDetailHTML) ---------- */
-  var cTab = 'dashboard';
-  // Download a shared resource. Works for every member, not only the moderator.
+  /* ---------- Saving files to the device ---------- */
   /* Save a file to the phone. Native app: pictures go to the photo gallery (Stittch album), other files to Documents/Stittch.
      iPhone browser: the share sheet, which offers Save Image / Save to Files (a plain download cannot reach Photos there).
      Everywhere else: a normal download, which lands in Downloads and shows in the gallery's Download album.
@@ -2106,400 +1434,15 @@
     } catch(e){ toast('Could not save', (e && e.message) || 'Try again.'); }
   }
   window.wsSaveFile = wsSaveFile;
-  function wsSaveBlob(blob, name){ wsSaveToDevice(blob, name); }
-  function wsGetFile(f){
-    return fetch(f.url).then(function(r){ if (!r.ok) throw new Error('bad'); return r.blob(); })
-      .then(function(b){ wsSaveBlob(b, f.name || 'resource'); })
-      .catch(function(){ var a = document.createElement('a'); a.href = f.url; a.download = f.name || 'resource'; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); });
-  }
-  window.wsDownloadRes = function(id){
-    var cls = classes().filter(function(c){ return c.id === currentClassId; })[0]; if (!cls) return;
-    var w = (cls.classwork || []).filter(function(x){ return String(x.id) === String(id); })[0]; if (!w) return;
-    var files = (w.attachments || []).filter(function(f){ return f && f.url; });
-    if (files.length) { toast('Downloading', files.length > 1 ? files.length + ' files' : files[0].name || ''); files.forEach(function(f, i){ setTimeout(function(){ wsGetFile(f); }, i * 400); }); return; }
-    var text = (w.instructions || w.text || w.description || '').trim();
-    if (text) wsSaveBlob(new Blob([(w.title ? w.title + '\n\n' : '') + text], { type: 'text/plain' }), (String(w.title || 'resource').replace(/[^a-z0-9]+/gi, '_') || 'resource') + '.txt');
-    else toast('Nothing to download', 'This resource has no file attached.');
-  };
-  /* Tabs inside a space: remember where the pill row was scrolled and which pages you came from,
-     so switching tabs never jumps the pills back and the back arrow returns to the previous page. */
-  var cHist = [], tabsX = 0;
-  document.addEventListener('scroll', function(e){ var t = e.target; if (t && t.classList && t.classList.contains('ws-tabs')) tabsX = t.scrollLeft; }, true);
-  function fixTabs(reveal){
-    var tb = document.querySelector('#overlay .ws-tabs'); if (!tb) return;
-    tb.scrollLeft = tabsX;
-    if (reveal) {
-      var a = tb.querySelector('.on');
-      if (a) { var l = a.offsetLeft - 20, r = a.offsetLeft + a.offsetWidth + 20 - tb.clientWidth;
-        if (tb.scrollLeft > l) tb.scrollLeft = l; else if (tb.scrollLeft < r) tb.scrollLeft = r; }
-      tabsX = tb.scrollLeft;
-    }
-  }
 
-  /* ---- Stream: a full-screen page (no tabs) opened from the floating speaker button ---- */
-  var streamPrev = 'dashboard', streamPrevY = 0, streamNew = {}, streamCmt = {};
-  function annTime(a){ return (a && (a.createdAt || a.timestamp)) || 0; }
-  function seenKey(c){ return 'ws-stream-seen:' + c.id; }
-  function curCls(){ return classes().filter(function(c){ return c.id === currentClassId; })[0]; }
-  /* Unread = announcements newer than the last time this person opened Stream. Moderators wrote them, so theirs is always 0. */
-  function streamUnread(c){
-    if (!c || c.role === 'teacher') return 0;
-    var seen = lget(seenKey(c), 0);
-    return (c.announcements || []).filter(function(a){ return annTime(a) > seen; }).length;
-  }
-  function streamMarkSeen(c){
-    var t = Date.now();
-    (c.announcements || []).forEach(function(a){ if (annTime(a) > t) t = annTime(a); });
-    lset(seenKey(c), t);
-  }
-  function redrawKeepScroll(){
-    var ov = $('overlay'), sc = ov && ov.querySelector('.overflow-y-auto'), y = sc ? sc.scrollTop : 0;
-    if (ov) ov.innerHTML = classDetailHTML();
-    var sc2 = ov && ov.querySelector('.overflow-y-auto'); if (sc2) sc2.scrollTop = y;
-  }
-  window.wsOpenStream = function(){
-    var c = curCls(); if (!c) return;
-    var ov = $('overlay'), sc = ov && ov.querySelector('.overflow-y-auto');
-    if (cTab !== 'stream') { streamPrev = cTab; streamPrevY = sc ? sc.scrollTop : 0; }
-    var seen = lget(seenKey(c), 0); streamNew = {}; streamCmt = {};
-    if (c.role !== 'teacher') (c.announcements || []).forEach(function(a){ if (annTime(a) > seen) streamNew[a.id] = 1; });
-    streamMarkSeen(c); /* opening clears the count */
-    showTab('stream');
-    var s2 = ov && ov.querySelector('.overflow-y-auto'); if (s2) s2.scrollTop = 0;
-  };
-  window.wsStreamBack = function(){
-    streamNew = {}; streamCmt = {};
-    showTab(streamPrev || 'dashboard');
-    var ov = $('overlay'), sc = ov && ov.querySelector('.overflow-y-auto'); if (sc) sc.scrollTop = streamPrevY;
-  };
-  window.wsStreamCmt = function(id){ streamCmt[id] = !streamCmt[id]; redrawKeepScroll(); };
-  window.wsStreamPost = function(){
-    var c = curCls(), inp = $('ws-st-input'); if (!c || !inp) return;
-    var text = (inp.value || '').trim(); if (!text) return;
-    try { if (typeof requireCompleteProfile === 'function' && !requireCompleteProfile()) return; } catch(e){}
-    c.announcements = c.announcements || [];
-    c.announcements.unshift({ id: 'a-' + Date.now(), text: text, createdAt: Date.now(), comments: [], attachments: [] });
-    try { queueSaveClassRemote(c); } catch(e){}
-    streamMarkSeen(c);
-    redrawKeepScroll();
-  };
-  function streamCard(cls, a){
-    var teach = cls.role === 'teacher', n = (a.comments || []).length, isNew = !!streamNew[a.id], open = !!streamCmt[a.id];
-    var menu = teach ? '<div class="ml-auto relative flex-shrink-0"><button onclick="toggleStreamPostMenu(\'' + a.id + '\', event)" title="More" class="w-9 h-9 rounded-full flex items-center justify-center" style="color:var(--ws-sub)">' + Icon('dots', 'w-5 h-5') + '</button>' +
-      '<div id="ann-menu-' + a.id + '" class="hidden absolute right-0 bg-white rounded-2xl py-1.5 z-20" style="top:100%;min-width:132px;box-shadow:0 10px 30px rgba(15,23,42,0.16);border:1px solid rgba(0,0,0,0.05);">' +
-      '<button onclick="deleteClassAnnouncement(\'' + a.id + '\')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-left" style="color:#dc2626;">' + Icon('trash', 'w-4 h-4') + ' <span style="white-space:nowrap;">Delete</span></button></div></div>' : '';
-    var reposted = a.repostOf ? '<div class="ws-st-rp">' + E(a.repostedByName || 'You') + ' reposted</div>' : '';
-    var att = ''; try { att = announcementAttachmentsDisplayHTML(a); } catch(e){}
-    var rp = (a.repostCount > 0) ? 'Reposted' + (a.repostCount > 1 ? ' (' + a.repostCount + ')' : '') : 'Repost';
-    return '<div class="ws-st-card' + (isNew ? ' new' : '') + '">' + reposted +
-      '<div class="ws-st-top"><span class="ws-st-av">' + (function(){ try { return classTeacherAvatarHTML(cls, 'w-5 h-5'); } catch(e){ return ''; } })() + '</span>' +
-        '<div style="min-width:0"><b>' + (function(){ try { return classTeacherDisplayName(cls); } catch(e){ return 'Moderator'; } })() + '</b><small data-announcement-time="' + a.id + '">' + E(formatClassStreamTime(a)) + '</small></div>' + menu + '</div>' +
-      '<p class="ws-st-tx">' + E(a.text) + '</p>' + att +
-      '<div class="ws-st-act"><button onclick="wsStreamCmt(\'' + a.id + '\')">' + I('msg', 17) + '<span>' + (n ? n + (n === 1 ? ' comment' : ' comments') : 'Add comment') + '</span></button>' +
-        '<button id="announcement-repost-' + a.id + '" onclick="repostAnnouncement(\'' + a.id + '\')" style="' + (a.repostCount > 0 ? 'color:#1e90ff' : '') + '">' + Icon('repost', 'w-4 h-4') + '<span>' + rp + '</span></button></div>' +
-      (open ? '<div style="margin-top:12px">' + streamAnnouncementCommentsHTML(a) + '</div>' : '') + '</div>';
-  }
-  function streamBodyHTML(cls){
-    var teach = cls.role === 'teacher', anns = cls.announcements || [];
-    try { startClassStreamTimeTicker(); } catch(e){}
-    var composer = teach ? '<div class="ws-st-comp"><input id="ws-st-input" type="text" maxlength="2000" placeholder="Announce something to your class" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();wsStreamPost();}">' +
-      '<button class="ws-st-clip" onclick="openNewAnnouncementOverlay()" aria-label="Write with attachments" title="Attach files">' + I('upload', 18) + '</button>' +
-      '<button class="ws-st-send" onclick="wsStreamPost()" aria-label="Post announcement">' + I('send', 18) + '</button></div>' : '';
-    var list = anns.length ? anns.map(function(a){ return streamCard(cls, a); }).join('')
-      : '<div class="ws-st-empty"><b>' + (teach ? 'No announcements yet' : 'Nothing announced yet') + '</b><span>' + (teach ? 'Post one above and everyone in this space will see it here.' : 'Announcements from your moderator will show up here.') + '</span></div>';
-    return composer + list;
-  }
-  function wsStreamPage(cls){
-    var body = streamBodyHTML(cls);
-    return '<div class="ws-subpage" style="flex:1;display:flex;flex-direction:column;min-height:0;position:relative;background:var(--ws-bg)">' +
-      '<div class="flex-1 flex flex-col overflow-hidden"><div class="flex-1 overflow-y-auto no-scrollbar" style="padding-bottom:48px"><div class="px-5" style="padding-top:0">' +
-      '<div class="ws-hdr ws-hdr-s ws-st-hdr">' + spaceCrumb(cls, 'Stream', 'wsStreamBack()') + backBtn('wsStreamBack()') + '<div class="ws-st-ht"><b>Stream</b><small>' + E(cls.name) + '</small></div></div>' +
-      body + '</div></div></div></div>';
-  }
-  (function(){
-    var s2 = document.createElement('style');
-    s2.textContent = [
-      '.ws-st-hdr{justify-content:flex-start !important;gap:6px;align-items:flex-start !important;margin-bottom:12px !important}',
-      '.ws-st-hdr .ws-back{flex-shrink:0;margin-left:-10px}',
-      '.ws-st-ht{min-width:0;padding-top:9px;text-align:left}',
-      '.ws-st-ht b{display:block;font-family:"Gendy","Montserrat",sans-serif;font-weight:600;font-size:17px;line-height:1.15;color:var(--ws-ink)}',
-      'body.dark-mode .ws-st-ht b{color:#ffffff}',
-      '.ws-st-ht small{display:block;margin-top:3px;font-size:13px;color:var(--ws-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.ws-st-comp{display:flex;align-items:center;gap:6px;border:1px solid var(--ws-line);border-radius:22px;padding:8px 8px 8px 18px;margin-bottom:14px;background:var(--ws-bg)}',
-      '.ws-st-comp input{flex:1;min-width:0;background:transparent;outline:none;font-size:15px;color:var(--ws-ink)}',
-      '.ws-st-comp input::placeholder{color:var(--ws-sub)}',
-      '.ws-st-clip{width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--ws-sub);flex-shrink:0}',
-      '.ws-st-send{width:40px;height:40px;border-radius:14px;background:#1e90ff;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}',
-      '.ws-st-send:active{transform:scale(.95)}',
-      'body.dark-mode .ws-st-send{background:#3a3a3a;color:#fff}',
-      '.ws-st-card{border:1px solid var(--ws-line);border-radius:22px;padding:14px 16px;margin-bottom:12px;background:var(--ws-bg)}',
-      '.ws-st-card.new{background:rgba(30,144,255,.06);border-color:rgba(30,144,255,.2)}',
-      'body.dark-mode .ws-st-card.new{background:rgba(30,144,255,.12)}',
-      '.ws-st-rp{font-size:12px;font-weight:600;color:var(--ws-sub);margin-bottom:8px}',
-      '.ws-st-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}',
-      '.ws-st-top b{display:block;font-family:"Gendy","Montserrat",sans-serif;font-weight:700;font-size:15px;color:var(--ws-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.ws-st-top small{display:block;font-size:12.5px;color:var(--ws-sub)}',
-      '.ws-st-av{width:38px;height:38px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#1fa463;color:#fff}',
-      '.ws-st-av img{width:100%;height:100%;object-fit:cover}',
-      '.ws-st-tx{font-size:15px;line-height:1.5;color:var(--ws-ink);white-space:pre-wrap;word-break:break-word;margin:0 0 12px}',
-      '.ws-st-act{display:flex;align-items:center;gap:18px}',
-      '.ws-st-act button{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ws-sub)}',
-      '.ws-st-empty{padding:28px 4px;text-align:left}',
-      '.ws-st-empty b{display:block;font-family:"Gendy","Montserrat",sans-serif;font-size:16px;color:var(--ws-ink);margin-bottom:6px}',
-      '.ws-st-empty span{font-size:14px;line-height:1.5;color:var(--ws-sub)}',
-      '.ws-fab-cnt{position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font:700 11px/15px "Inter",system-ui,sans-serif;font-style:normal;text-align:center;border:2px solid var(--ws-bg);box-sizing:border-box}'
-    ].join('\n');
-    document.head.appendChild(s2);
-  })();
-  function showTab(t){
-    var ov = $('overlay'), sc = ov && ov.querySelector('.overflow-y-auto'), y = sc ? sc.scrollTop : 0;
-    cTab = t;
-    if (['stream','classwork','dashboard'].indexOf(t) > -1) classDetailTab = t;
-    if (ov) ov.innerHTML = classDetailHTML();
-    var sc2 = ov && ov.querySelector('.overflow-y-auto'); if (sc2) sc2.scrollTop = y;
-    fixTabs(true); requestAnimationFrame(function(){ fixTabs(true); });
-  }
-  window.wsCTab = function(t){
-    /* Leaving Messages (desktop, opened in place): drop the chat state so the other tab shows normally */
-    var wasMsg = false; try { wasMsg = classDetailTab === 'messages' && window.innerWidth >= 1100; } catch(e){}
-    if (wasMsg) {
-      try { classMsgThread = null; classMsgFromPeople = false; classMsgDraft = ''; } catch(e){}
-      classDetailTab = (t === 'stream' || t === 'classwork') ? t : 'dashboard';
-      cTab = '';
-    }
-    if (t === cTab) return;
-    showTab(t);
-  };
-  /* People: a tab with the others on desktop (the pill), the full sub-page on phones */
-  window.wsOpenPeople = function(){
-    if (window.innerWidth >= 1100) window.wsCTab('people');
-    else classDetailSwitchTab('people');
-  };
-  /* Resources live on the Tasks page (Study materials), so open Tasks and bring that section into view */
-  window.wsOpenResources = function(){
-    window.wsCTab('classwork');
-    setTimeout(function(){
-      var secs = document.querySelectorAll('#overlay .tk-sec'), t = null;
-      secs.forEach(function(x){ var h = x.querySelector('.tk-h h3'); if (!t && h && /study materials/i.test(h.textContent || '')) t = x; });
-      if (t) { t.style.scrollMarginTop = '90px'; try { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e){ t.scrollIntoView(); } }
-    }, 60);
-  };
-  /* Class report: open the report page first; the download button lives on that page */
-  window.wsOpenReport = function(){ classDetailSwitchTab('report'); };
-  /* Leaving a space (arrow button or phone back) first asks for confirmation */
-  function wsConfirmExitSpace(target){
-    var go = function(){
-      cHist = [];
-      /* Sheet step + page step = 2 popstates; only arm the guard when the page really pushed its own entry */
-      if (typeof overlayHistoryPushed !== 'undefined' && overlayHistoryPushed) {
-        wsLeaveGuard = 2;
-        setTimeout(function(){ wsLeaveGuard = 0; }, 1500);
-      }
-      closeOverlay();
-      /* Spaces live under Messages > Collaborations */
-      try { switchTab(3); inboxFilterTab('collaborations'); } catch(e){}
-    };
-    var c = (typeof curCls === 'function') ? curCls() : null;
-    var nm = c && (c.name || c.title);
-    var msg = (nm ? 'Leave "' + nm + '"? ' : '') + 'You can join anytime from Messages.';
-    if (typeof openLeaveClassModal === 'function') { openLeaveClassModal(go, 'Leave this space?', msg); var me = document.getElementById('leaveClassModalMessage'); if (me) me.style.whiteSpace = 'pre-line'; }
-    else go();
-  }
-  window.wsConfirmExitSpace = wsConfirmExitSpace;
-  window.wsExitTo = function(t){ wsConfirmExitSpace(t); };
-  window.wsClassBack = function(){
-    try { if (window.wsCloseNotices && wsCloseNotices()) return; } catch(e){}
-    /* Step out one page at a time: thread -> list, sub page -> its tab, tab -> Dashboard. Only the Dashboard asks to leave. */
-    try { if (wsSpaceStepBack()) return; } catch(e){}
-    wsConfirmExitSpace();
-  };
-  /* Task pages inside a space: one step back to the page they were opened from, never out to the Feed.
-     Create task / quiz / poll -> the type picker -> Tasks; an open task -> Tasks; settings and edit -> the space. */
-  function wsTaskStepBack(k){
-    if (k === 'newClasswork' || k === 'newQuiz' || k === 'newPoll') { if (typeof openClassworkCreateMenu === 'function') { openClassworkCreateMenu(); return true; } }
-    if (k === 'classworkCreateMenu' || k === 'classworkDetail') { classDetailTab = 'classwork'; cTab = 'classwork'; openOverlay('classDetail'); return true; }
-    if (k === 'newAnnouncement') { if (typeof discardAnnouncementDraft === 'function') { discardAnnouncementDraft(); return true; } }
-    if (k === 'classSettings' || k === 'editClass') { openOverlay('classDetail'); return true; }
-    return false;
-  }
-  window.wsTaskStepBack = wsTaskStepBack;
-  /* Phone / browser back on those pages does the same step instead of closing the page */
-  try {
-    ['newClasswork', 'newQuiz', 'newPoll', 'classworkCreateMenu', 'classworkDetail', 'classSettings', 'editClass'].forEach(function(k){
-      overlayBackAction[k] = function(fromPopState){
-        if (fromPopState) { try { overlayHistoryPushed = false; } catch(e){} }
-        if (!wsTaskStepBack(k)) closeOverlay(fromPopState);
-      };
-    });
-  } catch(e){}
-  /* Opening a space from anywhere starts it on a clean tab history */
-  try {
-    var obOpen = window.openClassDetail;
-    if (typeof obOpen === 'function') window.openClassDetail = function(id){ if (id !== currentClassId || !document.querySelector('#overlay .ws-tabs')) { cTab = 'dashboard'; cHist = []; tabsX = 0; } return obOpen.apply(this, arguments); };
-  } catch(e){}
-  try {
-    var obClass = overlayBackAction.classDetail;
-    overlayBackAction.classDetail = function(fromPopState){
-      /* Phone back on Stream goes back to the tab you were on instead of leaving the space */
-      if (cTab === 'stream') {
-        if (fromPopState) { try { history.pushState({ stitchOverlay: 'classDetail' }, ''); } catch(e){} }
-        window.wsStreamBack();
-        return;
-      }
-      /* Phone back on the space's main pages asks before leaving; sub-pages (People, report...) still step back inside the space */
-      if (!(typeof CLASS_SUBPAGES !== 'undefined' && CLASS_SUBPAGES.indexOf(classDetailTab) > -1)) {
-        if (fromPopState) { try { history.pushState({ stitchOverlay: 'classDetail' }, ''); } catch(e){} }
-        wsConfirmExitSpace();
-        return;
-      }
-      obClass(fromPopState);
-    };
-  } catch(e){}
-  var origDetail = (typeof classDetailHTML === 'function') ? classDetailHTML : null;
-  window.classDetailHTML = function(){
-    var cls = classes().filter(function(c){ return c.id === currentClassId; })[0];
-    if (!cls) { setTimeout(closeOverlay, 0); return '<div class="flex-1"></div>'; }
-    var deskW = window.innerWidth >= 1100;
-    /* Desktop: Messages and Announcements open in place under the space header and tabs, like Tasks and People */
-    var inChatNow = false; try { inChatNow = cls.role === 'teacher' && !!classMsgThread; } catch(e){}
-    /* Desktop: the Messages list sits under the tabs, but tapping a chat opens it as its own page (breadcrumb header, same column) */
-    var deskMsg = deskW && classDetailTab === 'messages' && !inChatNow, deskStream = deskW && cTab === 'stream' && !deskMsg;
-    if (!deskMsg && typeof CLASS_SUBPAGES !== 'undefined' && CLASS_SUBPAGES.indexOf(classDetailTab) > -1) {
-      var isMsg = classDetailTab === 'messages', isPpl = classDetailTab === 'people';
-      var ov0 = $('overlay'); if (ov0 && !isPpl) ov0.style.background = 'var(--ws-bg)';
-      var inThread = false; try { inThread = isMsg && (cls.role === 'teacher' ? !!classMsgThread : !!classMsgMyId); } catch(e){}
-            var bell0 = '';
-      return '<div class="ws-subpage" style="flex:1;display:flex;flex-direction:column;min-height:0;position:relative;background:var(--ws-bg)">' + bell0 + origDetail() + '</div>';
-    }
-    var ov1 = $('overlay'); if (ov1) ov1.style.background = '';
-    if (cTab === 'stream' && !deskW) { if (ov1) ov1.style.background = 'var(--ws-bg)'; return wsStreamPage(cls); }
-    var act = deskMsg ? 'messages' : (deskStream ? 'stream' : cTab);
-    setTimeout(function(){ fixTabs(false); }, 0);
-    var p = pal(cls), live = liveLec(cls) || todayLec(cls), teach = cls.role === 'teacher';
-    var admin = false; try { admin = isCurrentUserAdmin() && teach; } catch(e){}
-    if (cTab === 'results') cTab = 'dashboard';
-    var tabs = [['dashboard','Dashboard'],['lectures','Lectures'],['classwork','Tasks']]; /* Stream lives behind the floating speaker button */
-    var liveCardHtml = (inMyCall(live) ? '<div class="ws-live-call">' + lectureInlineCallPanelHTML(live) + '</div>' : live ? '<div class="ws-live" role="button" tabindex="0" style="cursor:pointer" onclick="' + (live.status === 'live' ? 'joinLiveLecture(\'' + live.id + '\',\'' + cls.id + '\')' : (teach ? 'startScheduledLectureNow(\'' + live.id + '\',\'' + cls.id + '\')' : 'void 0')) + '"><div><b style="font-size:15px">' + E(live.title) + ' \u00b7 ' + (live.status === 'live' ? 'Live now' : E(live.time || 'Today')) + '</b><small style="display:block;color:var(--ws-sub);font-size:12px">' + E(teacher(cls)) + '</small></div>' +
-        (live.status === 'live' ? '<button class="ws-btn ws-navy">Join</button>' : (teach ? '<button class="ws-btn">Start</button>' : '')) + '</div>' : '');
-    /* Desktop: opening the Lectures page while a lecture is live joins it straight away, no Join tap.
-       Once per lecture: leaving the call (or having joined it by hand) never pulls you back in on the next redraw. */
-    if (deskW && cTab === 'lectures' && live && live.status === 'live' && !inMyCall(live)) {
-      try {
-        window.__lecAutoJoined = window.__lecAutoJoined || {};
-        var notInCall = !(typeof liveLectureState !== 'undefined' && liveLectureState.connected);
-        if (notInCall && !window.__lecAutoJoined[live.id] && typeof joinLiveLecture === 'function') {
-          window.__lecAutoJoined[live.id] = 1;
-          var autoLecId = live.id, autoClsId = cls.id;
-          setTimeout(function(){ try { if (currentOverlayKind === 'classDetail' && !liveLectureState.connected) joinLiveLecture(autoLecId, autoClsId); } catch(e){} }, 0);
-        }
-      } catch(e){}
-    }
-    var body = '';
-    if (deskMsg) {
-      try { body = classMessagesPageHTML(cls, true); setTimeout(function(){ try { classMsgAfterRender(); } catch(e){} }, 0); } catch(e){ body = ''; }
-    } else if (deskStream) {
-      body = streamBodyHTML(cls);
-    } else if (cTab === 'resources') {
-      var m = materials(cls);
-      body = m.length ? m.map(function(w, i){ var ext = ((w.attachments && w.attachments[0] && w.attachments[0].name) || '').split('.').pop().toUpperCase().slice(0, 3) || 'DOC';
-        var col = ext === 'PDF' ? '#e24d3f' : ext === 'PPT' ? '#1e90ff' : '#1fa463';
-        return '<div class="ws-row" onclick="wsCTab(\'classwork\')"><span class="ws-ft ws-ft-file">' + ftInner(ext) + '</span><div style="flex:1;min-width:0"><b>' + E(w.title || 'Resource') + '</b><small>' + E(w.date || w.createdAt ? new Date(w.createdAt || w.date).toLocaleDateString() : 'Shared') + '</small></div>' +
-          '<button class="ws-circ" style="color:#1e90ff" aria-label="Download" onclick="event.stopPropagation();wsDownloadRes(\'' + String(w.id).replace(/'/g, '') + '\')">' + I('dl', 20) + '</button></div>'; }).join('')
-        : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No resources yet.' + (teach ? ' Add materials under Tasks.' : '') + '</div>';
-    } else if (cTab === 'lectures') {
-      var ls = (cls.lectures || []).slice().reverse();
-      /* live lectures only appear as the card under the class header, never as a list row */
-      var hadLive = !!live || ls.some(function(l){ return l.status === 'live'; });
-      ls = ls.filter(function(l){ return l.status !== 'live' && !(live && l.id === live.id); });
-      body = ls.length ? ls.map(function(l){ var lv = l.status === 'live';
-        return '<div class="ws-row"' + (lv ? ' style="cursor:pointer" onclick="joinLiveLecture(\'' + l.id + '\',\'' + cls.id + '\')"' : '') + '><span class="ws-ft" style="background:' + p.a + '">' + PI(18) + '</span><div style="flex:1"><b>' + E(l.title) + '</b><small>' + (lv ? 'Live now' : E((l.date || '') + ' ' + (l.time || ''))) + '</small></div>' +
-          (lv ? '<button class="ws-btn ws-navy" style="padding:8px 16px">Join</button>' : (teach && l.status === 'scheduled' ? '<button class="filter-pill" onclick="startScheduledLectureNow(\'' + l.id + '\',\'' + cls.id + '\')">Start</button>' : '')) + '</div>'; }).join('')
-        : hadLive ? '' : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No lectures scheduled.</div>' + (teach && typeof lectureActionPillsHTML === 'function' ? lectureActionPillsHTML() : '');
-      body = liveCardHtml + body;
-      try { if (typeof classRecordingsListHTML === 'function') body += classRecordingsListHTML(cls); } catch(e){}
-    } else if (cTab === 'people') {
-      try { loadClassStudentProfiles(cls); } catch(e){}
-      var ro = []; try { ro = classRosterList(cls); } catch(e){}
-      var me = myId();
-      var row = function(id, nm, photo, sub, canMsg){
-        var av = '<span class="ws-av">' + (typeof avatarMediaHTML === 'function' ? avatarMediaHTML(photo, 'user', 'w-6 h-6', nm) : E(nm.charAt(0).toUpperCase())) + '</span>';
-        /* Moderators: tapping a member opens the chat with them (not their profile) */
-        var isSelf = !!id && id === me;
-        var tapFn = (teach && canMsg) ? 'wsMsgPerson' : 'wsOpenPerson';
-        var tap = (id && !(teach && isSelf)) ? ' onclick="' + tapFn + '(\'' + id + '\')"' : ' style="cursor:default"';
-        var canRm = teach && canMsg && !!id && !isSelf && id !== cls.teacherId;
-        return '<div class="ws-row"' + tap + '>' + av + '<div style="flex:1;min-width:0"><b>' + E(nm) + '</b><small>' + E(sub) + '</small></div>' +
-          (canRm ? '<button class="ws-msgb ws-rmb" onclick="event.stopPropagation();wsRemoveMember(\'' + id + '\')" aria-label="Remove ' + E(nm) + '">' + (typeof Icon === 'function' ? Icon('trash', 'w-4 h-4') : 'x') + '</button>' : '') +
-          (canMsg && id ? '<button class="ws-msgb" onclick="event.stopPropagation();wsMsgPerson(\'' + id + '\')" aria-label="Message ' + E(nm) + '">' + I('msg', 18) + '</button>' : '') + '</div>';
-      };
-      var tId = cls.teacherId || '', tPhoto = '';
-      try { tPhoto = cls.role === 'teacher' ? profileData.photo : ((classTeacherProfiles[cls.teacherId] || {}).photo || ''); } catch(e){}
-      var tName = ''; try { tName = classTeacherDisplayName(cls); } catch(e){ tName = teacher(cls) || 'Moderator'; }
-      body = row(tId, String(tName).replace(/<[^>]*>/g, ''), tPhoto, 'Moderator', !!tId && tId !== me);
-      body += ro.map(function(s2){ var nm = (typeof classStudentName === 'function') ? classStudentName(cls, s2) : (s2.name || 'Member');
-        var prof = (s2.id && typeof classStudentProfiles !== 'undefined' && classStudentProfiles[s2.id]) || {};
-        return row(s2.id, nm, prof.photo || s2.photo || '', s2.pending ? 'Invited' : 'Member', !!s2.id && !s2.pending && s2.id !== me); }).join('');
-      if (!ro.length) body += '<div class="ws-blk" style="text-align:center;color:var(--ws-sub);margin-top:12px">No other members yet.</div>';
-    } else if (cTab === 'dashboard') {
-      var card = function(js, ic, title, sub, extra){ return '<button class="ws-res" onclick="' + js + '"><span class="ic">' + (ic === 'users' ? PI(20) : I(ic, 20)) + '</span><span class="t"><b>' + title + '</b><small>' + sub + '</small></span>' + (extra || '') + '</button>'; };
-      var badge2 = function(n){ return n ? '<span style="background:#1e90ff;color:#fff;font-size:11px;font-weight:700;border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px">' + n + '</span>' : ''; };
-      var unread = 0; try { unread = classMsgUnreadIn(cls.id); } catch(e){}
-      var recs = (cls.callLog || []).filter(function(c){ return c.recordingUrl; }).length;
-      var nLec = (cls.lectures || []).length, nWork = (cls.classwork || []).filter(function(w){ return w.type !== 'material'; }).length, nMat = materials(cls).length;
-      var nPpl = 0; try { nPpl = members(cls) + 1; } catch(e){}
-      body = '';
-      if (teach) {
-        body += card('wsOpenReport()', 'file', 'Class report', 'Grades, ranking and activity');
-        body += card('wsCTab(\'lectures\')', 'board', live ? 'Live lecture' : 'Lectures', live ? 'A lecture is live now. Tap to open' : (nLec ? nLec + ' scheduled. Start, present and record' : 'Schedule or start a live lecture'));
-        body += card('wsCTab(\'lectures\')', 'folder', 'Recordings', recs ? recs + ' saved lecture' + (recs > 1 ? 's' : '') : 'Recorded lectures appear here');
-        body += card('wsCTab(\'classwork\')', 'check', 'Tasks', nWork ? nWork + ' task' + (nWork > 1 ? 's' : '') + ' posted. Grade and add more' : 'Post an assignment, quiz or question');
-        body += card('wsOpenResources()', 'book', 'Resources', nMat ? nMat + ' file' + (nMat > 1 ? 's' : '') + ' shared with the space' : 'Share slides and notes with the space');
-        body += card('wsOpenPeople()', 'users', 'People', nPpl + (nPpl === 1 ? ' member' : ' members'));
-      } else {
-        body += card('wsOpenReport()', 'file', 'My report', 'Your scores and progress');
-        body += card('wsCTab(\'lectures\')', 'board', live ? 'Live lecture' : 'Lectures', live ? 'A lecture is live now. Tap to join' : 'See upcoming lectures');
-        body += card('wsCTab(\'lectures\')', 'folder', 'Recordings', recs ? recs + ' lecture' + (recs > 1 ? 's' : '') + ' to rewatch' : 'Recorded lectures appear here');
-        body += card('wsCTab(\'classwork\')', 'check', 'Tasks', nWork ? nWork + ' task' + (nWork > 1 ? 's' : '') + ' in this space' : 'Nothing posted yet');
-        body += card('wsOpenResources()', 'book', 'Resources', nMat ? nMat + ' file' + (nMat > 1 ? 's' : '') + ' to study' : 'No resources yet');
-        body += card('wsOpenPeople()', 'users', 'People', nPpl + (nPpl === 1 ? ' member' : ' members'));
-      }
-      body = '<div class="ws-grid">' + body + '</div>';
-    } else if (cTab === 'classwork') body = classClassworkTabHTML(cls);
-    var hdr = (typeof classDetailHeaderHTML === 'function') ? '' : '';
-    var hdrUnread = 0; try { hdrUnread = classMsgUnreadIn(cls.id); } catch(e){}
-    var hdrBellN = 0; try { hdrBellN = (typeof unreadClassroomNotifCount === 'function') ? unreadClassroomNotifCount() : 0; } catch(e){}
-    var hdrBell = '<button class="ws-circ" onclick="openClassroomNavOverlay(\'classAnnouncements\')" aria-label="Notifications">' + bellIcon() + (hdrBellN ? '<i class="ws-dot"></i>' : '') + '</button>';
-    return '<div class="flex-1 flex flex-col overflow-hidden"><div class="flex-1 overflow-y-auto no-scrollbar" style="padding-bottom:60px"><div class="px-5" style="padding-top:0">' +
-      '<div class="ws-hdr ws-hdr-s ws-hdr-msgb">' + spaceCrumb(cls, ({ lectures: 'Lectures', classwork: 'Tasks', resources: 'Resources', people: 'People', messages: 'Messages', stream: 'Announcements' })[act] || '') + backBtn('wsClassBack()') + '<div class="ws-hdr-t" title="' + E(cls.name) + '"><b>' + E(cls.name) + '</b></div>' +
-        '<div class="ws-hdr-r">' + msgHdrBtn(hdrUnread) + hdrBell + '</div></div>' +
-      '<div class="ws-hero" style="background:linear-gradient(135deg,' + p.a + ',' + p.b + ');border-radius:26px">' + motif(cls, 0, 'lg') + '<span class="bd" style="position:absolute;top:14px;left:14px;font-size:11px;font-weight:700;background:rgba(255,255,255,.22);padding:4px 11px;border-radius:999px">' + badge(cls) + '</span>' +
-      '<h2 style="font-size:16px;font-weight:800;line-height:1.15;position:relative">' + E(String(cls.name).toUpperCase()) + '</h2><div style="font-size:12px;opacity:.9;position:relative;margin-top:4px">' + E(cls.section || '') + (cls.section ? ' \u00b7 ' : '') + members(cls) + ' members</div>' +
-      '<div class="ws-desc"><small>About this space</small><p>' + E(String(cls.description || cls.desc || cls.about || '').trim() || 'No description yet.') + '</p></div>' +
-      (cls.code ? '<button class="ws-code" onclick="copyClassCode(\'' + cls.code + '\')"><span>Code: ' + E(cls.code) + '</span>' + I('copy', 14) + '</button>' : '') + '</div>' +
-      '<div style="height:16px"></div>' +
-      '<div class="ws-tabs">' + tabs.map(function(t){ return '<button class="filter-pill flex-shrink-0 ' + (act === t[0] ? 'on' : '') + '" onclick="wsCTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
-        '<button class="filter-pill flex-shrink-0 ws-tab-msg ' + (act === 'messages' ? 'on' : '') + '" onclick="openClassMessages()" aria-label="Messages' + (hdrUnread ? ', ' + hdrUnread + ' unread' : '') + '">Messages' +
-          (hdrUnread ? '<i class="ws-tab-cnt">' + (hdrUnread > 9 ? '9+' : hdrUnread) + '</i>' : '') + '</button>' +
-        /* Desktop only: the Announcements pill sits with the tab pills (the floating one is hidden there by CSS) */
-        '<button class="filter-pill flex-shrink-0 ws-tab-stream ' + (act === 'stream' ? 'on' : '') + '" onclick="wsOpenStream()" aria-label="Announcements' + (streamUnread(cls) ? ', ' + streamUnread(cls) + ' unread' : '') + '" title="Announcements">Announcements' +
-          (streamUnread(cls) ? '<i class="ws-tab-cnt">' + (streamUnread(cls) > 9 ? '9+' : streamUnread(cls)) + '</i>' : '') + '</button>' +
-        /* Desktop only: People opens in place as a tab, like Lectures and Tasks */
-        '<button class="filter-pill flex-shrink-0 ws-tab-people ' + (act === 'people' ? 'on' : '') + '" onclick="wsCTab(\'people\')">People</button></div>' +
-      '<div>' + body + '</div></div></div>' +
-      '<button class="ws-stream-fab" onclick="wsOpenStream()" aria-label="Announcements' + (streamUnread(cls) ? ', ' + streamUnread(cls) + ' unread' : '') + '" title="Stream">' +
-        '<svg width="26" height="22" viewBox="1.6 2.6 19.2 14.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7.2" y="3.6" width="2.6" height="11.2" rx="1.3"/><path d="M9.8 5.4 14 7.4M9.8 13 14 11"/><rect x="14" y="7.4" width="4" height="3.6" rx="1"/><path d="M18 8.2h.5a1.5 1.5 0 0 1 0 2.8H18M15.3 11v4.6a1 1 0 0 0 2 0V11M2.6 9.2H4.6M3.4 5.6l1.5 1.4M3.4 12.8l1.5-1.4"/></svg>' +
-        (streamUnread(cls) ? '<i class="ws-fab-cnt">' + (streamUnread(cls) > 9 ? '9+' : streamUnread(cls)) + '</i>' : '') + '</button></div>';
-  };
 
   /* ================= STITCH TUTOR ================= */
-  var T = { sub: 'chat', msgs: [], off: {}, cls: null, extra: [], sum: null, sumMode: 'short', sumSig: '', decks: {}, deck: null, ci: 0, flip: false, known: 0, queue: null,
+  var T = { sub: 'chat', msgs: [], off: {}, extra: [], sum: null, sumMode: 'short', sumSig: '', decks: {}, deck: null, ci: 0, flip: false, known: 0, queue: null,
             quiz: null, qi: 0, pick: -1, score: 0, quizSrc: 'mine', diagrams: lget('ws-diagrams', []), openDiag: -1, dfilter: 'all', busy: false, title: '' };
   function srcs(){
     var out = [], list = []; try { list = uploadedResources || []; } catch(e){}
     list.forEach(function(r){ if (r.status === 'error') return; out.push({ id: r.id, name: r.name, ext: (r.ext || '').toLowerCase(), text: r.text || '', cuts: r.cuts || null, unit: r.unit || '', from: 'My upload', res: r, busy: r.status === 'processing' && !r.text }); });
     T.extra.forEach(function(x){ out.push({ id: x.id, name: x.name, ext: 'txt', text: x.text, from: 'Pasted notes' }); });
-    var c = T.cls && classes().filter(function(k){ return k.id === T.cls; })[0];
-    if (c) materials(c).forEach(function(w){ out.push({ id: 'cw' + w.id, name: w.title || 'Resource', ext: 'doc', text: w.text || w.description || '', from: c.name }); });
     return out;
   }
   function sel(){ return srcs(); } /* every uploaded resource feeds the tutor; nothing to tick */
@@ -2968,7 +1911,6 @@
      Logoligi keeps its bell. Library, Flashcards, Quiz, Summary, Saved and Diagrams do not list it. */
   var WS_ITEMS = {
     notice:   ['bell', 'Notice Board', "openClassroomNavOverlay('classAnnouncements')"],
-    messages: ['chatbub', 'Messages', "openClassMessages()"],
     practice: ['ptest', 'Practice tests', "wsPractice()"],
     arena:    ['file', 'Notes', "wsNotes()"],
     focus:    ['focus', 'Focus timer', "wsFocusTimer()"],
@@ -2984,14 +1926,12 @@
     savesum:  ['bookmark', 'Save summary', "wsSaveSum()"],
     dlsum:    ['dl', 'Download summary', "wsDownloadSum()"],
     newcourse:['plus', 'New course', "openNewCourse()"],
-    spaces:   ['users', 'Spaces', "wsGo('spaces')"],
     courses:  ['courses', 'Courses', "wsGo('courses')"],
     tutor:    ['board', 'Logoligi', "wsGo('tutor')"],
     home:     ['home', 'Workspace home', "wsGo('home')"]
   };
   var WS_MENUS = {
     'Workspace': [['notice']],
-    'Spaces':    [['notice']],
     'Courses':   [['newcourse'], ['notice']],
     'Library':   [['upload', 'paste']],
     'Resources': [['upload', 'paste']],
@@ -3118,7 +2058,7 @@
           (String(x.id).indexOf('cw') === 0 ? '' : '<button class="ws-src-del" aria-label="Delete source" onclick="event.stopPropagation();wsDelSrc(\'' + x.id + '\')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>') +
           '</div>'; }).join('')
         : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">No sources yet. Add a PDF, DOCX or PPTX, or paste your notes.</div>') +
-      '<div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:12px"><button class="filter-pill" onclick="document.getElementById(\'ws-file\').click()">' + I('plus', 15) + ' Upload file</button><button class="filter-pill" onclick="wsPaste()">' + I('plus', 15) + ' Paste notes</button><button class="filter-pill" onclick="wsPickCourse()">' + I('plus', 15) + ' From a space</button></div></div>';
+      '<div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:12px"><button class="filter-pill" onclick="document.getElementById(\'ws-file\').click()">' + I('plus', 15) + ' Upload file</button><button class="filter-pill" onclick="wsPaste()">' + I('plus', 15) + ' Paste notes</button></div></div>';
     return h;
   }
   function talkHTML(){
@@ -3158,11 +2098,6 @@
     var t = $('ws-pt').value.trim() || 'Pasted notes', x = $('ws-px').value.trim(); if (x.length < 30) { toast('Paste a little more text', 'At least a few sentences.'); return; }
     T.extra.push({ id: 'px' + Date.now(), name: t, text: x }); sheetClose(); wsSources();
   };
-  window.wsPickCourse = function(){
-    var cs = classes(); sheet('<b style="font-size:20px">From a space</b>' + (cs.length ? cs.map(function(c){ var p = pal(c); return '<div class="ws-row" onclick="wsUseCourse(\'' + c.id + '\')"><span class="ws-ft" style="background:' + p.a + '">' + I('book', 18) + '</span><div style="flex:1"><b>' + E(c.name) + '</b><small>' + materials(c).length + ' resources</small></div></div>'; }).join('') : '<div class="ws-blk" style="margin-top:10px;text-align:center;color:var(--ws-sub)">You are not in a course yet.</div>'));
-  };
-  window.wsUseCourse = function(id){ T.cls = id; sheetClose(); wsSources(); };
-  window.wsTutorFromCourse = function(id){ pushNav(); T.cls = id; closeOverlay(); view = 'tutor'; T.sub = 'chat'; render(); };
 
   /* ----- Studio ----- */
   function studioHTML(){
@@ -4446,7 +3381,7 @@
     if (T.sub === 'diagrams') return diagramsHTML();
     if (T.sub === 'history') return historyHTML();
     var seg = '<div class="ws-seg"><button class="filter-pill flex-shrink-0 ' + (T.sub === 'chat' ? 'on' : '') + '" onclick="wsTab(\'chat\')">Chat</button><button class="filter-pill flex-shrink-0 ' + (T.sub === 'studio' ? 'on' : '') + '" onclick="wsTab(\'studio\')">Studio</button>' + (T.sub === 'chat' && T.msgs.length ? '<button class="filter-pill flex-shrink-0" onclick="wsNewChat()">New chat</button>' : '') + '</div>';
-    return header('Logoligi', T.cls ? ((classes().filter(function(c){ return c.id === T.cls; })[0] || {}).name || 'Logoligi') + ' Space' : '', 'wsLeave()', '', '<button class="ws-circ ws-more" onclick="wsMenu(event)" aria-label="More options">' + I('dots', 22) + '</button>') + seg + (T.sub === 'chat' ? '<div id="ws-chatlog">' + chatBody() + '</div>' : studioHTML());
+    return header('Logoligi', '', 'wsLeave()', '', '<button class="ws-circ ws-more" onclick="wsMenu(event)" aria-label="More options">' + I('dots', 22) + '</button>') + seg + (T.sub === 'chat' ? '<div id="ws-chatlog">' + chatBody() + '</div>' : studioHTML());
   }
   window.wsTab = function(t){ if (T.sub !== t) pushNav(); T.sub = t; render(); };
 
@@ -4454,11 +3389,11 @@
     var s = $('screen'); if (!s) return;
     if (window.TC && TC.paint) TC.paint();
     try { if (currentTab !== 2) return; } catch(e){}   /* only the Courses tab is drawn from here */
-    if (view !== 'spaces') view = 'courses';
+    view = 'courses';
     wsWarmSync();
     if (wsLayerBase && layerOK() && LAYER_SUBS.indexOf(T.sub) >= 0) { layerRender(); return; }
     var oldIn = $('ws-in'); if (oldIn) T.draft = oldIn.value;
-    var h = view === 'home' ? homeHTML() : view === 'spaces' ? spacesHTML() : view === 'courses' ? coursesHTML() : tutorHTML();
+    var h = view === 'courses' ? coursesHTML() : tutorHTML();
     var chat = view === 'tutor' && T.sub === 'chat';
     // A page is open on top (Mock Test, a space...): the Workspace underneath must not draw its chat box or nav tabs over it
     var covered = false; try { covered = !!currentOverlayKind; } catch(e){}
@@ -4476,7 +3411,7 @@
     normDiag: normDiag, saveDiagram: saveDiagram, diagHTML: diagHTML, rich: rich, plain: plain, persist: wsPersistChat, sessList: sessList, sessTitle: sessTitle, saveNow: wsSaveDeleteNow, genSummary: genSummary, genExtras: genExtras, sumKey: sumKey,
     savedSums: savedSums, SAVED_KEY: SAVED_KEY, lget: lget, lset: lset, deepOK: deepOK, deepLeft: deepLeft, toBank: toBank, ovFromServer: function(k, o){ return ovFromServer(k, o); }, ovVisual: function(v){ return ovVisual(v); }, ovSavedLoad: ovSavedLoad,
     say: function(t, o, d){ return say(t, o, d); }, sayStop: function(t){ sayStop(t); }, unlock: voUnlock, canSay: function(){ return !!(window.Audio || window.speechSynthesis); }, stopSay: stopSay, prefs: function(){ return LP; }, ovStyle: function(){ return OV_STYLE[LP.style] || 'friendly'; },
-    SR: function(){ return SRX(); }, liveLevel: function(){ return vmLevel(); }, liveOn: function(){ return LV.on; }, liveStop: function(){ if (LV.on) window.lvOrb(); }, firstName: firstName, fileToBase64: function(f){ return fileToBase64(f); }, credits: wsCredits, classes: classes, saveFile: function(b, n){ return wsSaveFile(b, n); } };
+    SR: function(){ return SRX(); }, liveLevel: function(){ return vmLevel(); }, liveOn: function(){ return LV.on; }, liveStop: function(){ if (LV.on) window.lvOrb(); }, firstName: firstName, fileToBase64: function(f){ return fileToBase64(f); }, credits: wsCredits, saveFile: function(b, n){ return wsSaveFile(b, n); } };
   window.renderStudy = function(){ render(); };
 
   /* Header guard: a page never keeps two back/bell rows, and the Workspace header hides when a page is open on top */
@@ -5269,7 +4204,7 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
     setTimeout(function(){ if (document.getElementById('delete-confirm-toast') === el) closeConfirmToast(); }, 12000);
   }
   // Bottom sheet (grey Cancel + black confirm, same as sign out) for the bigger decisions. Falls back to the top notice.
-  var SHEET_DELETE = { deletePost: 1, deleteRepost: 1, deleteCurrentClasswork: 1, removeUploadedResource: 1 };
+  var SHEET_DELETE = { deletePost: 1, deleteRepost: 1, removeUploadedResource: 1 };
   function askSheet(title, body, onYes, label, busyLabel){
     var f = window.__stitchSheetConfirm;
     if (typeof f !== 'function') return askToDelete(title, body, onYes, { busyLabel: busyLabel });
@@ -5283,7 +4218,7 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
     deletePost: 'post', deleteRepost: 'repost', deleteMyGlimpse: 'glimpse',
     deleteNotif: 'notification', notifDeleteGroup: 'these notifications',
     deleteNotebookNote: 'note', notebookDeleteSelected: 'the selected notes', deleteJobPlanNote: 'note',
-    deleteCourseAnnouncement: 'announcement', deleteCurrentClasswork: 'this classwork', deleteClassEntry: 'entry', deleteReminder: 'reminder',
+    deleteCourseAnnouncement: 'announcement', deleteClassEntry: 'entry', deleteReminder: 'reminder',
     msgSelDelete: 'the selected messages', deleteActionMessageForMe: 'message', deleteActionMessageForEveryone: 'message',
     removeUploadedResource: 'resource',
     wsDelD: 'illustration', wsDelSaved: 'summary', wsDelSavedDiag: 'illustration'

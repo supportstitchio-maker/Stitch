@@ -1873,13 +1873,6 @@ try {
           e.target.value = '';
         }
 
-        function setClassroomAreaTab(tab){
-          if (tab === classroomAreaTab) return;
-          classroomAreaTabSlideDir = tab === 'courses' ? 'left' : 'right';
-          classroomAreaTab = tab;
-          courseCardMenuOpenId = null;
-          renderStudy();
-        }
 
         let courseCardMenuOpenId = null;
 
@@ -1935,8 +1928,6 @@ try {
         }
 
         // ---- Courses: discover screen ----
-        let courseSearchQuery = '';
-        let courseFilter = 'all';   // all | mine | live | free | paid
         const COURSE_FALLBACK_GRADS = [
           'linear-gradient(#1e90ff,#1e90ff)', 'linear-gradient(135deg,#10b981,#0e7490)',
           'linear-gradient(135deg,#f59e0b,#ef4444)', 'linear-gradient(135deg,#8b5cf6,#4169e1)',
@@ -2198,13 +2189,6 @@ try {
           const total = courseTotalItems(c);
           return total ? Math.round((courseCompletedItems(c) / total) * 100) : 0;
         }
-        function courseMatchesFilters(c){
-          const q = courseSearchQuery.trim().toLowerCase();
-          if (q && !(`${c.title || ''} ${stitchOrgName(c.org)} ${c.description || ''}`.toLowerCase().includes(q))) return false;
-          if (courseFilter === 'mine') return enrolledCourseIds.includes(c.id);
-          if (courseFilter === 'teach') return canManageCourse(c);
-          return true;
-        }
         function courseBadgesHTML(c, enrolled){
           const t = 'class="text-[10px] font-bold uppercase" style="color:#fff;letter-spacing:.04em;text-shadow:0 1px 5px rgba(0,0,0,.55);"';
           return `${c.deliveryType === 'live' ? `<span ${t}>Live</span>` : ''}${enrolled ? `<span ${t}>Enrolled</span>` : ''}`;
@@ -2213,9 +2197,6 @@ try {
           return canManageCourse(c) ? `<button onclick="event.stopPropagation(); deleteCourse('${c.id}')" title="Delete course" class="absolute w-7 h-7 rounded-full flex items-center justify-center" style="top:8px;right:8px;background:transparent;color:#fff;filter:drop-shadow(0 1px 4px rgba(0,0,0,.55));z-index:2;">${Icon('trash','w-4 h-4')}</button>` : '';
         }
 
-        // Workspace course card: big colour card, title + teacher/lesson line, badge, progress bar.
-        // The cover (a picked illustration or an uploaded picture) fills the card behind the text.
-        function courseFeaturedCardHTML(c){ return courseCardHTML(c, 'Featured'); }
         // ---- Courses redesign helpers (tinted cards, green hero, floating pills) ----
         const CX_TINTS = ['blue', 'purple', 'orange', 'green'];
         function cxHash(c){ let h = 0; const k = String((c && c.id) || ''); for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h; }
@@ -2260,7 +2241,6 @@ try {
           const p = courseCoverOf(c);
           return `<div class="cx-chip">${p ? `<img src="${escapeHtml(p)}" alt="" loading="lazy">` : cxIcon(CX_COURSE_ICONS[(cxHash(c) >> 2) % 4], 20)}</div>`;
         }
-        const CX_WAVE = '<svg class="wave" viewBox="0 0 350 220" preserveAspectRatio="none" aria-hidden="true"><path d="M0 130C60 80 130 70 210 105S320 100 350 70V220H0Z" fill="rgba(255,255,255,.11)"/><path d="M0 165C80 125 150 135 230 155S330 145 350 125V220H0Z" fill="rgba(255,255,255,.10)"/></svg>';
         function cxItemIcon(type){
           return ({ video: 'video', audio: 'mic', image: 'image', document: 'doc', reading: 'book', assignment: 'doc', project: 'target', practiceQuiz: 'quiz', gradedQuiz: 'quiz' })[type] || 'doc';
         }
@@ -2284,107 +2264,6 @@ try {
 
         // Cover themes used when a course has no picture or theme of its own (brand blues only)
         const CX_COVER_FALLBACKS = ['linear-gradient(#1e90ff,#1e90ff)', 'linear-gradient(135deg,#0A2540,#2f4fb0 60%,#1E90FF)', 'linear-gradient(135deg,#2f4fb0,#0f6fd1)', 'linear-gradient(135deg,#0f6fd1,#4fa4ff)'];
-        function courseCardHTML(c, tag){
-          const enrolled = enrolledCourseIds.includes(c.id);
-          const mgr = canManageCourse(c);
-          const total = courseTotalItems(c);
-          const users = c.enrolledUsers || [];
-          let barPct = null;
-          if (enrolled) barPct = coursePctOf(c);
-          else if (mgr && users.length) barPct = Math.round(users.reduce((n, u) => n + (Number(u.progress) || 0), 0) / users.length);
-          const badge = mgr ? 'Teaching' : (enrolled ? 'Enrolled' : coursePriceLabel(c));
-          const meta = [
-            (c.modules || []).length ? `${(c.modules || []).length} module${(c.modules || []).length === 1 ? '' : 's'}` : (total ? `${total} part${total === 1 ? '' : 's'}` : 'No lessons yet'),
-            c.deliveryType === 'live' ? 'Live now' : '',
-            (mgr ? `${users.length || c.enrolledCount || 0} learners` : ''),
-          ].filter(Boolean).join(', ');
-          const cover = courseCoverOf(c);
-          const enrolledN = c.enrolledCount || users.length || 0;
-          const meta2 = [(c.modules || []).length ? `${(c.modules || []).length} module${(c.modules || []).length === 1 ? '' : 's'}` : (total ? `${total} part${total === 1 ? '' : 's'}` : 'No lessons yet'), c.deliveryType === 'live' ? 'Live' : '', enrolledN ? `${enrolledN.toLocaleString()} enrolled` : ''].filter(Boolean).join(', ');
-          return `
-            <div onclick="openCourseDetail('${c.id}')" class="cx-card2">
-              <div class="cv cx-t-${cxCoverTint(c)}" style="background:var(--tg);">
-                ${cover ? `<img src="${escapeHtml(cover)}" alt="" loading="lazy">` : CX_WAVE}
-                <span class="pr">${escapeHtml(badge)}</span>
-              </div>
-              <div class="bd">
-                <b>${escapeHtml(c.title)}</b>
-                <small>${escapeHtml(stitchOrgName(c.org))}</small>
-                <small>${escapeHtml(meta2)}</small>
-                ${barPct !== null ? `<div class="cx-bar"><i style="width:${barPct}%"></i></div>` : ''}
-              </div>
-            </div>`;
-        }
-
-        function courseContinueCardHTML(c){
-          const pct = coursePctOf(c);
-          const total = courseTotalItems(c);
-          const done = courseCompletedItems(c);
-          const next = courseNextItem(c);
-          const lessonNo = Math.min(total, done + 1);
-          const go = next ? `openCourseItemDetail('${c.id}','${next.id}')` : `openCourseDetail('${c.id}')`;
-          return `
-            <div onclick="openCourseDetail('${c.id}')" class="cx-hero cx-t-${cxCoverTint(c)}" style="cursor:pointer;min-height:200px;">
-              ${courseCoverOf(c) ? `<img class="photo" src="${escapeHtml(courseCoverOf(c))}" alt=""><div class="shade"></div>` : CX_WAVE}
-              <span class="cx-badge">Enrolled</span>
-              <div class="ttl" style="font-family:inherit;font-weight:700;font-size:22px;text-transform:uppercase;margin-top:14px;letter-spacing:-.005em;">${escapeHtml(c.title)}</div>
-              <div class="sub">Lesson ${lessonNo} of ${total}, ${escapeHtml(stitchOrgName(c.org))}</div>
-              <div class="row"><div class="prog"><i style="width:${pct}%"></i></div>
-                <button onclick="event.stopPropagation();${go}" class="cx-resume">${cxIcon('play', 14)} Resume</button></div>
-            </div>`;
-        }
-
-        let courseShowAll = false;
-        function courseListHTML(){
-          const pool = courseFilter === 'archived'
-            ? allCourses.filter(c => c.archived && (canManageCourse(c) || enrolledCourseIds.includes(c.id)))
-            : visibleCourses();
-          if (!pool.length) {
-            if (courseFilter === 'archived') return `<div class="cx-empty">No archived courses.</div>`;
-            return `<div class="cx-empty">No courses yet.${canCreateCourses() ? ' Tap + to create the first one.' : ' New courses will show up here.'}</div>`;
-          }
-          const shown = pool.filter(courseMatchesFilters);
-          const browsing = courseFilter === 'all' && !courseSearchQuery.trim();
-          let html = '';
-          if (browsing) {
-            const cont = pool.find(c => enrolledCourseIds.includes(c.id) && coursePctOf(c) < 100);
-            if (cont) html += `<div class="cx-sec"><h3>Continue learning</h3></div>` + courseContinueCardHTML(cont);
-          }
-          if (!shown.length) {
-            return html + `<div class="cx-empty" style="margin-top:16px;">${courseFilter === 'mine' ? "You haven't enrolled in a course yet." : (courseFilter === 'teach' ? "You aren't teaching a course yet." : 'No courses match that.')}</div>`;
-          }
-          const limit = browsing && !courseShowAll && shown.length > 4;
-          const list = limit ? shown.slice(0, 4) : shown;
-          const head = browsing ? 'Explore' : (courseFilter === 'mine' ? 'Enrolled' : courseFilter === 'teach' ? 'Teaching' : courseFilter === 'archived' ? 'Archived' : 'Results');
-          html += `<div class="cx-sec"><h3>${head}</h3>${browsing && shown.length > 4 ? `<button onclick="courseShowAll=!courseShowAll;refreshCoursesList()">${courseShowAll ? 'Show less' : 'See all'}</button>` : ''}</div>`;
-          html += `<div class="cx-grid">${list.map(c => courseCardHTML(c)).join('')}</div><div class="cx-scroll-pad"></div>`;
-          return html;
-        }
-
-        function courseChipsHTML(){
-          const hasTeach = allCourses.some(c => !c.archived && canManageCourse(c));
-          const hasArch = allCourses.some(c => c.archived && (canManageCourse(c) || enrolledCourseIds.includes(c.id)));
-          const chips = [['all', 'All'], ['mine', 'Enrolled']].concat(hasTeach ? [['teach', 'Teaching']] : [], hasArch ? [['archived', 'Archived']] : []);
-          return chips.map(([k, label]) => `<button onclick="setCourseFilter('${k}')" class="cx-pill${courseFilter === k ? ' on' : ''}">${label}</button>`).join('');
-        }
-        function refreshCoursesList(){
-          const list = document.getElementById('courses-list'); if (list) list.innerHTML = courseListHTML();
-          const chips = document.getElementById('courses-chips'); if (chips) chips.innerHTML = courseChipsHTML();
-        }
-        function setCourseFilter(k){ courseFilter = k; refreshCoursesList(); }
-        function onCourseSearchInput(v){ courseSearchQuery = v || ''; refreshCoursesList(); }
-
-        function coursesHomeHTML(){
-          const n = visibleCourses().length;
-          return `
-            <div class="cx-count">${n} course${n === 1 ? '' : 's'}</div>
-            ${courseCreatorHomeHTML()}
-            ${n ? `
-              <div class="cx-search">${cxIcon('search', 20)}<input id="course-search-input" class="bg-transparent" type="text" value="${escapeHtml(courseSearchQuery)}" oninput="onCourseSearchInput(this.value)" placeholder="Search courses" autocomplete="off"></div>
-              <div id="courses-chips" class="cx-pills">${courseChipsHTML()}</div>` : ''}
-            <div id="courses-list">${courseListHTML()}</div>
-            ${canCreateCourses() ? `<button onclick="openNewCourse()" aria-label="Create a course" class="cx-fab">${cxIcon('plus', 26, 2.2)}</button>` : ''}`;
-        }
 
         function openCourseDetail(id){
           if (courseQuizLeaveGuard(function(){ openCourseDetail(id); })) return;
@@ -2745,9 +2624,6 @@ try {
             </div>`;
         }
 
-
-
-
         // ---- Creator side: home strip, course dashboard, content builder, preview ----
         let coursePreviewAsStudent = false;
         function startCoursePreview(){ coursePreviewAsStudent = true; const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = courseDetailHTML(); }
@@ -2778,23 +2654,6 @@ try {
         function courseTileHTML(label, value, extra){
           const tint = ({ Earned: 'green', Students: 'blue', Enrolled: 'blue', Completed: 'purple' })[label] || 'blue';
           return `<div class="cx-stat cx-t-${tint}"><small>${label}</small><b>${value}</b></div>`;
-        }
-        function courseCreatorHomeHTML(){
-          if (!canCreateCourses()) return '';
-          const mine = allCourses.filter(c => !c.archived && c.createdBy && typeof currentUserId !== 'undefined' && c.createdBy === currentUserId);
-          if (!mine.length) return '';
-          courseKickCreatorWallet();
-          const students = mine.reduce((n, c) => n + ((c.enrolledUsers || []).length || c.enrolledCount || 0), 0);
-          const done = mine.reduce((n, c) => n + courseAnalyticsCollect(c).completed.length, 0);
-          const tracked = mine.reduce((n, c) => n + (c.enrolledUsers || []).length, 0);
-          const earned = courseEarnedTotal(mine);
-          return `
-            <div class="cx-stats" style="margin-top:0;">
-              ${courseTileHTML('Earned', `<span class="js-course-earned" data-course="all">${earned === null ? '—' : courseMoneyShort(earned)}</span>`)}
-              ${courseTileHTML('Students', String(students))}
-              ${courseTileHTML('Completed', (tracked ? Math.round(done / tracked * 100) : 0) + '%')}
-            </div>
-            ${mine.filter(c => !(c.welcomeVideo && c.welcomeVideo.url)).map(c => `<button onclick="openCourseDetail('${c.id}')" class="cx-note cx-t-amber" style="width:100%;text-align:left;margin-bottom:10px;">${cxIcon('video', 18)}<span><b>${escapeHtml(c.title)}</b> needs a welcome video.</span></button>`).join('')}`;
         }
 
         function openCourseAddItemToModule(courseId, mi, type){
@@ -3280,8 +3139,9 @@ try {
               <button onclick="startCourseSessionNow('${c.id}')" class="filter-pill nowrap-pill flex-1 justify-center">${Icon('video','w-4 h-4')} Start Session</button>
               <button onclick="openScheduleCourseSession('${c.id}')" class="filter-pill nowrap-pill flex-1 justify-center">${Icon('calendar','w-4 h-4')} Schedule one</button>
             </div>` : '';
-          if (!pills && !list.length) return '';
-          return `<div class="mb-2">${pills}${list.map(l => courseSessionCardHTML(c, l, mgr, enrolled)).join('')}</div>`;
+          const recs = (canManageCourse(c) || enrolled) ? classRecordingsListHTML({ callLog: c.liveLog }) : '';
+          if (!pills && !list.length && !recs) return '';
+          return `<div class="mb-2">${pills}${list.map(l => courseSessionCardHTML(c, l, mgr, enrolled)).join('')}${recs}</div>`;
         }
 
         function courseResourcesTabHTML(course, enrolled){
@@ -4457,27 +4317,21 @@ try {
         }
         // ---- Quiz lock: once a quiz has been started, the student stays on it. Any way out (back arrow, breadcrumbs,
         // the nav, opening another page, the browser's back button, closing the tab) ends the quiz and hands it in. ----
-        // Which quiz (if any) is running on screen right now: 'course', 'space' (Spaces classwork) or ''.
+        // Which quiz (if any) is running on screen right now: 'course' or ''.
         function quizLockKind(){
           try {
             const ov = document.getElementById('overlay');
             if (!ov || ov.classList.contains('hidden')) return '';
             if (currentOverlayKind === 'courseItemDetail') return courseQuizInProgress() ? 'course' : '';
-            if (currentOverlayKind === 'classworkDetail') {
-              const w = currentClasswork();
-              return w && w.type === 'quiz' && spaceQuizDeadline(w.id) > 0 && !myClassworkQuizSubmission(w) ? 'space' : '';
-            }
           } catch (e) {}
           return '';
         }
         function courseQuizLocked(){ return !!quizLockKind(); }
         function courseQuizQuitKey(itemId){ return 'stx-qquit-' + (currentUserId || 'guest') + '-' + itemId; }
-        function spaceQuizQuitKey(wid){ return 'stx-sqquit-' + (myClassworkUserId() || 'guest') + '-' + wid; }
         // Hands in whatever quiz is running, with the answers picked so far
         function endLockedQuiz(kind){
           kind = kind || quizLockKind();
           if (kind === 'course') submitCourseQuiz(true);
-          else if (kind === 'space') submitClassworkQuiz(currentClassworkId, true);
         }
         // Returns true when the quiz is running and the move was held back; `proceed` runs only if the student confirms.
         function courseQuizLeaveGuard(proceed, fromPopState){
@@ -4501,8 +4355,7 @@ try {
           try {
             if (ev && ev.persisted) return;
             const kind = quizLockKind(); if (!kind) return;
-            if (kind === 'course') { const id = currentCourseItemId; localStorage.setItem(courseQuizQuitKey(id), '1'); localStorage.setItem(courseQuizClockKey(id), String(Date.now() - 1000)); }
-            else { const id = currentClasswork().id; localStorage.setItem(spaceQuizQuitKey(id), '1'); localStorage.setItem(spaceQuizClockKey(id), String(Date.now() - 1000)); }
+            const id = currentCourseItemId; localStorage.setItem(courseQuizQuitKey(id), '1'); localStorage.setItem(courseQuizClockKey(id), String(Date.now() - 1000));
           } catch (e) {}
         });
         // Switching to another browser tab or app: after 4 seconds away the quiz ends and is handed in.
@@ -4734,49 +4587,6 @@ try {
         window.cqToggleTimer = cqToggleTimer; window.cqCoursePick = cqCoursePick; window.cqCourseGo = cqCourseGo; window.cqCourseMark = cqCourseMark; window.cqCourseSubmit = cqCourseSubmit;
 
         // ---- Space quiz state ----
-        window.__sqAns = window.__sqAns || {}; window.__sqIdx = window.__sqIdx || {}; window.__sqMark = window.__sqMark || {};
-        function spaceQuizTakeHTML(w){
-          const idxs = spaceQuizIdx(w), total = idxs.length;
-          const secs = (parseInt(w.timeLimit, 10) || 0) * 60;
-          const end = secs ? spaceQuizDeadline(w.id) : 0;
-          if (secs && Date.now() >= end) setTimeout(() => spaceQuizTimeUp(w.id), 50);
-          else if (secs) setTimeout(spaceQuizClockRun, 0);
-          let i = window.__sqIdx[w.id] || 0; if (i >= total) i = total - 1; if (i < 0) i = 0; window.__sqIdx[w.id] = i;
-          const ans = window.__sqAns[w.id] || {}, marks = window.__sqMark[w.id] || {};
-          const qi = idxs[i];
-          return cqTakeHTML({
-            key: 's', title: w.title || 'Quiz', backFn: "classDetailTab='classwork'; openOverlay('classDetail')",
-            timerHTML: cqTimerHTML('cwq-timer', end, `data-work="${w.id}"`),
-            total, idx: i, q: w.questions[qi], sel: ans[qi],
-            isAnswered: k => ans[idxs[k]] !== undefined,
-            isMarked: k => !!marks[k],
-            pick: oi => `cqSpacePick('${w.id}',${qi},${oi})`, jump: k => `cqSpaceGo('${w.id}',${k})`, mark: `cqSpaceMark('${w.id}')`,
-            prev: `cqSpaceGo('${w.id}',${i - 1})`, next: i === total - 1 ? `cqSpaceSubmit('${w.id}')` : `cqSpaceGo('${w.id}',${i + 1})`,
-            warn: secs ? 'Stay on this page. Leaving ends the quiz and hands in your answers.' : 'You get one try. Check your answers before you submit.',
-          });
-        }
-        function cqSpaceRedraw(still){ cqRerender(classworkDetailHTML(), still === true); }
-        function cqSpacePick(wid, qi, oi){
-          const w = currentClasswork(); if (!w || w.id !== wid || myClassworkQuizSubmission(w)) return;
-          const secs = (parseInt(w.timeLimit, 10) || 0) * 60; if (secs) { const end = spaceQuizDeadline(wid); if (!end || Date.now() >= end) return; }
-          (window.__sqAns[wid] = window.__sqAns[wid] || {})[qi] = oi; cqSpaceRedraw(true);
-        }
-        function cqSpaceGo(wid, k){
-          const w = currentClasswork(); if (!w || w.id !== wid) return;
-          if (k < 0 || k >= spaceQuizIdx(w).length) return;
-          window.__sqIdx[wid] = k; cqSpaceRedraw();
-        }
-        function cqSpaceMark(wid){
-          const i = window.__sqIdx[wid] || 0; const m = window.__sqMark[wid] = window.__sqMark[wid] || {}; m[i] = !m[i]; cqSpaceRedraw(true);
-        }
-        function cqSpaceSubmit(wid){
-          const w = currentClasswork(); if (!w || w.id !== wid) return;
-          const idxs = spaceQuizIdx(w), a = window.__sqAns[wid] || {};
-          const first = idxs.findIndex(qi => a[qi] === undefined);
-          if (first > -1) { window.__sqIdx[wid] = first; cqSpaceRedraw(); openAppAlertModal('Answer every question before submitting. Question ' + (first + 1) + ' still needs an answer.'); return; }
-          openAppConfirmModal('Submit quiz?', 'You get one try. Your answers will be handed in and scored.', 'Submit', () => submitClassworkQuiz(wid), null, 'Keep going');
-        }
-        window.cqSpacePick = cqSpacePick; window.cqSpaceGo = cqSpaceGo; window.cqSpaceMark = cqSpaceMark; window.cqSpaceSubmit = cqSpaceSubmit;
 
 
         // ===== Quiz results for course and space quizzes: Overview + Review answers, the same page as Practice =====
@@ -4879,20 +4689,6 @@ try {
         window.cqRetake = cqRetake; window.cqCourseRedraw = function(){ cqRerender(courseItemDetailHTML()); };
 
         // ---- Space quiz results (members) ----
-        function spaceQuizResultHTML(w, sub){
-          const marks = window.__sqMark[w.id] || {};
-          const pc = sub.total ? Math.round(sub.autoScore / sub.total * 100) : 0;
-          const pm = parseInt(w.passMark, 10) || 0, ok = !pm || pc >= pm;
-          const card = cxqCardHTML({ title: pm ? (ok ? 'You passed' : 'Not passed') : 'Quiz done', sub: `${sub.autoScore} of ${sub.total} right, submitted ${escapeHtml(sub.submittedAt)}`,
-            right: pc + '%', rightCls: pm ? (ok ? 'ok' : 'no') : '',
-            cells: [[sub.autoScore + '/' + sub.total, 'Right'], [pm ? pm + '%' : '—', pm ? 'Pass mark' : 'No pass mark'], [w.points ? Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : '—', 'Points']] });
-          const extra = sub.remark ? `<div class="ar-card mt-3"><div class="ar-h">Remark from your teacher</div><div class="text-sm" style="line-height:1.6;">${escapeHtml(String(sub.remark))}</div></div>` : '';
-          const qs = [];
-          (w.questions || []).forEach((q, qi) => { const a = (sub.answers || [])[qi]; if (a === null || a === undefined) return; qs.push({ text: q.text, options: q.options, correct: q.correct, sel: a, marked: !!marks[qs.length] }); });
-          return qrResultHTML({ tus: (pm ? ok : pc >= 50) ? 'star' : 'front', key: 's-' + w.id, title: w.title || 'Quiz', backFn: "classDetailTab='classwork'; openOverlay('classDetail')", redraw: 'cqSpaceRedraw', card, extra, reveal: true,
-            footer: `<button onclick="classDetailTab='classwork'; openOverlay('classDetail')" class="sheet-pill" style="flex:1;">Back to space</button>`, qs });
-        }
-        window.cqSpaceRedraw = function(){ cqRerender(classworkDetailHTML()); };
 
         // Under a lesson: the very next part floats as a card, the parts after it rest on the page separated by thin lines
         function courseLessonQueueHTML(course, item){
@@ -6015,9 +5811,7 @@ try {
         function refreshCourseSurfaces(changedId){
           try {
             if (typeof currentTab !== 'undefined' && currentTab === 2 && typeof classroomAreaTab !== 'undefined' && classroomAreaTab === 'courses') {
-              const studyContentEl = document.getElementById('study-content');
-              if (studyContentEl) studyContentEl.innerHTML = studyContent();
-              else if (typeof renderStudy === 'function') renderStudy();
+              if (typeof renderStudy === 'function') renderStudy();
             }
             if (typeof repaintJobsIfVisible === 'function') repaintJobsIfVisible();
             if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'courseDetail' && currentCourseId && (!changedId || currentCourseId === changedId)) {
@@ -6365,298 +6159,11 @@ try {
             </div>`;
         }
 
-        let classesChannel = null;
-        let classesSubscribedForUserId = null;
-        async function subscribeToClassesRealtime(){
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          const myId = await getCurrentUserId();
-          if (!myId) return;
-          if (classesChannel && classesSubscribedForUserId === myId) return;
-          if (classesChannel) { try { sb.removeChannel(classesChannel); } catch (e) {  } classesChannel = null; }
-          classesSubscribedForUserId = myId;
-          classesChannel = sb.channel('classes-catalog:' + myId)
-            .on('postgres_changes', { event: 'DELETE', schema: 'public', table: CLASSES_TABLE }, (payload) => applyRemoteClassDelete(payload))
-            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: CLASSES_TABLE }, (payload) => applyRemoteClassUpdate(payload))
-            .subscribe();
-        }
 
         // ---- Realtime class sync (join/update/delete) ----
-        function applyRemoteClassUpdate(payload){
-          const row = payload && payload.new;
-          if (!row || !row.id) return;
-          const idx = myClasses.findIndex(c => c.id === row.id);
-          if (idx === -1) {
-            // A space I was just let into (my join request was approved): add it right away
-            const meId = (typeof classesSubscribedForUserId !== 'undefined' && classesSubscribedForUserId) || null;
-            if (meId && Array.isArray(row.members) && row.members.includes(meId)) { adoptNewlyJoinedClass(row, meId); }
-            return;
-          }
-          const prev = myClasses[idx];
-          {
-            // I'm no longer in the member list (I left, or was taken out): drop the space right away
-            const meNow = (typeof classesSubscribedForUserId !== 'undefined' && classesSubscribedForUserId) || null;
-            if (meNow && prev.role !== 'teacher' && Array.isArray(row.members) && !row.members.includes(meNow)) {
-              applyRemoteClassDelete({ old: { id: row.id } });
-              return;
-            }
-          }
-          const notifyMe = prev.role !== 'teacher';
-          const isTeacherHere = prev.role === 'teacher';
-          const prevAnnouncementIds = notifyMe ? new Set((prev.announcements || []).map(a => a.id)) : null;
-          const prevClassworkIds = notifyMe ? new Set((prev.classwork || []).map(w => w.id)) : null;
-          // A teacher never gets pinged for their own announcements/classwork above, but they do
-          // need to know the moment someone is waiting on them
-          const prevPendingIds = isTeacherHere ? new Set((prev.pendingRequests || []).map(r => r.userId)) : null;
-          const prevMemberIds = isTeacherHere ? new Set(prev.members || []) : null;
-          myClasses[idx] = Object.assign({}, prev, row.data || {}, {
-            id: prev.id, code: prev.code, teacherId: prev.teacherId, role: prev.role,
-            members: Array.isArray(row.members) ? row.members : (prev.members || []),
-          });
-          const updated = myClasses[idx];
-          if (notifyMe && typeof addNotif === 'function') {
-            (updated.announcements || []).forEach(a => {
-              if (prevAnnouncementIds.has(a.id)) return;
-              addNotif({
-                id: 'announcement-' + a.id,
-                type: 'classroom',
-                source: 'classroom',
-                icon: 'flag',
-                iconBg: 'bg-blue-50',
-                iconClass: 'text-blue-600',
-                name: updated.name || 'Your space',
-                message: a.text ? `New announcement in ${updated.name}: "${a.text.slice(0, 80)}"` : `New announcement in ${updated.name}`,
-                classId: updated.id,
-              });
-            });
-            (updated.classwork || []).forEach(w => {
-              if (prevClassworkIds.has(w.id)) return;
-              addNotif({
-                id: 'classwork-' + w.id,
-                type: 'classroom',
-                source: 'classroom',
-                icon: classworkTypeIcon(w.type),
-                iconBg: 'bg-blue-50',
-                iconClass: 'text-blue-600',
-                name: updated.name || 'Your space',
-                message: `New ${classworkTypeLabel(w.type).toLowerCase()} in ${updated.name}: "${w.title}"`,
-                classId: updated.id,
-                workId: w.id,
-              });
-            });
-          }
-          if (isTeacherHere && typeof addNotif === 'function') {
-            // Surface it on the notice board (the Notifications bell) right at the top, live, the
-            // instant the request lands
-            (updated.pendingRequests || []).forEach(r => {
-              if (prevPendingIds.has(r.userId)) return;
-              addNotif({
-                id: 'joinrequest-' + updated.id + '-' + r.userId,
-                type: 'classroom',
-                source: 'classroom',
-                icon: 'personPlus',
-                iconBg: 'bg-blue-50',
-                iconClass: 'text-blue-600',
-                name: updated.name || 'Your space',
-                message: `${r.name || 'Someone'} wants to join ${updated.name} -- tap to approve`,
-                classId: updated.id,
-                tab: 'people',
-              });
-            });
-            // Someone left: say so on the notice board, live
-            (prev.members || []).forEach(uid => {
-              if (!uid || uid === updated.teacherId || (updated.members || []).includes(uid)) return;
-              const gone = classStudentProfiles[uid] || (prev.students || []).find(st => st.id === uid) || {};
-              addNotif({
-                id: 'left-' + updated.id + '-' + uid + '-' + Date.now(),
-                type: 'classroom',
-                source: 'classroom',
-                icon: 'users',
-                iconBg: 'bg-gray-100',
-                iconClass: 'text-gray-500',
-                name: updated.name || 'Your space',
-                message: `${gone.name || 'A member'} left ${updated.name}`,
-                classId: updated.id,
-                tab: 'people',
-              });
-            });
-            // A class with an entrance fee (or an open join policy) lets someone in the moment they
-            // pay/join, with no approval step
-            (updated.members || []).forEach(uid => {
-              if (!uid || uid === updated.teacherId || prevMemberIds.has(uid)) return;
-              const profile = classStudentProfiles[uid];
-              addNotif({
-                id: 'enrolled-' + updated.id + '-' + uid,
-                type: 'classroom',
-                source: 'classroom',
-                icon: 'users',
-                iconBg: 'bg-emerald-50',
-                iconClass: 'text-emerald-600',
-                name: updated.name || 'Your space',
-                message: `${(profile && profile.name) || 'A new member'} just ${updated.paymentEnabled ? 'paid the entrance fee and enrolled in' : 'enrolled in'} ${updated.name}`,
-                classId: updated.id,
-                tab: 'people',
-              });
-            });
-          }
-          if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classDetail' && currentClassId === row.id) {
-            const ov = document.getElementById('overlay');
-            const sc = ov && ov.querySelector('.overflow-y-auto');
-            const keepTop = sc ? sc.scrollTop : 0;
-            if (ov) ov.innerHTML = classDetailHTML();
-            const sc2 = ov && ov.querySelector('.overflow-y-auto');
-            if (sc2) sc2.scrollTop = keepTop;
-          }
-          if (typeof currentOverlayKind !== 'undefined' && !currentOverlayKind && typeof currentTab !== 'undefined' && currentTab === 2 && typeof classroomAreaTab !== 'undefined' && classroomAreaTab === 'classes') {
-            const studyContentEl = document.getElementById('study-content');
-            if (studyContentEl && typeof studyContent === 'function') studyContentEl.innerHTML = studyContent();
-          }
-        }
 
-        function adoptNewlyJoinedClass(row, meId){
-          if (myClasses.some(c => c.id === row.id)) return;
-          myClasses.push(classRowToLocal(row, meId));
-          try { hydrateClassSubmissions(); } catch (e) {}
-          if (typeof addNotif === 'function') {
-            addNotif({ id: 'joined-' + row.id, type: 'classroom', source: 'classroom', icon: 'check', iconBg: 'bg-emerald-50', iconClass: 'text-emerald-600',
-              name: (row.data && row.data.name) || 'Your space', message: `You're in! Your request to join ${(row.data && row.data.name) || 'the space'} was approved.`, classId: row.id });
-          }
-          if (typeof currentTab !== 'undefined' && currentTab === 2 && !currentOverlayKind) {
-            const studyContentEl = document.getElementById('study-content');
-            if (studyContentEl && typeof studyContent === 'function') studyContentEl.innerHTML = studyContent();
-            else if (typeof renderStudy === 'function') renderStudy();
-          }
-          if (typeof callToast === 'function') { try { callToast('Your request was approved. You can open the space now.'); } catch (e) {} }
-        }
 
-        function applyRemoteClassDelete(payload){
-          const deletedId = payload && payload.old && payload.old.id;
-          if (!deletedId) return;
-          const gone = myClasses.find(c => c.id === deletedId);
-          if (!gone) return;
-          const wasTeacher = gone.role === 'teacher';
-          myClasses = myClasses.filter(c => c.id !== deletedId);
-          queueSaveUserState();
-          if (currentClassId === deletedId) {
-            const hadOverlay = typeof currentOverlayKind !== 'undefined' && !!currentOverlayKind;
-            currentClassId = null;
-            if (hadOverlay) closeOverlay();
-            openAppAlertModal(payload.selfLeft ? 'You left this space on another device.' : (wasTeacher ? 'This space was deleted.' : 'This space was deleted by its moderator.'));
-          } else if (!wasTeacher && typeof callToast === 'function') {
-            try { callToast(payload.selfLeft ? ('You left ' + (gone.name || 'a space') + ' on another device.') : ((gone.name || 'A space') + ' was deleted by its moderator.')); } catch (e) {}
-          }
-          if (typeof currentTab !== 'undefined' && currentTab === 2) {
-            const studyContentEl = document.getElementById('study-content');
-            if (studyContentEl && typeof studyContent === 'function') studyContentEl.innerHTML = studyContent();
-            else if (typeof renderStudy === 'function') renderStudy();
-          }
-        }
 
-        const CLASSES_TABLE = 'classes';
-
-        const CLASS_FEE_CURRENCY_SYMBOLS = { GHS: '₵', NGN: '₦', USD: '$', ZAR: 'R', KES: 'KSh' };
-        function classFeeLabel(cls){
-          if (!cls || !cls.paymentEnabled || !(cls.paymentAmount > 0)) return '';
-          const currency = cls.paymentCurrency || 'GHS';
-          const symbol = CLASS_FEE_CURRENCY_SYMBOLS[currency] || (currency + ' ');
-          return `${symbol}${cls.paymentAmount}`;
-        }
-
-        function classRowToLocal(row, myUserId){
-          const data = row.data || {};
-          return Object.assign({
-            announcements: [],
-            classwork: [],
-            lectures: [],
-            students: [],
-            coTeachers: [],
-            notificationsEnabled: true,
-            photo: null,
-            joinPolicy: 'open',
-            paymentEnabled: false,
-            paymentAmount: 0,
-            paymentCurrency: 'GHS',
-            pendingRequests: [],
-          }, data, {
-            id: row.id,
-            code: row.code,
-            teacherId: row.teacher_id,
-            role: row.teacher_id === myUserId ? 'teacher' : 'student',
-            members: Array.isArray(row.members) ? row.members : [],
-            announcements: Array.isArray(data.announcements) ? data.announcements : [],
-            classwork: Array.isArray(data.classwork) ? data.classwork : [],
-            lectures: Array.isArray(data.lectures) ? data.lectures : [],
-            students: Array.isArray(data.students) ? data.students : [],
-            coTeachers: Array.isArray(data.coTeachers) ? data.coTeachers : [],
-            pendingRequests: Array.isArray(data.pendingRequests) ? data.pendingRequests : [],
-          });
-        }
-
-        async function claimPendingClassInvites(){
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          try {
-            const { error } = await sb.rpc('claim_class_invites');
-            if (error) {
-              // A 404/"function not found" here means the claim_class_invites() RPC hasn't been created
-              // in Supabase yet
-              console.warn('claim_class_invites RPC failed (see supabase-fixes.sql):', error);
-            }
-          } catch (e) { console.warn('claim_class_invites RPC threw an error:', e); }
-        }
-
-        async function loadMyClasses(){
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          try {
-            const me = await getCachedAuthUser();
-            if (!me) return;
-            await claimPendingClassInvites();
-            const { data, error } = await sb.from(CLASSES_TABLE).select('*');
-            if (error || !data) return;
-            myClasses = data.map(row => classRowToLocal(row, me.id));
-            await hydrateClassSubmissions();
-          } catch (e) {  }
-        }
-
-        // Submissions and grades live in the class_submissions table (row-level security: a
-        // student only receives their own rows, the teacher receives the whole class)
-        async function hydrateClassSubmissions(){
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          try {
-            const { data, error } = await sb.from('class_submissions').select('*');
-            if (error || !data) return;
-            myClasses.forEach(cls => (cls.classwork || []).forEach(w => { w.submissions = {}; w.quizSubmissions = {}; }));
-            data.forEach(r => {
-              const cls = myClasses.find(c => c.id === r.class_id);
-              const w = cls && (cls.classwork || []).find(x => x.id === r.work_id);
-              if (!w) return;
-              if (r.kind === 'quiz') {
-                w.quizSubmissions[r.student_id] = { answers: r.answers || [], total: r.total, autoScore: r.auto_score, submittedAt: r.submitted_at, remark: r.remark || '' };
-              } else {
-                w.submissions[r.student_id] = { text: r.text_answer || '', submittedAt: r.submitted_at, score: r.score, remark: r.remark || '', graded: !!r.graded };
-              }
-            });
-          } catch (e) {  }
-        }
-        // Small helper: call a submission RPC
-        async function classSubmissionRpc(fn, args){
-          const sb = getSupabaseClient();
-          if (!sb) return false;
-          try {
-            const { error } = await sb.rpc(fn, args);
-            if (error) throw error;
-            return true;
-          } catch (e) {
-            console.warn(fn + ' failed:', e);
-            if (typeof openAppAlertModal === 'function') openAppAlertModal('That could not be saved. Please try again.');
-            await hydrateClassSubmissions();
-            const ov = document.getElementById('overlay');
-            if (ov && typeof classworkDetailHTML === 'function') ov.innerHTML = classworkDetailHTML();
-            return false;
-          }
-        }
 
         const classSaveTimers = {};
         function queueSaveClassRemote(cls){
@@ -6666,2384 +6173,36 @@ try {
             if (vc) { if (classSaveTimers[cls.id]) clearTimeout(classSaveTimers[cls.id]); classSaveTimers[cls.id] = setTimeout(() => postCourseInsertRemote(vc), 600); }
             return;
           }
-          if (classSaveTimers[cls.id]) clearTimeout(classSaveTimers[cls.id]);
-          classSaveTimers[cls.id] = setTimeout(() => saveClassRemoteNow(cls), 800);
-        }
-        async function saveClassRemoteNow(cls){
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          const { id, code, teacherId, role, ...data } = cls;
-          // Submissions/grades are stored separately (class_submissions)
-          if (Array.isArray(data.classwork)) data.classwork = data.classwork.map(w => { const { submissions, quizSubmissions, ...rest } = w; return rest; });
-          try {
-            await sb.from(CLASSES_TABLE).update({ data, updated_at: new Date().toISOString() }).eq('id', cls.id);
-          } catch (e) { console.warn('Saving space failed (will retry on next change):', e); }
-        }
-        let myClasses = []; 
-        let currentClassId = null;
-        let classDetailTab = 'stream'; 
-        let classDetailMenuOpen = false;
-        let inviteEmailsDraft = '';
-        let inviteUserSelected = new Map();
-        let inviteUserResults = [];
-        let inviteUserTimer = null;
-        let joinClassBtnBusy = false;
-        function setJoinClassBtnBusy(busy){
-          joinClassBtnBusy = busy;
-          const btn = document.getElementById('join-class-btn');
-          if (!btn) return;
-          btn.disabled = busy;
-          btn.style.opacity = busy ? '0.7' : '';
-          btn.innerHTML = busy ? classActionBtnSpinnerHTML('#ffffff', 'Joining...') : 'Join Space';
-        }
-
-        // ---- Join/Create classroom flow ----
-        function openJoinClassroom(){
-          openOverlay('joinClassroom');
-        }
-
-        // Draft for the two class-creation options below: who can join (everyone vs. teacher-
-        // approved), and
-        let newClassDraft = { joinPolicy: 'open', paymentEnabled: false, paymentAmount: '', paymentCurrency: 'GHS' };
-        function resetNewClassDraft(){
-          newClassDraft = { joinPolicy: 'open', paymentEnabled: false, paymentAmount: '', paymentCurrency: 'GHS' };
-        }
-        // One "Entrance" choice instead of two separate sections
-        function newClassEntranceMode(){
-          const d = newClassDraft;
-          if (d.paymentEnabled) return 'paid';
-          return d.joinPolicy === 'approved' ? 'approved' : 'free';
-        }
-        function setNewClassEntrance(mode){
-          if (mode === 'paid' && !canCurrentUserSellPaid()) return;
-          newClassDraft.paymentEnabled = (mode === 'paid');
-          newClassDraft.joinPolicy = (mode === 'approved') ? 'approved' : 'open';
-          const el = document.getElementById('create-class-entrance');
-          if (el) el.outerHTML = newClassEntranceHTML();
-        }
-        function updateNewClassPaymentField(field, value){
-          newClassDraft[field] = value;
-        }
-
-        function newClassEntranceHTML(){
-          const d = newClassDraft;
-          const mode = newClassEntranceMode();
-          const options = [
-            { key:'free', label:'Anyone', icon:'users' },
-            { key:'approved', label:'Approval', icon:'shield' },
-          ];
-          if (canCurrentUserSellPaid()) options.push({ key:'paid', label:'Paid', icon:'phoneMoneyOutline' });
-          return `
-            <div id="create-class-entrance" class="mb-5">
-              <label class="text-xs font-semibold text-gray-500 mb-2 block">Who can join</label>
-              <div class="auth-intent-row" style="padding:4px 2px 8px;max-width:100%;box-sizing:border-box;">
-                ${options.map(o => `<button type="button" aria-pressed="${mode===o.key}" onclick="setNewClassEntrance('${o.key}')" class="auth-intent-chip ${mode===o.key ? 'on' : ''}"><span>${o.label}</span></button>`).join('')}
-              </div>
-              ${mode !== 'paid' ? `<div class="text-xs text-gray-400">${mode === 'approved' ? 'You approve each person before they join.' : 'Anyone can join straight away.'}</div>` : ''}
-              ${mode === 'paid' ? `
-                <div class="flex gap-2 mt-3" style="width:100%;max-width:100%;box-sizing:border-box;">
-                  <input type="number" min="1" step="1" oninput="updateNewClassPaymentField('paymentAmount', this.value)" value="${escapeHtml(d.paymentAmount)}" placeholder="Amount" class="flex-1 bg-gray-100 rounded-2xl px-4 py-3 text-sm" style="min-width:0;width:0;box-sizing:border-box;">
-                  <select onchange="updateNewClassPaymentField('paymentCurrency', this.value)" class="bg-gray-100 rounded-2xl px-3 py-3 text-sm" style="flex:0 0 96px;width:96px;min-width:0;box-sizing:border-box;">
-                    ${['GHS','NGN','USD','ZAR','KES'].map(c => `<option value="${c}" ${d.paymentCurrency===c ? 'selected' : ''}>${c}</option>`).join('')}
-                  </select>
-                </div>
-                <div class="text-xs text-gray-400 mt-2">Members pay this online before they get access.</div>
-              ` : ''}
-            </div>`;
-        }
-
-        function openCreateClassroom(){
-          resetNewClassDraft();
-          openOverlay('createClassroom');
-        }
-
-        function generateClassCode(){
-          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-          let code = '';
-          for (let i = 0; i < 7; i++) code += chars[Math.floor(Math.random() * chars.length)];
-          return code;
-        }
-
-        function copyClassCode(code, btn){
-          const done = () => { if (btn) stitchCopied(btn); else openAppAlertModal('Code copied'); };
-          const legacyCopy = () => {
-            try {
-              const textarea = document.createElement('textarea');
-              textarea.value = code;
-              textarea.style.position = 'fixed';
-              textarea.style.opacity = '0';
-              document.body.appendChild(textarea);
-              textarea.focus();
-              textarea.select();
-              document.execCommand('copy');
-              document.body.removeChild(textarea);
-              done();
-            } catch (err) {
-              openAppAlertModal('Space code: ' + code);
-            }
-          };
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(code).then(done).catch(legacyCopy);
-          } else {
-            legacyCopy();
-          }
-        }
-
-        function joinClassroomHTML(){
-          return `
-            <div class="p-4 flex-1 overflow-y-auto">
-<div style="margin:-1rem -1rem 0;">
-            <div class="w-full px-5 pb-3 relative" style="padding-top:var(--top-safe-pad);">
-              <div class="flex items-center justify-between">
-                <button onclick="closeOverlay()" class="w-8 h-8 flex items-center justify-center flex-shrink-0" style="color:${NAVY};">${IconBold('back','w-5 h-5')}</button>
-                <h1 class="text-base font-semibold text-[${NAVY}] font-display truncate" style="flex:1 1 0;min-width:0;margin:0 12px;text-align:left;">Join a Space</h1>
-                ${window.innerWidth < 1100 ? hdrIconsHTML([['help', 'How do I get a space code?', 'showJoinClassHelp()'], ['paste', 'Paste code from clipboard', 'pasteJoinClassCode()']]) : `<button onclick="toggleJoinClassMenu()" class="hdr-circ" style="color:${NAVY};">${Icon('menuDrop','w-6 h-6')}</button>`}
-              </div>
-              ${joinClassMenuOpen ? joinClassDropdownMenu() : ''}
-            </div>
-</div>
-              <div style="height:20px;"></div>
-              <div class="text-sm font-semibold text-gray-700 mb-3">You're currently signed in as</div>
-              <div class="flex items-center gap-3 mb-6">
-                <span class="w-11 h-11 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${avatarMediaHTML(profileData.photo, 'user', 'w-6 h-6', avMe())}</span>
-                <div class="min-w-0">
-                  <div class="font-semibold text-sm text-[${NAVY}] truncate">${escapeHtml(profileData.name || 'You')}</div>
-                  <div class="text-xs text-gray-500 truncate">${escapeHtml((typeof currentUserEmail !== 'undefined' && currentUserEmail) || '')}</div>
-                </div>
-              </div>
-              <div class="text-sm text-gray-500 mb-5">Ask a moderator or fellow member for the space code, then enter it here.</div>
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Space Code</label>
-              <input type="text" id="join-code-input" placeholder="e.g. ECN4821" class="border border-gray-200 w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-2 tracking-widest uppercase">
-              <div class="text-xs text-gray-400 mb-5 leading-relaxed">Use a space code with 6-8 letters or numbers, and no spaces or symbols.</div>
-              <button id="join-class-btn" onclick="submitJoinClassroom()" ${joinClassBtnBusy ? 'disabled' : ''} class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;color:#ffffff;${joinClassBtnBusy ? 'opacity:0.7;' : ''}">${joinClassBtnBusy ? classActionBtnSpinnerHTML('#ffffff', 'Joining...') : 'Join Space'}</button>
-            </div>`;
-        }
-
-        function createClassroomHTML(){
-          return `
-           <div class="flex-1 overflow-y-auto">
-            <div class="w-full px-5 pb-3 relative" style="padding-top:var(--top-safe-pad);">
-              <div class="flex items-center justify-between">
-                <button onclick="closeOverlay()" class="w-8 h-8 flex items-center justify-center flex-shrink-0" style="color:${NAVY};">${IconBold('back','w-5 h-5')}</button>
-                <h1 class="text-base font-semibold text-[${NAVY}] font-display truncate" style="flex:1 1 0;min-width:0;margin:0 12px;text-align:left;">Create a Space</h1>
-                ${window.innerWidth < 1100 ? hdrIconsHTML([['help', 'What do these fields mean?', 'showCreateClassHelp()'], ['trash', 'Clear form', 'askResetCreateClassForm()']]) : `<button onclick="toggleCreateClassMenu()" class="hdr-circ" style="color:${NAVY};">${Icon('menuDrop','w-6 h-6')}</button>`}
-              </div>
-              ${createClassMenuOpen ? createClassDropdownMenu() : ''}
-            </div>
-            <div class="p-4" style="padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 64px);">
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Space Name (required)</label>
-              <input type="text" id="create-name-input" placeholder="e.g. Macro I - Section B" class="border border-gray-200 w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-4">
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Section</label>
-              <input type="text" id="create-section-input" placeholder="e.g. Section B" class="border border-gray-200 w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-4">
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Subject</label>
-              <input type="text" id="create-subject-input" placeholder="e.g. Biology" class="border border-gray-200 w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-4">
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Description (optional)</label>
-              <textarea id="create-description-input" rows="3" placeholder="What's this space about?" class="border border-gray-200 w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-5 resize-none"></textarea>
-              ${newClassEntranceHTML()}
-              <button onclick="submitCreateClassroom()" class="pill-cta w-full inline-flex items-center justify-center gap-2 text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;color:#ffffff;">Create Space</button>
-            </div>
-           </div>`;
-        }
-
-        let classActionLoadToken = 0;
-
-        // ---- Class action loading/result animation ----
-        function classActionBtnSpinnerHTML(color, label){
-          const track = color === '#ffffff' ? 'rgba(255,255,255,0.35)' : 'rgba(10,37,64,0.22)';
-          const spinner = `<span style="display:inline-block;width:18px;height:18px;border-radius:9999px;border:2.5px solid ${track};border-top-color:${color};animation:classroom-spin .7s linear infinite;"></span>`;
-          return `<span style="display:inline-flex;align-items:center;gap:8px;">${spinner}${label ? `<span>${escapeHtml(label)}</span>` : ''}</span>`;
-        }
-
-        let classSkeletonRole = 'teacher';
-        function classDetailSkeletonMarkup(text){
-          // Mirrors the real space page (workspace.js, classDetailHTML dashboard tab) on phone AND desktop:
-          // header (crumb, back, centred title, messages, bell), white hero card (badge, name, members, code; on desktop the
-          // wide strip with the "About this space" block in the middle), Dashboard / Lectures / Tasks / Messages / Announcements /
-          // People pills (the stylesheet hides the ones a phone does not show), 2-column grid of tiles with their icon,
-          // and the floating stream button (phone only). Grey only, no colours.
-          const desk = !!(window.matchMedia && window.matchMedia('(min-width:1100px)').matches);
-          const sk = (w, h, extra) => `<span class="sk" style="display:block;width:${w};height:${h}px;${extra || ''}"></span>`;
-          const pill = (w, on, cls) => `<span class="filter-pill flex-shrink-0 ${cls || ''} ${on ? 'on' : ''}" style="pointer-events:none;border-radius:18px;"><span class="sk" style="width:${w}px;height:16px;"></span></span>`;
-          // Teachers get two-line descriptions on most tiles; students get shorter ones on Lectures, Tasks and Resources.
-          // On desktop the tiles are wide, so every description fits on one line (as on the real page).
-          const isTeacher = text === 'Creating space' ? true : text === 'Adding you to space' ? false : classSkeletonRole !== 'student';
-          const tile = (lines0) => {
-            const lines = desk ? Math.min(lines0, 1) : lines0;
-            return `
-            <div class="ws-res" style="pointer-events:none;">
-              <span class="ic">${sk('24px', 24, 'border-radius:7px;')}</span>
-              <span class="t">
-                ${sk(desk ? '34%' : '62%', 18, 'margin-bottom:' + (lines ? '10px' : '0') + ';')}
-                ${lines >= 1 ? sk(desk ? '58%' : (lines === 1 ? '70%' : '92%'), 12, 'margin-bottom:' + (lines === 2 ? '6px' : '0') + ';') : ''}
-                ${lines === 2 ? sk('58%', 12) : ''}
-              </span>
-            </div>`;
-          };
-          const tileLines = isTeacher ? [2, 2, 2, 2, 2, 1] : [1, 1, 2, 1, 1, 1];
-          return `
-            <div id="class-action-loading-overlay" class="classroom-slide-cover" aria-busy="true" aria-label="Preparing space" style="overflow:hidden;">
-              <div class="px-5" style="padding-top:0;">
-                <div class="ws-hdr ws-hdr-s ws-hdr-msgb" style="position:relative !important;">
-                  <div class="ws-crumb"><span class="sk" style="width:72px;height:14px;"></span><i>|</i><span class="sk" style="width:58px;height:14px;"></span><i>|</i><span class="sk" style="width:120px;height:14px;"></span></div>
-                  <span class="ws-circ" aria-hidden="true" style="visibility:hidden;"></span>
-                  <div class="ws-hdr-t" style="display:flex;justify-content:center;"><span class="sk" style="width:${desk ? 190 : 150}px;height:${desk ? 26 : 20}px;"></span></div>
-                  <div class="ws-hdr-r" aria-hidden="true" style="visibility:hidden;">
-                    <span class="ws-circ"></span>
-                    <span class="ws-circ"></span>
-                  </div>
-                </div>
-                <div class="ws-hero" style="border-radius:26px;">
-                  <span class="sk" style="position:absolute;top:14px;left:14px;width:96px;height:24px;border-radius:9999px;"></span>
-                  ${sk('46%', 18, 'border-radius:8px;position:relative;')}
-                  ${sk('30%', 13, 'border-radius:8px;position:relative;margin-top:10px;')}
-                  <div class="ws-desc" style="pointer-events:none;">
-                    ${sk('92px', 10, 'border-radius:6px;margin-bottom:8px;')}
-                    ${sk('92%', 12, 'border-radius:6px;margin-bottom:6px;')}
-                    ${sk('64%', 12, 'border-radius:6px;')}
-                  </div>
-                  <span class="ws-code" style="pointer-events:none;">${sk('120px', 16, 'border-radius:6px;')}</span>
-                </div>
-                <div style="height:16px;"></div>
-                <div class="ws-tabs" style="justify-content:center;overflow-x:hidden;">${pill(75, true)}${pill(61, false)}${pill(40, false)}${pill(66, false, 'ws-tab-msg')}${pill(104, false, 'ws-tab-stream')}${pill(48, false, 'ws-tab-people')}</div>
-                <div class="ws-grid" style="margin-top:4px;">
-                  ${tileLines.map(tile).join('')}
-                </div>
-              </div>
-              ${desk ? '' : '<div class="sk ws-sk-fab" style="position:absolute;right:1.25rem;bottom:calc(1.25rem + env(safe-area-inset-bottom, 0px));width:2.5rem;height:2.5rem;border-radius:16px;"></div>'}
-            </div>`;
-        }
-
-        function classActionLoadingMarkup(text, iconName){
-          if (['Preparing space','Creating space','Adding you to space'].includes(text)) return classDetailSkeletonMarkup(text);
-          return `
-            <div id="class-action-loading-overlay" class="classroom-slide-cover flex flex-col items-center justify-center">
-              <div style="position:relative;width:84px;height:84px;">
-                <div style="position:absolute;inset:0;border-radius:9999px;background:conic-gradient(from 90deg, ${NAVY}, ${ROYAL} 45%, rgba(10,37,64,0.12) 45%, rgba(10,37,64,0.12) 100%);-webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));mask:radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));animation:classroom-spin 0.9s linear infinite;"></div>
-                <div style="position:absolute;inset:10px;background:#ffffff;border-radius:9999px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(10,37,64,0.18);">
-                  ${gradIcon(Icon(iconName || 'users','w-8 h-8'))}
-                </div>
-              </div>
-              <div class="mt-4 text-sm font-semibold text-gray-500 font-display" id="class-action-loading-text">${text}</div>
-            </div>`;
-        }
-
-        function runClassActionLoading(text, iconName, onDone){
-          const myToken = ++classActionLoadToken;
-          const ov = document.getElementById('overlay');
-          if (!ov) { onDone(); return; }
-          ov.classList.remove('hidden');
-          ov.style.top = OVERLAY_TOP;
-          ov.style.paddingTop = '';
-          ov.style.bottom = '0';
-          ov.innerHTML = classActionLoadingMarkup(text, iconName);
-
-          let dots = 0;
-          const dotTimer = setInterval(() => {
-            const el = document.getElementById('class-action-loading-text');
-            if (!el || myToken !== classActionLoadToken) { clearInterval(dotTimer); return; }
-            dots = (dots + 1) % 4;
-            el.textContent = text + '.'.repeat(dots);
-          }, 350);
-
-          const CLASS_ACTION_LOAD_MS = 1600;
-          setTimeout(async () => {
-            clearInterval(dotTimer);
-            if (myToken !== classActionLoadToken) return;
-            try {
-              await onDone();
-            } catch (err) {
-              window.reportError && window.reportError(err, { call: 'runClassActionLoading:onDone' });
-              if (myToken !== classActionLoadToken) return;
-              closeOverlay();
-              openAppAlertModal((err && err.message) || "Something went wrong loading that space. Please try again.");
-              return;
-            }
-            if (myToken !== classActionLoadToken) return;
-            revealClassActionResult(myToken, text, iconName);
-          }, CLASS_ACTION_LOAD_MS);
-        }
-
-        function revealClassActionResult(token, text, iconName){
-          if (token !== classActionLoadToken) return;
-          const ov = document.getElementById('overlay');
-          if (!ov) return;
-          ov.insertAdjacentHTML('afterbegin', classActionLoadingMarkup(text, iconName));
-          const overlay = document.getElementById('class-action-loading-overlay');
-          if (!overlay) return;
-
-          void overlay.offsetWidth;
-          requestAnimationFrame(() => {
-            overlay.classList.add('slide-out');
-          });
-
-          const finishReveal = () => overlay.remove();
-          overlay.addEventListener('transitionend', finishReveal, { once: true });
-          setTimeout(finishReveal, 700);
-        }
-
-        async function submitJoinClassroom(){
-          if (joinClassBtnBusy) return;
-          const code = document.getElementById('join-code-input').value.trim().toUpperCase();
-          if (!code) { openAppAlertModal('Enter a space code to join'); return; }
-          const sb = getSupabaseClient();
-          if (!sb) { openAppAlertModal('Sign-in backend is not configured yet -- spaces can\'t be joined.'); return; }
-          setJoinClassBtnBusy(true);
-          let userRes, me;
-          try {
-            ({ data: userRes } = await sb.auth.getUser());
-            me = userRes && userRes.user;
-          } catch (e) { me = null; }
-          if (!me) { setJoinClassBtnBusy(false); openAppAlertModal('Please sign in again to join a space.'); return; }
-          let result, error;
-          try {
-            ({ data: result, error } = await sb.rpc('join_class_by_code', {
-              p_code: code,
-              p_name: profileData.name || '',
-              p_username: profileData.username || '',
-              p_photo: profileData.photo || null,
-            }));
-          } catch (e) { error = e; }
-          if (Array.isArray(result)) result = result[0];
-          if (error || !result) { setJoinClassBtnBusy(false); openAppAlertModal("We couldn't find that space. Check the code and try again."); return; }
-
-          if (result.status === 'not_found') { setJoinClassBtnBusy(false); openAppAlertModal("We couldn't find that space. Check the code and try again."); return; }
-          if (result.status === 'pending') { setJoinClassBtnBusy(false); openAppAlertModal("Request sent -- the moderator needs to approve you before you can enter this space."); return; }
-          if (result.status === 'payment_required') {
-            setJoinClassBtnBusy(false);
-            pendingClassPaymentCode = code;
-            openClassPaymentConfirm(result);
-            return;
-          }
-          if (result.status === 'joined' || result.status === 'already_member') {
-            setJoinClassBtnBusy(false);
-            const found = classRowToLocal(result.class, me.id);
-            const existingIdx = myClasses.findIndex(c => c.id === found.id);
-            if (existingIdx !== -1) myClasses[existingIdx] = found; else myClasses.push(found);
-            runClassActionLoading('Adding you to space', 'users', async () => {
-              // The RPC's row is enough to open the class now, but Postgres may not let us SELECT it yet
-              // as a new member. Retry the fetch a moment later.
-              try {
-                const sbRefetch = getSupabaseClient();
-                if (sbRefetch) {
-                  const { data: freshRow, error: refetchError } = await sbRefetch.from(CLASSES_TABLE).select('*').eq('id', found.id).single();
-                  if (!refetchError && freshRow) {
-                    const fresh = classRowToLocal(freshRow, me.id);
-                    const idx = myClasses.findIndex(c => c.id === fresh.id);
-                    if (idx !== -1) myClasses[idx] = fresh; else myClasses.push(fresh);
-                  }
-                }
-              } catch (e) { console.warn('Refetching newly-joined space failed (falling back to RPC snapshot):', e); }
-              // This already played the class's one-time "getting it ready" animation, so opening it
-              // again later this session shouldn't repeat it
-              if (typeof preparedClassIds !== 'undefined') preparedClassIds.add(found.id);
-              openClassDetail(found.id);
-            });
-            return;
-          }
-          setJoinClassBtnBusy(false);
-          openAppAlertModal("Something went wrong joining that space. Please try again.");
-        }
-
-        // ---- Paid class entrance (Paystack) ----
-        let classPaymentBusy = false;
-        const CLASS_PAYMENT_PENDING_KEY = 'stitchPendingClassPayment';
-        const CLASS_PAYMENT_QUICK_ATTEMPTS = 6;
-        const CLASS_PAYMENT_SLOW_CYCLES = 8;
-        const CLASS_PAYMENT_SLOW_DELAY_MS = 20000;
-        const CLASS_PAYMENT_PENDING_MAX_AGE_MS = 48 * 60 * 60 * 1000;
-
-        function persistPendingClassPayment(reference, classId, className){
-          try {
-            localStorage.setItem(CLASS_PAYMENT_PENDING_KEY, JSON.stringify({ reference, classId, className, savedAt: Date.now() }));
-          } catch (e) { /* best-effort -- worst case we just lose background-resume on reload */ }
-        }
-        function clearPendingClassPayment(reference){
-          try {
-            const raw = localStorage.getItem(CLASS_PAYMENT_PENDING_KEY);
-            if (!raw) return;
-            const pending = JSON.parse(raw);
-            if (!reference || pending.reference === reference) localStorage.removeItem(CLASS_PAYMENT_PENDING_KEY);
-          } catch (e) { try { localStorage.removeItem(CLASS_PAYMENT_PENDING_KEY); } catch (e2) {} }
-        }
-        // Resumes a payment that never got confirmed before the tab closed/reloaded
-        function resumePendingClassPaymentIfAny(){
-          let pending;
-          try { pending = JSON.parse(localStorage.getItem(CLASS_PAYMENT_PENDING_KEY) || 'null'); } catch (e) { pending = null; }
-          if (!pending || !pending.reference || !pending.classId) return;
-          if (Date.now() - (pending.savedAt || 0) > CLASS_PAYMENT_PENDING_MAX_AGE_MS) { clearPendingClassPayment(pending.reference); return; }
-          // Give auth/session restore a moment before the first attempt.
-          setTimeout(() => verifyClassPayment(pending.reference, pending.classId, 1, { silent: true, className: pending.className }), 3000);
         }
 
         // ---- Paid-class entrance confirmation (shown before Paystack ever opens) ----
-        let pendingClassPayment = null;
-        let pendingClassPaymentCode = '';
-        function openClassPaymentConfirm(result){
-          const cls = result.class || {};
-          // The join_class_by_code RPC's payment_required payload only carries what it needs to show
-          // a fee (name/amount/photo)
-          const cached = myClasses.find(c => c.id === result.classId) || {};
-          pendingClassPayment = {
-            code: pendingClassPaymentCode,
-            classId: result.classId,
-            className: cached.name || result.className || cls.name || 'This space',
-            amount: result.amount,
-            currency: result.currency || cached.paymentCurrency || cls.paymentCurrency || 'GHS',
-            section: cached.section || cls.section || result.section || '',
-            subject: cached.subject || cls.subject || result.subject || '',
-            photo: cached.photo || cls.photo || result.photo || null,
-            description: cached.description || cls.description || result.description || '',
-            colorIndex: (typeof cached.colorIndex === 'number') ? cached.colorIndex : ((typeof cls.colorIndex === 'number') ? cls.colorIndex : ((typeof result.colorIndex === 'number') ? result.colorIndex : 0)),
-            motifIndex: (typeof cached.motifIndex === 'number') ? cached.motifIndex : ((typeof cls.motifIndex === 'number') ? cls.motifIndex : ((typeof result.motifIndex === 'number') ? result.motifIndex : 0)),
-          };
-          openOverlayFrom('joinClassroom', 'classPaymentConfirm');
-        }
-        function classPaymentFeeLabel(p){
-          const symbol = CLASS_FEE_CURRENCY_SYMBOLS[p.currency] || (p.currency + ' ');
-          return `${symbol}${p.amount}`;
-        }
-        function classPaymentConfirmHTML(){
-          const p = pendingClassPayment;
-          if (!p) { setTimeout(overlayGoBack, 0); return '<div class="flex-1"></div>'; }
-          const bg = '';
-          return `
-            ${bg}
-            <div class="p-4 flex-1 overflow-y-auto flex flex-col">
-<div style="margin:-1rem -1rem 0;">
-            <div class="w-full px-5 pb-3 relative flex-shrink-0" style="padding-top:var(--top-safe-pad);">
-              <div class="flex items-center justify-between">
-                <button onclick="cancelClassPaymentConfirm()" class="w-8 h-8 flex items-center justify-center flex-shrink-0" style="color:${NAVY};">${IconBold('back','w-5 h-5')}</button>
-                <h1 class="text-base font-semibold text-[${NAVY}] font-display truncate" style="text-align:left;max-width:80%;">Entrance Fee</h1>
-              </div>
-            </div>
-</div>
-              <div class="class-color-card rounded-3xl p-5 text-white relative overflow-hidden mb-5" style="${p.photo ? `background-image:linear-gradient(rgba(10,37,64,0.45),rgba(10,37,64,0.45)),url('${p.photo}');background-size:cover;background-position:center;` : classCardBackgroundStyle(p)}min-height:104px;">
-                ${p.photo ? '' : `<svg viewBox="0 0 300 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full" style="opacity:0.16;">${classCardMotifs[(p.motifIndex || 0) % classCardMotifs.length]}</svg>`}
-                <div class="text-xl font-bold font-display mb-1 truncate pr-4 relative">${escapeHtml(p.className)}</div>
-                <div class="flex items-center justify-between gap-3 relative">
-                  <div class="text-sm text-white/85 truncate">${(p.section || p.subject) ? escapeHtml(p.section || p.subject) : ''}</div>
-                  <div class="text-sm font-bold text-white/95 flex-shrink-0">${classPaymentFeeLabel(p)}</div>
-                </div>
-              </div>
-              ${p.description ? `<div class="bg-gray-50 border border-gray-100 rounded-2xl p-4 mb-6"><div class="text-sm text-gray-600 leading-relaxed">${escapeHtml(p.description)}</div></div>` : ''}
-              <div class="mt-auto flex flex-col gap-2">
-                <div class="text-sm text-gray-500 text-center mb-1">This space charges a one-time entrance fee before you can join</div>
-                <button id="confirm-class-payment-btn" onclick="confirmClassPayment()" class="w-full font-semibold py-3 rounded-2xl text-white flex items-center justify-center" style="background:${NAVY};">Continue to Pay ${classPaymentFeeLabel(p)}</button>
-                <button onclick="cancelClassPaymentConfirm()" class="w-full font-semibold py-3 rounded-2xl text-gray-500 bg-gray-100">Cancel</button>
-                <button onclick="openReportClass('class','${escapeForJsAttr(p.classId)}','${escapeForJsAttr(p.className)}')" class="text-[11px] font-semibold text-gray-400 mt-2 inline-flex items-center justify-center gap-1">${Icon('flag','w-3 h-3')} Report this space</button>
-              </div>
-            </div>`;
-        }
-        function resetClassPaymentConfirmBtn(){
-          const btn = document.getElementById('confirm-class-payment-btn');
-          if (!btn || !pendingClassPayment) return;
-          btn.disabled = false;
-          btn.style.opacity = '';
-          btn.innerHTML = 'Continue to Pay ' + classPaymentFeeLabel(pendingClassPayment);
-        }
-        // Asks the database for the class's price again (same RPC the code entry used)
-        async function fetchClassPriceFromDatabase(p){
-          if (!p.code) return { ok: true, amount: p.amount, currency: p.currency };
-          const sb = getSupabaseClient();
-          if (!sb) return { ok: false };
-          try {
-            let { data: r, error } = await sb.rpc('join_class_by_code', { p_code: p.code, p_name: profileData.name || '', p_username: profileData.username || '', p_photo: profileData.photo || null });
-            if (Array.isArray(r)) r = r[0];
-            if (error || !r) return { ok: false };
-            if (r.status !== 'payment_required') return { ok: true, notRequired: true, status: r.status };
-            return { ok: true, amount: r.amount, currency: r.currency || p.currency };
-          } catch (e) { return { ok: false }; }
-        }
-        async function confirmClassPayment(){
-          if (!pendingClassPayment || classPaymentBusy) return;
-          const p = pendingClassPayment;
-          if (!p.amount || p.amount <= 0) {
-            openAppAlertModal("This space's entrance fee isn't set up correctly. Please contact the moderator.", 'Payment unavailable');
-            return;
-          }
-          const btn = document.getElementById('confirm-class-payment-btn');
-          if (btn) { btn.disabled = true; btn.style.opacity = '0.75'; btn.innerHTML = classActionBtnSpinnerHTML('#ffffff', 'Processing...'); }
-          const fresh = await fetchClassPriceFromDatabase(p);
-          if (pendingClassPayment !== p) return;
-          if (!fresh.ok) {
-            resetClassPaymentConfirmBtn();
-            openAppAlertModal("We couldn't check the price just now. Check your connection and try again.", 'Payment unavailable');
-            return;
-          }
-          if (fresh.notRequired) {
-            pendingClassPayment = null;
-            overlayGoBack();
-            openAppAlertModal(fresh.status === 'pending' ? 'Your request is with the moderator.' : 'This space no longer needs payment from you.', 'Entrance Fee');
-            return;
-          }
-          if (Number(fresh.amount) !== Number(p.amount) || fresh.currency !== p.currency) {
-            p.amount = fresh.amount; p.currency = fresh.currency;
-            const feeEl = document.getElementById('confirm-class-payment-btn');
-            if (feeEl) { feeEl.disabled = false; feeEl.style.opacity = ''; }
-            openClassPaymentConfirmRefresh();
-            openAppAlertModal(`The price is now ${classPaymentFeeLabel(p)}. Check it, then tap Continue to Pay.`, 'Price updated');
-            return;
-          }
-          // Only the class id goes forward. The amount is the one just read from the database.
-          startClassPayment(p.classId, p.className);
-        }
-        function openClassPaymentConfirmRefresh(){
-          const ov = document.getElementById('overlay');
-          if (ov && currentOverlayKind === 'classPaymentConfirm') ov.innerHTML = classPaymentConfirmHTML();
-        }
-        function cancelClassPaymentConfirm(){
-          pendingClassPayment = null;
-          overlayGoBack();
-        }
-
-        // Takes only the class id
-        function startClassPayment(classId, className){
-          if (classPaymentBusy) return;
-          const p = pendingClassPayment;
-          const amount = p && p.classId === classId ? Number(p.amount) : 0;
-          const currency = p && p.currency;
-          if (!amount || amount <= 0) {
-            openAppAlertModal("This space's entrance fee isn't set up correctly. Please contact the moderator.", 'Payment unavailable');
-            resetClassPaymentConfirmBtn();
-            return;
-          }
-          classPaymentBusy = true;
-          const subunitAmount = Math.round(amount * 100);
-          loadPaystackScript().then(() => {
-            const reference = 'stitch_class_' + classId + '_' + Date.now();
-            const handler = window.PaystackPop.setup({
-              key: PAYSTACK_PUBLIC_KEY,
-              email: (typeof currentUserEmail !== 'undefined' && currentUserEmail) || '',
-              amount: subunitAmount,
-              currency: currency || 'GHS',
-              ref: reference,
-              metadata: { class_id: classId, user_id: (typeof currentUserId !== 'undefined' && currentUserId) || '' },
-              callback: function(response){
-                popModalBackHandler(false);
-                const ref = response.reference || reference;
-                // Saved before the first verify attempt, so if the tab dies the next launch
-                // picks up here and the payment doesn't vanish.
-                persistPendingClassPayment(ref, classId, className);
-                verifyClassPayment(ref, classId);
-              },
-              onClose: function(){ classPaymentBusy = false; resetClassPaymentConfirmBtn(); },
-            });
-            pushModalBackHandler(() => { teardownPaystackPopup(false); classPaymentBusy = false; resetClassPaymentConfirmBtn(); });
-            handler.openIframe();
-          }).catch(() => {
-            classPaymentBusy = false;
-            resetClassPaymentConfirmBtn();
-            openAppAlertModal('Could not load the payment popup. Check your connection and try again.', 'Payment unavailable');
-          });
-        }
-
-        // opts.silent: true when this is a background/resumed attempt (app just launched, or the
-        // person navigated away)
-        async function verifyClassPayment(reference, classId, attempt, opts){
-          attempt = attempt || 1;
-          opts = opts || {};
-          const cycle = opts.cycle || 0;
-          try {
-            const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('NOT_SIGNED_IN');
-            const res = await fetch(`${SUPABASE_URL}/functions/v1/bright-function`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken, 'apikey': SUPABASE_ANON_KEY },
-              body: JSON.stringify({ reference, classId }),
-            });
-            const data = await res.json();
-            if (!res.ok || data.error) throw new Error(data.error || 'Payment verification failed (' + res.status + ')');
-            if (!data.verified) throw new Error('We could not confirm this payment. If you were charged, contact support with reference ' + reference + '.');
-
-            classPaymentBusy = false;
-            clearPendingClassPayment(reference);
-            const { data: userRes } = await getSupabaseClient().auth.getUser();
-            const me = userRes && userRes.user;
-            const found = classRowToLocal(data.class, me.id);
-            const existingIdx = myClasses.findIndex(c => c.id === found.id);
-            if (existingIdx !== -1) myClasses[existingIdx] = found; else myClasses.push(found);
-            if (typeof preparedClassIds !== 'undefined') preparedClassIds.add(found.id);
-            if (opts.silent) {
-              // The person isn't sitting in a loading screen waiting for this
-              openAppAlertModal(`You're in! ${found.name || opts.className || 'The space'} has been added to your spaces.`, 'Payment confirmed');
-              if (typeof renderApp === 'function') { try { renderApp(); } catch (e) {} }
-            } else {
-              runClassActionLoading('Adding you to space', 'users', () => { openClassDetail(found.id); });
-            }
-          } catch (err) {
-            // A bare "Failed to fetch" (or not being able to read a session yet, right after launch)
-            // means the request never really got a chance to succeed or fail
-            const isNetworkError = ((err instanceof TypeError) && /failed to fetch/i.test(err.message || '')) || err.message === 'NOT_SIGNED_IN';
-            if (isNetworkError && attempt < CLASS_PAYMENT_QUICK_ATTEMPTS) {
-              setTimeout(() => verifyClassPayment(reference, classId, attempt + 1, opts), Math.min(1500 * attempt, 8000));
-              return;
-            }
-            if (isNetworkError && cycle < CLASS_PAYMENT_SLOW_CYCLES) {
-              // Quick retries didn't land it
-              classPaymentBusy = false;
-              setTimeout(() => verifyClassPayment(reference, classId, 1, Object.assign({}, opts, { silent: true, cycle: cycle + 1 })), CLASS_PAYMENT_SLOW_DELAY_MS);
-              return;
-            }
-            classPaymentBusy = false;
-            window.reportError && window.reportError(err, { call: 'verifyClassPayment', classId, attempt, cycle, silent: !!opts.silent });
-            if (isNetworkError) {
-              // Exhausted every quiet retry this session
-              return;
-            }
-            // A real, non-network decline (bad reference, actual verification failure)
-            clearPendingClassPayment(reference);
-            if (!opts.silent) {
-              resetClassPaymentConfirmBtn();
-              openAppAlertModal(err.message || 'Payment verification failed. Please try again.', 'Payment not confirmed');
-            }
-          }
-        }
-        resumePendingClassPaymentIfAny();
-
-        async function submitCreateClassroom(){
-          if (!requireCompleteProfile()) return;
-          const name = document.getElementById('create-name-input').value.trim();
-          const section = document.getElementById('create-section-input').value.trim();
-          const subject = document.getElementById('create-subject-input').value.trim();
-          const descriptionEl = document.getElementById('create-description-input');
-          const description = descriptionEl ? descriptionEl.value.trim() : '';
-          if (!name) { openAppAlertModal('Enter a space name'); return; }
-          const sb = getSupabaseClient();
-          if (!sb) { openAppAlertModal('Sign-in backend is not configured yet -- spaces can\'t be created.'); return; }
-          const { data: userRes } = await sb.auth.getUser();
-          const me = userRes && userRes.user;
-          if (!me) { openAppAlertModal('Please sign in again to create a space.'); return; }
-          const id = 'class-' + Date.now();
-          const code = generateClassCode();
-          const colorIndex = Math.floor(Math.random() * classCardPalette.length);
-          const motifIndex = Math.floor(Math.random() * classCardMotifs.length);
-          // Admins can gate a class behind a Paystack entrance fee
-          const paymentEnabled = canCurrentUserSellPaid() && !!newClassDraft.paymentEnabled;
-          const paymentAmount = paymentEnabled ? Math.round(parseFloat(newClassDraft.paymentAmount) || 0) : 0;
-          if (paymentEnabled && paymentAmount <= 0) { openAppAlertModal('Enter a valid entrance fee amount.'); return; }
-          const classData = {
-            name, section, subject, description, students: [], coTeachers: [], announcements: [], classwork: [], lectures: [], photo: null, notificationsEnabled: true, colorIndex, motifIndex,
-            joinPolicy: newClassDraft.joinPolicy === 'approved' ? 'approved' : 'open',
-            paymentEnabled,
-            paymentAmount,
-            paymentCurrency: newClassDraft.paymentCurrency || 'GHS',
-            pendingRequests: [],
-          };
-          runClassActionLoading('Creating space', 'plus', async () => {
-            const { error } = await sb.from(CLASSES_TABLE).insert({ id, code, teacher_id: me.id, members: [], data: classData });
-            if (error) {
-              console.error('Create space error:', error);
-              closeOverlay();
-              openAppAlertModal("Couldn't create the space -- try again.");
-              return;
-            }
-            myClasses.push(Object.assign({}, classData, { id, code, teacherId: me.id, role: 'teacher' }));
-            if (typeof preparedClassIds !== 'undefined') preparedClassIds.add(id);
-            openClassDetail(id);
-          });
-        }
 
         // ---- Class detail screen (tabs, dashboard) ----
-        function classTeacherDisplayName(cls){
-          if (cls && cls.role === 'teacher') return (profileData.name || '').trim() || 'You';
-          const cached = cls && classTeacherProfiles[cls.teacherId];
-          if (cached && cached.name) return cached.name;
-          return 'Stittch Team';
-        }
 
-        let classTeacherProfiles = {};
-        async function loadClassTeacherProfile(cls){
-          if (!cls || cls.role === 'teacher' || !cls.teacherId) return;
-          if (classTeacherProfiles[cls.teacherId]) return; 
-          classTeacherProfiles[cls.teacherId] = {}; 
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          try {
-            const { data } = await sb.from(PUBLIC_PROFILES_TABLE).select('*').eq('user_id', cls.teacherId).maybeSingle();
-            classTeacherProfiles[cls.teacherId] = {
-              name: (data && (data.name || data.username)) || '',
-              photo: (data && data.photo) || null,
-              bio: (data && data.bio) || '',
-            };
-            const ov = document.getElementById('overlay');
-            if (ov && currentOverlayKind === 'classDetail' && currentClassId === cls.id) ov.innerHTML = classDetailHTML();
-          } catch (e) {  }
-        }
 
-        function classTeacherAvatarHTML(cls, sizeClass){
-          const photo = cls && cls.role === 'teacher'
-            ? profileData.photo
-            : (cls && classTeacherProfiles[cls.teacherId] && classTeacherProfiles[cls.teacherId].photo);
-          return avatarMediaHTML(photo, 'user', sizeClass, cls && cls.role === 'teacher' ? avMe() : String((cls && classTeacherDisplayName(cls)) || '').replace(/<[^>]*>/g, ''));
-        }
 
         // ---- Student roster photos (People tab) ----
-        let classStudentProfiles = {};
-        function classBioLineHTML(bio){
-          const b = (bio || '').trim();
-          if (!b) return '';
-          return `<div class="text-xs text-gray-500 mt-0.5" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;">${escapeHtml(b)}</div>`;
-        }
-        async function loadClassStudentProfiles(cls){
-          if (!cls) return;
-          // Include cls.members too, not just cls.students
-          const idSet = new Set((cls.students || []).map(s => s.id));
-          (cls.members || []).forEach(id => { if (id && id !== cls.teacherId) idSet.add(id); });
-          // People who commented on announcements: look up their real names too
-          (cls.announcements || []).forEach(a => (a.comments || []).forEach(c => { if (c && c.userId && c.userId !== cls.teacherId) idSet.add(c.userId); }));
-          const ids = Array.from(idSet).filter(id => id && !(classStudentProfiles[id] && classStudentProfiles[id].name) && !(classStudentProfiles[id] && classStudentProfiles[id]._t && Date.now() - classStudentProfiles[id]._t < 20000));
-          if (!ids.length) return;
-          ids.forEach(id => { if (!classStudentProfiles[id]) classStudentProfiles[id] = {}; classStudentProfiles[id]._t = Date.now(); });
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          try {
-            const { data } = await sb.from(PUBLIC_PROFILES_TABLE).select('user_id,name,username,photo,bio').in('user_id', ids);
-            let gotName = false;
-            (data || []).forEach(p => {
-              if (p.name || p.username) gotName = true;
-              classStudentProfiles[p.user_id] = { name: p.name || p.username || '', photo: p.photo || null, bio: p.bio || '', _t: Date.now() };
-            });
-            const ov = document.getElementById('overlay');
-            if (gotName && ov && currentOverlayKind === 'classDetail' && currentClassId === cls.id && (classDetailTab === 'people' || classDetailTab === 'stream')) {
-              ov.innerHTML = classDetailHTML();
-            } else if (ov && currentOverlayKind === 'classDetail' && currentClassId === cls.id && classDetailTab === 'messages') {
-              classMsgRefresh();
-            }
-          } catch (e) {  }
-        }
-
-        function classStudentAvatarHTML(s, sizeClass){
-          const cached = s.id && classStudentProfiles[s.id];
-          const photo = cached && cached.photo;
-          return avatarMediaHTML(photo, 'user', sizeClass, (cached && cached.name) || s.name || s.username);
-        }
-
-        function openClassDetail(id){
-          currentClassId = id;
-          classDetailTab = 'stream';
-          classDetailMenuOpen = false;
-          openOverlay('classDetail');
-          const cls = myClasses.find(c => c.id === id);
-          if (cls) { loadClassTeacherProfile(cls); loadClassStudentProfiles(cls); }
-          classMsgThread = null; classMsgDraft = ''; classMsgFromPeople = false;
-          loadClassMessages(id); subscribeClassMessages(id);
-        }
-
-        async function leaveCurrentClass(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const idToRemove = currentClassId;
-          myClasses = myClasses.filter(c => c.id !== idToRemove);
-          currentClassId = null;
-          closeOverlay();
-          const sb = getSupabaseClient();
-          if (!sb || !cls || !idToRemove) return;
-          try {
-            if (cls.role === 'teacher') {
-              await sb.from(CLASSES_TABLE).delete().eq('id', idToRemove);
-            } else {
-              await sb.rpc('leave_class', { p_id: idToRemove });
-            }
-          } catch (e) { console.warn('Removing space failed:', e); }
-        }
-
-        function cancelCourseEnrollment(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (cls) {
-            Object.keys(jobApplications).forEach(jobId => {
-              const app = jobApplications[jobId];
-              if (app && app.classId === cls.id) {
-                delete app.classId;
-                delete app.status;
-                delete app.appliedDate;
-                delete app.statusUpdatedDate;
-              }
-            });
-            queueSaveUserState();
-          }
-          leaveCurrentClass();
-        }
-
-        function classDetailSwitchTab(tab){
-          if (CLASS_SUBPAGES.includes(tab) && !CLASS_SUBPAGES.includes(classDetailTab)) classDetailPrevTab = classDetailTab;
-          classDetailTab = tab;
-          document.getElementById('overlay').innerHTML = classDetailHTML();
-        }
-
-        function classDetailTabBtn(key, label){
-          const active = classDetailTab === key;
-          // min-w-0 + truncate: without these, a button's intrinsic content width (min-width:auto is
-          // the flexbox default) can force the row wider than its container once all four tabs are
-          return `<button onclick="classDetailSwitchTab('${key}')" class="seg-btn ${active ? 'on' : ''}">${label}</button>`;
-        }
-
-        function confirmDeleteCurrentClass(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          openLeaveClassModal(leaveCurrentClass, `Delete ${cls.name}?`, `This permanently deletes the space for you and every member in it, along with its stream, tasks, and materials. This can't be undone.`, 'trash');
-        }
-        function confirmLeaveCurrentClass(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          openLeaveClassModal(leaveCurrentClass, `Leave ${cls.name}?`, `You'll be removed from this space and its materials until you rejoin.`);
-        }
-        function confirmCancelCourseEnrollment(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          openLeaveClassModal(cancelCourseEnrollment, `Cancel enrollment in ${cls.name}?`, `You'll lose access to this course's materials until you enroll again.`);
-        }
-
-        function classDetailHTML(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) { setTimeout(closeOverlay, 0); return '<div class="flex-1"></div>'; }
-          const showAdminDashboard = isCurrentUserAdmin() && cls.role === 'teacher';
-          if (CLASS_SUBPAGES.includes(classDetailTab)) return classSubPageHTML(cls);
-          return `
-            <div class="flex-1 flex flex-col overflow-hidden">
-              <div class="flex-1 overflow-y-auto no-scrollbar" style="padding-bottom:50px;">
-              ${classDetailHeaderHTML(cls.name, cls.role === 'teacher')}
-              <div class="px-5">
-                <div class="class-color-card rounded-3xl p-5 text-white relative overflow-hidden mb-4" style="${cls.photo ? `background-image:linear-gradient(rgba(10,37,64,0.45),rgba(10,37,64,0.45)),url('${cls.photo}');background-size:cover;background-position:center;` : classCardBackgroundStyle(cls)}min-height:104px;">
-                  ${cls.photo ? '' : `<svg viewBox="0 0 300 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full" style="opacity:0.16;">${classCardMotifs[classCardIndex(cls) % classCardMotifs.length]}</svg>`}
-                  <div class="nm-wrap nm-left text-xl font-bold font-display mb-1 relative"><span class="nm-inner">${escapeHtml(cls.name)}</span></div>
-                  <div class="flex items-center justify-between gap-3 mb-3 relative">
-                    <div class="text-sm text-white/85 truncate">${cls.section ? escapeHtml(cls.section) : ''}</div>
-                    ${classFeeLabel(cls) ? `<div class="text-sm font-bold text-white/95 flex-shrink-0">${classFeeLabel(cls)}</div>` : ''}
-                  </div>
-                  ${cls.description ? `<div class="text-xs text-white/80 relative" style="margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(cls.description)}</div>` : ''}
-                  ${cls.code ? `<button onclick="copyClassCode('${cls.code}',this)" class="items-center gap-2 bg-white/15 rounded-full pl-3 pr-2 py-1.5 text-xs font-semibold relative" style="display:inline-flex;">
-                    <span class="tracking-widest">Code: ${cls.code}</span>${Icon('copy','w-3.5 h-3.5')}
-                  </button>` : ''}
-                </div>
-                ${(cls.isCourse && cls.role !== 'teacher') ? `
-                <button onclick="confirmCancelCourseEnrollment()" class="w-full flex items-center justify-center gap-2 rounded-2xl py-2.5 mb-4 font-semibold text-xs text-red-500 border border-red-100 bg-red-50">
-                  ${Icon('trash','w-3.5 h-3.5')} Cancel Enrollment
-                </button>` : ''}
-                ${cls.role !== 'teacher' ? reportClassButtonHTML(cls.isCourse ? 'course' : 'class', cls.id, cls.name) : ''}
-                ${cls.role === 'teacher' ? lectureActionPillsHTML() : ''}
-                <div class="seg-bar mb-3">
-                  ${showAdminDashboard ? classDetailTabBtn('dashboard','Dashboard') : ''}
-                  ${classDetailTabBtn('stream','Stream')}
-                  ${classDetailTabBtn('classwork','Tasks')}
-                </div>
-                ${classDetailTab === 'dashboard' && showAdminDashboard ? classDashboardTabHTML(cls) : ''}
-                ${classDetailTab === 'stream' ? classStreamTabHTML(cls) : ''}
-                ${classDetailTab === 'classwork' ? classClassworkTabHTML(cls) : ''}
-              </div>
-              </div>
-            </div>`;
-        }
 
         // ---- Class sub-pages: People, Class profile (teacher) and My class report (student) ----
-        const CLASS_SUBPAGES = ['people', 'profile', 'report', 'messages'];
-        let classDetailPrevTab = 'stream';
-        const CLS_COLORS = { blue:'#4169e1', sky:'#1e90ff', green:'#10b981', amber:'#f59e0b', red:'#ef4444', purple:'#8b5cf6', cyan:'#06b6d4', pink:'#ec4899', gray:'#9ca3af' };
-
-        function classSubPageBack(){
-          classDetailTab = (classDetailPrevTab && !CLASS_SUBPAGES.includes(classDetailPrevTab)) ? classDetailPrevTab : 'stream';
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = classDetailHTML();
-        }
-
-        function classStudentName(cls, s){
-          const p = s && s.id ? classStudentProfiles[s.id] : null;
-          const own = s && s.name && s.name !== 'Space member' && s.name !== 'Member' ? s.name : '';
-          return own || (p && p.name) || 'Member';
-        }
-        function classRound1(n){ return Math.round(n * 10) / 10; }
-        function classGradeLetter(p){ return p >= 80 ? 'A' : p >= 70 ? 'B' : p >= 60 ? 'C' : p >= 50 ? 'D' : 'F'; }
-        function classGradable(w){ return w.type !== 'material' && w.type !== 'poll'; }
-        function classItemSubmitted(w, sid){
-          return w.type === 'quiz' ? !!(w.quizSubmissions || {})[sid] : !!(w.submissions || {})[sid];
-        }
-        // Percent a student scored on one item, or null when there is nothing graded yet.
-        function classItemPercent(w, sid){
-          let p = null;
-          if (w.type === 'quiz') {
-            const q = (w.quizSubmissions || {})[sid];
-            if (q && q.total) p = q.autoScore / q.total * 100;
-          } else {
-            const sub = (w.submissions || {})[sid];
-            if (sub && sub.graded && w.points) p = Number(sub.score) / w.points * 100;
-          }
-          return p === null || isNaN(p) ? null : classRound1(Math.max(0, Math.min(100, p)));
-        }
-        function classFmtDuration(sec){
-          const m = Math.round((sec || 0) / 60);
-          return m < 60 ? m + ' min' : classRound1(m / 60) + ' hr';
-        }
-
-        function classAnalytics(cls){
-          const roster = classRosterList(cls);
-          const joined = roster.filter(s => s.id && !s.pending);
-          const invited = roster.filter(s => !s.id || s.pending);
-          const work = cls.classwork || [];
-          const gradable = work.filter(classGradable);
-          const rows = joined.map(s => {
-            const pcts = []; let submitted = 0;
-            gradable.forEach(w => {
-              if (classItemSubmitted(w, s.id)) submitted++;
-              const p = classItemPercent(w, s.id);
-              if (p !== null) pcts.push(p);
-            });
-            const overall = pcts.length ? classRound1(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
-            return { id: s.id, name: classStudentName(cls, s), overall, graded: pcts.length, submitted, total: gradable.length };
-          });
-          const ranked = rows.filter(r => r.overall !== null).sort((a, b) => b.overall - a.overall || b.submitted - a.submitted);
-          const unranked = rows.filter(r => r.overall === null);
-          const average = ranked.length ? classRound1(ranked.reduce((a, r) => a + r.overall, 0) / ranked.length) : null;
-          const dist = { A: 0, B: 0, C: 0, D: 0, F: 0 };
-          ranked.forEach(r => { dist[classGradeLetter(r.overall)]++; });
-          const perItem = gradable.map(w => {
-            const ps = joined.map(s => classItemPercent(w, s.id)).filter(p => p !== null);
-            return { title: w.title || 'Untitled', type: w.type, avg: ps.length ? classRound1(ps.reduce((a, b) => a + b, 0) / ps.length) : null };
-          }).filter(i => i.avg !== null);
-          const possible = joined.length * gradable.length;
-          const done = rows.reduce((a, r) => a + r.submitted, 0);
-          const completion = possible ? Math.round(done / possible * 100) : null;
-          const byType = { assignment: 0, question: 0, quiz: 0, poll: 0, material: 0 };
-          work.forEach(w => { byType[Object.prototype.hasOwnProperty.call(byType, w.type) ? w.type : 'assignment']++; });
-          const comments = (cls.announcements || []).reduce((a, x) => a + (x.comments || []).length, 0);
-          const submissions = work.filter(w => ['quiz', 'poll', 'material'].indexOf(w.type) === -1).reduce((a, w) => a + Object.keys(w.submissions || {}).length, 0);
-          const quizAttempts = work.filter(w => w.type === 'quiz').reduce((a, w) => a + Object.keys(w.quizSubmissions || {}).length, 0);
-          const pollVotes = work.filter(w => w.type === 'poll').reduce((a, w) => a + (w.options || []).reduce((s, o) => s + (o.votes || 0), 0), 0);
-          const callLog = cls.callLog || [];
-          const callSeconds = callLog.reduce((a, c) => a + (c.seconds || 0), 0);
-          const lectures = cls.lectures || [];
-          return {
-            joined, invited, requests: (cls.pendingRequests || []).length, work, gradable, rows, ranked, unranked, average, dist, perItem,
-            completion, done, possible, byType, comments, submissions, quizAttempts, pollVotes,
-            interactions: comments + submissions + quizAttempts + pollVotes,
-            callLog, callSeconds, upcoming: lectures.filter(l => l.status !== 'live').length, live: lectures.filter(l => l.status === 'live').length,
-          };
-        }
-
-        // One student's own numbers (used for the student-side "My class report").
-        function classMyReport(cls){
-          const uid = myClassworkUserId();
-          const gradable = (cls.classwork || []).filter(classGradable);
-          const items = gradable.map(w => {
-            const submitted = uid ? classItemSubmitted(w, uid) : false;
-            const percent = uid ? classItemPercent(w, uid) : null;
-            let status = 'Not submitted';
-            if (w.type === 'quiz') {
-              const q = uid ? (w.quizSubmissions || {})[uid] : null;
-              if (q) status = q.autoScore + '/' + q.total;
-            } else {
-              const sub = uid ? (w.submissions || {})[uid] : null;
-              if (sub && sub.graded) status = sub.score + (w.points ? '/' + w.points : '');
-              else if (sub) status = 'Turned in';
-            }
-            const joinedNow = classRosterList(cls).filter(x => x.id && !x.pending);
-            const cps = joinedNow.map(x => classItemPercent(w, x.id)).filter(p => p !== null);
-            const classAvg = cps.length ? classRound1(cps.reduce((a, b) => a + b, 0) / cps.length) : null;
-            return { id: w.id, title: w.title || 'Untitled', type: w.type === 'quiz' ? 'Quiz' : (w.type === 'question' ? 'Question' : 'Assignment'), due: w.due || '', submitted, percent, classAvg, status };
-          });
-          const pcts = items.filter(i => i.percent !== null).map(i => i.percent);
-          return {
-            items,
-            overall: pcts.length ? classRound1(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null,
-            submitted: items.filter(i => i.submitted).length,
-            graded: pcts.length,
-            total: items.length,
-          };
-        }
 
         // ---- Small chart helpers (no panels, text sits on the page background) ----
-        // Plain-language explainers shown under each chart title on the Space profile (moderator)
-        // and Space report (member) pages
-        const CLS_DESCRIPTIONS = {
-          // Moderator: Space profile
-          'Who joined': 'Members in the space next to people who were invited but have not joined, plus requests waiting for your approval. Join requests are the ones you can act on.',
-          'Space activity': 'The announcements you posted each week and the minutes of calls held. Steady bars mean the space stays active, and quiet weeks show where it went still.',
-          'Tasks': 'What you have posted so far, split by kind, so you can see the mix of assignments, quizzes, questions, polls and materials.',
-          'Handed in vs missing': 'Work members have handed in compared with what is still missing, counted across every member and every assignment or quiz. A big missing slice means work is piling up.',
-          'Interactions': 'How members take part: comments on announcements, work handed in, quiz attempts and poll votes. The tallest bar is where most of the activity happens.',
-          'Calls': 'How many calls you have held, how long they ran in total, and what is scheduled or live now. The bars show the minutes of each recent call.',
-          'Space performance': 'The space average on graded work, how much of it has been handed in, and how many members fall into each grade from A to F.',
-          'Every member, plotted': 'A quick way to spot clusters. Members bunched near the top are doing well together, and a lone low dot is someone who may need help.',
-          'Average score by task': 'The average score members earned on each graded task. Low bars point to tasks that were hard or unclear.',
-          'Average by kind of work': 'Quizzes, questions and assignments compared, to show which kind of work members do best on.',
-          'Top performers': 'The five members with the highest overall average across graded work.',
-          'Worth a check-in': 'Members scoring under 60% or with nothing handed in yet. A short message from you can help them catch up.',
-          'Latest poll': 'How members voted on the most recent poll, with the total number of votes next to the title.',
-          // Member: Space report
-          'Where I stand': 'Your rank among graded members, your overall grade, and your best and lowest scores. These compare you with the rest of the space.',
-          'My progress': 'The work you have handed in compared with what is still to do. A fuller green slice means you are keeping up.',
-          'My scores': 'The percentage you got on each of your latest graded items.',
-          'Me and the space, item by item': 'Your score on each item next to the space average. When your line sits above the grey one, you did better than most of the space on that item.',
-          'What I have handed in': 'Your handed-in work split by assignments, quizzes and questions.',
-          'Me and the space': 'Your overall score next to the space average, so you can see at a glance whether you are ahead or behind.',
-          'Still to do': 'Work that has not been handed in yet, with due dates where there are any.',
-          'My tasks': 'Every task in the space and where it stands for you: your score once it is graded, or not submitted while it is still open.',
-        };
-        function classSectionHTML(title, sub, inner){
-          // Only 'Who joined' and 'Where I stand' keep a panel; the rest sit on the page background.
-          const panel = (title === 'Who joined' || title === 'Where I stand');
-          const desc = CLS_DESCRIPTIONS[title];
-          return `
-            <div class="${panel ? 'bg-white rounded-3xl p-5 shadow-sm fc-panel' : 'class-flat-section'}" style="margin-bottom:${panel ? '16px' : '28px'};${panel ? '' : 'padding:0 4px;'}">
-              <div class="font-semibold text-base text-gray-800" style="margin-bottom:${(sub || desc) ? '2px' : '12px'};">${title}</div>
-              ${sub ? `<div class="text-xs text-gray-400" style="margin:0 0 ${desc ? '6px' : '14px'};">${sub}</div>` : ''}
-              ${desc ? `<div class="text-xs" style="color:#6b7280;line-height:1.55;margin:${sub ? '0' : '3px'} 0 14px;">${desc}</div>` : ''}
-              ${inner}
-            </div>`;
-        }
-        function classWhoJoinedHTML(slices){
-          const total = slices.reduce((n, x) => n + x.value, 0);
-          const r = 34, C = 2 * Math.PI * r;
-          let off = 0;
-          const arcs = total ? slices.filter(x => x.value > 0).map(x => {
-            const len = x.value / total * C;
-            const a = `<circle cx="45" cy="45" r="${r}" fill="none" stroke="${x.color}" stroke-width="12" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 45 45)"/>`;
-            off += len; return a;
-          }).join('') : '';
-          const rows = slices.map((x, i) => `
-            <div class="flex items-center justify-between text-sm text-gray-700" style="padding:8px 0;${i ? 'border-top:1px solid rgba(128,128,128,0.15);' : ''}">
-              <span class="flex items-center gap-2"><span style="width:8px;height:8px;border-radius:50%;background:${x.color};display:inline-block;"></span>${x.label}</span>
-              <span class="font-bold">${x.value}</span>
-            </div>`).join('');
-          return `
-            <div data-act-sec class="bg-white rounded-3xl p-5 shadow-sm fc-panel" style="margin-bottom:16px;">
-              <div class="flex items-center justify-between">
-                <div class="text-base" style="font-family:'Montserrat',system-ui,sans-serif;font-weight:600;color:#1f2937;">Who joined</div>
-                <button type="button" aria-label="What this shows" onclick="actToggleInfo(this)" style="width:22px;height:22px;border-radius:50%;background:#eceef1;color:#4b5563;font-size:12px;">i</button>
-              </div>
-              <div data-act-info class="text-xs" style="display:none;color:#6b7280;line-height:1.55;margin-top:8px;">${CLS_DESCRIPTIONS['Who joined']}</div>
-              <div class="flex items-center" style="gap:18px;margin-top:14px;">
-                <svg viewBox="0 0 90 90" width="84" height="84" style="flex-shrink:0;"><circle cx="45" cy="45" r="${r}" fill="none" stroke="#e5e7eb" stroke-width="12"/>${arcs}</svg>
-                <div class="flex-1">${rows}</div>
-              </div>
-              ${total ? '' : '<div class="text-xs text-gray-400 text-center" style="margin-top:12px;">Nobody has joined yet.</div>'}
-            </div>`;
-        }
-        function classTilesHTML(tiles){
-          return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px 16px;margin-bottom:28px;">${tiles.map(t => `
-            <div>
-              <div class="font-bold font-display" style="font-size:26px;line-height:1.1;color:${t.c};">${t.v}</div>
-              <div class="text-xs text-gray-400" style="margin-top:3px;">${t.l}</div>
-            </div>`).join('')}</div>`;
-        }
-        function classBarsHTML(items, opts){
-          opts = opts || {};
-          const h = opts.height || 120;
-          const max = opts.max || Math.max(1, ...items.map(i => i.value));
-          const cols = items.map(i => {
-            const bh = i.value ? Math.max(4, Math.round(i.value / max * h)) : 2;
-            return `<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:${h + 20}px;">
-              <div style="font-size:10px;font-weight:700;color:#4b5563;margin-bottom:3px;">${i.display != null ? i.display : i.value}</div>
-              <div style="width:100%;max-width:34px;height:${bh}px;background:${i.color || CLS_COLORS.sky};border-radius:8px 8px 3px 3px;"></div>
-            </div>`;
-          }).join('');
-          const labels = items.map(i => `<div style="flex:1;min-width:0;text-align:center;font-size:10px;color:#9ca3af;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(i.label)}</div>`).join('');
-          return `<div style="display:flex;gap:8px;align-items:flex-end;border-bottom:1px solid #e5e7eb;">${cols}</div><div style="display:flex;gap:8px;margin-top:6px;">${labels}</div>`;
-        }
-        function classHBarsHTML(items){
-          return items.map(i => `
-            <div style="margin-bottom:12px;">
-              <div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:5px;">
-                <span class="font-semibold text-gray-700" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${i.rank ? i.rank + '. ' : ''}${escapeHtml(i.label)}</span>
-                <span class="font-bold flex-shrink-0" style="color:${i.color || CLS_COLORS.sky};">${i.display}</span>
-              </div>
-              <div style="height:8px;border-radius:999px;background:#eef0f4;overflow:hidden;"><div style="height:100%;width:${Math.max(0, Math.min(100, i.value))}%;border-radius:999px;background:${i.color || CLS_COLORS.sky};"></div></div>
-            </div>`).join('');
-        }
-        function classPieHTML(slices, emptyMsg){
-          if (emptyMsg && !slices.some(s => s.value > 0)) return classNoDataHTML(emptyMsg, 'pie');
-          if (typeof actPieHTML === 'function') return actPieHTML(slices, emptyMsg);
-          return classHBarsHTML(slices.map(s => ({ label: s.label, value: s.value, display: String(s.value), color: s.color })));
-        }
-        // Empty state: a small faded graph illustration above the message.
-        function classNoDataHTML(msg, kind){
-          const C = CLS_COLORS;
-          const art = {
-            bars: `<svg viewBox="0 0 120 64" width="120" height="64" aria-hidden="true">
-              <rect x="10" y="38" width="16" height="22" rx="5" fill="${C.sky}" opacity="0.30"/>
-              <rect x="34" y="22" width="16" height="38" rx="5" fill="${C.purple}" opacity="0.30"/>
-              <rect x="58" y="30" width="16" height="30" rx="5" fill="${C.cyan}" opacity="0.30"/>
-              <rect x="82" y="10" width="16" height="50" rx="5" fill="${C.green}" opacity="0.30"/>
-              <rect x="4" y="61" width="112" height="2" rx="1" fill="#9ca3af" opacity="0.25"/></svg>`,
-            pie: `<svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">
-              <circle cx="32" cy="32" r="22" fill="none" stroke="${C.sky}" stroke-opacity="0.30" stroke-width="10" stroke-dasharray="52 138" transform="rotate(-90 32 32)"/>
-              <circle cx="32" cy="32" r="22" fill="none" stroke="${C.amber}" stroke-opacity="0.30" stroke-width="10" stroke-dasharray="36 138" stroke-dashoffset="-54" transform="rotate(-90 32 32)"/>
-              <circle cx="32" cy="32" r="22" fill="none" stroke="${C.green}" stroke-opacity="0.30" stroke-width="10" stroke-dasharray="28 138" stroke-dashoffset="-92" transform="rotate(-90 32 32)"/></svg>`,
-            line: `<svg viewBox="0 0 120 64" width="120" height="64" aria-hidden="true">
-              <path d="M6 50 L28 36 L50 42 L74 20 L96 28 L114 10 L114 60 L6 60 Z" fill="${C.sky}" opacity="0.12"/>
-              <path d="M6 50 L28 36 L50 42 L74 20 L96 28 L114 10" fill="none" stroke="${C.sky}" stroke-opacity="0.40" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="74" cy="20" r="3.5" fill="${C.sky}" opacity="0.45"/><circle cx="114" cy="10" r="3.5" fill="${C.sky}" opacity="0.45"/></svg>`,
-            list: `<svg viewBox="0 0 120 64" width="120" height="64" aria-hidden="true">
-              <rect x="10" y="8" width="100" height="14" rx="7" fill="${C.sky}" opacity="0.18"/><circle cx="19" cy="15" r="4" fill="${C.sky}" opacity="0.35"/>
-              <rect x="10" y="26" width="100" height="14" rx="7" fill="${C.purple}" opacity="0.18"/><circle cx="19" cy="33" r="4" fill="${C.purple}" opacity="0.35"/>
-              <rect x="10" y="44" width="100" height="14" rx="7" fill="${C.green}" opacity="0.18"/><circle cx="19" cy="51" r="4" fill="${C.green}" opacity="0.35"/></svg>`,
-          }[kind || 'bars'];
-          return `<div class="flex flex-col items-center text-center" style="padding:6px 0 2px;"><div style="margin-bottom:10px;">${art}</div><div class="text-sm text-gray-400">${msg}</div></div>`;
-        }
-
-        function classAvgOf(arr){ return arr.length ? classRound1(arr.reduce((x, y) => x + y, 0) / arr.length) : null; }
-        function classWeeklyData(cls){
-          const WK = 8;
-          if (typeof insightsWeekBuckets !== 'function') return null;
-          const b = insightsWeekBuckets(WK);
-          const ann = new Array(WK).fill(0), calls = new Array(WK).fill(0);
-          (cls.announcements || []).forEach(a => { const i = b.idxOf(a.createdAt); if (i >= 0) ann[i]++; });
-          (cls.callLog || []).forEach(c => { const i = b.idxOf(c.endedAt ? new Date(c.endedAt).getTime() : 0); if (i >= 0) calls[i] += Math.round((c.seconds || 0) / 60); });
-          return { labels: b.labels, ann, calls };
-        }
-        function classExtras(cls, A){
-          const groups = {};
-          A.perItem.forEach(i => { const k = i.type === 'quiz' ? 'Quizzes' : (i.type === 'question' ? 'Questions' : 'Assignments'); (groups[k] = groups[k] || []).push(i.avg); });
-          const tc = { Quizzes: CLS_COLORS.purple, Questions: CLS_COLORS.cyan, Assignments: CLS_COLORS.sky };
-          const typeRows = Object.keys(groups).map(k => { const v = classAvgOf(groups[k]); return { label: k, value: v, display: v + '%', color: tc[k] }; });
-          const attention = A.rows
-            .filter(r => (r.overall !== null && r.overall < 60) || (r.total > 0 && r.submitted === 0))
-            .sort((a, b) => (a.overall === null ? -1 : a.overall) - (b.overall === null ? -1 : b.overall))
-            .slice(0, 6).map(r => ({ name: r.name, note: r.overall !== null ? r.overall + '% average' : 'Nothing handed in' }));
-          const poll = A.work.find(w => w.type === 'poll') || null;
-          let pollRows = [], pollTotal = 0;
-          if (poll) {
-            pollTotal = (poll.options || []).reduce((t, o) => t + (o.votes || 0), 0);
-            pollRows = (poll.options || []).map(o => ({ label: o.text || 'Option', value: pollTotal ? Math.round((o.votes || 0) / pollTotal * 100) : 0, display: (o.votes || 0) + ' vote' + ((o.votes || 0) === 1 ? '' : 's'), color: CLS_COLORS.amber }));
-          }
-          const pts = A.ranked.map((r, i) => ({ x: A.ranked.length - 1 - i, y: r.overall, size: i === 0 ? 18 : 12, color: i === 0 ? CLS_COLORS.amber : CLS_COLORS.sky, tip: r.name + ' - ' + r.overall + '%' }));
-          return { typeRows, attention, poll, pollRows, pollTotal, pts, W: classWeeklyData(cls) };
-        }
-        function classStudentExtras(cls, R, A){
-          const uid = myClassworkUserId();
-          const scored = R.items.filter(i => i.percent !== null);
-          const rank = uid ? A.ranked.findIndex(r => r.id === uid) + 1 : 0;
-          const best = scored.length ? Math.max(...scored.map(i => i.percent)) : null;
-          const worst = scored.length ? Math.min(...scored.map(i => i.percent)) : null;
-          const tc = { Assignment: CLS_COLORS.sky, Quiz: CLS_COLORS.purple, Question: CLS_COLORS.cyan };
-          const typeSlices = ['Assignment', 'Quiz', 'Question'].map(t => ({ label: t + 's handed in', value: R.items.filter(i => i.type === t && i.submitted).length, color: tc[t] }));
-          const todo = R.items.filter(i => !i.submitted);
-          const recent = scored.slice(-8);
-          return { scored, rank, best, worst, typeSlices, todo, recent };
-        }
-
-        function classProfileBodyHTML(cls){
-          const A = classAnalytics(cls);
-          const X = classExtras(cls, A);
-          const gradeColors = { A: CLS_COLORS.green, B: CLS_COLORS.sky, C: CLS_COLORS.amber, D: '#f97316', F: CLS_COLORS.red };
-          const callBars = A.callLog.slice(-6).map(c => ({
-            label: c.endedAt ? new Date(c.endedAt).getDate() + '/' + (new Date(c.endedAt).getMonth() + 1) : '',
-            value: Math.round((c.seconds || 0) / 60), color: CLS_COLORS.green,
-          }));
-          const top = A.ranked.slice(0, 5);
-          const weekly = (X.W && typeof insightsBarChartHTML === 'function' && typeof insightsLineChartHTML === 'function')
-            ? classSectionHTML('Space activity', 'Announcements posted, last 8 weeks',
-                insightsBarChartHTML(X.W.labels, X.W.ann, CLS_COLORS.blue)
-                + `<div class="font-semibold text-xs text-gray-600" style="margin:18px 0 8px;">Call minutes per week</div>`
-                + insightsLineChartHTML(X.W.labels, [{ name: 'Call minutes', color: CLS_COLORS.green, values: X.W.calls, area: true }]))
-            : '';
-          return `
-            ${classWhoJoinedHTML([
-                { label: 'Members', value: A.joined.length, color: CLS_COLORS.sky },
-                { label: 'Invited, not joined', value: A.invited.length, color: CLS_COLORS.amber },
-                { label: 'Waiting for approval', value: A.requests, color: CLS_COLORS.purple },
-              ])}
-            ${weekly}
-            ${classSectionHTML('Tasks', 'What you have posted so far',
-              classBarsHTML([
-                { label: 'Assign.', value: A.byType.assignment, color: CLS_COLORS.sky },
-                { label: 'Quiz', value: A.byType.quiz, color: CLS_COLORS.purple },
-                { label: 'Question', value: A.byType.question, color: CLS_COLORS.cyan },
-                { label: 'Poll', value: A.byType.poll, color: CLS_COLORS.amber },
-                { label: 'Material', value: A.byType.material, color: CLS_COLORS.green },
-              ]))}
-            ${classSectionHTML('Handed in vs missing', 'Turn-ins across every member and every assignment or quiz',
-              classPieHTML([
-                { label: 'Handed in', value: A.done, color: CLS_COLORS.green },
-                { label: 'Missing', value: Math.max(0, A.possible - A.done), color: CLS_COLORS.amber },
-              ], 'Nothing to hand in yet.'))}
-            ${classSectionHTML('Interactions', 'How members are engaging with the space',
-              classBarsHTML([
-                { label: 'Comments', value: A.comments, color: CLS_COLORS.sky },
-                { label: 'Turn-ins', value: A.submissions, color: CLS_COLORS.green },
-                { label: 'Quiz tries', value: A.quizAttempts, color: CLS_COLORS.purple },
-                { label: 'Votes', value: A.pollVotes, color: CLS_COLORS.amber },
-              ]))}
-            ${classSectionHTML('Calls', 'Live sessions and calls in this space',
-              classTilesHTML([
-                { v: A.callLog.length, l: 'Calls held', c: CLS_COLORS.green },
-                { v: classFmtDuration(A.callSeconds), l: 'Total call time', c: CLS_COLORS.sky },
-                { v: A.upcoming, l: 'Scheduled', c: CLS_COLORS.amber },
-                { v: A.live, l: 'Live now', c: CLS_COLORS.red },
-              ]) + (callBars.length ? `<div class="text-xs text-gray-400" style="margin-bottom:10px;">Minutes per call (latest ${callBars.length})</div>${classBarsHTML(callBars)}` : classNoDataHTML('Calls you end will show up here.', 'line')))}
-            ${classSectionHTML('Space performance', 'Based on graded assignments and quizzes',
-              classTilesHTML([
-                { v: A.average !== null ? A.average + '%' : '--', l: 'Space average', c: CLS_COLORS.sky },
-                { v: A.completion !== null ? A.completion + '%' : '--', l: 'Work handed in', c: CLS_COLORS.green },
-              ]) + (A.ranked.length
-                ? `<div class="text-xs text-gray-400" style="margin-bottom:10px;">Members per grade</div>${classBarsHTML(['A', 'B', 'C', 'D', 'F'].map(g => ({ label: g, value: A.dist[g], color: gradeColors[g] })))}`
-                : classNoDataHTML('Grades will appear once you score some work.', 'bars')))}
-            ${classSectionHTML('Every member, plotted', 'Each dot is a member: higher means a better average. The gold dot is the top member.',
-              typeof actScatterHTML === 'function' ? actScatterHTML(X.pts, { xLeft: 'Lowest', xRight: 'Highest', empty: 'Members will be plotted here once they have graded work.', legend: '' }) : classNoDataHTML('Not available.'))}
-            ${A.perItem.length ? classSectionHTML('Average score by task', null, classHBarsHTML(A.perItem.slice(0, 12).map(i => ({ label: i.title, value: i.avg, display: i.avg + '%', color: CLS_COLORS.sky })))) : ''}
-            ${X.typeRows.length > 1 ? classSectionHTML('Average by kind of work', 'Quizzes, questions and assignments compared', classHBarsHTML(X.typeRows)) : ''}
-            ${classSectionHTML('Top performers', 'Highest overall average',
-              top.length ? classHBarsHTML(top.map((r, i) => ({ rank: i + 1, label: r.name, value: r.overall, display: r.overall + '%', color: i === 0 ? CLS_COLORS.amber : CLS_COLORS.sky })))
-                : classNoDataHTML('Nobody has a graded score yet.'))}
-            ${X.attention.length ? classSectionHTML('Worth a check-in', 'Members under 60% or with nothing handed in',
-              X.attention.map((r, idx) => `
-                <div class="flex items-center justify-between gap-3 py-3" style="${idx < X.attention.length - 1 ? 'border-bottom:1px solid rgba(0,0,0,0.07);' : ''}">
-                  <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(r.name)}</div>
-                  <div class="text-sm font-bold flex-shrink-0" style="color:${CLS_COLORS.red};">${escapeHtml(r.note)}</div>
-                </div>`).join('')) : ''}
-            ${X.poll ? classSectionHTML('Latest poll', escapeHtml(X.poll.title || 'Poll') + ' &middot; ' + X.pollTotal + ' vote' + (X.pollTotal === 1 ? '' : 's'),
-              X.pollTotal ? classHBarsHTML(X.pollRows) : classNoDataHTML('No votes yet.')) : ''}
-            <div class="text-xs text-gray-400" style="margin-bottom:8px;">The downloadable report also lists every member with their grades and ranking.</div>`;
-        }
-
-        function classMyReportBodyHTML(cls){
-          const R = classMyReport(cls);
-          const A = classAnalytics(cls);
-          const X = classStudentExtras(cls, R, A);
-          const compare = [];
-          if (R.overall !== null) compare.push({ label: 'You', value: R.overall, display: R.overall + '%', color: CLS_COLORS.sky });
-          if (A.average !== null) compare.push({ label: 'Space average', value: A.average, display: A.average + '%', color: CLS_COLORS.gray });
-          const lineChart = (X.recent.length >= 2 && typeof insightsLineChartHTML === 'function')
-            ? classSectionHTML('Me and the space, item by item', 'Items in order, oldest to newest',
-                insightsLineChartHTML(X.recent.map((_, i) => String(i + 1)), [
-                  { name: 'Me', color: CLS_COLORS.sky, values: X.recent.map(i => i.percent), area: true },
-                  { name: 'Space average', color: CLS_COLORS.gray, values: X.recent.map(i => i.classAvg != null ? i.classAvg : 0) },
-                ])) : '';
-          return `
-            ${classSectionHTML('Where I stand', 'Compared with the rest of the space',
-              classTilesHTML([
-                { v: X.rank ? X.rank + ' of ' + A.ranked.length : '--', l: 'My rank', c: CLS_COLORS.amber },
-                { v: R.overall !== null ? classGradeLetter(R.overall) : '--', l: 'My grade', c: CLS_COLORS.sky },
-                { v: X.best !== null ? X.best + '%' : '--', l: 'Best score', c: CLS_COLORS.green },
-                { v: X.worst !== null ? X.worst + '%' : '--', l: 'Lowest score', c: CLS_COLORS.red },
-              ]))}
-            ${classSectionHTML('My progress', 'Handed in compared with still to do',
-              classPieHTML([
-                { label: 'Handed in', value: R.submitted, color: CLS_COLORS.green },
-                { label: 'Not yet', value: Math.max(0, R.total - R.submitted), color: CLS_COLORS.amber },
-              ], 'No assignments or quizzes yet.'))}
-            ${classSectionHTML('My scores', 'Percent on each graded item',
-              X.scored.length ? classBarsHTML(X.scored.slice(-8).map(i => ({ label: i.title, value: i.percent, display: i.percent + '%', color: CLS_COLORS.sky })), { max: 100 }) : classNoDataHTML('Your graded work will show up here.'))}
-            ${lineChart}
-            ${classSectionHTML('What I have handed in', 'By kind of work', classPieHTML(X.typeSlices, 'Nothing handed in yet.'))}
-            ${compare.length > 1 ? classSectionHTML('Me and the space', null, classHBarsHTML(compare)) : ''}
-            ${X.todo.length ? classSectionHTML('Still to do', 'Not handed in yet',
-              X.todo.map((i, idx) => `
-                <div class="flex items-center justify-between gap-3 py-3" style="${idx < X.todo.length - 1 ? 'border-bottom:1px solid rgba(0,0,0,0.07);' : ''}">
-                  <div class="min-w-0">
-                    <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(i.title)}</div>
-                    <div class="text-xs text-gray-400">${i.type}${i.due ? ' &middot; Due ' + escapeHtml(i.due) : ''}</div>
-                  </div>
-                  <div class="text-sm font-bold flex-shrink-0" style="color:${CLS_COLORS.amber};">To do</div>
-                </div>`).join('')) : ''}
-            ${classSectionHTML('My tasks', null, R.items.length ? R.items.map((i, idx) => `
-              <div class="flex items-center justify-between gap-3 py-3" style="${idx < R.items.length - 1 ? 'border-bottom:1px solid rgba(0,0,0,0.07);' : ''}">
-                <div class="min-w-0">
-                  <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(i.title)}</div>
-                  <div class="text-xs text-gray-400">${i.type}${i.due ? ' &middot; Due ' + escapeHtml(i.due) : ''}</div>
-                </div>
-                <div class="text-sm font-bold flex-shrink-0" style="color:${i.submitted ? CLS_COLORS.green : '#9ca3af'};">${escapeHtml(i.status)}</div>
-              </div>`).join('') : classNoDataHTML('Nothing has been assigned yet.', 'list'))}`;
-        }
-
-        // The strip of bars on the hero card
-        function classHeroBarsHTML(series, isTeacher){
-          const vals = (series || []).filter(v => v !== null && v !== undefined && !isNaN(v)).slice(-8);
-          if (!vals.length) {
-            const art = [40,65,35,80,55,90,60,100].map(h => `<i style="height:${h}%;"></i>`).join('');
-            return `<div class="myact-hero-bars" aria-hidden="true" style="opacity:.2;">${art}</div>
-              <div class="text-[11px] text-blue-100" style="margin-top:8px;opacity:.85;">${isTeacher ? 'Average scores will chart here once work is graded' : 'Your scores will chart here once work is graded'}</div>`;
-          }
-          const bars = vals.map(v => {
-            const pct = Math.max(0, Math.min(100, v));
-            return `<i title="${classRound1(pct)}%" style="height:${Math.max(6, pct)}%;flex:0 0 calc((100% - 42px) / 8);"></i>`;
-          }).join('');
-          return `<div class="myact-hero-bars" role="img" aria-label="${isTeacher ? 'Average score per item' : 'My score per item'}" style="opacity:.75;">${bars}</div>
-            <div class="text-[11px] text-blue-100" style="margin-top:8px;">${isTeacher ? 'Space average per item' : 'My score per item'}, latest ${vals.length}</div>`;
-        }
-        function classHeroHTML(stats, isTeacher, series){
-          return `
-            <div class="rounded-3xl p-5 stat-hero-pill class-hero-card" style="position:relative;overflow:hidden;">
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                  <div class="text-xs text-blue-200 font-semibold uppercase tracking-wide">${isTeacher ? 'Your space at a glance' : 'Your progress at a glance'}</div>
-                  <div class="flex gap-5" style="margin-top:12px;">
-                    ${stats.map(t => `<div><div class="text-2xl font-bold font-display" style="line-height:1;">${t.v}</div><div class="text-[11px] text-blue-100">${t.l}</div></div>`).join('')}
-                  </div>
-                </div>
-                <button type="button" onclick="downloadClassReport()" aria-label="${isTeacher ? 'Download space report' : 'Download my report'}" class="myact-dl-circle class-report-dl">${Icon('download','w-5 h-5')}</button>
-              </div>
-              ${classHeroBarsHTML(series, isTeacher)}
-            </div>`;
-        }
-        function classPanelsHTML(tiles){
-          return `<div class="flex gap-3">${tiles.map(t => `<div class="flex-1 bg-white rounded-2xl px-4 py-3 shadow-sm fc-tile"><div class="font-bold text-lg font-display" style="color:${t.c};line-height:1.1;">${t.v}</div><div class="text-[11px] text-gray-400" style="margin-top:2px;">${t.l}</div></div>`).join('')}</div>`;
-        }
-        function classSubPageHeroHTML(cls, tab, isTeacher){
-          if (tab === 'profile') {
-            const A = classAnalytics(cls);
-            return classHeroHTML([
-              { v: A.joined.length, l: 'Members' },
-              { v: A.work.length, l: 'Tasks' },
-              { v: A.interactions, l: 'Interactions' },
-            ], true, A.perItem.map(i => i.avg)) + `<div style="height:16px;"></div>` + classPanelsHTML([
-              { v: A.callLog.length, l: 'Calls held', c: CLS_COLORS.green },
-              { v: A.average !== null ? A.average + '%' : '--', l: 'Space average', c: CLS_COLORS.sky },
-              { v: A.completion !== null ? A.completion + '%' : '--', l: 'Handed in', c: CLS_COLORS.amber },
-            ]);
-          }
-          const R = classMyReport(cls);
-          const A = classAnalytics(cls);
-          return classHeroHTML([
-            { v: R.overall !== null ? R.overall + '%' : '--', l: 'Score' },
-            { v: R.submitted + '/' + R.total, l: 'Handed in' },
-            { v: R.graded, l: 'Graded' },
-          ], false, R.items.filter(i => i.percent !== null).map(i => i.percent)) + `<div style="height:16px;"></div>` + classPanelsHTML([
-            { v: A.average !== null ? A.average + '%' : '--', l: 'Space average', c: CLS_COLORS.gray },
-            { v: R.submitted, l: 'Handed in', c: CLS_COLORS.green },
-            { v: Math.max(0, R.total - R.submitted), l: 'Still to do', c: CLS_COLORS.amber },
-          ]);
-        }
-
-        function classSubPageHTML(cls){
-          const isTeacher = cls.role === 'teacher';
-          if (classDetailTab === 'messages') { setTimeout(classMsgAfterRender, 0); return classMessagesPageHTML(cls); }
-          let tab = classDetailTab;
-          if (tab === 'profile' && !isTeacher) tab = 'report';
-          if (tab === 'report' && isTeacher) tab = 'profile';
-          const title = tab === 'people' ? 'People' : (tab === 'profile' ? 'Space profile' : 'Space report');
-          const body = tab === 'people' ? classPeopleTabHTML(cls) : (tab === 'profile' ? classProfileBodyHTML(cls) : classMyReportBodyHTML(cls));
-          const hasFooter = tab !== 'people';
-          return `
-            <div class="flex-1 flex flex-col overflow-hidden">
-              <div class="flex-1 overflow-y-auto no-scrollbar" style="padding-bottom:${hasFooter ? 0 : 50}px;">
-                ${(typeof wsFloatNav === 'function') ? wsFloatNav('classSubPageBack()', title) : overlayHeader(title, 'var(--top-safe-pad)', 'classSubPageBack()', null, { right: true, pb: '20px', titleSize: 'text-xl' })}
-                <div class="px-5">
-                  ${hasFooter ? `<div class="nm-wrap cs-sub text-sm text-gray-400" style="margin-bottom:14px;"><span class="nm-inner">${escapeHtml(cls.name)}${cls.section ? ' &middot; ' + escapeHtml(cls.section) : ''}</span></div><div style="margin-bottom:20px;">${classSubPageHeroHTML(cls, tab, isTeacher)}</div>` : ''}
-                  ${body}
-                  ${hasFooter ? `<div style="padding-bottom:max(24px, env(safe-area-inset-bottom));"></div>` : ''}
-                </div>
-              </div>
-            </div>`;
-        }
 
         // ---- Class messaging: teacher <-> student 1:1 text threads inside a class ----
-        // Rows live in class_messages. A student only sees their own thread with the teacher,
-        // the class owner sees all. Saved on the server so threads come back.
-        let classMsgs = {};            // classId -> [rows], oldest first
-        let classMsgThread = null;     // teacher only: student id of the open thread (null = list)
-        let classMsgDraft = '';
-        let classMsgChannel = null;
-        let classMsgChannelFor = null;
-        let classMsgMyId = null;
 
-        function classMsgUnreadIn(classId, studentId){
-          return (classMsgs[classId] || []).filter(m => m.sender_id !== classMsgMyId && !m.read && (!studentId || m.student_id === studentId)).length;
-        }
-        function classMsgUnreadTotal(){
-          return classMsgUnreadIn(currentClassId);
-        }
-        async function loadClassMessages(classId){
-          const sb = getSupabaseClient();
-          if (!sb || !classId) return;
-          try {
-            const me = await getCachedAuthUser();
-            if (!me) return;
-            classMsgMyId = me.id;
-            const { data, error } = await sb.from('class_messages').select('*').eq('class_id', classId).order('created_at', { ascending: true }).limit(2000);
-            if (error || !data) return;
-            classMsgs[classId] = data;
-            if (currentClassId === classId && classDetailTab === 'messages') classMsgRefresh();
-          } catch (e) { console.warn('Loading space messages failed:', e); }
-        }
-        async function subscribeClassMessages(classId){
-          const sb = getSupabaseClient();
-          if (!sb || !classId || classMsgChannelFor === classId) return;
-          if (classMsgChannel) { try { sb.removeChannel(classMsgChannel); } catch (e) {} classMsgChannel = null; }
-          classMsgChannelFor = classId;
-          classMsgChannel = sb.channel('class-messages:' + classId)
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'class_messages', filter: 'class_id=eq.' + classId }, (payload) => classMsgIncoming(payload && payload.new))
-            .subscribe();
-        }
-        function classMsgIncoming(row){
-          if (!row || !row.id) return;
-          const list = classMsgs[row.class_id] || (classMsgs[row.class_id] = []);
-          if (list.some(m => m.id === row.id)) return;
-          // Replace our own optimistic copy instead of showing the message twice
-          const pend = list.findIndex(m => m._pending && m.sender_id === row.sender_id && m.text === row.text);
-          if (pend !== -1) list[pend] = row; else list.push(row);
-          const viewing = currentClassId === row.class_id && classDetailTab === 'messages' && currentOverlayKind === 'classDetail';
-          const cls = myClasses.find(c => c.id === row.class_id);
-          const threadOpen = viewing && cls && (cls.role !== 'teacher' || classMsgThread === row.student_id);
-          if (row.sender_id !== classMsgMyId && threadOpen) classMsgMarkRead(row.class_id, row.student_id);
-          if (viewing) classMsgRefresh();
-        }
-        async function classMsgMarkRead(classId, studentId){
-          const list = classMsgs[classId] || [];
-          let changed = false;
-          list.forEach(m => { if (m.student_id === studentId && m.sender_id !== classMsgMyId && !m.read) { m.read = true; changed = true; } });
-          if (!changed) return;
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          try { await sb.rpc('mark_class_thread_read', { p_class: classId, p_student: studentId }); } catch (e) {}
-        }
-        function classMsgTimeLabel(iso){
-          const d = new Date(iso); if (isNaN(d)) return '';
-          const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-          const now = new Date();
-          if (d.toDateString() === now.toDateString()) return t;
-          return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + t;
-        }
-        function classMsgDayLabel(iso){
-          const d = new Date(iso); const now = new Date();
-          if (d.toDateString() === now.toDateString()) return 'Today';
-          const y = new Date(now); y.setDate(now.getDate() - 1);
-          if (d.toDateString() === y.toDateString()) return 'Yesterday';
-          return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-        }
-
-        function classMsgLogHTML(cls, studentId){
-          const list = (classMsgs[cls.id] || []).filter(m => m.student_id === studentId);
-          if (!list.length) {
-            const isT = cls.role === 'teacher';
-            return '';
-          }
-          let lastDay = '';
-          return list.map(m => {
-            const mine = m.sender_id === classMsgMyId;
-            const day = classMsgDayLabel(m.created_at);
-            const sep = day !== lastDay ? `<div class="flex justify-center"><div class="text-[11px] text-gray-400 bg-gray-50 rounded-full px-3 py-1">${day}</div></div>` : '';
-            lastDay = day;
-            const bubble = mine
-              ? `<div class="text-white px-4 py-2.5 text-sm whitespace-pre-wrap" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;word-break:break-word;">${escapeHtml(m.text)}</div>`
-              : `<div class="bg-gray-100 px-4 py-2.5 text-sm text-gray-700 whitespace-pre-wrap" style="border-radius:20px 20px 20px 0;word-break:break-word;">${escapeHtml(m.text)}</div>`;
-            const foot = `<div class="text-[10px] text-gray-400 mt-1 px-1">${m._pending ? 'Sending...' : classMsgTimeLabel(m.created_at)}</div>`;
-            return sep + `<div class="flex ${mine ? 'justify-end' : 'justify-start'}"><div class="flex flex-col ${mine ? 'items-end' : 'items-start'}" style="max-width:75%;">${bubble}${foot}</div></div>`;
-          }).join('');
-        }
-
-        function classMsgListHTML(cls){
-          // Members only show as "Member" until their public profiles are fetched, so fetch them here
-          try { setTimeout(() => loadClassStudentProfiles(cls), 0); } catch (e) {}
-          const roster = classRosterList(cls).filter(s => s.id && !s.pending);
-          const rows = roster.map(s => {
-            const msgs = (classMsgs[cls.id] || []).filter(m => m.student_id === s.id);
-            const last = msgs[msgs.length - 1];
-            return { s, last, unread: classMsgUnreadIn(cls.id, s.id), t: last ? Date.parse(last.created_at) : 0, name: classStudentName(cls, s) };
-          }).sort((a, b) => (b.t - a.t) || a.name.localeCompare(b.name));
-          if (!rows.length) return `<div class="flex flex-col items-center text-center text-gray-400 text-sm px-6" style="padding-top:36px;padding-bottom:48px;">${Icon('users','w-8 h-8')}<div class="mt-3">No members have joined this space yet. Once they do, you can text them here.</div></div>`;
-          return rows.map(r => `
-            <button onclick="openClassMsgThread('${r.s.id}')" class="w-full flex items-center gap-3 py-3 text-left border-b border-gray-100">
-              <span class="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${classStudentAvatarHTML(r.s, 'w-5 h-5')}</span>
-              <span class="flex-1 min-w-0">
-                <span class="block font-semibold text-sm text-gray-800 truncate">${escapeHtml(r.name)}</span>
-                <span class="block text-xs ${r.unread ? 'text-gray-700 font-semibold' : 'text-gray-400'} truncate">${r.last ? (r.last.sender_id === classMsgMyId ? 'You: ' : '') + escapeHtml(r.last.text) : 'Tap to send a message'}</span>
-              </span>
-              <span class="flex flex-col items-end gap-1 flex-shrink-0">
-                ${r.last ? `<span class="text-[10px] text-gray-400">${formatNotifTime(r.t)}</span>` : ''}
-                ${r.unread ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full text-white text-[10px] font-bold flex items-center justify-center" style="background:${ROYAL};">${r.unread}</span>` : ''}
-              </span>
-            </button>`).join('');
-        }
-
-        // Desktop breadcrumb for Messages: Workspace | Spaces | Space | Messages (| member name). Hidden on phones by CSS.
-        function classMsgCrumbHTML(cls, title, inThread, isTeacher){
-          if (typeof wsSpaceCrumb !== 'function') return '';
-          let crumb;
-          if (!inThread) {
-            crumb = wsSpaceCrumb(cls, 'Messages', 'classSubPageBack()');
-          } else {
-            // Teachers step back to the list (or to People if the chat was opened from there); students step back to the space
-            const mid = isTeacher ? (classMsgFromPeople ? 'People' : 'Messages') : 'Messages';
-            const midFn = isTeacher ? 'classMsgBack()' : 'classSubPageBack()';
-            crumb = wsSpaceCrumb(cls, 'Messages', 'classSubPageBack()').replace('<b>Messages</b>',
-              '<button type="button" onclick="' + midFn + '">' + mid + '</button><i>|</i><b>' + escapeHtml(title) + '</b>');
-          }
-          return `<div class="ws-hdr ws-dcrumb cm-dcrumb">${crumb}</div>`;
-        }
-
-        function classMessagesPageHTML(cls, inline){
-          const isTeacher = cls.role === 'teacher';
-          const studentId = isTeacher ? classMsgThread : classMsgMyId;
-          const inThread = !!studentId;
-          let title = 'Messages';
-          if (inThread) {
-            if (isTeacher) {
-              const s = classRosterList(cls).find(x => x.id === studentId);
-              title = s ? classStudentName(cls, s) : 'Member';
-            } else title = classTeacherDisplayName(cls);
-          }
-          // Desktop, opened as a tab under the space header: no page wrapper or header of its own, just the list or the chat
-          if (inline) {
-            if (!inThread) return `<div id="cm-list">${classMsgListHTML(cls)}</div>`;
-            return `
-              <div class="cm-inline">
-                <div class="cm-inline-bar">${isTeacher ? `<button type="button" onclick="classMsgBack()" class="cm-inline-back" aria-label="Back to messages">${Icon('back','w-4 h-4')}</button>` : ''}<b class="truncate">${escapeHtml(title)}</b></div>
-                <div id="cm-log" class="cm-inline-log no-scrollbar flex flex-col gap-3">${classMsgLogHTML(cls, studentId)}</div>
-                <div class="cm-comp cm-inline-comp">
-                  <div class="flex items-center gap-2 rounded-3xl px-2 py-1.5 convo-composer-pill">
-                    ${emojiButtonHTML('cm-input', 'w-8 h-8 rounded-full convo-composer-icon-btn')}
-                    <textarea id="cm-input" placeholder="Message" rows="1" maxlength="2000" oninput="classMsgDraft=this.value; autoGrowConvoInput(this);" onfocus="handleConvoInputFocus()" onblur="handleConvoInputBlur()" class="flex-1 min-w-0 bg-transparent text-sm resize-none leading-snug self-center convo-composer-textarea" style="max-height:120px;overflow-y:auto;">${escapeHtml(classMsgDraft)}</textarea>
-                    <button onclick="sendClassMessage()" title="Send" class="w-8 h-8 text-white rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(30,144,255,.72);">${Icon('send','w-4 h-4')}</button>
-                  </div>
-                </div>
-              </div>`;
-          }
-          // Phone header (hidden on desktop) + the Workspace breadcrumb header (desktop only), same as People and the other space pages
-          const header = `<div class="cm-mobhdr">${overlayHeader(escapeHtml(title), 'var(--top-safe-pad)', 'classMsgBack()', null, { right: true, titleSize: 'text-xl', titleClass: 'truncate min-w-0' })}</div>` + classMsgCrumbHTML(cls, title, inThread, isTeacher);
-          if (!inThread) {
-            return `
-              <div class="flex-1 flex flex-col overflow-hidden">
-                <div class="flex-1 overflow-y-auto no-scrollbar" style="padding-bottom:50px;">
-                  ${header}
-                  <div class="px-5">
-                    <div id="cm-list">${classMsgListHTML(cls)}</div>
-                  </div>
-                </div>
-              </div>`;
-          }
-          return `
-            <div class="flex-1 flex flex-col overflow-hidden" style="min-height:0;">
-              <div class="flex-shrink-0">${header}</div>
-              <div id="cm-log" class="flex-1 overflow-y-auto no-scrollbar px-5 pb-3 flex flex-col gap-3" style="min-height:0;">${classMsgLogHTML(cls, studentId)}</div>
-              <div class="cm-comp flex-shrink-0 px-3 pt-2" style="padding-bottom:max(20px, env(safe-area-inset-bottom));">
-                <div class="flex items-center gap-2 rounded-3xl px-2 py-1.5 convo-composer-pill">
-                  ${emojiButtonHTML('cm-input', 'w-8 h-8 rounded-full convo-composer-icon-btn')}
-                  <textarea id="cm-input" placeholder="Message" rows="1" maxlength="2000" oninput="classMsgDraft=this.value; autoGrowConvoInput(this);" onfocus="handleConvoInputFocus()" onblur="handleConvoInputBlur()" class="flex-1 min-w-0 bg-transparent text-sm resize-none leading-snug self-center convo-composer-textarea" style="max-height:120px;overflow-y:auto;">${escapeHtml(classMsgDraft)}</textarea>
-                  <button onclick="sendClassMessage()" title="Send" class="w-8 h-8 text-white rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(30,144,255,.72);">${Icon('send','w-4 h-4')}</button>
-                </div>
-              </div>
-            </div>`;
-        }
-
-        function classMsgScrollBottom(){
-          const el = document.getElementById('cm-log');
-          if (el) el.scrollTop = el.scrollHeight;
-        }
-        // Repaint just the message area so a half-typed reply never gets wiped by an incoming text
-        function classMsgRefresh(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls || classDetailTab !== 'messages') return;
-          const log = document.getElementById('cm-log');
-          const list = document.getElementById('cm-list');
-          if (log) {
-            const studentId = cls.role === 'teacher' ? classMsgThread : classMsgMyId;
-            const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-            log.innerHTML = classMsgLogHTML(cls, studentId);
-            if (nearBottom) classMsgScrollBottom();
-          } else if (list) {
-            list.innerHTML = classMsgListHTML(cls);
-          } else {
-            const ov = document.getElementById('overlay');
-            if (ov) ov.innerHTML = classDetailHTML();
-          }
-        }
-        function classMsgAfterRender(){
-          classMsgScrollBottom();
-          const inp = document.getElementById('cm-input');
-          if (inp && typeof autoGrowConvoInput === 'function') autoGrowConvoInput(inp);
-        }
-        async function openClassMessages(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          if (!classMsgMyId) { try { const me = await getCachedAuthUser(); if (me) classMsgMyId = me.id; } catch (e) {} }
-          classMsgThread = null;
-          classMsgFromPeople = false;
-          classDetailSwitchTab('messages');
-        }
-        function openClassMsgThread(studentId){
-          classMsgThread = studentId;
-          classMsgDraft = '';
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = classDetailHTML();
-          classMsgAfterRender();
-          classMsgMarkRead(currentClassId, studentId);
-        }
-        let classPeopleReturn = null;    // { scroll, tab } of the People page, restored when coming back from a member chat
-        let classMsgFromPeople = false;   // thread was opened by tapping a student on the People tab
-        async function openClassMsgFromPeople(studentId){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls || cls.role !== 'teacher' || !studentId) return;
-          if (!classMsgMyId) { try { const me = await getCachedAuthUser(); if (me) classMsgMyId = me.id; } catch (e) {} }
-          classMsgFromPeople = true;
-          // Remember which People tab (Moderators / Members / Requests) was open and how far it was scrolled
-          try {
-            const ovEl = document.getElementById('overlay');
-            const sc = ovEl && ovEl.querySelector('.overflow-y-auto');
-            const onBtn = ovEl && ovEl.querySelector('[data-people-tab].on');
-            classPeopleReturn = { scroll: sc ? sc.scrollTop : 0, tab: onBtn ? onBtn.getAttribute('data-people-tab') : null };
-          } catch (e) { classPeopleReturn = null; }
-          classMsgThread = studentId;
-          classMsgDraft = '';
-          classDetailSwitchTab('messages');
-          classMsgAfterRender();
-          classMsgMarkRead(currentClassId, studentId);
-        }
-        function classMsgBack(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (classMsgFromPeople) {
-            classMsgFromPeople = false;
-            classMsgThread = null;
-            classMsgDraft = '';
-            classDetailTab = 'people';
-            const ov = document.getElementById('overlay');
-            if (ov) ov.innerHTML = classDetailHTML();
-            const ret = classPeopleReturn; classPeopleReturn = null;
-            if (ov && ret) {
-              const restore = () => {
-                const btn = ret.tab ? ov.querySelector('[data-people-tab="' + ret.tab + '"]') : null;
-                if (btn && !btn.classList.contains('on')) classPeopleTab(btn, ret.tab);
-                const sc = ov.querySelector('.overflow-y-auto');
-                if (sc) sc.scrollTop = ret.scroll || 0;
-              };
-              restore();
-              requestAnimationFrame(restore);   // once more after layout / avatars settle
-            }
-            return;
-          }
-          if (cls && cls.role === 'teacher' && classMsgThread) {
-            classMsgThread = null;
-            classMsgDraft = '';
-            const ov = document.getElementById('overlay');
-            if (ov) ov.innerHTML = classDetailHTML();
-            return;
-          }
-          classMsgThread = null;
-          classMsgDraft = '';
-          classSubPageBack();
-        }
-        async function sendClassMessage(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const inp = document.getElementById('cm-input');
-          if (!cls || !inp) return;
-          const text = inp.value.trim();
-          if (!text) return;
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          const me = await getCachedAuthUser();
-          if (!me) return;
-          classMsgMyId = me.id;
-          const studentId = cls.role === 'teacher' ? classMsgThread : me.id;
-          if (!studentId) return;
-          inp.value = ''; classMsgDraft = '';
-          if (typeof autoGrowConvoInput === 'function') autoGrowConvoInput(inp);
-          const tmp = { id: 'tmp-' + Date.now(), class_id: cls.id, student_id: studentId, sender_id: me.id, text, created_at: new Date().toISOString(), read: false, _pending: true };
-          (classMsgs[cls.id] || (classMsgs[cls.id] = [])).push(tmp);
-          classMsgRefresh(); classMsgScrollBottom();
-          try {
-            const { data, error } = await sb.from('class_messages').insert({ class_id: cls.id, student_id: studentId, sender_id: me.id, text }).select().single();
-            if (error) throw error;
-            const list = classMsgs[cls.id];
-            const exists = list.some(m => m.id === data.id);
-            const i = list.indexOf(tmp);
-            if (exists) { if (i !== -1) list.splice(i, 1); } else if (i !== -1) list[i] = data;
-            classMsgRefresh();
-            const recipient = cls.role === 'teacher' ? studentId : cls.teacherId;
-            try { sendPushTo(recipient, { title: (profileData && profileData.name || 'Space message') + ', ' + cls.name, body: text.slice(0, 120), tag: 'class-msg-' + cls.id, data: { kind: 'classMessage', classId: cls.id } }); } catch (e) {}
-          } catch (e) {
-            console.warn('Sending space message failed:', e);
-            const list = classMsgs[cls.id] || [];
-            const i = list.indexOf(tmp); if (i !== -1) list.splice(i, 1);
-            classMsgRefresh();
-            inp.value = text; classMsgDraft = text;
-            if (typeof openAppAlertModal === 'function') openAppAlertModal("That message couldn't be sent. Please try again.");
-          }
-        }
 
         // ---- Downloadable class report (PDF with grades, ranking and graphs) ----
-        async function downloadClassReport(){
-          if (typeof dlCancelActive === 'function' && dlCancelActive()) return;
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          const btns = Array.from(document.querySelectorAll('#class-report-dl-btn, .class-report-dl'));
-          const labels = btns.map(b => b.innerHTML);
-          const prog = (typeof dlProgressStart === 'function') ? dlProgressStart(btns) : { to(){}, finish: async () => {}, stop(){} };
-          try {
-            if (typeof loadJsPdfLib !== 'function') throw new Error('PDF library unavailable');
-            const jsPDF = await loadJsPdfLib();
-            prog.to(40);
-            if (typeof loadColmeakPdfFont === 'function') await loadColmeakPdfFont();
-            prog.to(75);
-            await new Promise(r => setTimeout(r, 80));
-            if (prog.cancelled) return;
-            buildClassReportPdf(jsPDF, cls);
-            await prog.finish();
-          } catch (e) {
-            prog.stop();
-            console.warn('Space report PDF failed:', e);
-            if (typeof openAppAlertModal === 'function') openAppAlertModal("Couldn't prepare your PDF. Check your connection and try again.");
-          } finally {
-            // the shared download helper puts the buttons back
-          }
-        }
 
-        function buildClassReportPdf(jsPDF, cls){
-          const isTeacher = cls.role === 'teacher';
-          const A = classAnalytics(cls);
-          const doc = new jsPDF({ unit: 'mm', format: 'a4' }); pdfWatermarkInit(doc);
-          const PW = 210, PH = 297, M = 14, CW = PW - M * 2, BOTTOM = PH - 18;
-          let y = 0;
-          let useColmeak = false, useMont = false;
-          try {
-            if (window.COLMEAK_PDF_TTF_B64) {
-              doc.addFileToVFS('Gendy.ttf', window.COLMEAK_PDF_TTF_B64);
-              doc.addFont('Gendy.ttf', 'Gendy', 'normal');
-              doc.addFont('Gendy.ttf', 'Gendy', 'bold');
-              useColmeak = true;
-            }
-          } catch (e) { useColmeak = false; }
-          try {
-            if (window.MONTSERRAT_PDF_REG_B64 && window.MONTSERRAT_PDF_BOLD_B64) {
-              doc.addFileToVFS('Montserrat-Regular.ttf', window.MONTSERRAT_PDF_REG_B64);
-              doc.addFileToVFS('Montserrat-Bold.ttf', window.MONTSERRAT_PDF_BOLD_B64);
-              doc.addFont('Montserrat-Regular.ttf', 'Montserrat', 'normal');
-              doc.addFont('Montserrat-Bold.ttf', 'Montserrat', 'bold');
-              useMont = true;
-            }
-          } catch (e) { useMont = false; }
-          const cmOk = new Set(window.COLMEAK_PDF_CODES || []);
-          const txt = s => Array.from(String(s == null ? '' : s)).filter(ch => {
-            const c = ch.codePointAt(0);
-            if (c >= 0x20 && c <= 0x7E) return true;
-            return c >= 0xA0 && c <= 0xFF && (!useColmeak || cmOk.has(c));
-          }).join('').trim();
-          const typeface = display => (display && useColmeak) ? 'Gendy' : (useMont ? 'Montserrat' : (useColmeak ? 'Gendy' : 'helvetica'));
-          const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-          const fill = h => doc.setFillColor(...rgb(h));
-          const stroke = h => doc.setDrawColor(...rgb(h));
-          const color = h => doc.setTextColor(...rgb(h));
-          const font = (size, bold, display) => { doc.setFont(typeface(display), bold ? 'bold' : 'normal'); doc.setFontSize(size); };
-          const ensure = h => { if (y + h > BOTTOM) { doc.addPage(); y = 18; } };
-          const clip = (s, w) => { const t = doc.splitTextToSize(txt(s), w); return t[0] || ''; };
-          const C = CLS_COLORS;
 
-          // ---- header: plain background, centered title (same layout as My Activity) ----
-          const X = isTeacher ? classExtras(cls, A) : null;
-          const R = isTeacher ? null : classMyReport(cls);
-          const S = isTeacher ? null : classStudentExtras(cls, R, A);
-          color('#000000'); font(32, true, true); doc.text('CLASS REPORT', PW / 2, 24, { align: 'center' });
-          const who = [txt(cls.name + (cls.section ? ' - ' + cls.section : '')), isTeacher ? '' : txt(profileData && profileData.name)].filter(Boolean).join(', ');
-          color('#000000'); font(11, false, true);
-          if (who) doc.text(clip(who, CW), PW / 2, 33, { align: 'center' });
-          color('#6b7280'); font(9, false);
-          doc.text('Generated ' + new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }), PW / 2, 40, { align: 'center' });
-
-          // ---- one short paragraph about this class and this document, before the numbers and
-          // charts ----
-          const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-          const intro = isTeacher
-            ? (`This Space Report is a summary of how ${cls.name} is going on Stittch: who has joined, the tasks you have posted, how members are scoring, who is handing work in, and how much the space talks and meets. `
-              + `${cls.name} has ${plural(A.joined.length, 'member')} who have joined and ${plural(A.work.length, 'piece')} of work`
-              + (A.average !== null ? `, with a space average of ${A.average}%${A.ranked.length ? ' and ' + A.ranked[0].name + ' at the top with ' + A.ranked[0].overall + '%' : ''}. ` : ', and nothing has been graded yet. ')
-              + `This document is a snapshot saved on the date above, so every number reflects the space at that moment and will change as you keep moderating.`)
-            : (`This Space Report is a summary of your own results in ${cls.name} on Stittch: what you have handed in, how you scored on each item, and how you compare with the rest of the space. `
-              + `You have handed in ${R.submitted} of ${R.total} assignment${R.total === 1 ? '' : 's'} and quizzes`
-              + (R.overall !== null ? `, with an overall score of ${R.overall}%${A.average !== null ? ' against a space average of ' + A.average + '%' : ''}. ` : ', and nothing has been graded yet. ')
-              + `This document is a snapshot saved on the date above, so every number reflects your results at that moment.`);
-          color('#4b5563'); font(9, false);
-          const introLines = doc.splitTextToSize(txt(intro), CW);
-          doc.text(introLines, M, 51, { lineHeightFactor: 1.5 });
-          y = 51 + introLines.length * 5.2 + 5;
-
-          const pdfCard = { page: 0, y: 0 };
-          const endCard = () => { if (pdfCard.page && pdfCard.page === doc.getNumberOfPages()) { stroke('#e5e7eb'); doc.setLineWidth(0.3); doc.roundedRect(M - 3, pdfCard.y, CW + 6, y - pdfCard.y + 1, 3, 3, 'S'); } pdfCard.page = 0; };
-          const startCard = () => { pdfCard.page = doc.getNumberOfPages(); pdfCard.y = y - 5; };
-          const section = (hex, title, sub, need) => {
-            endCard(); y += 6; ensure(need || 50); startCard();
-            color('#000000'); font(12.5, true, true); doc.text(txt(title), M, y + 2.6); y += 7;
-            if (sub) { color('#9ca3af'); font(8.5, false); doc.text(txt(sub), M, y + 1); y += 5; }
-            y += 3;
-          };
-          const para = t => { color('#4b5563'); font(9, false); const l = doc.splitTextToSize(txt(t), CW); doc.text(l, M, y + 2, { lineHeightFactor: 1.5 }); y += l.length * 5 + 3; };
-          const empty = t => { color('#9ca3af'); font(9, false); doc.text(txt(t), M, y + 3); y += 9; };
-          const tiles = list => {
-            ensure(24);
-            const gap = 4, w = (CW - gap * (list.length - 1)) / list.length;
-            list.forEach((t, i) => {
-              const x = M + i * (w + gap);
-              stroke('#e5e7eb'); doc.setLineWidth(0.3); doc.roundedRect(x, y, w, 18, 3, 3, 'S');
-              color('#000000'); font(15, true); doc.text(txt(t.v), x + 3.5, y + 8);
-              color('#6b7280'); font(7.5, false); doc.text(clip(t.l, w - 5), x + 3.5, y + 13.5);
-            });
-            y += 22;
-          };
-          const bars = (items, h, max) => {
-            h = h || 34; ensure(h + 18);
-            const mx = max || Math.max(1, ...items.map(i => i.value)), n = items.length, slot = CW / n, bw = Math.min(14, slot * 0.55);
-            stroke('#e5e7eb'); doc.setLineWidth(0.25); doc.line(M, y + 5 + h, M + CW, y + 5 + h);
-            items.forEach((it, i) => {
-              const bh = it.value ? Math.max(1.5, it.value / mx * h) : 0.8, x = M + i * slot + (slot - bw) / 2;
-              fill(it.value ? (it.color || C.sky) : '#e5e7eb'); doc.roundedRect(x, y + 5 + h - bh, bw, bh, 1, 1, 'F');
-              if (it.value) { color('#374151'); font(7.5, true); doc.text(txt(it.display != null ? it.display : it.value), x + bw / 2, y + 3.5 + h - bh, { align: 'center' }); }
-              color('#9ca3af'); font(6.5, false); doc.text(clip(it.label, slot - 1), x + bw / 2, y + h + 10, { align: 'center' });
-            });
-            y += h + 15;
-          };
-          const hbars = items => {
-            items.forEach(it => {
-              ensure(12);
-              color('#374151'); font(9, false); doc.text(clip((it.rank ? it.rank + '. ' : '') + it.label, CW - 24), M, y + 3);
-              color('#000000'); font(9, true); doc.text(txt(it.display), M + CW, y + 3, { align: 'right' });
-              fill('#eef0f4'); doc.roundedRect(M, y + 5, CW, 2.4, 1.2, 1.2, 'F');
-              const w = Math.max(0, Math.min(100, it.value)) / 100 * CW;
-              if (w > 0) { fill(it.color || C.sky); doc.roundedRect(M, y + 5, Math.max(w, 2.4), 2.4, 1.2, 1.2, 'F'); }
-              y += 11;
-            });
-          };
-          const table = (cols, rowsData) => {
-            const head = () => { color('#9ca3af'); font(7.5, true); cols.forEach(c => doc.text(txt(c.h), c.align === 'right' ? c.x + c.w : c.x, y + 3, { align: c.align || 'left' })); stroke('#e5e7eb'); doc.setLineWidth(0.25); doc.line(M, y + 5, M + CW, y + 5); y += 8; };
-            ensure(16); head();
-            rowsData.forEach(r => {
-              if (y + 7 > BOTTOM) { doc.addPage(); y = 18; head(); }
-              cols.forEach(c => {
-                const v = r[c.k];
-                const top = r._top;
-                color(top ? '#111827' : '#374151'); font(8.5, !!top);
-                doc.text(clip(v == null ? '' : v, c.w - 2), c.align === 'right' ? c.x + c.w : c.x, y + 3, { align: c.align || 'left' });
-              });
-              stroke('#f3f4f6'); doc.setLineWidth(0.2); doc.line(M, y + 5, M + CW, y + 5);
-              y += 7;
-            });
-            y += 4;
-          };
-          const sub2 = t => { ensure(48); color('#000000'); font(9.5, true, true); doc.text(txt(t), M, y + 2); y += 7; };
-          const sector = (cx, cy, r, a0, a1) => {
-            const pts = [[cx, cy]], steps = Math.max(2, Math.ceil((a1 - a0) / (Math.PI / 36)));
-            for (let i = 0; i <= steps; i++) { const a = a0 + (a1 - a0) * i / steps; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
-            const rel = []; for (let i = 1; i < pts.length; i++) rel.push([pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]]);
-            doc.lines(rel, pts[0][0], pts[0][1], [1, 1], 'FD', true);
-          };
-          const pie = (slices, emptyMsg) => {
-            const live = slices.filter(s => s.value > 0), total = live.reduce((t, x) => t + x.value, 0);
-            if (!total) { empty(emptyMsg || 'Nothing here yet.'); return; }
-            ensure(42);
-            const r = 17, cx = M + r + 2, cy = y + r + 2;
-            doc.setLineWidth(0.5); stroke('#ffffff');
-            if (live.length === 1) { fill(live[0].color); doc.circle(cx, cy, r, 'FD'); }
-            else { let a = -Math.PI / 2; live.forEach(sl => { const a1 = a + (sl.value / total) * Math.PI * 2; fill(sl.color); sector(cx, cy, r, a, a1); a = a1; }); }
-            let ly = cy - (slices.length * 7) / 2 + 3;
-            slices.forEach(sl => {
-              fill(sl.color); doc.circle(M + 52, ly - 1, 1.7, 'F');
-              color('#374151'); font(9.5, false); doc.text(clip(sl.label, 50), M + 57, ly);
-              color('#6b7280'); font(9.5, true); doc.text(sl.value + '  (' + Math.round(sl.value / total * 100) + '%)', M + CW, ly, { align: 'right' });
-              ly += 7;
-            });
-            y += r * 2 + 8;
-          };
-          const lines = (lbls, series, h) => {
-            h = h || 34; ensure(h + 22);
-            const all = series.flatMap(sr => sr.values), max = Math.max(1, ...all), n = lbls.length;
-            const x0 = M + 6, w = CW - 10, y0 = y + 4, base = y0 + h;
-            stroke('#e5e7eb'); doc.setLineWidth(0.25);
-            [0, 0.5, 1].forEach(f => doc.line(M, base - f * h, M + CW, base - f * h));
-            color('#9ca3af'); font(7, false); doc.text(String(max), M, y0 - 1);
-            const xAt = i => n === 1 ? x0 + w / 2 : x0 + i * w / (n - 1), yAt = v => base - (v / max) * h;
-            series.forEach(sr => {
-              stroke(sr.color); doc.setLineWidth(0.9);
-              for (let i = 1; i < n; i++) doc.line(xAt(i - 1), yAt(sr.values[i - 1]), xAt(i), yAt(sr.values[i]));
-              fill(sr.color); sr.values.forEach((v, i) => doc.circle(xAt(i), yAt(v), 1.1, 'F'));
-            });
-            color('#9ca3af'); font(7, false); lbls.forEach((l, i) => doc.text(txt(l), xAt(i), base + 5, { align: 'center' }));
-            y = base + 8;
-            if (series.length > 1) {
-              let lx = M; font(8, false);
-              series.forEach(sr => { fill(sr.color); doc.circle(lx + 1.5, y + 0.8, 1.5, 'F'); color('#4b5563'); doc.text(txt(sr.name), lx + 5, y + 2); lx += 8 + doc.getTextWidth(txt(sr.name)) + 6; });
-              y += 7;
-            }
-          };
-          const scatter = (pts, xl, xr, emptyMsg) => {
-            if (!pts.length) { empty(emptyMsg || 'Nothing to plot yet.'); return; }
-            const h = 40; ensure(h + 14);
-            fill('#f3f4fb'); doc.roundedRect(M, y, CW, h, 3, 3, 'F');
-            stroke('#e5e7eb'); doc.setLineWidth(0.25); [0.25, 0.5, 0.75].forEach(f => doc.line(M + 2, y + h * f, M + CW - 2, y + h * f));
-            const xMax = Math.max(1, ...pts.map(p => p.x)), yMax = Math.max(1, ...pts.map(p => p.y));
-            pts.forEach(p => { fill(p.color); stroke('#ffffff'); doc.setLineWidth(0.5); doc.circle(M + 6 + (p.x / xMax) * (CW - 12), y + h - 6 - (p.y / yMax) * (h - 12), (p.size || 12) / 5, 'FD'); });
-            y += h + 4; color('#9ca3af'); font(7.5, false); doc.text(txt(xl), M, y + 1); doc.text(txt(xr), M + CW, y + 1, { align: 'right' }); y += 7;
-          };
-          const listRows = (rows, accent) => {
-            rows.forEach(r => {
-              ensure(10);
-              color('#374151'); font(9.5, true); doc.text(clip(r.title, CW - 50), M, y + 3);
-              if (r.sub) { color('#9ca3af'); font(8, false); doc.text(clip(r.sub, CW - 50), M, y + 7.2); }
-              color('#000000'); font(9.5, true); doc.text(txt(r.right), M + CW, y + 3, { align: 'right' });
-              stroke('#f3f4f6'); doc.setLineWidth(0.2); doc.line(M, y + (r.sub ? 9.6 : 6), M + CW, y + (r.sub ? 9.6 : 6));
-              y += r.sub ? 11 : 8;
-            });
-            y += 2;
-          };
-
-          const gc = { A: C.green, B: C.sky, C: C.amber, D: '#f97316', F: C.red };
-          if (isTeacher) {
-            tiles([
-              { v: A.joined.length, l: 'Members joined', c: C.sky },
-              { v: A.average !== null ? A.average + '%' : '--', l: 'Space average', c: C.green },
-              { v: A.completion !== null ? A.completion + '%' : '--', l: 'Work handed in', c: C.amber },
-              { v: A.work.length, l: 'Tasks posted', c: C.purple },
-            ]);
-
-            section(C.sky, 'Who joined', 'Members in the space compared with people still to join', 50);
-            pie([
-              { label: 'Joined', value: A.joined.length, color: C.sky },
-              { label: 'Invited, not joined', value: A.invited.length, color: C.amber },
-              { label: 'Join requests', value: A.requests, color: C.purple },
-            ], 'Nobody has joined yet.');
-
-            if (X.W) {
-              section(C.blue, 'Space activity', 'Announcements and calls, last 8 weeks', 90);
-              bars(X.W.labels.map((l, i) => ({ label: l, value: X.W.ann[i], color: C.blue })), 32);
-              sub2('Call minutes per week');
-              lines(X.W.labels, [{ name: 'Call minutes', color: C.green, values: X.W.calls }], 30);
-            }
-
-            section(C.amber, 'Tasks posted', 'What has been posted so far', 60);
-            bars([
-              { label: 'Assign.', value: A.byType.assignment, color: C.sky },
-              { label: 'Quiz', value: A.byType.quiz, color: C.purple },
-              { label: 'Question', value: A.byType.question, color: C.cyan },
-              { label: 'Poll', value: A.byType.poll, color: C.amber },
-              { label: 'Material', value: A.byType.material, color: C.green },
-            ], 32);
-
-            section(C.green, 'Handed in vs missing', 'Turn-ins across every member and every assignment or quiz', 50);
-            pie([
-              { label: 'Handed in', value: A.done, color: C.green },
-              { label: 'Missing', value: Math.max(0, A.possible - A.done), color: C.amber },
-            ], 'Nothing to hand in yet.');
-
-            section(C.amber, 'Who is leading the space', 'Ranked by overall average on graded assignments and quizzes', 40);
-            if (!A.ranked.length) empty('Nobody has a graded score yet.');
-            else {
-              const medal = ['#f59e0b', '#9ca3af', '#b45309'];
-              A.ranked.slice(0, 3).forEach((r, i) => {
-                ensure(12);
-                fill(medal[i]); doc.circle(M + 3.5, y + 4, 3.5, 'F');
-                color('#ffffff'); font(9, true); doc.text(String(i + 1), M + 3.5, y + 5.2, { align: 'center' });
-                color('#111827'); font(10.5, true); doc.text(clip(r.name, CW - 40), M + 11, y + 5);
-                color('#000000'); font(10.5, true); doc.text(r.overall + '%', M + CW, y + 5, { align: 'right' });
-                y += 11;
-              });
-              y += 3;
-            }
-
-            section(C.blue, 'Grades by member', 'Every member, highest first', 40);
-            const tableRows = A.ranked.map((r, i) => ({ rank: i + 1, name: r.name, avg: r.overall + '%', grade: classGradeLetter(r.overall), done: r.submitted + '/' + r.total, _top: i === 0 }))
-              .concat(A.unranked.map(r => ({ rank: '-', name: r.name, avg: '--', grade: '-', done: r.submitted + '/' + r.total })));
-            if (!tableRows.length) empty('No members have joined yet.');
-            else table([
-              { k: 'rank', h: 'RANK', x: M, w: 14 },
-              { k: 'name', h: 'STUDENT', x: M + 14, w: CW - 14 - 70 },
-              { k: 'avg', h: 'AVERAGE', x: M + CW - 70, w: 22, align: 'right' },
-              { k: 'grade', h: 'GRADE', x: M + CW - 46, w: 20, align: 'right' },
-              { k: 'done', h: 'HANDED IN', x: M + CW - 24, w: 24, align: 'right' },
-            ], tableRows);
-
-            section(C.purple, 'Grade distribution', 'Members per grade (A 80+, B 70+, C 60+, D 50+, F below 50)', 60);
-            bars(['A', 'B', 'C', 'D', 'F'].map(g => ({ label: g, value: A.dist[g], color: gc[g] })), 32);
-            sub2('Every member, plotted (higher = better average, gold = top member)');
-            scatter(X.pts, 'Lowest', 'Highest', 'Members will be plotted here once they have graded work.');
-
-            if (A.perItem.length) {
-              section(C.sky, 'Average score by task', null, 40);
-              hbars(A.perItem.slice(0, 20).map(i => ({ label: i.title, value: i.avg, display: i.avg + '%', color: C.sky })));
-            }
-            if (X.typeRows.length > 1) {
-              section(C.cyan, 'Average by kind of work', 'Quizzes, questions and assignments compared', 40);
-              hbars(X.typeRows);
-            }
-
-            section(C.red, 'Interactions', 'How members engaged with the space', 60);
-            bars([
-              { label: 'Comments', value: A.comments, color: C.sky },
-              { label: 'Turn-ins', value: A.submissions, color: C.green },
-              { label: 'Quiz tries', value: A.quizAttempts, color: C.purple },
-              { label: 'Poll votes', value: A.pollVotes, color: C.amber },
-            ], 32);
-
-            section(C.green, 'Calls', 'Live sessions and calls', 40);
-            tiles([
-              { v: A.callLog.length, l: 'Calls held', c: C.green },
-              { v: classFmtDuration(A.callSeconds), l: 'Total call time', c: C.sky },
-              { v: A.upcoming, l: 'Scheduled', c: C.amber },
-            ]);
-
-            if (X.attention.length) {
-              section(C.red, 'Worth a check-in', 'Members under 60% or with nothing handed in', 40);
-              listRows(X.attention.map(r => ({ title: r.name, right: r.note })), C.red);
-            }
-            if (X.poll) {
-              section(C.amber, 'Latest poll', txt(X.poll.title || 'Poll') + '  -  ' + plural(X.pollTotal, 'vote'), 40);
-              if (X.pollTotal) hbars(X.pollRows); else empty('No votes yet.');
-            }
-          } else {
-            tiles([
-              { v: R.overall !== null ? R.overall + '%' : '--', l: 'My overall score', c: C.sky },
-              { v: A.average !== null ? A.average + '%' : '--', l: 'Space average', c: C.gray },
-              { v: R.submitted + '/' + R.total, l: 'Work handed in', c: C.green },
-              { v: R.graded, l: 'Items graded', c: C.purple },
-            ]);
-
-            section(C.amber, 'Where I stand', 'Compared with the rest of the space', 40);
-            tiles([
-              { v: S.rank ? S.rank + ' of ' + A.ranked.length : '--', l: 'My rank', c: C.amber },
-              { v: R.overall !== null ? classGradeLetter(R.overall) : '--', l: 'My grade', c: C.sky },
-              { v: S.best !== null ? S.best + '%' : '--', l: 'Best score', c: C.green },
-              { v: S.worst !== null ? S.worst + '%' : '--', l: 'Lowest score', c: C.red },
-            ]);
-
-            section(C.green, 'My progress', 'Handed in compared with still to do', 50);
-            pie([
-              { label: 'Handed in', value: R.submitted, color: C.green },
-              { label: 'Not yet', value: Math.max(0, R.total - R.submitted), color: C.amber },
-            ], 'No assignments or quizzes yet.');
-
-            section(C.sky, 'My scores', 'Percent on each graded item', 60);
-            if (!S.scored.length) empty('Your graded work will show up here.');
-            else bars(S.scored.slice(-10).map(i => ({ label: i.title, value: i.percent, display: i.percent + '%', color: C.sky })), 34, 100);
-
-            if (S.recent.length >= 2) {
-              section(C.blue, 'Me and the space, item by item', 'Items in order, oldest to newest', 60);
-              lines(S.recent.map((_, i) => String(i + 1)), [
-                { name: 'Me', color: C.sky, values: S.recent.map(i => i.percent) },
-                { name: 'Space average', color: C.gray, values: S.recent.map(i => i.classAvg != null ? i.classAvg : 0) },
-              ], 34);
-            }
-
-            section(C.purple, 'What I have handed in', 'By kind of work', 50);
-            pie(S.typeSlices, 'Nothing handed in yet.');
-
-            if (R.overall !== null && A.average !== null) {
-              section(C.cyan, 'Me and the space', null, 30);
-              hbars([{ label: 'You', value: R.overall, display: R.overall + '%', color: C.sky }, { label: 'Space average', value: A.average, display: A.average + '%', color: C.gray }]);
-            }
-
-            if (S.todo.length) {
-              section(C.amber, 'Still to do', 'Not handed in yet', 30);
-              listRows(S.todo.map(i => ({ title: i.title, sub: i.type + (i.due ? '  -  Due ' + i.due : ''), right: 'To do' })), C.amber);
-            }
-
-            section(C.red, 'My tasks', 'Every assignment and quiz', 40);
-            if (!R.items.length) empty('Nothing has been assigned yet.');
-            else table([
-              { k: 'title', h: 'TITLE', x: M, w: CW - 90 },
-              { k: 'type', h: 'TYPE', x: M + CW - 90, w: 24 },
-              { k: 'due', h: 'DUE', x: M + CW - 66, w: 24 },
-              { k: 'status', h: 'SCORE', x: M + CW - 42, w: 42, align: 'right' },
-            ], R.items.map(i => ({ title: i.title, type: i.type, due: i.due || '--', status: i.status })));
-          }
-
-          endCard();
-          const pages = doc.getNumberOfPages();
-          for (let i = 1; i <= pages; i++) {
-            doc.setPage(i);
-            color('#9ca3af'); font(7.5, false);
-            // Footer brand: the Stittch logo + wordmark in black (same size as the old text), then the
-            // document name
-            try {
-              const LW = 16.4, LH = LW * 204 / 683;
-              doc.addImage('data:image/png;base64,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', 'PNG', M, PH - 9 - 0.95 - LH * 0.52, LW, LH, 'stitch-logo', 'FAST');
-              doc.text('-  Space Report', M + LW + 1.5, PH - 9);
-            } catch (e) {
-              doc.text('Stittch  -  Space Report', M, PH - 9);
-            }
-            doc.text('Page ' + i + ' of ' + pages, PW - M, PH - 9, { align: 'right' });
-          }
-          const slug = txt(cls.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'space';
-          doc.save((isTeacher ? 'class-report-' : 'my-class-report-') + slug + '-' + new Date().toISOString().slice(0, 10) + '.pdf');
-        }
-
-        function classDashboardTabHTML(cls){
-          const totalStudents = cls.students.length;
-          const totalClasswork = cls.classwork.length;
-          const totalAnnouncements = cls.announcements.length;
-          const totalCoTeachers = (cls.coTeachers || []).length;
-          const A = classAnalytics(cls);
-          const C = CLS_COLORS;
-          // One white card per topic: a title, the running total, and a graph
-          const card = (title, total, sub, tab, graph) => `
-            <div onclick="classDetailSwitchTab('${tab}')" class="bg-white rounded-3xl p-5 shadow-sm cursor-pointer fc-panel" style="margin-bottom:16px;">
-              <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:${sub ? '2px' : '12px'};">
-                <div class="font-semibold text-base text-gray-800">${title}</div>
-                <div class="font-bold font-display" style="font-size:24px;line-height:1;color:${C.sky};">${total}</div>
-              </div>
-              ${sub ? `<div class="text-xs text-gray-400" style="margin:0 0 14px;">${sub}</div>` : ''}
-              ${graph}
-            </div>`;
-
-          const studentsGraph = classPieHTML([
-            { label: 'Joined', value: A.joined.length, color: C.sky },
-            { label: 'Invited, not joined', value: A.invited.length, color: C.amber },
-            { label: 'Join requests', value: A.requests, color: C.purple },
-          ], 'Nobody has joined yet.');
-
-          const classworkGraph = totalClasswork
-            ? classBarsHTML([
-                { label: 'Assign.', value: A.byType.assignment, color: C.sky },
-                { label: 'Quiz', value: A.byType.quiz, color: C.purple },
-                { label: 'Question', value: A.byType.question, color: C.cyan },
-                { label: 'Poll', value: A.byType.poll, color: C.amber },
-                { label: 'Material', value: A.byType.material, color: C.green },
-              ])
-            : classNoDataHTML('Nothing has been posted yet.', 'bars');
-
-          const W = (typeof classWeeklyData === 'function') ? classWeeklyData(cls) : null;
-          const announcementsGraph = (W && typeof insightsBarChartHTML === 'function' && totalAnnouncements)
-            ? insightsBarChartHTML(W.labels, W.ann, C.pink)
-            : classNoDataHTML('No announcements yet.', 'bars');
-
-          const peopleGraph = classPieHTML([
-            { label: 'Members', value: totalStudents, color: C.sky },
-            { label: 'Co-moderators', value: totalCoTeachers, color: C.purple },
-            { label: 'Space owner', value: 1, color: C.green },
-          ], 'No people yet.');
-
-          return `
-            <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-3">Overview</div>
-            ${card('Members', totalStudents, 'Who has joined and who is still to join', 'people', studentsGraph)}
-            ${card('Tasks', totalClasswork, 'What you have posted, by type', 'classwork', classworkGraph)}
-            ${card('Announcements', totalAnnouncements, 'Posted in the last 8 weeks', 'stream', announcementsGraph)}
-            ${card('Co-moderators', totalCoTeachers, 'Moderating team compared with members', 'people', peopleGraph)}
-          `;
-        }
 
         // ---- Class stream tab (announcements + comments) ----
-        function formatClassStreamTime(item){
-          if (item.createdAt) return formatNotifTime(item.createdAt);
-          return item.time || 'now';
-        }
-
-        let classStreamTimeTickInterval = null;
-        function startClassStreamTimeTicker(){
-          if (classStreamTimeTickInterval) return;
-          classStreamTimeTickInterval = setInterval(() => {
-            const cls = (typeof myClasses !== 'undefined') ? myClasses.find(c => c.id === currentClassId) : null;
-            if (!cls) return;
-            document.querySelectorAll('[data-announcement-time]').forEach(el => {
-              const a = cls.announcements.find(x => x.id === el.getAttribute('data-announcement-time'));
-              if (a) el.textContent = formatClassStreamTime(a);
-            });
-            document.querySelectorAll('[data-comment-time]').forEach(el => {
-              const [announcementId, commentId] = el.getAttribute('data-comment-time').split(':');
-              const a = cls.announcements.find(x => x.id === announcementId);
-              const c = a && (a.comments || []).find(x => x.id === commentId);
-              if (c) {
-                el.innerHTML = `<span class="font-semibold text-gray-700">${escapeHtml(streamCommentAuthor(c).name)}</span>, ${formatStreamCommentTime(c)}`;
-              }
-            });
-          }, 30000);
-        }
-
-        function toggleStreamPostMenu(id, ev){
-          try { if (ev) ev.stopPropagation(); } catch (e) {}
-          document.querySelectorAll('[id^="ann-menu-"]').forEach(el => { if (el.id !== 'ann-menu-' + id) el.classList.add('hidden'); });
-          const m = document.getElementById('ann-menu-' + id);
-          if (m) m.classList.toggle('hidden');
-          if (!window._annMenuCloser) {
-            window._annMenuCloser = true;
-            document.addEventListener('click', () => { document.querySelectorAll('[id^="ann-menu-"]').forEach(el => el.classList.add('hidden')); });
-          }
-        }
-
-        function classStreamTabHTML(cls){
-          startClassStreamTimeTicker();
-          return `
-            ${classLecturesListHTML(cls)}
-            ${cls.announcements.length ? '' : `<div class="flex gap-2 mb-6">
-              <button onclick="openNewAnnouncementOverlay()" class="flex-1 flex items-center justify-center gap-2 rounded-full py-3 font-semibold text-sm text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">New announcement</button>
-            </div>`}
-            ${cls.announcements.length ? cls.announcements.map(a => `
-              <div class="flat-post bg-white rounded-3xl p-4 mb-3 shadow-sm">
-                ${a.repostOf ? `
-                <div class="flex items-center gap-1.5 text-xs font-semibold text-gray-400 mb-2.5">
-                  ${Icon('repost','w-3.5 h-3.5')} ${escapeHtml(a.repostedByName || 'You')} reposted
-                </div>` : ''}
-                <div class="flex items-center gap-3 mb-2.5">
-                  <span class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${classTeacherAvatarHTML(cls,'w-5 h-5')}</span>
-                  <div class="min-w-0">
-                    <div class="font-semibold text-sm text-gray-800 truncate">${classTeacherDisplayName(cls)}</div>
-                    <div class="text-xs text-gray-400" data-announcement-time="${a.id}">${formatClassStreamTime(a)}</div>
-                  </div>
-                  ${cls.role === 'teacher' ? `
-                  <div class="ml-auto relative flex-shrink-0">
-                    <button onclick="toggleStreamPostMenu('${a.id}', event)" title="More" class="w-9 h-9 rounded-full flex items-center justify-center text-gray-500">${Icon('dots','w-5 h-5')}</button>
-                    <div id="ann-menu-${a.id}" class="hidden absolute right-0 bg-white rounded-2xl py-1.5 z-20" style="top:100%;min-width:132px;box-shadow:0 10px 30px rgba(15,23,42,0.16);border:1px solid rgba(0,0,0,0.05);">
-                      <button onclick="deleteClassAnnouncement('${a.id}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-left" style="color:#dc2626;">${Icon('trash','w-4 h-4')} <span style="white-space:nowrap;">Delete</span></button>
-                    </div>
-                  </div>` : ''}
-                </div>
-                <div class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap mb-3">${escapeHtml(a.text)}</div>
-                ${announcementAttachmentsDisplayHTML(a)}
-                <div class="flex items-center gap-4 mb-3">
-                  <button onclick="repostAnnouncement('${a.id}')" id="announcement-repost-${a.id}" class="flex items-center gap-1.5 font-semibold text-xs" style="color:${(a.repostCount > 0) ? '#1E90FF' : '#6b7280'};">
-                    ${Icon('repost','w-4 h-4')} ${a.repostCount > 0 ? `Reposted${a.repostCount > 1 ? ' (' + a.repostCount + ')' : ''}` : 'Repost'}
-                  </button>
-                </div>
-                ${streamAnnouncementCommentsHTML(a)}
-              </div>`).join('') + `<div style="height:60px;"></div>
-            <button onclick="openNewAnnouncementOverlay()" title="New announcement" class="fixed flex items-center justify-center text-white rounded-2xl z-30" style="right:1.25rem;bottom:calc(1.25rem + env(safe-area-inset-bottom, 0px));width:2.5rem;height:2.5rem;background:rgba(30,144,255,0.85);box-shadow:0 3px 8px rgba(0,0,0,0.22);">${IconBold('plus','w-5 h-5')}</button>` : ''}`;
-        }
-
-        function announcementAttachmentsDisplayHTML(a){
-          if (!a.attachments || !a.attachments.length) return '';
-          const images = a.attachments.filter(f => isImageAttachmentFile(f));
-          const files = a.attachments.filter(f => !isImageAttachmentFile(f));
-          return `
-            ${images.length ? `
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 mb-3">
-              ${images.map(f => `
-                <img alt="Post image" src="${escapeHtml(f.url)}" onclick="openClassworkImage('${escapeHtml(f.url)}')" class="rounded-xl object-cover flex-shrink-0 cursor-pointer" style="width:96px;height:96px;">`).join('')}
-            </div>` : ''}
-            ${files.length ? `
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 mb-3">
-              ${files.map(f => `
-                <a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="flex items-center gap-1.5 bg-gray-100 rounded-full pl-1 pr-3 py-1 flex-shrink-0 text-inherit">
-                  <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center text-gray-600 flex-shrink-0">${Icon('doc','w-3.5 h-3.5')}</span>
-                  <span class="text-xs font-semibold text-gray-700 truncate" style="max-width:140px;">${escapeHtml(f.name)}</span>
-                </a>`).join('')}
-            </div>` : ''}`;
-        }
-
-        // Who wrote a reply: their own name and picture (saved with the reply), never the viewer's.
-        // "You" is only shown on the viewer's own replies.
-        function streamCommentAuthor(c){
-          let me = null;
-          try { me = (_cachedAuthUser && _cachedAuthUser.id) || null; } catch (e) {}
-          if (c.userId && me && c.userId === me) return { name: 'You', photo: (typeof profileData !== 'undefined' && profileData.photo) || null };
-          const cached = c.userId && ((typeof classStudentProfiles !== 'undefined' && classStudentProfiles[c.userId]) || (typeof classTeacherProfiles !== 'undefined' && classTeacherProfiles[c.userId]));
-          const savedName = (c.name && c.name !== 'You' && c.name !== 'Member' && c.name !== 'Space member') ? c.name : '';
-          // Last resort before the profile has loaded: the name on the space's own member list
-          let rosterName = '';
-          try { const cl = (typeof myClasses !== 'undefined') && myClasses.find(x => x.id === currentClassId); const st = cl && c.userId && (cl.students || []).find(x => x.id === c.userId); if (st && st.name && st.name !== 'Member' && st.name !== 'Space member') rosterName = st.name; } catch (e) {}
-          return { name: (cached && cached.name) || savedName || rosterName || (c.username ? c.username : 'Member'), photo: (cached && cached.photo) || c.photo || null };
-        }
-        // Replies show how long ago for the first hour, then the actual time of day (or the date)
-        function formatStreamCommentTime(c){
-          const ts = c && c.createdAt;
-          if (!ts) return (c && c.time) || '';
-          const diff = Math.floor((Date.now() - ts) / 60000);
-          if (diff < 1) return 'now';
-          if (diff < 60) return diff + 'm';
-          const d = new Date(ts), n = new Date();
-          const clock = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-          if (d.toDateString() === n.toDateString()) return clock;
-          const y = new Date(n); y.setDate(n.getDate() - 1);
-          if (d.toDateString() === y.toDateString()) return 'Yesterday, ' + clock;
-          return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + clock;
-        }
-
-        function streamAnnouncementCommentsHTML(a){
-          const comments = a.comments || [];
-          // Anyone still showing as 'Member' gets their profile fetched, then the stream redraws
-          try {
-            if (comments.some(c => c && c.userId && streamCommentAuthor(c).name === 'Member')) {
-              const _cl = myClasses.find(x => x.id === currentClassId);
-              if (_cl) setTimeout(() => loadClassStudentProfiles(_cl), 0);
-            }
-          } catch (e) {}
-          return `
-            <div class="border-t border-gray-100 pt-3">
-              ${comments.length ? `
-                <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2">Space comments</div>
-                <div class="space-y-2.5 mb-3">
-                  ${comments.map(c => { const au = streamCommentAuthor(c); return `
-                    <div class="flex items-start gap-2.5">
-                      <span class="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${avatarMediaHTML(au.photo, 'user', 'w-3.5 h-3.5', au.name === 'You' ? avMe() : au.name)}</span>
-                      <div class="min-w-0">
-                        <div class="text-xs text-gray-400" data-comment-time="${a.id}:${c.id || ''}"><span class="font-semibold text-gray-700">${escapeHtml(au.name)}</span>, ${formatStreamCommentTime(c)}</div>
-                        <div class="text-sm text-gray-700 leading-snug">${escapeHtml(c.text)}</div>
-                      </div>
-                    </div>`; }).join('')}
-                </div>` : ''}
-              <div class="flex items-end gap-2">
-                <textarea id="stream-comment-input-${a.id}" placeholder="Add space comment" rows="1" oninput="this.style.height='auto'; this.style.height=this.scrollHeight+'px';" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); addStreamComment('${a.id}'); }" class="flex-1 min-w-0 bg-gray-100 rounded-3xl px-4 py-2 text-sm resize-none overflow-hidden" style="max-height:140px;"></textarea>
-                <button onclick="addStreamComment('${a.id}')" class="w-8 h-8 rounded-full flex items-center justify-center text-white flex-shrink-0" style="background:rgba(30,144,255,.72);">${Icon('send','w-4 h-4')}</button>
-              </div>
-            </div>`;
-        }
-
-        // Reposting an announcement duplicates it back to the top of the class stream (marked with
-        // a small "reposted" badge, like sharing a post again) so it visibly shows up again for
-        function repostAnnouncement(announcementId){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          const a = (cls.announcements || []).find(x => x.id === announcementId);
-          if (!a) return;
-          const repostEntry = {
-            id: 'a-' + Date.now() + Math.random().toString(36).slice(2, 6),
-            text: a.text,
-            attachments: a.attachments ? a.attachments.slice() : undefined,
-            createdAt: Date.now(),
-            comments: [],
-            repostOf: a.id,
-            repostedByName: (typeof profileData !== 'undefined' && profileData.name) ? profileData.name : 'You',
-          };
-          cls.announcements.unshift(repostEntry);
-          const post = PostsAPI.create({
-            avatarIcon:'bell', avatarBg:'bg-blue-50', name:classTeacherDisplayName(cls),
-            meta: cls.name + ', Announcement', tag:'Announcement', tagClass:`bg-blue-50 text-[${NAVY}]`,
-            timeAgo:'Just now',
-            body: a.text, mediaHtml:null,
-            reposts:1, reposted:true
-          });
-          a.repostCount = (a.repostCount || 0) + 1;
-          if (!a.repostFeedIds) a.repostFeedIds = [];
-          post.then(p => { if (p) a.repostFeedIds.push(p.id); });
-          document.getElementById('overlay').innerHTML = classDetailHTML();
-          renderFeed();
-          if (typeof invalidateFeedAndProfileCaches === 'function') invalidateFeedAndProfileCaches();
-          queueSaveClassRemote(cls);
-        }
 
         // ---- Delete announcement (teacher only) ----
-        let deleteAnnouncementPendingId = null;
-        function deleteClassAnnouncement(announcementId){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          const a = (cls.announcements || []).find(x => x.id === announcementId);
-          if (!a) return;
-          deleteAnnouncementPendingId = announcementId;
-          openLeaveClassModal(confirmDeleteClassAnnouncement, 'Delete this announcement?', 'This will remove it from the space stream for everyone. This cannot be undone.', 'trash');
-        }
-        function confirmDeleteClassAnnouncement(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const announcementId = deleteAnnouncementPendingId;
-          deleteAnnouncementPendingId = null;
-          if (!cls || !announcementId) return;
-          const idx = (cls.announcements || []).findIndex(x => x.id === announcementId);
-          if (idx === -1) return;
-          const [removed] = cls.announcements.splice(idx, 1);
-          // Also remove any feed posts that were created by reposting this announcement.
-          if (removed) {
-            if (removed.repostFeedIds && removed.repostFeedIds.length) {
-              removed.repostFeedIds.forEach(id => PostsAPI.remove(id));
-            } else if (removed.repostFeedId) {
-              PostsAPI.remove(removed.repostFeedId);
-            }
-          }
-          document.getElementById('overlay').innerHTML = classDetailHTML();
-          renderFeed();
-          if (typeof invalidateFeedAndProfileCaches === 'function') invalidateFeedAndProfileCaches();
-          queueSaveClassRemote(cls);
-        }
 
-        function addStreamComment(announcementId){
-          if (!requireCompleteProfile()) return;
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          const a = cls.announcements.find(x => x.id === announcementId);
-          if (!a) return;
-          const input = document.getElementById('stream-comment-input-' + announcementId);
-          const text = input ? input.value.trim() : '';
-          if (!text) return;
-          if (!a.comments) a.comments = [];
-          let _myUid = null; try { _myUid = (_cachedAuthUser && _cachedAuthUser.id) || null; } catch (e) {}
-          const _myPhoto = (typeof profileData !== 'undefined' && typeof profileData.photo === 'string' && /^https?:/i.test(profileData.photo)) ? profileData.photo : null;
-          a.comments.push({ id: 'c-' + Date.now() + Math.random().toString(36).slice(2, 6), userId: _myUid, name: (typeof profileData !== 'undefined' && (profileData.name || profileData.username)) || 'Member', username: (typeof profileData !== 'undefined' && profileData.username) || '', photo: _myPhoto, text, createdAt: Date.now() });
-          if (input) { input.value = ''; input.style.height = 'auto'; }
-          document.getElementById('overlay').innerHTML = classDetailHTML();
-          queueSaveClassRemote(cls);
-        }
 
 
         // ---- Live sessions on a course: a course acts like a "virtual space" for the call ----
-        // Live-session call code is keyed by a space id. A course session uses "course:<courseId>"
-        // and these helpers give it a space-like object, so calling and ending work the same.
+        // Live-session call code is keyed by a class id. A course session uses "course:<courseId>"
+        // and these helpers give it a class-like object, so calling and ending work the same.
         const courseVClassCache = {};
         function courseVirtualClass(courseId){
           const cur = () => allCourses.find(x => x.id === courseId);
@@ -9057,37 +6216,24 @@ try {
             teacherId: { enumerable: true, get: () => (cur() ? cur().createdBy : null) },
             members: { enumerable: true, get: () => (cur() ? (cur().enrolledUsers || []).map(u => u.id).filter(Boolean) : []) },
             lectures: { enumerable: true, get: () => { const c = cur(); if (!c) return []; if (!Array.isArray(c.liveSessions)) c.liveSessions = []; return c.liveSessions; }, set: (val) => { const c = cur(); if (c) c.liveSessions = val; } },
+            // ended sessions and their recordings are kept on the course
+            callLog: { enumerable: true, get: () => { const c = cur(); return (c && Array.isArray(c.liveLog)) ? c.liveLog : []; }, set: (val) => { const c = cur(); if (c) c.liveLog = (val || []).slice(-30); } },
           });
           courseVClassCache[courseId] = v;
           return v;
         }
         function lectureClassById(id){
           if (!id) return null;
-          const real = (typeof myClasses !== 'undefined') ? myClasses.find(c => c.id === id) : null;
-          if (real) return real;
           if (String(id).indexOf('course:') === 0) return courseVirtualClass(String(id).slice(7));
           return null;
         }
         function lectureAllClasses(){
-          const out = (typeof myClasses !== 'undefined') ? myClasses.slice() : [];
+          const out = [];
           (allCourses || []).forEach(c => { if (Array.isArray(c.liveSessions) && c.liveSessions.length) { const v = courseVirtualClass(c.id); if (v) out.push(v); } });
           return out;
         }
 
         // ---- Live lecture list + invite links ----
-        function lectureActionPillsHTML(){
-          const go = '<span class="wd-act-go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:none"><path d="M9 5l7 7-7 7"/></svg></span>';
-          const card = (fn, ic, t, d) => `<button type="button" class="wd-act" onclick="${fn}"><span class="wd-act-i">${Icon(ic,'w-6 h-6')}</span><span class="wd-act-t"><b>${t}</b><small>${d}</small></span>${go}</button>`;
-          return `
-            <div class="flex gap-2 mb-4 lec-action-pills fc-pills">
-              <button onclick="startLiveLectureNow()" class="filter-pill nowrap-pill flex-1 justify-center">${Icon('video','w-4 h-4')} Start Session</button>
-              <button onclick="openScheduleLectureOverlay()" class="filter-pill nowrap-pill flex-1 justify-center">${Icon('calendar','w-4 h-4')} Schedule one</button>
-            </div>
-            <div class="wd-acts lec-act-cards">
-              ${card('startLiveLectureNow()', 'video', 'Start Session', 'Go live with your class now')}
-              ${card('openScheduleLectureOverlay()', 'calendar', 'Schedule one', 'Pick a date and time ahead')}
-            </div>`;
-        }
 
 
         // ---- Lecture recording (teacher): mixes mic + everyone's audio, records video, saves to storage ----
@@ -9221,7 +6367,7 @@ try {
             const url = data && data.publicUrl;
             const entry = (cls.callLog || []).find(c => c.id === lectureId);
             if (entry && url) { entry.recordingUrl = url; entry.recordingType = blob.type; queueSaveClassRemote(cls); }
-            pushInAppNotification('Recording saved', 'Students can now watch it from the class page.');
+            pushInAppNotification('Recording saved', 'Students can now watch it on the course page.');
           } catch (err) {
             console.warn('Recording upload failed', err);
             pushInAppNotification('Recording not saved', 'Upload failed. Check your connection and the lecture-files bucket.');
@@ -9236,22 +6382,12 @@ try {
           const recs = (cls.callLog || []).filter(c => c.recordingUrl).slice(-5).reverse();
           if (!recs.length) return '';
           return `<div class="mb-5"><div class="text-sm font-semibold mb-2">Recordings</div>${recs.map(c => `
-            <button onclick="playLectureRecording('${escapeHtml(c.recordingUrl)}')" class="w-full flex items-center justify-between p-3 mb-2 rounded-xl border text-left" style="font-weight:400;">
+            <button onclick="playLectureRecording('${escapeHtml(c.recordingUrl)}')" class="call-min-card w-full flex items-center justify-between px-4 py-3 mb-3 rounded-2xl bg-white text-left" style="font-weight:400;">
               <span style="font-weight:400;"><span style="font-weight:400;font-size:15px;">${escapeHtml(c.title || 'Live session')}</span><br><small style="font-weight:400;color:#6b7280;">${new Date(c.endedAt).toLocaleDateString()}, ${Math.round((c.seconds || 0) / 60)} min</small></span>
-              <span class="text-xs" style="font-weight:400;background:#eceef2;color:#4b5563;border-radius:16px;corner-shape:squircle;padding:8px 16px;flex-shrink:0;margin-left:12px;">Watch</span>
+              <span class="text-xs" style="font-weight:700;background:#1e90ff;color:#fff;border-radius:16px;corner-shape:squircle;padding:8px 16px;flex-shrink:0;margin-left:12px;">Watch</span>
             </button>`).join('')}</div>`;
         }
 
-        function classLecturesListHTML(cls){
-          const lectures = (cls.lectures || []).filter(l => !lectureIsExpired(l));
-          if (!lectures.length) return classRecordingsListHTML(cls);
-          const isTeacher = cls.role === 'teacher';
-          const sorted = [...lectures].sort((a,b) => (b.status === 'live') - (a.status === 'live') || (a.date+a.time).localeCompare(b.date+b.time));
-          return `
-            <div class="mb-5">
-              ${sorted.map(l => lectureCardHTML(l, isTeacher)).join('')}
-            </div>${classRecordingsListHTML(cls)}`;
-        }
 
 
         // ---- Scheduled lecture countdown ----
@@ -9336,15 +6472,15 @@ try {
                   icon: 'video',
                   iconBg: 'bg-amber-50',
                   iconClass: 'text-amber-600',
-                  name: cls.name || 'Your space',
+                  name: cls.name || 'Your course',
                   message: `Your scheduled meeting "${l.title || 'Session'}" (${formatReminderDate(l.date)} at ${formatTime12(l.time)}) was removed because nobody joined it within a day.`,
                   classId: cls.id,
                 });
               }
             });
-            if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'classDetail' && currentClassId === cls.id) {
+            if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'courseDetail' && currentCourseId === cls.virtualCourseId) {
               const ov = document.getElementById('overlay');
-              if (ov) ov.innerHTML = classDetailHTML();
+              if (ov) ov.innerHTML = courseDetailHTML();
             }
           });
           if (removed.length) {
@@ -9393,49 +6529,6 @@ try {
         }
         if (!window.__lectureCountdownTimer) window.__lectureCountdownTimer = setInterval(lectureCountdownTick, 1000);
 
-        function lectureCardHTML(l, isTeacher){
-          const isLive = l.status === 'live';
-          // If you've already joined this lecture and stepped away (minimized, not ended), the
-          // button swaps from "Join" to "Return" so you can hop back into the call in progress
-          const isMineMinimized = liveLectureState.connected && lectureMinimized && liveLectureState.lectureId === l.id;
-          // The call panel takes the blue card's place while you're in this call (and the floating
-          // copy of it steps aside on this screen
-          if (isLive && isMineMinimized) return lectureInlineCallPanelHTML(l);
-          // Scheduled (not yet started) lectures use the same panel as the call panel above (call-
-          // min-card): title + date/time on the left, action on the right, no camera icon
-          if (!isLive) {
-            return `
-            <div class="call-min-card rounded-2xl overflow-hidden bg-white mb-3">
-              <div class="flex items-center gap-3 px-4 py-3 select-none">
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-semibold text-gray-900 truncate font-display">${escapeHtml(l.title)}</div>
-                  <div class="text-xs text-gray-500 truncate">${formatReminderDate(l.date)} &middot; ${formatTime12(l.time)}</div>
-                </div>
-                ${lectureCountdownSlotHTML(l, isTeacher)}
-              </div>
-              ${isTeacher ? `<div class="call-min-actions flex items-center border-t border-gray-100">
-                <button onclick="cancelScheduledLecture('${l.id}')" class="flex-1 py-2.5 text-xs font-semibold text-red-500" style="color:#ef4444;">Cancel meeting</button>
-              </div>` : ''}
-            </div>`;
-          }
-          // Live lecture: same white panel as the scheduled one (no blue), title + "Live now" on the
-          // left, link + Join/Return on the right
-          return `
-            <div class="call-min-card rounded-2xl overflow-hidden bg-white mb-3" role="button" onclick="${isMineMinimized ? 'resumeLecture()' : `joinLiveLecture('${l.id}')`}" onpointerdown="this.style.transform='scale(.98)'" onpointerup="this.style.transform=''" onpointerleave="this.style.transform=''" onpointercancel="this.style.transform=''" style="cursor:pointer;transition:transform .12s ease;-webkit-tap-highlight-color:rgba(30,144,255,.12);">
-              <div class="flex items-center gap-3 px-4 py-3 select-none">
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-semibold text-gray-900 truncate font-display">${escapeHtml(l.title)}</div>
-                  <div class="text-xs text-gray-500 truncate">Live now</div>
-                </div>
-                <div class="flex items-center gap-2 flex-shrink-0">
-                  <button onclick="event.stopPropagation();shareLectureLink('${currentClassId}','${l.id}')" title="Share session link" class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(30,144,255,0.1);color:${NAVY};">${Icon('link','w-4 h-4')}</button>
-                  ${isMineMinimized
-                    ? `<button onclick="event.stopPropagation();resumeLecture()" class="text-xs font-bold px-3 py-2 rounded-full text-white flex-shrink-0" style="background:${NAVY};">Return</button>`
-                    : `<button onclick="event.stopPropagation();joinLiveLecture('${l.id}')" class="text-xs font-bold px-3 py-2 rounded-full text-white flex-shrink-0" style="background:${NAVY};">Join</button>`}
-                </div>
-              </div>
-            </div>`;
-        }
 
         function buildLectureInviteLink(classId, lectureId){
           return window.location.origin + window.location.pathname + '?joinLecture=' + encodeURIComponent(classId + ':' + lectureId);
@@ -9452,12 +6545,12 @@ try {
         function shareLectureLink(classId, lectureId){
           const link = buildLectureInviteLink(classId, lectureId);
           if (typeof openCallShareSheet === 'function') {
-            const cls = (typeof myClasses !== 'undefined' && myClasses.find(c => c.id === classId)) || null;
+            const cls = lectureClassById(classId);
             openCallShareSheet({ kind: 'session', link, title: (cls && cls.name) || 'Live session' });
             return;
           }
           if (navigator.share) {
-            navigator.share({ title: 'Join this session', text: "Join this live session on Stittch -- you don't need to join the space.", url: link }).catch(() => {});
+            navigator.share({ title: 'Join this session', text: "Join this live session on Stittch.", url: link }).catch(() => {});
           } else {
             copyLectureLink(classId, lectureId);
           }
@@ -9466,7 +6559,6 @@ try {
         let liveLectureState = { classId: null, lectureId: null, connected: false, seconds: 0, muted: false, camOff: false, handRaised: false, view: 'grid', screenSharing: false };
 
         let guestLectureMode = false;
-        let pendingGuestLectureJoin = null;
         let lectureTickInterval = null;
         let lectureLocalStream = null; 
         let lectureScreenStream = null;
@@ -9591,26 +6683,13 @@ try {
           return escapeHtml(jsSafe);
         }
 
-        function startLiveLectureNow(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          if (!cls.lectures) cls.lectures = [];
-          const lecture = { id: 'lec-' + Date.now(), title: cls.name + ': Live Session', date: '', time: '', status: 'live' };
-          cls.lectures.unshift(lecture);
-          queueSaveClassRemote(cls);
-          ringClassMembersForLecture(cls, lecture);
-          joinLiveLecture(lecture.id);
-        }
 
         function startScheduledLectureNow(id, classId){
-          const cls = lectureClassById(classId || currentClassId);
+          const cls = lectureClassById(classId);
           if (!cls) return;
           const l = (cls.lectures || []).find(x => x.id === id);
           if (!l || l.status === 'live') return;
           l.status = 'live';
-          // joining uses the open class, so point at this one when the countdown ends elsewhere in
-          // the app
-          if (!cls.virtualCourseId && currentClassId !== cls.id) currentClassId = cls.id;
           queueSaveClassRemote(cls);
           ringClassMembersForLecture(cls, l);
           joinLiveLecture(id, cls.id);
@@ -9701,26 +6780,13 @@ try {
               icon: 'video',
               iconBg: 'bg-blue-50',
               iconClass: 'text-blue-600',
-              name: payload.className || 'Your space',
+              name: payload.className || 'Your course',
               message: `${payload.callerName || 'Your moderator'} started "${payload.lecture.title || 'Live Session'}"`,
               classId: payload.classId,
             });
           }
         }
 
-        // Fetches a single class row live (used when a ring/notification references a class this
-        // device hasn't loaded into myClasses yet
-        async function fetchClassByIdRemote(classId){
-          const sb = getSupabaseClient();
-          if (!sb || !classId) return null;
-          try {
-            const me = await getCachedAuthUser();
-            if (!me) return null;
-            const { data, error } = await sb.from(CLASSES_TABLE).select('*').eq('id', classId).maybeSingle();
-            if (error || !data) return null;
-            return classRowToLocal(data, me.id);
-          } catch (e) { return null; }
-        }
 
         async function acceptIncomingLectureCall(){
           if (!incomingLectureCallInfo) return;
@@ -9736,33 +6802,7 @@ try {
             joinLiveLecture(lecture.id, classId);
             return;
           }
-          let cls = myClasses.find(c => c.id === classId);
-          if (!cls) {
-            // Don't dead-end here: fetch the class live and join right away, so being mid-way through
-            // something else
-            runClassActionLoading('Joining session', 'video', async () => {
-              const fetched = await fetchClassByIdRemote(classId);
-              if (fetched) {
-                const existingIdx = myClasses.findIndex(c => c.id === fetched.id);
-                if (existingIdx !== -1) myClasses[existingIdx] = fetched; else myClasses.push(fetched);
-                if (!fetched.lectures) fetched.lectures = [];
-                const existingLec = fetched.lectures.find(l => l.id === lecture.id);
-                if (existingLec) existingLec.status = 'live';
-                else fetched.lectures.unshift(Object.assign({ status: 'live' }, lecture));
-                currentClassId = classId;
-                joinLiveLecture(lecture.id);
-              } else {
-                throw new Error("Couldn't join that space right now. Please check your connection and try again.");
-              }
-            });
-            return;
-          }
-          if (!cls.lectures) cls.lectures = [];
-          const existing = cls.lectures.find(l => l.id === lecture.id);
-          if (existing) existing.status = 'live';
-          else cls.lectures.unshift(Object.assign({ status: 'live' }, lecture));
-          currentClassId = classId;
-          joinLiveLecture(lecture.id);
+          openAppAlertModal('This session is no longer available.');
         }
 
         function declineIncomingLectureCall(fromPopState){
@@ -9777,7 +6817,7 @@ try {
           const lecture = info.lecture || {};
           return cuIncomingHTML({
             kicker: 'Incoming session',
-            name: info.className || 'Space Session',
+            name: info.className || 'Live session',
             sub: `${info.callerName || 'Your moderator'} started "${lecture.title || 'Live Session'}"`,
             avatar: info.callerPhoto ? `<img alt="Profile photo" src="${escapeHtml(info.callerPhoto)}" class="w-full h-full object-cover">` : Icon('video', 'w-14 h-14 text-gray-400'),
             declineAction: 'declineIncomingLectureCall()',
@@ -9794,20 +6834,15 @@ try {
             if (lectureMinimized) resumeLecture();
             return;
           }
-          const cls = lectureClassById(classId || currentClassId);
+          const cls = lectureClassById(classId);
           if (!cls) return;
           const l = (cls.lectures || []).find(x => x.id === id);
           if (!l) return;
-          // people joining a course session aren't members of a space, so they join as guests
+          // people joining a course session aren't running it, so they join as guests
           guestLectureMode = !!(cls.virtualCourseId && cls.role !== 'teacher');
           await connectLectureCall(cls.id, id);
         }
 
-        async function joinLectureAsGuest(classId, lectureId){
-          guestLectureMode = true;
-          pendingGuestLectureJoin = null;
-          await connectLectureCall(classId, lectureId);
-        }
 
         async function connectLectureCall(classId, lectureId){
           clearLectureTimer();
@@ -9844,7 +6879,7 @@ try {
           if (joiningAsTeacher) {
             setTimeout(() => {
               if (liveLectureState.connected && liveLectureState.lectureId === lectureId && !Object.keys(lecturePresence).length) {
-                pushInAppNotification('No one else yet', 'No one else has joined this session yet. Invite them from the People tab.');
+                pushInAppNotification('No one else yet', 'No one else has joined yet. Share the session link or add students from More.');
               }
             }, 2500);
           }
@@ -9892,42 +6927,26 @@ try {
           } catch (err) { return; }
           if (!raw) return;
           history.replaceState(null, '', window.location.pathname);
-          const sep = raw.indexOf(':');
+          const sep = raw.lastIndexOf(':');   // course:<id>:<session>
           if (sep === -1) return;
           const classId = raw.slice(0, sep);
           const lectureId = raw.slice(sep + 1);
           if (!classId || !lectureId) return;
-          const cls = myClasses.find(c => c.id === classId);
-          if (cls) {
-            currentClassId = classId;
-            joinLiveLecture(lectureId);
-            return;
-          }
-          pendingGuestLectureJoin = { classId, lectureId };
-          openOverlay('guestLectureJoin');
-        }
-
-        function guestLectureJoinHTML(){
-          const name = (typeof profileData !== 'undefined' && profileData.name) || 'You';
-          return `
-            <div class="flex-1 flex flex-col items-center justify-center px-8 text-center relative" style="padding-top:var(--top-safe-pad);">
-              <button onclick="cancelGuestLectureJoin()" title="Back" class="absolute w-10 h-10 rounded-full flex items-center justify-center" style="top:calc(var(--top-safe-pad) + 12px);left:16px;background:rgba(127,127,127,0.14);">${IconBold('back','w-5 h-5')}</button>
-              <div class="w-16 h-16 rounded-full flex items-center justify-center mb-5" style="background:rgba(30,144,255,0.1);color:${NAVY};">${Icon('video','w-7 h-7')}</div>
-              <div class="text-xl font-bold font-display mb-2">You're invited to a live session</div>
-              <div class="text-sm text-gray-500 mb-6 leading-relaxed">Join as ${escapeHtml(name)}. You'll only join this session -- not the rest of the space, its roster, or its tasks.</div>
-              <button onclick="submitGuestLectureJoin()" class="w-full max-w-xs font-semibold py-3 rounded-full text-white mb-3" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Join session</button>
-            </div>`;
-        }
-
-        function submitGuestLectureJoin(){
-          if (!pendingGuestLectureJoin) return;
-          const { classId, lectureId } = pendingGuestLectureJoin;
-          joinLectureAsGuest(classId, lectureId);
-        }
-
-        function cancelGuestLectureJoin(fromPopState){
-          pendingGuestLectureJoin = null;
-          closeOverlay(fromPopState);
+          // Live sessions belong to a course: open it, then offer to join (the course page handles enrolling)
+          if (classId.indexOf('course:') !== 0) { openAppAlertModal('This session is no longer available.'); return; }
+          const courseId = classId.slice(7);
+          let tries = 0;
+          const t = setInterval(() => {
+            tries++;
+            const c = (allCourses || []).find(x => String(x.id) === courseId);
+            if (!c) { if (tries > 40) { clearInterval(t); openAppAlertModal('This session is no longer available.'); } return; }
+            clearInterval(t);
+            openCourseDetail(c.id);
+            const l = (c.liveSessions || []).find(x => x.id === lectureId);
+            if (!l) { openAppAlertModal('This session has ended.'); return; }
+            if (l.status !== 'live') return;
+            if (canManageCourse(c) || enrolledCourseIds.includes(c.id)) openAppConfirmModal('Join the live session?', l.title || c.title, 'Join', () => joinLiveLecture(l.id, classId), 'video');
+          }, 500);
         }
 
         // ---- Lecture controls (mic/camera/hand raise/sheets) ----
@@ -9952,13 +6971,6 @@ try {
           liveLectureState.screenSharing = false;
         }
 
-        function cancelScheduledLecture(id){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          cls.lectures = (cls.lectures || []).filter(l => l.id !== id);
-          queueSaveClassRemote(cls);
-          document.getElementById('overlay').innerHTML = classDetailHTML();
-        }
 
         function toggleLectureControl(key){
           liveLectureState[key] = !liveLectureState[key];
@@ -10817,12 +7829,11 @@ try {
           syncLectureBgAudio();
           lectureSmoothSwap(() => {
             if (guestLectureMode) { if (fromPopState) overlayHistoryPushed = false; closeOverlay(); showLectureBanner(); return; }
-            currentClassId = liveLectureState.classId;
-            classDetailTab = 'stream';
             // The browser already popped this overlay's history entry when the phone's back button was
             // used
             if (fromPopState) overlayHistoryPushed = false;
-            openOverlay('classDetail');
+            const lc = lectureClassById(liveLectureState.classId);
+            if (lc) { currentCourseId = lc.virtualCourseId; openOverlay('courseDetail'); } else closeOverlay();
             showLectureBanner();
           });
         }
@@ -10833,32 +7844,12 @@ try {
           lectureSmoothSwap(() => {
             hideLectureBanner();
             removeLectureBgAudio();
-            if (liveLectureState.classId) currentClassId = liveLectureState.classId;
             openOverlay('lectureCall');
             attachLectureMedia();
           });
         }
 
         // ---- Minimized class call: the same floating, draggable card the 1:1/group call uses
-        // (#call-minimized-banner, driven by chat.js), so it stays on screen --
-        function lectureInlineCallPanelHTML(l){
-          const muted = liveLectureState.muted;
-          return `
-            <div id="lecture-inline-panel" class="call-min-card rounded-2xl overflow-hidden bg-white mb-3">
-              <div onclick="resumeLecture()" class="flex items-center gap-3 px-4 py-3 select-none cursor-pointer">
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-semibold text-gray-900 truncate font-display">${escapeHtml(l.title || 'Live session')}</div>
-                  <div class="text-xs text-gray-500 truncate">Session in progress &middot; <span id="lecture-inline-timer">${formatCallTime(liveLectureState.seconds)}</span></div>
-                </div>
-                <button onclick="event.stopPropagation();lectureBannerToggleMute()" id="lecture-inline-mute-btn" title="Mute" class="call-min-mute-btn w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0">${Icon(muted ? 'micOff' : 'mic','w-4 h-4')}</button>
-                <button onclick="event.stopPropagation();endLecture()" title="End call" class="w-9 h-9 rounded-full bg-red-500 text-white flex items-center justify-center flex-shrink-0">${Icon('phoneHangup','w-4 h-4')}</button>
-              </div>
-              <div class="call-min-actions flex items-center border-t border-gray-100">
-                <button onclick="event.stopPropagation();openCallNotes()" title="Notes" class="flex-1 py-2.5 flex items-center justify-center text-gray-600" style="border-right:1px solid rgba(0,0,0,0.06);">${Icon('edit','w-4 h-4')}</button>
-                <button onclick="event.stopPropagation();openLectureAddPeople()" title="Add to call" class="flex-1 py-2.5 flex items-center justify-center text-gray-600">${Icon('plus','w-4 h-4')}</button>
-              </div>
-            </div>`;
-        }
         function updateLectureInlinePanel(){
           const t = document.getElementById('lecture-inline-timer');
           if (t) t.textContent = formatCallTime(liveLectureState.seconds);
@@ -10986,9 +7977,9 @@ try {
           const list = document.getElementById('lectureAddList');
           if (!modal || !list) return;
           modal.classList.remove('hidden');
-          list.innerHTML = '<div class="text-sm text-gray-400 text-center py-6">Loading space members...</div>';
+          list.innerHTML = '<div class="text-sm text-gray-400 text-center py-6">Loading students...</div>';
           const ids = lectureAddCandidateIds();
-          if (!ids.length) { list.innerHTML = '<div class="text-sm text-gray-400 text-center py-6">No one else has joined this space yet.</div>'; return; }
+          if (!ids.length) { list.innerHTML = '<div class="text-sm text-gray-400 text-center py-6">No one else has joined this course yet.</div>'; return; }
           let profiles = {};
           const sb = getSupabaseClient();
           try {
@@ -11019,7 +8010,7 @@ try {
           const l = (cls.lectures || []).find(x => x.id === liveLectureState.lectureId) || { id: liveLectureState.lectureId, title: 'Live session' };
           const callerName = (profileData && profileData.name) || 'Someone';
           broadcastLectureRingToUser(uid, { classId: cls.id, className: cls.name, lecture: { id: l.id, title: l.title, date: l.date, time: l.time }, callerName, callerPhoto: (profileData && profileData.photo) || null });
-          try { sendPushTo(uid, { title: `${callerName} added you to a space call in ${cls.name}`, body: l.title || 'Live session', tag: 'lecture-' + l.id, data: { kind: 'lecture', classId: cls.id, lectureId: l.id } }); } catch (e) {}
+          try { sendPushTo(uid, { title: `${callerName} added you to a live session in ${cls.name}`, body: l.title || 'Live session', tag: 'lecture-' + l.id, data: { kind: 'lecture', classId: cls.id, lectureId: l.id } }); } catch (e) {}
           lectureAddRinged.add(uid);
           const btn = document.getElementById('lecture-add-btn-' + uid);
           if (btn) { btn.textContent = 'Invited'; btn.disabled = true; btn.style.background = '#9ca3af'; }
@@ -11055,7 +8046,6 @@ try {
             if (isTeacher) queueSaveClassRemote(cls);
             if (isTeacher && recStopPromise) saveLectureRecording(cls, recLectureId, recStopPromise);
           }
-          const wasGuest = guestLectureMode;
           guestLectureMode = false;
           if (typeof meetingChatTeardown === 'function') meetingChatTeardown();
           liveLectureState = { classId: null, lectureId: null, connected: false, seconds: 0, muted: false, camOff: false, handRaised: false, view: 'grid', screenSharing: false };
@@ -11077,9 +8067,7 @@ try {
           pendingAutoOpenAttachmentId = null;
           lectureSmoothSwap(() => {
             if (cls && cls.virtualCourseId) { currentCourseId = cls.virtualCourseId; openOverlay('courseDetail'); return; }
-            if (wasGuest) { closeOverlay(); return; }
-            classDetailTab = 'stream';
-            openOverlay('classDetail');
+            closeOverlay();
           });
         }
 
@@ -12196,7 +9184,7 @@ try {
             return `
               <div class="flex-1 flex flex-col items-center justify-center text-white/70 px-8 text-center gap-3">
                 ${Icon('monitor','w-10 h-10')}
-                <div class="text-sm">${lectureIsTeacher() ? 'Present a PDF or PowerPoint to the space' : 'Loading the slides…'}</div>
+                <div class="text-sm">${lectureIsTeacher() ? 'Present a PDF or PowerPoint to the class' : 'Loading the slides…'}</div>
                 ${lectureIsTeacher() ? `<button onclick="toggleLecturePresent()" class="text-sm font-bold px-4 py-2 rounded-full bg-white text-[${NAVY}]">Choose file</button>` : ''}
               </div>`;
           }
@@ -12263,7 +9251,7 @@ try {
               ${isDesktopLecture ? (() => {
                 // Desktop: the same breadcrumb page header as every other Workspace page (class name | page), with the live timer on the right
                 const backFn = (isWhiteboard && isTeacher) ? 'toggleLectureWhiteboard()' : 'minimizeLecture()';
-                const clsName = escapeHtml(String((cls && cls.name) || 'Space'));
+                const clsName = escapeHtml(String((cls && cls.name) || 'Course'));
                 const pageName = view === 'whiteboard' ? 'Whiteboard' : (view === 'slides' ? escapeHtml(String(lectureSlides ? lectureSlides.fileName : 'Present')) : 'Live session');
                 return `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="${backFn}">${clsName}</button><i>|</i><b>${pageName}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;"><span id="lecture-call-timer">${formatCallTime(liveLectureState.seconds)}</span> Live</div></div>`;
               })() : `<div class="cu-vtop lc-vtop">
@@ -12488,7 +9476,7 @@ try {
                     </span>
                   </button>
                   <button onclick="${a.isWhiteboard ? 'wbRemoveAttachment()' : `removeLectureAttachment('${a.id}')`}" title="Remove" class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-gray-400">${Icon('close','w-3.5 h-3.5')}</button>
-                </div>`).join('') : `<div class="text-gray-400 text-sm text-center py-6">Files shared into this space will show up here.</div>`}
+                </div>`).join('') : `<div class="text-gray-400 text-sm text-center py-6">Files shared in this session will show up here.</div>`}
             </div>`;
         }
 
@@ -12532,7 +9520,7 @@ try {
             ${open ? `<div onclick="toggleLectureResourcesPanel()" class="absolute inset-0 z-30" style="background:rgba(10,15,25,0.25);pointer-events:auto;"></div>` : ''}
             <div class="absolute top-0 right-0 bottom-0 z-40 bg-white shadow-lg flex flex-col transition-transform" style="width:min(80vw,300px);transform:translateX(${open ? '0' : '100%'});pointer-events:auto;">
               <div class="flex items-center justify-between px-4 py-3 flex-shrink-0 border-b border-gray-100">
-                <div class="text-sm font-bold text-gray-800">Space Pad</div>
+                <div class="text-sm font-bold text-gray-800">Class Pad</div>
                 <button onclick="toggleLectureResourcesPanel()" title="Close" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 text-gray-600">${Icon('close','w-4 h-4')}</button>
               </div>
               <div class="flex-1 overflow-y-auto p-3">
@@ -12723,24 +9711,20 @@ try {
 
         // ---- Scheduling a future lecture ----
         let scheduleLectureCourseId = null;
-        function openScheduleLectureOverlay(){
-          scheduleLectureCourseId = null;
-          openOverlay('scheduleLecture');
-        }
 
         // Back arrow on Schedule Lecture returns to the class the teacher was in (same tab), not
         // the Classroom list
         function scheduleLectureBack(){
           if (scheduleLectureCourseId) { currentCourseId = scheduleLectureCourseId; scheduleLectureCourseId = null; openOverlay('courseDetail'); return; }
-          openOverlay('classDetail');
+          closeOverlay();
         }
 
         function scheduleLectureHTML(){
-          const cls = scheduleLectureCourseId ? courseVirtualClass(scheduleLectureCourseId) : myClasses.find(c => c.id === currentClassId);
+          const cls = scheduleLectureCourseId ? courseVirtualClass(scheduleLectureCourseId) : null;
           return `
             ${overlayHeader('Let\'s schedule', '20px', 'scheduleLectureBack()', null, { right: true, pb: '20px', titleSize: 'text-xl' })}
             <div class="px-5 pb-5 flex-1 overflow-y-auto no-scrollbar">
-              <div class="text-sm text-gray-500 mb-5">Set up an upcoming session for ${cls ? cls.name : 'your space'}; ${scheduleLectureCourseId ? 'students enrolled in this course will see it on the course page and can join when it\'s live.' : 'members will see it in the Stream and can join when it\'s live.'}</div>
+              <div class="text-sm text-gray-500 mb-5">Set up an upcoming session for ${cls ? cls.name : 'your course'}; ${scheduleLectureCourseId ? 'students enrolled in this course will see it on the course page and can join when it\'s live.' : 'members will see it in the Stream and can join when it\'s live.'}</div>
               <label class="text-xs font-semibold text-gray-500 mb-1 block">Session title</label>
               <input type="text" id="lecture-title-input" placeholder="e.g. Chapter 4: Market Structures" class="w-full bg-gray-100 border border-gray-300 rounded-2xl px-4 py-3 text-sm mb-4">
               <div class="grid grid-cols-2 gap-3 mb-6">
@@ -12761,7 +9745,7 @@ try {
         }
 
         function submitScheduleLecture(){
-          const cls = scheduleLectureCourseId ? courseVirtualClass(scheduleLectureCourseId) : myClasses.find(c => c.id === currentClassId);
+          const cls = scheduleLectureCourseId ? courseVirtualClass(scheduleLectureCourseId) : null;
           if (!cls) return;
           const title = document.getElementById('lecture-title-input').value.trim();
           const dateTyped = document.getElementById('lecture-date-input').value;
@@ -12776,9 +9760,7 @@ try {
           queueSaveClassRemote(cls);
           ensureNotificationPermission();
           notifyClassOfScheduledLecture(cls, lecture);
-          if (cls.virtualCourseId) { currentCourseId = cls.virtualCourseId; scheduleLectureCourseId = null; openOverlay('courseDetail'); return; }
-          classDetailTab = 'stream';
-          openOverlay('classDetail');
+          if (cls.virtualCourseId) { currentCourseId = cls.virtualCourseId; scheduleLectureCourseId = null; openOverlay('courseDetail'); }
         }
 
         // Scheduling a lecture used to only add it to the Stream silently
@@ -12800,438 +9782,6 @@ try {
           pushInAppNotification('Session scheduled', `${lecture.title}, ${dateLabel} at ${timeLabel}. Members have been notified.`);
         }
 
-        // ---- Classroom notifications tab ----
-        function openClassNotifItem(idx){
-          const n = (window.__classNotifItems || [])[idx];
-          if (!n || typeof showNotifDetail !== 'function') return;
-          showNotifDetail({ icon: n.icon, iconBg: n.iconBg, iconClass: n.iconClass, title: n.title, time: '', body: n.body || '' });
-        }
-        function classNotificationsHTML(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) { setTimeout(closeOverlay, 0); return '<div class="flex-1"></div>'; }
-          const items = [];
-          (cls.lectures || []).forEach(l => {
-            items.push({
-              sortKey: l.status === 'live' ? '0' : ('1' + l.date + l.time),
-              icon: 'video', iconBg: 'bg-blue-50', iconClass: 'text-[' + NAVY + ']',
-              title: l.status === 'live' ? 'Live session' : 'Upcoming session',
-              body: l.title + (l.status === 'live' ? ' is live now' : ', ' + formatReminderDate(l.date) + ' at ' + formatTime12(l.time))
-            });
-          });
-          (cls.classwork || []).forEach(w => {
-            if (!w.dueRaw) return;
-            items.push({
-              sortKey: '2' + w.dueRaw,
-              icon: 'doc', iconBg: 'bg-amber-50', iconClass: 'text-amber-600',
-              title: classworkTypeLabel(w.type) + ' due',
-              body: w.title + ', due ' + formatReminderDate(w.dueRaw)
-            });
-          });
-          (cls.announcements || []).forEach(a => {
-            items.push({
-              sortKey: '3' + (a.id || ''),
-              icon: 'bell', iconBg: 'bg-emerald-50', iconClass: 'text-emerald-600',
-              title: 'New announcement',
-              body: a.text
-            });
-          });
-          items.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-          window.__classNotifItems = items;
-          return `
-            <div class="flex-1 overflow-y-auto no-scrollbar px-5 pb-8">
-<div style="padding-top:20px;" class="pb-3">
-                <div class="flex items-center justify-start">
-                  <button onclick="overlayGoBack()" class="flex items-center flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
-                  <h1 class="text-xl font-bold font-display grad-text truncate ml-3">Notifications</h1>
-                </div>
-              </div>
-              <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3" style="margin-top:10px;">${escapeHtml(cls.name)}</div>
-              ${items.length ? items.map((n, idx) => `
-                <div class="py-3 flex items-start gap-3 cursor-pointer" style="${idx < items.length - 1 ? 'border-bottom:1px solid rgba(128,128,128,0.18);' : ''}" onclick="openClassNotifItem(${idx})">
-                  <span class="w-10 h-10 rounded-full ${n.iconBg} ${n.iconClass} flex items-center justify-center flex-shrink-0">${NotifIcon(n.icon,'w-5 h-5')}</span>
-                  <div class="min-w-0 flex-1">
-                    <div class="font-semibold text-sm text-gray-800">${escapeHtml(n.title)}</div>
-                    <div class="text-sm text-gray-500 truncate">${escapeHtml(n.body)}</div>
-                  </div>
-                </div>`).join('') : `
-                <div class="flex flex-col items-center text-center py-16">
-                  <div class="w-20 h-20 flex items-center justify-center mb-4 text-[${NAVY}]">${NotifIcon('bellOutline','w-9 h-9')}</div>
-                  <div class="font-bold text-gray-700 mb-1">Nothing new yet</div>
-                  <div class="text-sm text-gray-400 leading-relaxed">Announcements, sessions, and due dates from this space will show up here.</div>
-                </div>`}
-            </div>`;
-        }
-
-        // ---- Classwork tab (assignments/quizzes/polls list) ----
-        function classworkTypeIcon(type){
-          if (type === 'quiz') return 'edit';
-          if (type === 'question') return 'questionBubble';
-          if (type === 'material') return 'file';
-          if (type === 'poll') return 'chart';
-          return 'doc'; 
-        }
-
-        function myClassworkUserId(){
-          return (typeof _cachedAuthUser !== 'undefined' && _cachedAuthUser) ? _cachedAuthUser.id : null;
-        }
-
-        function classworkSubmissionsMap(w){
-          if (!w.submissions) w.submissions = {};
-          return w.submissions;
-        }
-        function myClassworkSubmission(w){
-          const uid = myClassworkUserId();
-          return uid ? (classworkSubmissionsMap(w)[uid] || null) : null;
-        }
-        function classworkQuizSubmissionsMap(w){
-          if (!w.quizSubmissions) w.quizSubmissions = {};
-          return w.quizSubmissions;
-        }
-        function myClassworkQuizSubmission(w){
-          const uid = myClassworkUserId();
-          return uid ? (classworkQuizSubmissionsMap(w)[uid] || null) : null;
-        }
-        function classworkSubmitterName(cls, studentId){
-          const s = (cls.students || []).find(s => s.id === studentId);
-          return (s && s.name) || 'Member';
-        }
-
-        function classworkStatusBadge(w, isTeacher){
-          if (w.type === 'quiz') {
-            if (isTeacher) {
-              const n = Object.keys(classworkQuizSubmissionsMap(w)).length;
-              return `<span class="text-[10px] font-bold uppercase whitespace-nowrap ${n ? 'text-green-700' : 'text-gray-500'}">${n} submitted</span>`;
-            }
-            const mine = myClassworkQuizSubmission(w);
-            return mine
-              ? `<span class="text-[10px] font-bold uppercase whitespace-nowrap text-green-700">Score: ${mine.autoScore}/${mine.total}</span>`
-              : `<span class="text-[10px] font-bold uppercase whitespace-nowrap text-gray-500">Not attempted</span>`;
-          }
-          if (w.type === 'material') return '';
-          if (w.type === 'poll') {
-            return w.myVote !== null
-              ? `<span class="text-[10px] font-bold uppercase whitespace-nowrap text-sky-700">Voted</span>`
-              : `<span class="text-[10px] font-bold uppercase whitespace-nowrap text-gray-500">Not voted</span>`;
-          }
-          if (isTeacher) {
-            const n = Object.keys(classworkSubmissionsMap(w)).length;
-            return `<span class="text-[10px] font-bold uppercase whitespace-nowrap ${n ? 'text-sky-700' : 'text-gray-500'}">${n} submitted</span>`;
-          }
-          const mine = myClassworkSubmission(w);
-          if (mine && mine.graded) return `<span class="text-[10px] font-bold uppercase whitespace-nowrap text-green-700">Graded: ${mine.score}${w.points ? '/' + w.points : ''}</span>`;
-          if (mine) return `<span class="text-[10px] font-bold uppercase whitespace-nowrap text-sky-700">Turned in</span>`;
-          return `<span class="text-[10px] font-bold uppercase whitespace-nowrap text-gray-500">Not submitted</span>`;
-        }
-
-        // Tasks tab: assigned work first (it is what people act on), study materials after.
-        function classworkMetaLine(w){
-          const kind = classworkTypeLabel(w.type);
-          let detail = '';
-          if (w.type === 'quiz') { const n = (w.questions || []).length; detail = n + (n === 1 ? ' question' : ' questions'); }
-          else if (w.type === 'poll') { const n = (w.options || []).length; detail = n + (n === 1 ? ' choice' : ' choices'); }
-          else if (w.type !== 'material') detail = w.points ? w.points + (w.points === 1 ? ' point' : ' points') : 'Not graded';
-          return [kind, detail, w.due ? 'Due ' + w.due : ''].filter(Boolean).join(', ');
-        }
-
-        // Status shown at the right of a task row: [text, tone] where tone is done, open or idle
-        function classworkStatusChip(w, isTeacher){
-          if (w.type === 'material') return null;
-          if (w.type === 'quiz') {
-            if (isTeacher) { const n = Object.keys(classworkQuizSubmissionsMap(w)).length; return n ? [n + ' taken', 'open'] : ['No attempts yet', 'idle']; }
-            const mine = myClassworkQuizSubmission(w);
-            return mine ? ['Scored ' + mine.autoScore + '/' + mine.total, 'done'] : ['Not taken yet', 'idle'];
-          }
-          if (w.type === 'poll') return w.myVote !== null ? ['You voted', 'open'] : ['Not voted yet', 'idle'];
-          if (isTeacher) { const n = Object.keys(classworkSubmissionsMap(w)).length; return n ? [n + ' handed in', 'open'] : ['None handed in', 'idle']; }
-          const mine = myClassworkSubmission(w);
-          if (mine && mine.graded) return ['Graded ' + mine.score + (w.points ? '/' + w.points : ''), 'done'];
-          if (mine) return ['Handed in', 'open'];
-          return ['Not handed in', 'idle'];
-        }
-
-        function classworkTaskRow(w, isTeacher){
-          const chip = classworkStatusChip(w, isTeacher);
-          const note = w.instructions ? String(w.instructions).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
-          return `
-            <button onclick="openClassworkDetail('${w.id}')" class="tk-row">
-              <span class="tk-main">
-                <b>${escapeHtml(w.title)}</b>
-                <small>${escapeHtml(classworkMetaLine(w))}</small>
-                ${note ? `<span class="tk-note">${escapeHtml(note)}</span>` : ''}
-              </span>
-              ${chip ? `<span class="tk-chip ${chip[1]}">${escapeHtml(chip[0])}</span>` : ''}
-              <span class="op-chev">${opIcon('chev')}</span>
-            </button>`;
-        }
-
-        function classworkSectionHTML(title, count, rowsHTML, emptyTitle, emptySub){
-          return `
-            <section class="tk-sec">
-              <div class="tk-h"><h3>${title}</h3>${count ? `<span>${count}</span>` : ''}</div>
-              ${count ? rowsHTML : `<div class="tk-empty"><b>${emptyTitle}</b><span>${emptySub}</span></div>`}
-            </section>`;
-        }
-
-        function setClassworkFilter(k){
-          window.__cwFilter = k;
-          const cls = myClasses.find(c => c.id === currentClassId); if (!cls) return;
-          const w = document.querySelector('.cw-wrap'); if (w) w.outerHTML = classClassworkTabHTML(cls);
-        }
-        function classClassworkTabHTML(cls){
-          const isTeacher = cls.role === 'teacher';
-          const materials = cls.classwork.filter(w => w.type === 'material');
-          const work = cls.classwork.filter(w => w.type !== 'material');
-          // Same static plus button as the main Classroom page.
-          const createFab = isTeacher ? `
-            <button onclick="openClassworkCreateMenu()" title="Create" class="fixed flex items-center justify-center text-white rounded-2xl z-30" style="right:1.25rem;bottom:calc(1.25rem + env(safe-area-inset-bottom, 0px));width:2.5rem;height:2.5rem;background:rgba(30,144,255,0.85);box-shadow:0 3px 8px rgba(0,0,0,0.22);">${IconBold('plus','w-5 h-5')}</button>` : '';
-          if (isTeacher && !cls.classwork.length) {
-            return `
-              <div class="tk-first">
-                <h3>What would you like to post?</h3>
-                <p>Pick a type to get started. You can add more any time with the plus button.</p>
-              </div>
-              <div class="tk-opts">
-                ${classworkCreateMenuOptionRow('doc','Assignment','The class hands in work and you grade it', "openNewAssignmentOverlay()")}
-                ${classworkCreateMenuOptionRow('edit','Quiz','Questions that are marked for you', "openNewQuizOverlay()")}
-                ${classworkCreateMenuOptionRow('questionBubble','Question','Ask the class something to answer', "openNewQuestionOverlay()")}
-                ${classworkCreateMenuOptionRow('chart','Poll','Collect quick votes', "openNewPollOverlay()")}
-                ${classworkCreateMenuOptionRow('file','Material','Share a file or reading, nothing to hand in', "openNewMaterialOverlay()", true)}
-              </div>`;
-          }
-          const f = window.__cwFilter || 'all';
-          const isDone = w => { const c = classworkStatusChip(w, false); return !!(c && c[1] !== 'idle'); };
-          const shown = isTeacher || f === 'all' ? work : work.filter(w => f === 'done' ? isDone(w) : !isDone(w));
-          const pillsHTML = (!isTeacher && work.length) ? `<div class="op-pills" style="margin:4px 0 2px;">${[['all', 'All'], ['todo', 'To do'], ['done', 'Done']].map(([k, l]) => `<button class="op-pill op-tab${f === k ? ' on' : ''}" onclick="setClassworkFilter('${k}')">${l}${k === 'todo' ? ' ' + work.filter(w => !isDone(w)).length : ''}</button>`).join('')}</div>` : '';
-          return `<div class="cw-wrap">
-            ${pillsHTML}
-            ${classworkSectionHTML('Assigned work', shown.length, shown.map(w => classworkTaskRow(w, isTeacher)).join(''),
-              'Nothing assigned yet',
-              isTeacher ? 'Tap + to post an assignment, quiz, question or poll.' : 'When your moderator posts work, it will show up here.')}
-            ${classworkSectionHTML('Study materials', materials.length, materials.map(w => classworkTaskRow(w, isTeacher)).join(''),
-              'No study materials yet',
-              isTeacher ? 'Slides, notes and readings you add will live here.' : "Your moderator hasn't shared any yet.")}
-            ${isTeacher ? `<div style="height:60px;"></div>${createFab}` : ''}</div>`;
-        }
-
-        function openClassworkCreateMenu(){
-          openOverlay('classworkCreateMenu');
-        }
-
-        function classworkCreateMenuOptionRow(icon, label, sub, onclick, isLast){
-          return `
-            <button onclick="${onclick}" class="tk-opt">
-              <span class="tk-ic">${Icon(icon,'w-5 h-5')}</span>
-              <span class="tk-main"><b>${label}</b><small>${sub}</small></span>
-              <span class="tk-go" aria-hidden="true">\u203a</span>
-            </button>`;
-        }
-
-        // Desktop breadcrumb for the task pages: Workspace | Spaces | Space | Tasks | (New task |) page
-        function classworkDeskCrumb(withMenu, last){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const nm = escapeHtml(String((cls && cls.name) || 'Space'));
-          const back = "classDetailTab='classwork'; openOverlay('classDetail')";
-          const pre = "if(typeof wsCloseNotices==='function'&&wsCloseNotices())return;";
-          const out = [['Messaging', pre + "wsExitTo('home')"], ['Spaces', pre + "wsExitTo('spaces')"], [nm, back], ['Tasks', back]];
-          if (withMenu) out.push(['New task', 'openClassworkCreateMenu()']);
-          out.push([escapeHtml(last)]);
-          return out;
-        }
-
-        function classworkCreateMenuHTML(){
-          return `
-            <span class="cw-page" aria-hidden="true" style="display:none;"></span>
-            <div class="flex-1 overflow-y-auto px-5" style="display:flex;flex-direction:column;gap:0;">
-<div class="-mx-5" style="margin-bottom:6px !important;">${overlayHeader('New task', 'var(--top-safe-pad)', "classDetailTab='classwork'; openOverlay('classDetail')", null, { pb: '12px', deskCrumb: classworkDeskCrumb(false, 'New task') })}</div>
-              <div class="tk-first" style="margin-top:0;padding-top:8px;"><p>What would you like to post?</p></div>
-              <div class="tk-opts">
-                ${classworkCreateMenuOptionRow('doc','Assignment','The class hands in work and you grade it', "openNewAssignmentOverlay()")}
-                ${classworkCreateMenuOptionRow('edit','Quiz','Questions that are marked for you', "openNewQuizOverlay()")}
-                ${classworkCreateMenuOptionRow('questionBubble','Question','Ask the class something to answer', "openNewQuestionOverlay()")}
-                ${classworkCreateMenuOptionRow('chart','Poll','Collect quick votes', "openNewPollOverlay()")}
-                ${classworkCreateMenuOptionRow('file','Material','Share a file or reading, nothing to hand in', "openNewMaterialOverlay()", true)}
-              </div>
-            </div>`;
-        }
-
-        let announcementDraft = '';
-        let announcementMenuOpen = false;
-
-        let announcementDraftAttachments = [];
-
-        // ---- New announcement form ----
-        function resetAnnouncementDraftAttachments(){
-          announcementDraftAttachments.forEach(a => { if (a.url) URL.revokeObjectURL(a.url); });
-          announcementDraftAttachments = [];
-        }
-
-        function openNewAnnouncementOverlay(){
-          announcementDraft = '';
-          announcementMenuOpen = false;
-          resetAnnouncementDraftAttachments();
-          openOverlay('newAnnouncement');
-        }
-
-        function toggleAnnouncementMenu(){
-          announcementMenuOpen = !announcementMenuOpen;
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = newAnnouncementHTML();
-          attachMenuScrollCloser(ov ? ov.querySelector('.overflow-y-auto') : null, announcementMenuOpen, 'toggleAnnouncementMenu');
-        }
-
-        function discardAnnouncementDraft(){
-          announcementDraft = '';
-          announcementMenuOpen = false;
-          resetAnnouncementDraftAttachments();
-          classDetailTab = 'stream';
-          openOverlay('classDetail');
-        }
-
-        function isImageAttachmentFile(f){
-          if (f && f.type && f.type.indexOf('image/') === 0) return true;
-          return /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test((f && f.name) || '');
-        }
-
-        function handleAnnouncementAttachFile(event){
-          const files = Array.from(event.target.files || []);
-          files.forEach(file => {
-            const id = 'aa' + Date.now() + Math.random().toString(36).slice(2);
-            const url = URL.createObjectURL(file);
-            const entry = { id, name: file.name, file, url, type: file.type, uploading: true };
-            announcementDraftAttachments.push(entry);
-            entry.uploadPromise = uploadClassworkFileToStorage(file, id).then(remoteUrl => {
-              if (!announcementDraftAttachments.includes(entry)) return; 
-              if (remoteUrl) entry.url = remoteUrl; 
-              entry.uploading = false;
-              const strip = document.getElementById('announcement-attach-strip');
-              if (strip) strip.innerHTML = announcementAttachStripHTML();
-            });
-          });
-          event.target.value = '';
-          const strip = document.getElementById('announcement-attach-strip');
-          if (strip) strip.innerHTML = announcementAttachStripHTML();
-        }
-
-        function removeAnnouncementAttachment(id){
-          const a = announcementDraftAttachments.find(x => x.id === id);
-          if (a && a.url) URL.revokeObjectURL(a.url);
-          announcementDraftAttachments = announcementDraftAttachments.filter(x => x.id !== id);
-          const strip = document.getElementById('announcement-attach-strip');
-          if (strip) strip.innerHTML = announcementAttachStripHTML();
-        }
-
-        function announcementAttachStripHTML(){
-          if (!announcementDraftAttachments.length) return '';
-          return `
-            <div class="pill-bleed flex items-center gap-2 overflow-x-auto pb-1">
-              ${announcementDraftAttachments.map(a => `
-                <span class="flex items-center gap-1.5 bg-gray-100 rounded-full pl-1 pr-2 py-1 flex-shrink-0">
-                  <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${isImageAttachmentFile(a) ? `<img alt="Post image" src="${a.url}" class="w-full h-full object-cover">` : Icon('doc','w-3.5 h-3.5')}</span>
-                  <span class="text-xs font-semibold text-gray-700 truncate" style="max-width:140px;">${escapeHtml(a.name)}${a.uploading ? ' (Uploading…)' : ''}</span>
-                  <button onclick="removeAnnouncementAttachment('${a.id}')" class="text-gray-400 flex-shrink-0">${Icon('close','w-3 h-3')}</button>
-                </span>`).join('')}
-            </div>`;
-        }
-
-        // Desktop breadcrumb for the Stream composer: Workspace | Spaces | Space | Announcements | Stream
-        function announcementDeskCrumb(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const nm = escapeHtml(String((cls && cls.name) || 'Space'));
-          const pre = "if(typeof wsCloseNotices==='function'&&wsCloseNotices())return;";
-          return [['Messaging', pre + "wsExitTo('home')"], ['Spaces', pre + "wsExitTo('spaces')"], [nm, 'discardAnnouncementDraft()'], ['Announcements', 'discardAnnouncementDraft()'], ['Stream']];
-        }
-
-        function newAnnouncementHTML(){
-          // Phones keep their original Stream page; the breadcrumb layout below is desktop only
-          if (window.innerWidth < 1100) return newAnnouncementHTMLPhone();
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const canPost = announcementDraft.trim().length > 0;
-          return `
-            <span class="cw-page" aria-hidden="true" style="display:none;"></span>
-            <div class="flex-1 overflow-y-auto px-5 ann-page">
-<div class="-mx-5" style="margin-bottom:6px !important;">${overlayHeader('Stream', 'var(--top-safe-pad)', 'discardAnnouncementDraft()', null, { pb: '12px', deskCrumb: announcementDeskCrumb() })}</div>
-              <div class="nf">
-                ${cls && cls.name ? `<div class="tk-first" style="padding:0;"><p>${escapeHtml(cls.name)}</p></div>` : ''}
-                <textarea id="announcement-text-input" class="nf-in" oninput="announcementDraft=this.value; const b=document.getElementById('announcement-create-btn'); if(b){const c=announcementDraft.trim().length>0; b.disabled=!c; b.classList.toggle('ready',c);}" placeholder="Announce something to your space" rows="6">${announcementDraft}</textarea>
-                <input type="file" id="announcement-attach-input" multiple class="hidden" onchange="handleAnnouncementAttachFile(event)">
-                <button onclick="document.getElementById('announcement-attach-input').click()" class="nf-attach">
-                  ${Icon('paperclip','w-5 h-5')}
-                  <span><b>Add attachment</b><small>A picture or file to go with it (optional)</small></span>
-                </button>
-                <div id="announcement-attach-strip">${announcementAttachStripHTML()}</div>
-              </div>
-            </div>
-            <div class="nf-foot">
-              <button onclick="submitNewAnnouncement()" ${canPost ? '' : 'disabled'} data-why="Write something first, then you can post it." id="announcement-create-btn" class="nf-create${canPost ? ' ready' : ''}">Create</button>
-            </div>`;
-        }
-
-        function newAnnouncementHTMLPhone(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const canPost = announcementDraft.trim().length > 0;
-          return `
-            <div class="flex-1 overflow-y-auto px-5 ann-page" style="padding-top:0;">
-              <div class="ws-hdr ws-hdr-s ws-st-hdr ann-hdr" style="position:relative;">
-                <button type="button" class="ws-circ ws-back" onclick="discardAnnouncementDraft()" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4" stroke="#1e90ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                <div class="ws-st-ht"><b>Stream</b><small>${cls ? escapeHtml(cls.name || '') : ''}</small></div>
-              </div>
-              <textarea id="announcement-text-input" oninput="announcementDraft=this.value; const b=document.getElementById('announcement-create-btn'); if(b){const c=announcementDraft.trim().length>0; b.disabled=!c; b.className='w-full font-semibold py-3 rounded-full '+(c?'text-white':'text-gray-400 bg-gray-100'); b.style.background=c?'linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%)':''; b.style.boxShadow=c?'0 4px 14px rgba(65,105,225,0.35)':'';}" placeholder="Announce something to your space" rows="6" class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-6">${announcementDraft}</textarea>
-              <input type="file" id="announcement-attach-input" multiple class="hidden" onchange="handleAnnouncementAttachFile(event)">
-              <button onclick="document.getElementById('announcement-attach-input').click()" class="flex items-center gap-2 text-sm font-semibold" style="color:${NAVY};">${Icon('paperclip','w-4 h-4')} Add attachment</button>
-              <div id="announcement-attach-strip" class="mt-3">${announcementAttachStripHTML()}</div>
-            </div>
-            <div class="flex-shrink-0 w-full" style="padding:0 1.25rem calc(env(safe-area-inset-bottom, 0px) + 16px);">
-              <button onclick="submitNewAnnouncement()" ${canPost ? '' : 'disabled'} data-why="Write something first, then you can post it." id="announcement-create-btn" class="w-full font-semibold py-3 rounded-full ${canPost ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canPost ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;` : ''}">Create</button>
-            </div>`;
-        }
-
-        function announcementPostingOverlayHTML(){
-          return `
-            <div class="w-full h-full flex flex-col items-center justify-center" style="background:linear-gradient(160deg, #ffffff 0%, #f4f7fc 50%, #ffffff 100%);">
-              <div style="width:46px;height:46px;border-radius:50%;border:3px solid rgba(10,37,64,0.14);border-top-color:${NAVY};animation:classroom-spin .7s linear infinite;"></div>
-              <div class="mt-4 text-sm font-semibold" style="color:${NAVY};">Posting announcement...</div>
-            </div>`;
-        }
-
-        function finalizeNewAnnouncementSubmit(cls, text){
-          const attachments = announcementDraftAttachments.map(a => ({ id: a.id, name: a.name, url: a.url, type: a.type || (a.file ? a.file.type : '') }));
-          cls.announcements.unshift({ id: 'a-' + Date.now(), text, createdAt: Date.now(), comments: [], attachments });
-          queueSaveClassRemote(cls);
-          announcementDraftAttachments = [];
-          classDetailTab = 'stream';
-          openOverlay('classDetail');
-        }
-
-        function submitNewAnnouncement(){
-          if (!requireCompleteProfile()) return;
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const text = (document.getElementById('announcement-text-input') ? document.getElementById('announcement-text-input').value : announcementDraft).trim();
-          if (!cls || !text) return;
-          const pendingUploads = announcementDraftAttachments.filter(a => a.uploading && a.uploadPromise).map(a => a.uploadPromise);
-          if (pendingUploads.length) {
-            const ov = document.getElementById('overlay');
-            if (ov) ov.innerHTML = announcementPostingOverlayHTML();
-            Promise.all(pendingUploads.map(p => p.catch(() => null))).then(() => finalizeNewAnnouncementSubmit(cls, text));
-            return;
-          }
-          finalizeNewAnnouncementSubmit(cls, text);
-        }
-
-        let classworkDraftType = 'assignment';
-        let classworkDraftAttachments = [];
-
-        // ---- New assignment/question/material form ----
-        function resetClassworkDraftAttachments(){
-          classworkDraftAttachments.forEach(a => { if (a.url) URL.revokeObjectURL(a.url); });
-          classworkDraftAttachments = [];
-        }
-
-        function openNewAssignmentOverlay(){ classworkDraftType = 'assignment'; resetClassworkDraftAttachments(); openOverlay('newClasswork'); }
-        function openNewQuestionOverlay(){ classworkDraftType = 'question'; resetClassworkDraftAttachments(); openOverlay('newClasswork'); }
-        function openNewMaterialOverlay(){ classworkDraftType = 'material'; resetClassworkDraftAttachments(); openOverlay('newClasswork'); }
-
-        function openNewClassworkOverlay(){ openNewAssignmentOverlay(); }
-
         function classworkTypeLabel(type){
           if (type === 'quiz') return 'Quiz';
           if (type === 'question') return 'Question';
@@ -13240,1245 +9790,41 @@ try {
           return 'Assignment';
         }
 
-        // Shared bits of the task forms: filled fields, Colmeak labels, Inter text, sentence case throughout
-        function nfReady(el, btnId){
-          const b = document.getElementById(btnId); if (!b) return;
-          const ok = el.value.trim().length > 0;
-          b.disabled = !ok; b.classList.toggle('ready', ok);
-        }
-        function nfDueInput(id){
-          return `<input type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="10" placeholder="DD/MM/YYYY" oninput="this.value=formatTypedDateDigits(this.value)" id="${id}" class="nf-in">`;
-        }
-
-        function newClassworkHTML(){
-          const type = classworkDraftType;
-          const copy = {
-            assignment: { head: 'New assignment', title: 'Assignment title', note: 'What should members do? (optional)', cta: 'Post assignment', files: 'Worksheets or reference files (optional)' },
-            question:   { head: 'New question',   title: 'Your question',    note: 'Add context or hints (optional)',    cta: 'Post question',   files: 'A picture or file to go with it (optional)' },
-            material:   { head: 'New material',   title: 'Material title',   note: 'What is this for? (optional)',        cta: 'Share material',  files: 'Slides, notes, readings or images' },
-          }[type] || { head: 'New task', title: 'Title', note: 'Instructions (optional)', cta: 'Post', files: '' };
-          const scored = type !== 'material';
-          return `
-            <span class="cw-page" aria-hidden="true" style="display:none;"></span>
-            <div class="flex-1 overflow-y-auto px-5">
-<div class="-mx-5" style="margin-bottom:6px !important;">${overlayHeader(copy.head, 'var(--top-safe-pad)', 'openClassworkCreateMenu()', null, { pb: '12px', deskCrumb: classworkDeskCrumb(true, copy.head) })}</div>
-              <div class="nf">
-                <input type="text" id="classwork-title-input" class="nf-in nf-title" placeholder="${copy.title}" autocomplete="off" oninput="nfReady(this,'classwork-create-btn')">
-                <textarea id="classwork-instructions-input" class="nf-in" rows="4" placeholder="${copy.note}"></textarea>
-                ${scored ? `
-                <div class="nf-row">
-                  <div class="nf-f">
-                    <label class="nf-l">Points</label>
-                    <input type="number" inputmode="numeric" id="classwork-points-input" placeholder="100" class="nf-in">
-                    <span class="nf-h">Leave empty for no grade</span>
-                  </div>
-                  <div class="nf-f">
-                    <label class="nf-l">Due date</label>
-                    ${nfDueInput('classwork-due-input')}
-                    ${typedDateHintHTML()}
-                  </div>
-                </div>` : ''}
-                <input type="file" id="classwork-attach-input" multiple class="hidden" onchange="handleClassworkAttachFile(event)">
-                <button onclick="document.getElementById('classwork-attach-input').click()" class="nf-attach">
-                  ${Icon('paperclip','w-5 h-5')}
-                  <span><b>Add files</b><small>${copy.files}</small></span>
-                </button>
-                <div id="classwork-attach-strip">${classworkAttachStripHTML()}</div>
-              </div>
-            </div>
-            <div class="nf-foot">
-              <button onclick="submitNewClasswork()" id="classwork-create-btn" class="nf-create" data-why="Fill in the first field to continue." disabled>${copy.cta}</button>
-            </div>`;
-        }
-
-        function handleClassworkAttachFile(event){
-          const files = Array.from(event.target.files || []);
-          files.forEach(file => {
-            const id = 'ca' + Date.now() + Math.random().toString(36).slice(2);
-            const url = URL.createObjectURL(file);
-            const entry = { id, name: file.name, file, url, uploading: true };
-            classworkDraftAttachments.push(entry);
-            uploadClassworkFileToStorage(file, id).then(remoteUrl => {
-              if (!classworkDraftAttachments.includes(entry)) return; 
-              if (remoteUrl) entry.url = remoteUrl; 
-              entry.uploading = false;
-              const strip = document.getElementById('classwork-attach-strip');
-              if (strip) strip.innerHTML = classworkAttachStripHTML();
-            });
-          });
-          event.target.value = '';
-          const strip = document.getElementById('classwork-attach-strip');
-          if (strip) strip.innerHTML = classworkAttachStripHTML();
-        }
-
-        function removeClassworkAttachment(id){
-          const a = classworkDraftAttachments.find(x => x.id === id);
-          if (a && a.url) URL.revokeObjectURL(a.url);
-          classworkDraftAttachments = classworkDraftAttachments.filter(x => x.id !== id);
-          const strip = document.getElementById('classwork-attach-strip');
-          if (strip) strip.innerHTML = classworkAttachStripHTML();
-        }
-
-        function classworkAttachStripHTML(){
-          if (!classworkDraftAttachments.length) return '';
-          return `
-            <div class="flex items-center gap-2 overflow-x-auto pb-1">
-              ${classworkDraftAttachments.map(a => `
-                <span class="flex items-center gap-1.5 bg-gray-100 rounded-full pl-1 pr-2 py-1 flex-shrink-0">
-                  <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center text-gray-600 flex-shrink-0">${Icon('doc','w-3.5 h-3.5')}</span>
-                  <span class="text-xs font-semibold text-gray-700 truncate" style="max-width:140px;">${escapeHtml(a.name)}${a.uploading ? ' (Uploading…)' : ''}</span>
-                  <button onclick="removeClassworkAttachment('${a.id}')" class="text-gray-400 flex-shrink-0">${Icon('close','w-3 h-3')}</button>
-                </span>`).join('')}
-            </div>`;
-        }
-
-        function submitNewClasswork(){
-          if (!requireCompleteProfile()) return;
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const title = (document.getElementById('classwork-title-input') || {}).value.trim();
-          if (!cls || !title) return;
-          if (classworkDraftAttachments.some(a => a.uploading)) { openAppAlertModal('Still uploading -- give it a moment and try again.'); return; }
-          const instructions = (document.getElementById('classwork-instructions-input') || {}).value.trim();
-          const pointsInput = document.getElementById('classwork-points-input');
-          const points = pointsInput ? pointsInput.value.trim() : '';
-          const dueTyped = (document.getElementById('classwork-due-input') || {}).value || '';
-          const dueParsed = parseTypedDateDDMMYYYY(dueTyped);
-          if (dueTyped.trim() && (dueParsed.error || !dueParsed.iso)) { openAppAlertModal(dueParsed.error || 'Please enter the due date as DD/MM/YYYY.'); return; }
-          const due = dueParsed.iso;
-          cls.classwork.unshift({
-            id: 'w-' + Date.now(), type: classworkDraftType, title, instructions, points,
-            due: due ? formatDueDate(due) : '', dueRaw: due || '',
-            submissions: {},
-            attachments: classworkDraftAttachments.map(a => ({ id: a.id, name: a.name, url: a.url }))
-          });
-          queueSaveClassRemote(cls);
-          classworkDraftAttachments = []; 
-          if (due) ensureNotificationPermission();
-          classDetailTab = 'classwork';
-          openOverlay('classDetail');
-        }
-
-        function formatDueDate(iso){
-          const d = new Date(iso + 'T00:00:00');
-          return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-        }
-
-        let quizQuestionCounter = 0;
-
         // ---- New quiz (classwork) builder ----
-        function openNewQuizOverlay(){
-          quizQuestionCounter = 0;
-          openOverlay('newQuiz');
-        }
 
-        function quizQuestionBlockHTML(n, q){
-          const opts = q && q.options && q.options.length ? q.options : ['', '', '', ''];
-          const right = q && Number.isInteger(q.correct) ? q.correct : 0;
-          const ea = v => escapeHtml(String(v || '')).replace(/"/g, '&quot;');
-          return `
-            <div class="quiz-question-block nf-card" data-qindex="${n}">
-              <div class="nf-card-h">
-                <b>Question ${n + 1}</b>
-                <button onclick="removeQuizQuestionBlock(this)" class="nf-x" aria-label="Remove question">${Icon('close','w-4 h-4')}</button>
-              </div>
-              <input type="text" class="quiz-q-text nf-in nf-title" placeholder="Type the question" autocomplete="off" value="${ea(q && q.text)}">
-              <div class="nf-h" style="margin:2px 0 0;">${q && q.correct === null ? '<b style="color:#d97706;">The file did not say which answer is right. Tap the circle beside the right one.</b>' : 'Fill in the answers, then tap the circle beside the right one.'}</div>
-              <div style="display:flex;flex-direction:column;gap:10px;">
-                ${opts.map((o, i) => `
-                  <label class="nf-opt">
-                    <input type="radio" name="quiz-correct-${n}" value="${i}" class="quiz-q-correct" ${i === right ? 'checked' : ''}>
-                    <input type="text" class="quiz-q-option nf-in" placeholder="Answer ${i + 1}" autocomplete="off" value="${ea(o)}">
-                  </label>`).join('')}
-              </div>
-            </div>`;
-        }
 
         // ---- Space quiz: import questions from a Word, PDF or text file (same reader as course quizzes) ----
-        function pickSpaceQuizFile(){ const el = document.getElementById('space-quiz-file'); if (el) { el.value = ''; el.click(); } }
-        async function handleSpaceQuizFile(e){
-          const file = e.target.files && e.target.files[0]; if (!file) return;
-          const st = document.getElementById('space-quiz-import-status');
-          const say = t => { if (st) st.innerHTML = t; };
-          say('<span class="cx-btn-spin dk"></span>Reading ' + escapeHtml(file.name) + '...');
-          let text = '';
-          try { text = await courseFileToText(file); }
-          catch (err) { say(''); openAppAlertModal(err && err.message === 'old-doc' ? 'This is an old Word file (.doc). Open it in Word and save it as .docx, then upload it again.' : "We couldn't read that file. Try a Word (.docx), PDF or text file."); return; }
-          let qs = courseParseQuestions(text);
-          const add = list => {
-            const box = document.getElementById('quiz-questions-container'); if (!box) return;
-            const blocks = [...box.querySelectorAll('.quiz-question-block')];
-            if (blocks.length === 1 && !blocks[0].querySelector('.quiz-q-text').value.trim()) blocks[0].remove();
-            list.forEach(q => { quizQuestionCounter++; box.insertAdjacentHTML('beforeend', quizQuestionBlockHTML(box.children.length, q)); });
-            renumberSpaceQuizBlocks();
-            const unsure = list.filter(q => q.correct === null).length;
-            say(`<b>${list.length} question${list.length === 1 ? '' : 's'} added</b> from ${escapeHtml(file.name)}${unsure ? `, ${unsure} need the right answer picked` : ''}`);
-            spaceQuizBankHint();
-          };
-          if (qs.length) { add(qs); return; }
-          say('');
-          openAppConfirmModal('Let Stittch read it?', "We couldn't find numbered questions in this file. Logoligi can read it in any layout. This counts as one of your uploads into questions.", 'Read with AI', async () => {
-            say('<span class="cx-btn-spin dk"></span>Stittch is reading your file...');
-            try { qs = await courseAiParseQuestions(text); } catch (err) { qs = []; }
-            if (qs.length) add(qs); else { say(''); openAppAlertModal("We couldn't find any questions in that file."); }
-          });
-        }
-        function renumberSpaceQuizBlocks(){
-          document.querySelectorAll('#quiz-questions-container .quiz-question-block').forEach((b, i) => {
-            const h = b.querySelector('.nf-card-h b'); if (h) h.textContent = 'Question ' + (i + 1);
-            b.querySelectorAll('.quiz-q-correct').forEach(r => { r.name = 'quiz-correct-blk' + i; });
-          });
-        }
-        function spaceQuizBankHint(){
-          const n = document.querySelectorAll('#quiz-questions-container .quiz-question-block').length;
-          const el = document.getElementById('space-quiz-bank-hint'); if (el) el.textContent = `Leave empty to give everyone all ${n} question${n === 1 ? '' : 's'}`;
-        }
-
-        function addQuizQuestionBlock(){
-          quizQuestionCounter++;
-          const container = document.getElementById('quiz-questions-container');
-          if (container) { container.insertAdjacentHTML('beforeend', quizQuestionBlockHTML(container.children.length)); renumberSpaceQuizBlocks(); spaceQuizBankHint(); }
-        }
-
-        function removeQuizQuestionBlock(btn){
-          const block = btn.closest('.quiz-question-block');
-          const container = document.getElementById('quiz-questions-container');
-          if (block && container && container.children.length > 1) { block.remove(); renumberSpaceQuizBlocks(); spaceQuizBankHint(); }
-        }
-
-        function newQuizHTML(){
-          return `
-            <span class="cw-page" aria-hidden="true" style="display:none;"></span>
-            <div class="flex-1 overflow-y-auto px-5">
-<div class="-mx-5" style="margin-bottom:6px !important;">${overlayHeader('New quiz', 'var(--top-safe-pad)', 'openClassworkCreateMenu()', null, { pb: '12px', deskCrumb: classworkDeskCrumb(true, 'New quiz') })}</div>
-              <div class="nf">
-                <input type="text" id="quiz-title-input" class="nf-in nf-title" placeholder="Quiz title" autocomplete="off">
-                <textarea id="quiz-instructions-input" class="nf-in" rows="3" placeholder="Anything members should know first? (optional)"></textarea>
-                <div class="nf-row">
-                  <div class="nf-f">
-                    <label class="nf-l">Points</label>
-                    <input type="number" inputmode="numeric" id="quiz-points-input" placeholder="e.g. 100" class="nf-in">
-                    <span class="nf-h">Leave empty for no grade</span>
-                  </div>
-                  <div class="nf-f">
-                    <label class="nf-l">Due date</label>
-                    ${nfDueInput('quiz-due-input')}
-                    ${typedDateHintHTML()}
-                  </div>
-                </div>
-                <div class="nf-row">
-                  <div class="nf-f">
-                    <label class="nf-l">Time limit (minutes)</label>
-                    <input type="number" inputmode="numeric" id="quiz-time-input" placeholder="e.g. 15" class="nf-in">
-                    <span class="nf-h">Leave empty for no time limit</span>
-                  </div>
-                  <div class="nf-f">
-                    <label class="nf-l">Pass mark (%)</label>
-                    <input type="number" inputmode="numeric" id="quiz-pass-input" placeholder="e.g. 50" class="nf-in">
-                    <span class="nf-h">Leave empty for no pass mark</span>
-                  </div>
-                </div>
-                <div class="nf-f">
-                  <label class="nf-l">Questions per member</label>
-                  <input type="number" inputmode="numeric" id="quiz-random-input" placeholder="All questions" class="nf-in">
-                  <span class="nf-h" id="space-quiz-bank-hint">Fewer than your total gives each member a different random mix. Leave empty to give everyone all of them</span>
-                </div>
-                <div class="nf-sec"><h3>Questions</h3></div>
-                <div class="cqi-imp" style="margin:0 0 14px;"><div class="row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><span><b>Import from a file</b><small>Upload a Word, PDF or text file of questions. Stittch reads them and fills in the quiz for you.</small></span></div>
-                  <input type="file" id="space-quiz-file" class="hidden" accept=".docx,.pdf,.txt" onchange="handleSpaceQuizFile(event)">
-                  <button type="button" class="cqi-up" onclick="pickSpaceQuizFile()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Upload a file</button>
-                  <button type="button" class="cqi-help" onclick="openCourseQuizFormatHelp()">How should my file look?</button>
-                  <div id="space-quiz-import-status" class="sq-imp-st"></div></div>
-                <div id="quiz-questions-container">${quizQuestionBlockHTML(0)}</div>
-                <button onclick="addQuizQuestionBlock()" class="nf-add">${Icon('plus','w-4 h-4')} Add another question</button>
-              </div>
-            </div>
-            <div class="nf-foot">
-              <button onclick="submitNewQuiz()" class="nf-create ready">Post quiz</button>
-            </div>`;
-        }
-
-        function submitNewQuiz(){
-          if (!requireCompleteProfile()) return;
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const title = (document.getElementById('quiz-title-input') || {}).value.trim();
-          if (!cls || !title) { openAppAlertModal('Give the quiz a title first.'); return; }
-          const instructions = (document.getElementById('quiz-instructions-input') || {}).value.trim();
-          const points = (document.getElementById('quiz-points-input') || {}).value.trim();
-          const dueTyped = (document.getElementById('quiz-due-input') || {}).value || '';
-          const dueParsed = parseTypedDateDDMMYYYY(dueTyped);
-          if (dueTyped.trim() && (dueParsed.error || !dueParsed.iso)) { openAppAlertModal(dueParsed.error || 'Please enter the due date as DD/MM/YYYY.'); return; }
-          const due = dueParsed.iso;
-          const blocks = Array.from(document.querySelectorAll('#quiz-questions-container .quiz-question-block'));
-          const questions = [];
-          for (const block of blocks) {
-            const text = block.querySelector('.quiz-q-text').value.trim();
-            const options = Array.from(block.querySelectorAll('.quiz-q-option')).map(i => i.value.trim());
-            const correctRadio = block.querySelector('.quiz-q-correct:checked');
-            const correct = correctRadio ? parseInt(correctRadio.value, 10) : 0;
-            if (text && options.every(o => o)) questions.push({ text, options, correct });
-          }
-          if (!questions.length) { openAppAlertModal('Add at least one complete question: the question and all its answers.'); return; }
-          if (questions.length < blocks.length) { openAppAlertModal(`${blocks.length - questions.length} question${blocks.length - questions.length === 1 ? ' is' : 's are'} missing the question or an answer. Fill them in or remove them.`); return; }
-          const num = id => parseInt((document.getElementById(id) || {}).value, 10) || 0;
-          const timeLimit = Math.max(0, Math.min(600, num('quiz-time-input')));
-          const passMark = Math.max(0, Math.min(100, num('quiz-pass-input')));
-          const rc = num('quiz-random-input');
-          const randomCount = rc > 0 && rc < questions.length ? rc : 0;
-          cls.classwork.unshift({
-            id: 'w-' + Date.now(), type: 'quiz', title, instructions, points,
-            due: due ? formatDueDate(due) : '', dueRaw: due || '',
-            questions, quizSubmissions: {},
-            ...(timeLimit ? { timeLimit } : {}), ...(passMark ? { passMark } : {}), ...(randomCount ? { randomCount } : {})
-          });
-          queueSaveClassRemote(cls);
-          if (due) ensureNotificationPermission();
-          classDetailTab = 'classwork';
-          openOverlay('classDetail');
-        }
-
-        let pollOptionCounter = 0;
 
         // ---- New poll builder ----
-        function openNewPollOverlay(){
-          pollOptionCounter = 0;
-          openOverlay('newPoll');
-        }
-
-        function pollOptionRowHTML(n){
-          return `
-            <div class="poll-option-row nf-opt">
-              <input type="text" class="poll-option-input nf-in" placeholder="Choice ${n + 1}" autocomplete="off">
-              <button onclick="removePollOptionRow(this)" class="nf-x" aria-label="Remove choice">${Icon('close','w-4 h-4')}</button>
-            </div>`;
-        }
-
-        function addPollOptionRow(){
-          pollOptionCounter++;
-          const container = document.getElementById('poll-options-container');
-          if (container) container.insertAdjacentHTML('beforeend', pollOptionRowHTML(pollOptionCounter));
-        }
-
-        function removePollOptionRow(btn){
-          const row = btn.closest('.poll-option-row');
-          const container = document.getElementById('poll-options-container');
-          if (row && container && container.children.length > 2) row.remove();
-        }
-
-        function newPollHTML(){
-          return `
-            <span class="cw-page" aria-hidden="true" style="display:none;"></span>
-            <div class="flex-1 overflow-y-auto px-5">
-<div class="-mx-5" style="margin-bottom:6px !important;">${overlayHeader('New poll', 'var(--top-safe-pad)', 'openClassworkCreateMenu()', null, { pb: '12px', deskCrumb: classworkDeskCrumb(true, 'New poll') })}</div>
-              <div class="nf">
-                <input type="text" id="poll-title-input" class="nf-in nf-title" placeholder="What do you want to ask?" autocomplete="off">
-                <div class="nf-sec"><h3>Choices</h3><span class="nf-h" style="margin:0;">Add at least two</span></div>
-                <div id="poll-options-container" style="display:flex;flex-direction:column;gap:10px;">${pollOptionRowHTML(0)}${pollOptionRowHTML(1)}</div>
-                <button onclick="addPollOptionRow()" class="nf-add">${Icon('plus','w-4 h-4')} Add a choice</button>
-              </div>
-            </div>
-            <div class="nf-foot">
-              <button onclick="submitNewPoll()" class="nf-create ready">Post poll</button>
-            </div>`;
-        }
-
-        function submitNewPoll(){
-          if (!requireCompleteProfile()) return;
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const title = (document.getElementById('poll-title-input') || {}).value.trim();
-          if (!cls || !title) { openAppAlertModal('Ask the class something first.'); return; }
-          const optionTexts = Array.from(document.querySelectorAll('#poll-options-container .poll-option-input'))
-            .map(i => i.value.trim()).filter(Boolean);
-          if (optionTexts.length < 2) { openAppAlertModal('Add at least 2 choices.'); return; }
-          cls.classwork.unshift({
-            id: 'w-' + Date.now(), type: 'poll', title, instructions: '',
-            options: optionTexts.map(text => ({ text, votes: 0 })),
-            myVote: null
-          });
-          queueSaveClassRemote(cls);
-          classDetailTab = 'classwork';
-          openOverlay('classDetail');
-        }
-
-        let currentClassworkId = null;
 
         // ---- Classwork detail (view/submit/grade) ----
-        function openClassworkDetail(id){
-          if (id !== currentClassworkId && courseQuizLeaveGuard(function(){ openClassworkDetail(id); })) return;
-          currentClassworkId = id;
-          classworkDetailMenuOpen = false;
-          openOverlay('classworkDetail');
-        }
-
-        function currentClasswork(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return null;
-          return cls.classwork.find(w => w.id === currentClassworkId) || null;
-        }
-
-        let classworkDetailMenuOpen = false;
-
-        function toggleClassworkDetailMenu(){
-          classworkDetailMenuOpen = !classworkDetailMenuOpen;
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = classworkDetailHTML();
-          attachMenuScrollCloser(ov ? ov.querySelector('.overflow-y-auto') : null, classworkDetailMenuOpen, 'toggleClassworkDetailMenu');
-        }
-
-        function deleteCurrentClasswork(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const w = currentClasswork();
-          if (!cls || !w) return;
-          cls.classwork = cls.classwork.filter(x => x.id !== w.id);
-          classworkDetailMenuOpen = false;
-          classDetailTab = 'classwork';
-          openOverlay('classDetail');
-        }
-
-        function classworkDetailHTML(){
-          const w = currentClasswork();
-          if (!w) { setTimeout(() => { classDetailTab = 'classwork'; openOverlay('classDetail'); }, 0); return '<div class="flex-1"></div>'; }
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const isTeacher = cls && cls.role === 'teacher';
-          if (!isTeacher && w.type === 'quiz' && (w.questions || []).length && !myClassworkQuizSubmission(w)) {
-            const secs = (parseInt(w.timeLimit, 10) || 0) * 60;
-            if (!secs || spaceQuizDeadline(w.id) > 0) return spaceQuizTakeHTML(w);
-          }
-          if (!isTeacher && w.type === 'quiz' && myClassworkQuizSubmission(w)) return spaceQuizResultHTML(w, myClassworkQuizSubmission(w));
-          return `
-            <span class="cw-page" aria-hidden="true" style="display:none;"></span>
-            <div class="flex-1 flex flex-col overflow-hidden">
-              <div class="flex-1 overflow-y-auto px-5 pb-8">
-<div class="-mx-5">
-              ${(() => {
-                // Desktop: the same breadcrumb header as the other Workspace pages (Workspace | Spaces | Space | Tasks | Type)
-                const nm = escapeHtml(String((cls && cls.name) || 'Space'));
-                const back = "classDetailTab='classwork'; openOverlay('classDetail')";
-                const crumbBtn = (t, fn) => `<button type="button" onclick="${fn}">${t}</button>`;
-                const menu = isTeacher ? `<button type="button" onclick="toggleClassworkDetailMenu()" class="ws-circ ws-more" aria-label="More options" style="margin-left:auto;">${Icon('menuBars','w-5 h-5')}</button>${classworkDetailMenuOpen ? classMenuSheetHTML('toggleClassworkDetailMenu', [{ onclick: 'deleteCurrentClasswork()', icon: 'trash', label: 'Delete', cls: 'text-red-500' }]) : ''}` : '';
-                return `<div class="cw-dhdr ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb">${crumbBtn('Messaging', "if(typeof wsCloseNotices==='function'&&wsCloseNotices())return;wsExitTo('home')")}<i>|</i>${crumbBtn('Spaces', "if(typeof wsCloseNotices==='function'&&wsCloseNotices())return;wsExitTo('spaces')")}<i>|</i>${crumbBtn(nm, back)}<i>|</i>${crumbBtn('Tasks', back)}<i>|</i><b>${classworkTypeLabel(w.type)}</b></div>${menu}</div>`;
-              })()}
-              <div class="cw-mhdr">
-              ${isTeacher ? `<div class="w-full px-5 relative" style="padding-top:var(--top-safe-pad);padding-bottom:20px;">
-                <div class="flex items-center justify-between">
-                  <button onclick="classDetailTab='classwork'; openOverlay('classDetail')" class="w-8 h-8 flex items-center justify-center flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
-                  <h1 class="text-base font-bold font-display grad-text truncate" style="flex:1 1 0;min-width:0;margin:0 12px;text-align:left;">${classworkTypeLabel(w.type)}</h1>
-                  ${hdrIconsHTML([['trash', 'Delete', 'deleteCurrentClasswork()']])}
-                  ${classworkDetailMenuOpen ? classMenuSheetHTML('toggleClassworkDetailMenu', [{ onclick: 'deleteCurrentClasswork()', icon: 'trash', label: 'Delete', cls: 'text-red-500' }]) : ''}
-                </div>
-              </div>` : overlayHeader(classworkTypeLabel(w.type), 'var(--top-safe-pad)', "classDetailTab='classwork'; openOverlay('classDetail')", null, { center: true, pb: '20px' })}
-              </div>
-</div>
-                <div class="text-xl font-bold text-gray-800 mb-1">${escapeHtml(w.title)}</div>
-                <div class="text-xs text-gray-400 mb-4 flex items-center gap-2 flex-wrap">
-                  ${w.type === 'quiz' ? (isTeacher ? w.questions.length : spaceQuizIdx(w).length) + ' questions' + (isTeacher && w.randomCount ? ', ' + w.randomCount + ' per member' : '') + (w.timeLimit ? ', ' + w.timeLimit + ' min' : '') + (w.passMark ? ', pass ' + w.passMark + '%' : '') : w.type === 'poll' ? w.options.length + ' options' : (w.points ? w.points + ' points' : 'Unscored')}
-                  ${w.due ? ', Due ' + w.due : ''}
-                </div>
-                ${w.instructions ? `<div class="mb-5 text-sm text-gray-700 leading-relaxed">${w.instructions}</div>` : ''}
-                ${(w.attachments && w.attachments.length) ? `
-                <div class="pill-bleed flex items-center gap-2 overflow-x-auto pb-1 mb-5">
-                  ${w.attachments.map(a => `
-                    <button onclick="openClassworkFile('${escapeHtml(a.url)}')" title="Open ${escapeHtml(a.name)}" class="flex items-center gap-1.5 bg-white rounded-full pl-1 pr-3 py-1 flex-shrink-0 shadow-sm">
-                      <span class="w-6 h-6 flex items-center justify-center text-[${NAVY}] flex-shrink-0">${Icon('doc','w-3.5 h-3.5')}</span>
-                      <span class="text-xs font-semibold text-gray-700 truncate" style="max-width:140px;">${escapeHtml(a.name)}</span>
-                    </button>`).join('')}
-                </div>` : ''}
-                ${w.type === 'quiz' ? classworkQuizDetailHTML(w) : w.type === 'poll' ? classworkPollDetailHTML(w) : classworkAssignmentDetailHTML(w)}
-              </div>
-            </div>`;
-        }
 
         // ---- Assignment submission + grading ----
-        function classworkAssignmentDetailHTML(w){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const isTeacher = cls && cls.role === 'teacher';
-
-          if (isTeacher) {
-            const subs = classworkSubmissionsMap(w);
-            const studentIds = Object.keys(subs);
-            if (!studentIds.length) {
-              return `
-                <div class="flex flex-col items-center text-center py-10">
-                  <div class="w-20 h-20 flex items-center justify-center mb-4 text-[${NAVY}]">${Icon('doc','w-9 h-9')}</div>
-                  <div class="font-bold text-gray-700 mb-1">No submissions yet</div>
-                  <div class="text-sm text-gray-400 leading-relaxed">You'll be able to grade each member's work here once they turn it in.</div>
-                </div>`;
-            }
-            return studentIds.map(sid => {
-              const sub = subs[sid];
-              const name = classworkSubmitterName(cls, sid);
-              const pts = parseFloat(w.points) || 0;
-              return cxqCardHTML({ title: escapeHtml(name), sub: `Turned in ${escapeHtml(sub.submittedAt)}${sub.graded ? ', graded' : ', not graded yet'}`,
-                right: sub.graded ? escapeHtml(String(sub.score)) + (pts ? '<i>/' + pts + '</i>' : '') : '',
-                note: `<span>Their work</span><div class="whitespace-pre-wrap" style="margin-bottom:12px;">${escapeHtml(sub.text)}</div>
-                  <div class="cxq-grade"><input type="number" id="classwork-score-input-${sid}" value="${sub.score !== null && sub.score !== undefined ? sub.score : ''}" placeholder="Score" class="cxq-in bg-transparent"><em>${pts ? 'out of ' + pts : 'points'}</em></div>
-                  <textarea id="classwork-remark-input-${sid}" placeholder="Feedback (optional)" rows="2" class="cxq-in bg-transparent">${sub.remark || ''}</textarea>
-                  <button onclick="saveClassworkGrade('${w.id}','${sid}')" class="cxq-save">${sub.graded ? 'Update grade' : 'Save grade'}</button>` });
-            }).join('');
-          }
-
-          const mine = myClassworkSubmission(w);
-          const submissionSection = mine ? `
-            <div class="py-2 mb-4">
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2">Your submission: ${mine.submittedAt}</div>
-              <div class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">${escapeHtml(mine.text)}</div>
-            </div>
-            ${mine.graded ? '' : `<button onclick="unsubmitClasswork('${w.id}')" class="text-xs font-semibold text-gray-400 mb-5">Unsubmit &amp; edit</button>`}
-          ` : `
-            <div class="py-2 mb-5">
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2">Your work</div>
-              <textarea id="classwork-submission-input" placeholder="Type your answer here..." rows="5" class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-3"></textarea>
-              <button onclick="submitClassworkAssignment('${w.id}')" class="w-full text-white font-semibold py-2.5 rounded-2xl" style="background:rgba(30,144,255,0.55);">Turn in</button>
-            </div>
-          `;
-          const pts = parseFloat(w.points) || 0, sc = mine ? parseFloat(mine.score) : NaN;
-          const gradeSummary = (mine && mine.graded) ? cxqCardHTML({ title: 'Graded', sub: 'Your teacher marked this work',
-              right: escapeHtml(String(mine.score)) + (pts ? '<i>/' + pts + '</i>' : ''),
-              cells: [[escapeHtml(String(mine.score)) + (pts ? '/' + pts : ''), 'Score'], [pts && !isNaN(sc) ? Math.round(sc / pts * 100) + '%' : '—', 'Percent'], [escapeHtml(String(mine.submittedAt || '—').split(',')[0]), 'Turned in']],
-              note: mine.remark ? `<span>Feedback</span>${mine.remark}` : '' })
-            : mine ? cxqCardHTML({ title: 'Handed in', sub: 'Waiting for your teacher to grade it', cells: [[escapeHtml(String(mine.submittedAt || '—').split(',')[0]), 'Turned in'], [pts ? String(pts) : '—', 'Points'], [escapeHtml(w.due || '—'), 'Due']] }) : '';
-          return (mine && mine.graded ? gradeSummary + submissionSection : submissionSection + gradeSummary);
-        }
-
-        function submitClassworkAssignment(id){
-          const w = currentClasswork();
-          if (!w || w.id !== id) return;
-          const uid = myClassworkUserId();
-          if (!uid) return;
-          const input = document.getElementById('classwork-submission-input');
-          const text = input ? input.value.trim() : '';
-          if (!text) { openAppAlertModal('Write something before turning it in.'); return; }
-          const now = new Date();
-          const submittedAt = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-          classworkSubmissionsMap(w)[uid] = { text, submittedAt, score: null, remark: '', graded: false };
-          document.getElementById('overlay').innerHTML = classworkDetailHTML();
-          classSubmissionRpc('submit_classwork_assignment', { p_class_id: currentClassId, p_work_id: w.id, p_text: text, p_submitted_at: submittedAt });
-        }
-
-        function unsubmitClasswork(id){
-          const w = currentClasswork();
-          if (!w || w.id !== id) return;
-          const uid = myClassworkUserId();
-          if (!uid) return;
-          delete classworkSubmissionsMap(w)[uid];
-          document.getElementById('overlay').innerHTML = classworkDetailHTML();
-          classSubmissionRpc('unsubmit_classwork', { p_class_id: currentClassId, p_work_id: w.id });
-        }
-
-        function saveClassworkGrade(id, studentId){
-          const w = currentClasswork();
-          if (!w || w.id !== id) return;
-          const sub = classworkSubmissionsMap(w)[studentId];
-          if (!sub) return;
-          const scoreInput = document.getElementById('classwork-score-input-' + studentId);
-          const remarkInput = document.getElementById('classwork-remark-input-' + studentId);
-          const scoreVal = scoreInput ? scoreInput.value.trim() : '';
-          if (scoreVal === '') { openAppAlertModal('Enter a score first.'); return; }
-          sub.score = scoreVal;
-          sub.remark = remarkInput ? remarkInput.value.trim() : '';
-          sub.graded = true;
-          document.getElementById('overlay').innerHTML = classworkDetailHTML();
-          classSubmissionRpc('grade_classwork', { p_class_id: currentClassId, p_work_id: w.id, p_student_id: studentId, p_score: String(sub.score), p_remark: sub.remark || '' });
-        }
 
         // ---- Quiz classwork submission + remarks ----
-        function classworkQuizDetailHTML(w){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const isTeacher = cls && cls.role === 'teacher';
 
-          const myQuizSub = myClassworkQuizSubmission(w);
-          if (isTeacher) {
-            const subs = classworkQuizSubmissionsMap(w);
-            const studentIds = Object.keys(subs);
-            if (!studentIds.length) {
-              return `
-                <div class="flex flex-col items-center text-center py-10">
-                  <div class="w-20 h-20 flex items-center justify-center mb-4 text-[${NAVY}]">${Icon('edit','w-9 h-9')}</div>
-                  <div class="font-bold text-gray-700 mb-1">No submissions yet</div>
-                  <div class="text-sm text-gray-400 leading-relaxed">Scores will show up here once a member takes this quiz.</div>
-                </div>`;
-            }
-            return studentIds.map(sid => {
-              const sub = subs[sid];
-              const name = classworkSubmitterName(cls, sid);
-              const pc = sub.total ? Math.round(sub.autoScore / sub.total * 100) : 0;
-              const pm = parseInt(w.passMark, 10) || 0, ok = !pm || pc >= pm;
-              return cxqCardHTML({ title: escapeHtml(name), sub: `${pm ? (ok ? 'Passed' : 'Not passed') + ', ' : ''}submitted ${escapeHtml(sub.submittedAt)}`,
-                right: pc + '%', rightCls: pm ? (ok ? 'ok' : 'no') : '',
-                cells: [[sub.autoScore + '/' + sub.total, 'Right'], [pm ? pm + '%' : '—', 'Pass mark'], [w.points ? Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : '—', 'Points']],
-                note: `<textarea id="quiz-remark-input-${sid}" placeholder="Add a remark (optional)" rows="2" class="cxq-in bg-transparent">${sub.remark || ''}</textarea><button onclick="saveQuizRemark('${w.id}','${sid}')" class="cxq-save">Save remark</button>` });
-            }).join('');
-          }
-
-          if (!myQuizSub) {
-            const idxs = spaceQuizIdx(w);
-            const secs = (parseInt(w.timeLimit, 10) || 0) * 60;
-            const end = secs ? spaceQuizDeadline(w.id) : 0;
-            if (secs && !end) return cxqCardHTML({ title: 'This quiz is timed', sub: 'You get one try. The clock starts when you tap Start and keeps running if you leave. When time runs out, it is handed in by itself.',
-              right: cxIcon('clock', 26, 2.2), rightCls: 'icn',
-              cells: [[courseMinutesLabel(secs / 60), 'Time limit'], [String(idxs.length), idxs.length === 1 ? 'Question' : 'Questions'], [w.passMark ? w.passMark + '%' : '—', w.passMark ? 'To pass' : 'No pass mark']],
-              act: `<button onclick="startSpaceQuiz('${w.id}')" class="act">Start quiz</button>` });
-            if (secs && Date.now() >= end) setTimeout(() => spaceQuizTimeUp(w.id), 50);
-            else if (secs) setTimeout(spaceQuizClockRun, 0);
-            const left = end ? Math.max(0, Math.ceil((end - Date.now()) / 1000)) : 0;
-            return `
-              ${end ? `<div class="cxq-timer ${left <= 60 ? 'low' : ''}" id="cwq-timer" data-end="${end}" data-work="${w.id}">${cxIcon('clock', 16, 2.4)}<b>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b><span>left</span></div>` : ''}
-              ${!secs ? `<div class="cwq-note">You get one try${w.randomCount ? '. Your questions were picked at random from a bigger set' : ''}.</div>` : ''}
-              <div class="space-y-4 mb-5">
-                ${idxs.map((qi, k) => { const q = w.questions[qi]; return `
-                  <div class="py-2">
-                    <div class="text-sm font-semibold text-gray-800 mb-3">${k + 1}. ${escapeHtml(q.text)}</div>
-                    <div class="space-y-2">
-                      ${q.options.map((opt, oi) => `
-                        <label class="flex items-center gap-2.5 text-sm text-gray-700">
-                          <input type="radio" name="quiz-take-${qi}" value="${oi}" class="quiz-take-answer flex-shrink-0" data-qindex="${qi}">
-                          ${escapeHtml(opt)}
-                        </label>`).join('')}
-                    </div>
-                  </div>`; }).join('')}
-              </div>
-              <button onclick="submitClassworkQuiz('${w.id}')" class="ink-btn w-full text-white font-semibold py-3 rounded-2xl">Submit Quiz</button>
-            `;
-          }
-          const sub = myQuizSub;
-          const remarkSection = sub.remark ? `
-            <div class="py-2">
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2">Remark / feedback</div>
-              <div class="text-sm text-gray-700 leading-relaxed">${sub.remark}</div>
-            </div>` : '';
-          return `
-            ${(() => {
-              const pc = sub.total ? Math.round(sub.autoScore / sub.total * 100) : 0;
-              const pm = parseInt(w.passMark, 10) || 0, ok = !pm || pc >= pm;
-              return cxqCardHTML({ title: pm ? (ok ? 'You passed' : 'Not passed') : 'Quiz done', sub: `${sub.autoScore} of ${sub.total} right, submitted ${escapeHtml(sub.submittedAt)}`,
-                right: pc + '%', rightCls: pm ? (ok ? 'ok' : 'no') : '',
-                cells: [[sub.autoScore + '/' + sub.total, 'Right'], [pm ? pm + '%' : '—', pm ? 'Pass mark' : 'No pass mark'], [w.points ? Math.round((sub.autoScore / sub.total) * w.points) + '/' + w.points : '—', 'Points']] });
-            })()}
-            <div class="space-y-3 mb-5">
-              ${w.questions.map((q, qi) => {
-                const yourAnswer = sub.answers[qi];
-                if (yourAnswer === null || yourAnswer === undefined) return '';   // not one of this member's questions
-                const num = sub.answers.slice(0, qi + 1).filter(a => a !== null && a !== undefined).length;
-                const correct = yourAnswer === q.correct;
-                return `
-                <div class="py-2">
-                  <div class="flex items-start gap-2 mb-2">
-                    <span class="flex-shrink-0 mt-0.5 ${correct ? 'text-emerald-600' : 'text-red-500'}">${Icon(correct ? 'check' : 'close', 'w-4 h-4')}</span>
-                    <div class="text-sm font-semibold text-gray-800">${num}. ${escapeHtml(q.text)}</div>
-                  </div>
-                  <div class="text-xs text-gray-500 ml-6">Your answer: ${yourAnswer >= 0 ? escapeHtml(q.options[yourAnswer] || '') : '(no answer, time ran out)'}</div>
-                  ${!correct ? `<div class="text-xs text-emerald-600 ml-6 mt-0.5">Correct answer: ${escapeHtml(q.options[q.correct] || '')}</div>` : ''}
-                </div>`;
-              }).join('')}
-            </div>
-            ${remarkSection}`;
-        }
-
-        // Answers line up with every question in the quiz: null = not one of this member's questions (question bank),
-        // -1 = shown but not answered before time ran out. The server marks only the questions the member was given.
-        function submitClassworkQuiz(id, timeUp){
-          const w = currentClasswork();
-          if (!w || w.id !== id) return;
-          const uid = myClassworkUserId();
-          if (!uid) return;
-          if (myClassworkQuizSubmission(w)) return;
-          const shown = new Set(spaceQuizIdx(w));
-          const answers = w.questions.map((q, qi) => {
-            if (!shown.has(qi)) return null;
-            const st = (window.__sqAns && window.__sqAns[w.id]) || {};
-            if (st[qi] !== undefined) return st[qi];
-            const checked = document.querySelector(`.quiz-take-answer[data-qindex="${qi}"]:checked`);
-            return checked ? parseInt(checked.value, 10) : -1;
-          });
-          if (!timeUp && answers.some(a => a === -1)) { openAppAlertModal('Answer every question before submitting.'); return; }
-          try { localStorage.removeItem(spaceQuizClockKey(w.id)); } catch(e){}
-          try { delete window.__sqIdx[w.id]; } catch(e){}
-          const autoScore = answers.reduce((sum, a, qi) => sum + (a !== null && a === w.questions[qi].correct ? 1 : 0), 0);
-          const now = new Date();
-          const quizSubmittedAt = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-          classworkQuizSubmissionsMap(w)[uid] = { answers, total: shown.size, autoScore, submittedAt: quizSubmittedAt, remark: '' };
-          document.getElementById('overlay').innerHTML = classworkDetailHTML();
-          classSubmissionRpc('submit_classwork_quiz', { p_class_id: currentClassId, p_work_id: w.id, p_answers: answers, p_submitted_at: quizSubmittedAt });
-        }
 
         // ---- Space quiz: question bank, time limit ----
-        function spaceQuizIdx(w){ return courseQuizQIdx({ id: w.id, questions: w.questions || [], randomCount: w.randomCount }, myClassworkUserId()); }
-        function spaceQuizClockKey(wid){ return 'stx-sqclock-' + (myClassworkUserId() || 'guest') + '-' + wid; }
-        function spaceQuizDeadline(wid){ try { const v = parseInt(localStorage.getItem(spaceQuizClockKey(wid)), 10); return v > 0 ? v : 0; } catch(e){ return 0; } }
-        function startSpaceQuiz(wid){
-          const w = currentClasswork(); if (!w || w.id !== wid) return;
-          stitchQuizLoading('Loading quiz', () => {
-            const w2 = currentClasswork(); if (!w2 || w2.id !== wid) return;
-            try { localStorage.setItem(spaceQuizClockKey(wid), String(Date.now() + (parseInt(w2.timeLimit, 10) || 0) * 60000)); } catch(e){}
-            document.getElementById('overlay').innerHTML = classworkDetailHTML();
-          });
-        }
-        function spaceQuizTimeUp(wid){
-          const w = currentClasswork(); if (!w || w.id !== wid || myClassworkQuizSubmission(w)) return;
-          let quit = false; try { quit = !!localStorage.getItem(spaceQuizQuitKey(wid)); localStorage.removeItem(spaceQuizQuitKey(wid)); } catch (e) {}
-          submitClassworkQuiz(wid, true);
-          openAppAlertModal(quit ? 'Your quiz ended when you left it. It was handed in with the answers you had picked.' : "Time's up. Your quiz was handed in with the answers you had picked.");
-        }
-        let spaceQuizClockIv = null;
-        function spaceQuizClockRun(){
-          if (spaceQuizClockIv) return;
-          spaceQuizClockIv = setInterval(() => {
-            const el = document.getElementById('cwq-timer');
-            if (!el) { clearInterval(spaceQuizClockIv); spaceQuizClockIv = null; return; }
-            const left = Math.max(0, Math.ceil((parseInt(el.dataset.end, 10) - Date.now()) / 1000));
-            const t = el.querySelector('b'); if (t) t.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-            el.classList.toggle('low', left <= 60);
-            if (left <= 0) { clearInterval(spaceQuizClockIv); spaceQuizClockIv = null; spaceQuizTimeUp(el.dataset.work); }
-          }, 500);
-        }
 
-        function saveQuizRemark(id, studentId){
-          const w = currentClasswork();
-          if (!w || w.id !== id) return;
-          const sub = classworkQuizSubmissionsMap(w)[studentId];
-          if (!sub) return;
-          const input = document.getElementById('quiz-remark-input-' + studentId);
-          sub.remark = input ? input.value.trim() : '';
-          document.getElementById('overlay').innerHTML = classworkDetailHTML();
-          classSubmissionRpc('remark_classwork_quiz', { p_class_id: currentClassId, p_work_id: w.id, p_student_id: studentId, p_remark: sub.remark });
-        }
 
         // ---- Poll voting ----
-        function classworkPollDetailHTML(w){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const isTeacher = cls && cls.role === 'teacher';
-          const showResults = isTeacher || w.myVote !== null;
-          const totalVotes = w.options.reduce((sum, o) => sum + o.votes, 0);
 
-          if (!showResults) {
-            return `
-              <div class="mb-5" style="display:flex;flex-direction:column;gap:0.5px;">
-                ${w.options.map((o, oi) => `
-                  <label class="flex items-center gap-3 py-3 cursor-pointer">
-                    <input type="radio" name="poll-vote" value="${oi}" class="poll-vote-input flex-shrink-0">
-                    <span class="text-sm text-gray-700">${escapeHtml(o.text)}</span>
-                  </label>`).join('')}
-              </div>
-              <button onclick="submitPollVote('${w.id}')" class="w-full text-white font-semibold py-3 rounded-2xl" style="background:rgba(30,144,255,0.55);">Vote</button>
-            `;
-          }
 
-          return `
-            <div class="space-y-3">
-              ${w.options.map((o, oi) => {
-                const pct = totalVotes ? Math.round((o.votes / totalVotes) * 100) : 0;
-                const isMine = w.myVote === oi;
-                return `
-                <div class="py-2">
-                  <div class="flex items-center justify-between mb-2">
-                    <div class="text-sm font-semibold text-gray-800">${escapeHtml(o.text)}${isMine ? ` <span class="text-[10px] font-bold uppercase text-sky-600">Your vote</span>` : ''}</div>
-                    <div class="text-xs text-gray-400 flex-shrink-0">${pct}%</div>
-                  </div>
-                  <div class="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-                    <div class="h-2 rounded-full" style="width:${pct}%;background:rgba(30,144,255,0.55);"></div>
-                  </div>
-                </div>`;
-              }).join('')}
-            </div>
-            <div class="text-xs text-gray-400 mt-3">${totalVotes} vote${totalVotes === 1 ? '' : 's'}</div>
-          `;
-        }
-
-        function submitPollVote(id){
-          const w = currentClasswork();
-          if (!w || w.id !== id) return;
-          const checked = document.querySelector('.poll-vote-input:checked');
-          if (!checked) { openAppAlertModal('Pick an option before voting.'); return; }
-          const oi = parseInt(checked.value, 10);
-          w.options[oi].votes++;
-          w.myVote = oi;
-          document.getElementById('overlay').innerHTML = classworkDetailHTML();
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (cls) queueSaveClassRemote(cls);
-        }
-
-        // Students who join, get approved or pay go into cls.members straight away,
-        // but only show in cls.students (the People tab roster) once the teacher confirms.
-        function classRosterList(cls){
-          const knownIds = new Set((cls.students || []).map(s => s.id).filter(Boolean));
-          const roster = (cls.students || []).map((s, i) => Object.assign({}, s, { _studentIndex: i }));
-          (cls.members || []).forEach(id => {
-            if (!id || id === cls.teacherId || knownIds.has(id)) return;
-            const profile = classStudentProfiles[id];
-            roster.push({
-              id,
-              name: (profile && profile.name) || 'Member',
-              bio: (profile && profile.bio) || '',
-              email: '',
-              enrolled: true,
-              _studentIndex: -1,
-            });
-          });
-          return roster;
-        }
 
         // ---- Class People tab (roster + co-teacher invites) ----
-        function classPeopleTabHTML(cls){
-          try { setTimeout(() => loadClassStudentProfiles(cls), 0); } catch (e) {}
-          const coTeachers = cls.coTeachers || [];
-          const isTeacher = cls.role === 'teacher';
-          const hasReq = !!(isTeacher && cls.joinPolicy === 'approved' && cls.pendingRequests && cls.pendingRequests.length);
-          const rosterN = classRosterList(cls).length;
-          const tabBtn = (k, label, on) => `<button type="button" data-people-tab="${k}" onclick="classPeopleTab(this,'${k}')" class="filter-pill flex-shrink-0 ${on ? 'on' : ''}">${label}</button>`;
-          return `
-            <div class="people-tabs-root">
-            <div class="pill-bleed flex gap-2 overflow-x-auto no-scrollbar pb-1" style="margin-bottom:12px;">
-              ${tabBtn('mods', 'Moderators ' + (1 + (isTeacher ? coTeachers.length : 0)), true)}${tabBtn('members', 'Members ' + rosterN, false)}${hasReq ? tabBtn('reqs', 'Requests ' + cls.pendingRequests.length, false) : ''}
-            </div>
-            <div data-people-panel="mods">
-            ${isTeacher ? `<div class="flex justify-end mb-2"><button onclick="openInviteCoTeacherOverlay()" class="filter-pill nowrap-pill justify-center" style="padding-left:20px;padding-right:20px;">${Icon('personPlus','w-4 h-4')} Invite</button></div>` : ''}
-            <div class="border-t border-gray-100 mb-5">
-              <div class="flex items-center gap-4 py-4 ${(isTeacher && coTeachers.length) ? 'border-b border-gray-100' : ''}">
-                <span class="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${classTeacherAvatarHTML(cls,'w-6 h-6')}</span>
-                <div class="min-w-0 flex-1">
-                  <div class="font-semibold text-sm text-gray-800 truncate">${classTeacherDisplayName(cls)}</div>
-                  ${classBioLineHTML(cls.role === 'teacher' ? profileData.bio : (classTeacherProfiles[cls.teacherId] || {}).bio)}
-                </div>
-              </div>
-              ${isTeacher ? coTeachers.map((t, i) => `
-                <div class="flex items-center gap-4 py-4 ${i < coTeachers.length - 1 ? 'border-b border-gray-100' : ''}">
-                  <span class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0">${avFace(String(t.email || '').split('@')[0].replace(/[._-]+/g, ' '), 'user', 'w-6 h-6')}</span>
-                  <div class="min-w-0 flex-1">
-                    <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(t.email)}</div>
-                    <div class="text-xs text-gray-400 mt-0.5">Invite pending</div>
-                  </div>
-                  <button onclick="cancelCoTeacherInvite('${cls.id}', ${i})" class="text-xs font-semibold text-gray-400 flex-shrink-0">Cancel</button>
-                </div>`).join('') : ''}
-            </div>
-            </div>
-            ${hasReq ? `
-              <div data-people-panel="reqs" style="display:none;">
-              <div class="border-t border-gray-100 mb-5">
-                ${cls.pendingRequests.map((r, i) => `
-                  <div class="flex items-center gap-4 py-4 ${i < cls.pendingRequests.length - 1 ? 'border-b border-gray-100' : ''}">
-                    <span class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${avatarMediaHTML(r.photo, 'user', 'w-6 h-6', r.name || r.username)}</span>
-                    <div class="min-w-0 flex-1">
-                      <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(r.name || 'Unnamed')}</div>
-                      ${r.username ? `<div class="text-xs text-gray-400 mt-0.5 truncate">@${escapeHtml(r.username)}</div>` : ''}
-                    </div>
-                    <div class="flex items-center gap-1.5 flex-shrink-0">
-                      <button onclick="denyClassJoinRequest('${cls.id}', '${r.userId}')" aria-label="Deny" class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-white" style="border:1.5px solid #d1d5db;color:#6b7280;">${IconBold('close','w-3.5 h-3.5')}</button>
-                      <button onclick="approveClassJoinRequest('${cls.id}', '${r.userId}')" aria-label="Approve" class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-white" style="border:1.5px solid ${ROYAL};color:${ROYAL};">${IconBold('check','w-3.5 h-3.5')}</button>
-                    </div>
-                  </div>`).join('')}
-              </div>
-              </div>` : ''}
-            <div data-people-panel="members" style="display:none;">
-            ${(isTeacher && rosterN) ? `<div class="flex justify-end mb-2"><button onclick="openInviteStudentsOverlay()" class="filter-pill nowrap-pill justify-center" style="padding-left:20px;padding-right:20px;">${Icon('personPlus','w-4 h-4')} Invite</button></div>` : ''}
-            <div class="border-t border-gray-100">
-              ${(() => {
-                const roster = classRosterList(cls);
-                if (!roster.length) {
-                  return isTeacher ? `
-                <div class="flex flex-col items-center text-center" style="padding:28px 0 20px;">
-                  <div class="text-sm text-gray-400 mb-4">No other members yet. Share the space code or invite people.</div>
-                  <button onclick="openInviteStudentsOverlay()" class="filter-pill nowrap-pill justify-center" style="padding-left:28px;padding-right:28px;">${Icon('personPlus','w-4 h-4')} Invite</button>
-                </div>` : `
-                <div class="flex flex-col items-center text-center" style="padding:28px 0 20px;">
-                  <div class="text-sm text-gray-400">No other members yet.</div>
-                </div>`;
-                }
-                return roster.map((s, i) => {
-                const canMsg = isTeacher && s.id && !s.pending;
-                return `
-                <div ${canMsg ? `onclick="openClassMsgFromPeople('${s.id}')" role="button" tabindex="0" style="cursor:pointer;-webkit-tap-highlight-color:rgba(0,0,0,0.05);"` : ''} class="flex items-center gap-4 py-4 ${i < roster.length - 1 ? 'border-b border-gray-100' : ''}">
-                  <span class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden">${classStudentAvatarHTML(s,'w-6 h-6')}</span>
-                  <div class="min-w-0 flex-1">
-                    <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(s.name)}</div>
-                    ${classBioLineHTML(s.bio || (s.id && classStudentProfiles[s.id] && classStudentProfiles[s.id].bio))}
-                    ${s.pending
-                      ? `<div class="text-xs text-gray-400 mt-0.5">Invite pending</div>`
-                      : (s.enrolled
-                        ? `<div class="text-xs font-semibold mt-0.5" style="color:${NAVY};">${cls.paymentEnabled ? 'Enrolled &middot; paid entrance' : 'Enrolled'}</div>`
-                        : `<div class="text-xs text-gray-400 mt-0.5 truncate">${s.email}</div>`)}
-                  </div>
-                  ${(isTeacher && s.pending) ? `<button onclick="cancelStudentInvite('${cls.id}', ${s._studentIndex})" class="text-xs font-semibold text-gray-400 flex-shrink-0">Cancel</button>` : ''}
-                  ${canMsg ? `<span class="flex-shrink-0 text-gray-300">${Icon('comment','w-5 h-5')}</span>` : ''}
-                </div>`;}).join('');
-              })()}
-            </div>
-            </div>
-            </div>`;
+
+        // ---- An old space link (?joinClass=CODE). Spaces are gone: classes and groups are Collaborations now ----
+        function openOldSpaceLink(){
+          switchTab(3);
+          if (typeof inboxFilterTab === 'function') inboxFilterTab('collaborations');
+          if (typeof pushInAppNotification === 'function') pushInAppNotification('Spaces are now Collaborations', 'Ask for a collaboration link to join.');
         }
-        function classPeopleTab(btn, key){
-          const root = btn.closest('.people-tabs-root');
-          if (!root) return;
-          root.querySelectorAll('[data-people-tab]').forEach(b => b.classList.toggle('on', b === btn));
-          root.querySelectorAll('[data-people-panel]').forEach(p => { p.style.display = (p.getAttribute('data-people-panel') === key) ? '' : 'none'; });
-        }
-
-        let inviteCoTeacherDraft = '';
-
-        function openInviteCoTeacherOverlay(){
-          inviteCoTeacherDraft = '';
-          openOverlay('inviteCoTeacher');
-        }
-
-        function inviteCoTeacherHTML(){
-          const canInvite = inviteCoTeacherDraft.trim().length > 0;
-          return `
-            <div class="flex-1 flex flex-col min-h-0">
-            <div class="flex-1 overflow-y-auto px-5 pb-4">
-<div class="-mx-5 cx-hdr-w">${overlayHeader('Invite co-moderator', 'var(--top-safe-pad)', 'backToClassDetailPeople()', null, { right: true, pb: '20px', titleSize: 'text-xl' })}</div>
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Enter email address</label>
-              <input type="email" id="coteacher-email-input" value="${escapeHtml(inviteCoTeacherDraft)}" oninput="inviteCoTeacherDraft=this.value; const b=document.getElementById('coteacher-submit-btn'); if(b){const c=inviteCoTeacherDraft.trim().length>0; b.disabled=!c; b.className='font-display w-full font-semibold text-sm py-3 rounded-2xl '+(c?'text-white':'text-gray-400 bg-gray-100'); b.style.background=c?'linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%)':''; b.style.boxShadow=c?'0 4px 14px rgba(65,105,225,0.35)':'';}" placeholder="e.g. teacher@example.com" class="w-full bg-gray-100 border-2 border-gray-300 rounded-2xl px-4 py-3 text-sm mb-2">
-              <div class="text-xs text-gray-400 leading-relaxed mb-4">They'll be added as a co-moderator for this space once invited.</div>
-            </div>
-            <div class="flex-shrink-0 px-5" style="padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);">
-              <button id="coteacher-submit-btn" onclick="submitInviteCoTeacher()" ${canInvite ? '' : 'disabled'} data-why="Enter their email to send the invite." class="font-display w-full font-semibold text-sm py-3 rounded-2xl ${canInvite ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canInvite ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;` : ''}">Invite</button>
-            </div>
-          </div>`;
-        }
-
-        function submitInviteCoTeacher(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          const input = document.getElementById('coteacher-email-input');
-          const email = (input ? input.value : inviteCoTeacherDraft).trim();
-          if (!email) return;
-          if (!cls.coTeachers) cls.coTeachers = [];
-          if (cls.coTeachers.some(t => t.email.toLowerCase() === email.toLowerCase())) {
-            openAppAlertModal(`${email} has already been invited.`);
-            return;
-          }
-          cls.coTeachers.push({ email });
-          queueSaveClassRemote(cls);
-          backToClassDetailPeople();
-        }
-
-        function cancelCoTeacherInvite(classId, index){
-          const cls = myClasses.find(c => c.id === classId);
-          if (!cls || !cls.coTeachers) return;
-          cls.coTeachers.splice(index, 1);
-          queueSaveClassRemote(cls);
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = classDetailHTML();
-        }
-
-        async function approveClassJoinRequest(classId, studentId){
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          const { error } = await sb.rpc('approve_class_join_request', { p_class_id: classId, p_student_id: studentId });
-          if (error) { openAppAlertModal("Couldn't approve that request. Please try again."); return; }
-          const cls = myClasses.find(c => c.id === classId);
-          if (cls) {
-            const req = (cls.pendingRequests || []).find(r => r.userId === studentId);
-            cls.pendingRequests = (cls.pendingRequests || []).filter(r => r.userId !== studentId);
-            if (req) cls.students.push({ id: studentId, name: req.name || '', email: '' });
-            if (!cls.members.includes(studentId)) cls.members.push(studentId);
-          }
-          // Tell the student right now, so their Spaces list updates without reopening the app
-          try {
-            if (typeof notifyUserRemote === 'function') {
-              notifyUserRemote(studentId, {
-                type: 'class_join_approved',
-                title: (cls && cls.name) || 'Your request was approved',
-                message: `You're in! Your request to join ${(cls && cls.name) || 'the space'} was approved.`,
-                metadata: { classId },
-              });
-            }
-          } catch (e) {}
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = classDetailHTML();
-        }
-
-        // Moderator takes a member out of the space. Tries the remove_class_member function first,
-        // then falls back to updating the members list directly (the owner of the space may do that)
-        async function removeClassMember(classId, studentId){
-          const cls = myClasses.find(c => c.id === classId);
-          if (!cls || cls.role !== 'teacher' || !studentId || studentId === cls.teacherId) return;
-          const sb = getSupabaseClient();
-          if (!sb) { openAppAlertModal("You're offline. Please try again when you're connected."); return; }
-          const nextMembers = (cls.members || []).filter(id => id !== studentId);
-          let ok = false;
-          try {
-            const { error } = await sb.rpc('remove_class_member', { p_class_id: classId, p_student_id: studentId });
-            ok = !error;
-          } catch (e) {}
-          if (!ok) {
-            try {
-              const { data, error } = await sb.from(CLASSES_TABLE).update({ members: nextMembers }).eq('id', classId).select('id');
-              ok = !error && Array.isArray(data) && data.length > 0;
-            } catch (e) {}
-          }
-          if (!ok) { openAppAlertModal("Couldn't remove that member. Please try again."); return; }
-          cls.members = nextMembers;
-          cls.students = (cls.students || []).filter(st => st.id !== studentId);
-          try { queueSaveClassRemote(cls); } catch (e) {}
-          try {
-            if (typeof notifyUserRemote === 'function') {
-              notifyUserRemote(studentId, {
-                type: 'class_member_removed',
-                title: cls.name || 'Removed from a space',
-                message: `You were removed from ${cls.name || 'the space'} by a moderator.`,
-                metadata: { classId },
-              });
-            }
-          } catch (e) {}
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = classDetailHTML();
-        }
-
-        async function denyClassJoinRequest(classId, studentId){
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          const { error } = await sb.rpc('deny_class_join_request', { p_class_id: classId, p_student_id: studentId });
-          if (error) { openAppAlertModal("Couldn't update that request. Please try again."); return; }
-          const cls = myClasses.find(c => c.id === classId);
-          if (cls) cls.pendingRequests = (cls.pendingRequests || []).filter(r => r.userId !== studentId);
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = classDetailHTML();
-        }
-
-        // ---- Edit class (teacher): name, section, subject, description, photo ----
-        let editClassDraft = null;
-        function openEditClass(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls || cls.role !== 'teacher') return;
-          editClassDraft = { id: cls.id, name: cls.name || '', section: cls.section || '', subject: cls.subject || '', description: cls.description || '' };
-          openOverlay('editClass');
-        }
-        function editClassHTML(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls || cls.role !== 'teacher') { setTimeout(closeOverlay, 0); return '<div class="flex-1"></div>'; }
-          if (!editClassDraft || editClassDraft.id !== cls.id) editClassDraft = { id: cls.id, name: cls.name || '', section: cls.section || '', subject: cls.subject || '', description: cls.description || '' };
-          const d = editClassDraft;
-          return `
-            <div class="flex-1 overflow-y-auto no-scrollbar">
-            ${overlayHeader('Edit space', '20px', "openOverlay('classDetail')", null, { right: true, titleSize: 'text-xl' })}
-            <div class="px-5" style="padding-top:20px;padding-bottom:40px;">
-              <div class="flex flex-col items-center mb-6">
-                <button onclick="triggerClassPhotoUpload('editClass')" class="relative w-24 h-24 rounded-3xl overflow-hidden mb-2" style="${cls.photo ? `background-image:url('${cls.photo}');background-size:cover;background-position:center;` : classCardBackgroundStyle(cls)}">
-                  ${cls.photo ? '' : `<div class="w-full h-full flex items-center justify-center text-white">${Icon('bookOutline','w-9 h-9')}</div>`}
-                  <div class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white shadow flex items-center justify-center text-[${NAVY}]" style="margin:4px;">${Icon('camera','w-4 h-4')}</div>
-                </button>
-                <button onclick="triggerClassPhotoUpload('editClass')" class="text-sm font-semibold" style="color:${NAVY};">Change space photo</button>
-              </div>
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Space Name (required)</label>
-              <input type="text" id="edit-class-name" value="${escapeHtml(d.name)}" oninput="editClassDraft.name=this.value" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-4">
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Section</label>
-              <input type="text" id="edit-class-section" value="${escapeHtml(d.section)}" oninput="editClassDraft.section=this.value" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-4">
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Subject</label>
-              <input type="text" id="edit-class-subject" value="${escapeHtml(d.subject)}" oninput="editClassDraft.subject=this.value" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-4">
-              <label class="text-xs font-semibold text-gray-500 mb-1 block">Description</label>
-              <textarea id="edit-class-description" rows="4" oninput="editClassDraft.description=this.value" placeholder="What's this space about?" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-5 resize-none">${escapeHtml(d.description)}</textarea>
-              <button id="edit-class-save-btn" onclick="saveEditedClass()" class="w-full font-semibold text-sm py-3 rounded-2xl text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Save changes</button>
-            </div>
-            </div>`;
-        }
-        async function saveEditedClass(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const d = editClassDraft;
-          if (!cls || !d) return;
-          const name = (d.name || '').trim();
-          if (!name) { openAppAlertModal('Enter a space name'); return; }
-          const btn = document.getElementById('edit-class-save-btn');
-          if (btn) { btn.disabled = true; btn.style.opacity = '0.7'; btn.textContent = 'Saving...'; }
-          cls.name = name;
-          cls.section = (d.section || '').trim();
-          cls.subject = (d.subject || '').trim();
-          cls.description = (d.description || '').trim();
-          if (classSaveTimers[cls.id]) { clearTimeout(classSaveTimers[cls.id]); delete classSaveTimers[cls.id]; }
-          const sb = getSupabaseClient();
-          let failed = false;
-          if (sb) {
-            const { id, code, teacherId, role, ...data } = cls;
-            try {
-              const { error } = await sb.from(CLASSES_TABLE).update({ data, updated_at: new Date().toISOString() }).eq('id', cls.id);
-              if (error) failed = true;
-            } catch (e) { failed = true; }
-          }
-          if (failed) {
-            if (btn) { btn.disabled = false; btn.style.opacity = ''; btn.textContent = 'Save changes'; }
-            openAppAlertModal("Couldn't save your changes -- check your connection and try again.");
-            return;
-          }
-          editClassDraft = null;
-          openOverlay('classDetail');
-        }
-
-        // ---- Class settings (name/photo/notifications/invite link) ----
-        function classSettingsHTML(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) { setTimeout(closeOverlay, 0); return '<div class="flex-1"></div>'; }
-          return `
-            <div class="flex-shrink-0 w-full" style="padding-top:var(--top-safe-pad);">
-              <div class="max-w-2xl mx-auto px-5 pb-3 flex items-center gap-4 text-[${NAVY}]">
-                <button onclick="openOverlay('classDetail')">${IconBold('back','w-5 h-5')}</button>
-                <div class="font-semibold text-lg font-display">Space settings</div>
-              </div>
-            </div>
-            <div class="flex-1 overflow-y-auto px-5 pb-8 ss-page">
-              <div class="flex flex-col items-center mb-6">
-                <button onclick="triggerClassPhotoUpload()" class="ss-photo relative w-24 h-24 rounded-3xl mb-3" style="${cls.photo ? `background-image:url('${cls.photo}');background-size:cover;background-position:center;` : ''}" aria-label="Change space photo">
-                  ${cls.photo ? '' : `<span class="ss-photo-ico w-full h-full flex items-center justify-center"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg></span>`}
-                  <span class="ss-badge absolute flex items-center justify-center" style="right:-6px;bottom:-6px;width:32px;height:32px;border-radius:9999px;background:${ROYAL};color:#fff;border:2px solid #fff;">${Icon('camera','w-4 h-4')}</span>
-                </button>
-                <button onclick="triggerClassPhotoUpload()" class="text-sm font-semibold" style="color:${NAVY};">Change space photo</button>
-              </div>
-
-              <div class="ss-field">
-                <label class="ss-lbl">Space name</label>
-                <input type="text" id="class-settings-name-input" value="${escapeHtml(cls.name)}" oninput="updateClassName(this.value)" class="ss-input w-full">
-              </div>
-              <div class="ss-field">
-                <label class="ss-lbl">Section</label>
-                <input type="text" id="class-settings-section-input" value="${escapeHtml(cls.section || '')}" oninput="updateClassSection(this.value)" class="ss-input w-full">
-              </div>
-
-              <div class="cp-k" style="margin-top:22px;">Notifications</div>
-              <div class="flat-list cp-list mb-4">
-                ${cpToggleRow('bell','Space notifications', !!cls.notificationsEnabled, "toggleClassNotifications()")}
-              </div>
-
-              ${cls.code ? `<div class="cp-k">Space code</div>
-              <div class="flex items-center justify-between ss-code mb-4">
-                <div class="text-lg font-bold tracking-widest" style="color:${NAVY};">${cls.code}</div>
-                <button onclick="copyClassCode('${cls.code}',this)" class="font-semibold text-sm" style="color:${NAVY};">Copy code</button>
-              </div>` : ''}
-
-              <div class="flat-list cp-list cp-danger">
-                ${cls.role === 'teacher'
-                  ? cpRow('trash','Delete space','', 'confirmDeleteCurrentClass()', true)
-                  : cpRow('logout','Leave space','', 'confirmLeaveCurrentClass()', true)}
-              </div>
-            </div>`;
-        }
-
-        let classPhotoUploadReturnTo = 'classSettings';
-        function triggerClassPhotoUpload(returnTo){
-          classPhotoUploadReturnTo = returnTo || 'classSettings';
-          const input = document.getElementById('class-photo-input');
-          if (input) input.click();
-        }
-
-        function handleClassPhotoSelected(e){
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          const reader = new FileReader();
-          reader.onload = function(ev){
-            cls.photo = ev.target.result;
-            queueSaveClassRemote(cls);
-            openOverlay(classPhotoUploadReturnTo);
-          };
-          reader.readAsDataURL(file);
-          e.target.value = '';
-        }
-
-        function updateClassName(value){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (cls) { cls.name = value; queueSaveClassRemote(cls); }
-        }
-
-        function updateClassSection(value){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (cls) { cls.section = value; queueSaveClassRemote(cls); }
-        }
-
-        function toggleClassNotifications(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls) return;
-          cls.notificationsEnabled = !cls.notificationsEnabled;
-          queueSaveClassRemote(cls);
-          openOverlay('classSettings');
-        }
-
-        // ---- Inviting students to class ----
-        function backToClassDetailPeople(){
-          classDetailTab = 'people';
-          openOverlay('classDetail');
-        }
-
-        function openInviteStudentsOverlay(){
-          inviteEmailsDraft = '';
-          inviteUserSelected = new Map();
-          inviteUserResults = [];
-          openOverlay('inviteStudents');
-        }
-
-        function inviteStudentsHTML(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          const canInvite = inviteUserSelected.size > 0;
-          return `
-            <div class="flex-1 flex flex-col min-h-0">
-            <div class="flex-1 overflow-y-auto px-5 pb-4">
-<div class="-mx-5 cx-hdr-w">${overlayHeader('Invite members', 'var(--top-safe-pad)', 'backToClassDetailPeople()', null, { right: true, pb: '20px', titleSize: 'text-xl' })}</div>
-              ${cls && cls.code ? `<div class="flex items-center justify-between rounded-2xl bg-gray-50 px-4 py-4 mb-3">
-                <div class="min-w-0 text-gray-700">
-                  <div class="font-semibold">Space code</div>
-                  <div class="text-lg font-bold tracking-widest text-[${NAVY}]">${cls.code}</div>
-                </div>
-                <button onclick="copyClassCode('${cls.code}',this)" class="font-semibold text-sm flex-shrink-0" style="color:${NAVY};">Copy code</button>
-              </div>
-              <div class="flex items-center justify-between rounded-2xl bg-gray-50 px-4 py-4 mb-6">
-                <div class="flex items-center gap-2 min-w-0 text-gray-700">
-                  ${Icon('link','w-5 h-5 flex-shrink-0')}
-                  <span class="font-semibold truncate">Space invite</span>
-                </div>
-                <div class="flex items-center gap-4 flex-shrink-0">
-                  <button onclick="shareClassInviteLink()" class="font-semibold text-sm" style="color:${NAVY};">Share</button>
-                  <button onclick="copyClassInviteLink(this)" class="font-semibold text-sm" style="color:${NAVY};">Copy link</button>
-                </div>
-              </div>` : ''}
-              <input type="text" id="invite-user-input" autocomplete="off" autocapitalize="none" oninput="searchInviteUsers(this.value)" placeholder="Search by username, e.g. @kojo" class="w-full bg-gray-100 border-2 border-gray-300 rounded-2xl px-4 py-3 text-sm mb-3">
-              <div id="invite-user-selected" class="flex flex-wrap gap-2 mb-2">${inviteSelectedChipsHTML()}</div>
-              <div id="invite-user-results">${inviteResultsHTML('')}</div>
-              <div class="text-xs text-gray-400 leading-relaxed mt-3">${cls && cls.code ? 'Type a username and tap the person to select them, or just share the space code above so members can join themselves.' : 'Type a username and tap the person to select them.'}</div>
-            </div>
-            <div class="flex-shrink-0 px-5" style="padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 20px);">
-              <button id="invite-submit-btn" onclick="submitInviteStudents()" ${canInvite ? '' : 'disabled'} data-why="Pick at least one person to invite." class="font-display w-full font-semibold text-sm py-3 rounded-2xl ${canInvite ? 'text-white' : 'text-gray-400 bg-gray-100'}" style="${canInvite ? `background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;` : ''}">Invite</button>
-            </div>
-          </div>`;
-        }
-
-        function classInviteLink(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          return window.location.origin + window.location.pathname + '?joinClass=' + encodeURIComponent(cls ? cls.code : '');
-        }
-
-        function copyClassInviteLink(btn){
-          const link = classInviteLink();
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => { if (btn) stitchCopied(btn); else openAppAlertModal('Invite link copied!'); });
-          } else {
-            openAppAlertModal('Invite link: ' + link);
-          }
-        }
-
-        function shareClassInviteLink(){
-          const link = classInviteLink();
-          if (navigator.share) {
-            navigator.share({ title: 'Join my space', text: 'Join my space on Stittch', url: link }).catch(() => {});
-          } else {
-            openAppAlertModal('Invite link: ' + link);
-          }
-        }
-
-        // ---- Shared class link (?joinClass=CODE): opens Join a Space with the code filled in ----
         function checkPendingClassLink(){
           let code = null;
           try { code = new URLSearchParams(window.location.search || '').get('joinClass'); } catch (e) {}
           if (!code) return;
           history.replaceState(null, '', window.location.pathname);
-          openClassJoinWithCode(code);
-        }
-        function openClassJoinWithCode(code){
-          const clean = String(code || '').trim().toUpperCase().slice(0, 24);
-          if (!clean) return;
-          if (typeof openJoinClassroom === 'function') openJoinClassroom();
-          let tries = 0;
-          const t = setInterval(() => {
-            tries++;
-            const el = document.getElementById('join-code-input');
-            if (el) { el.value = clean; clearInterval(t); try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }
-            else if (tries > 20) clearInterval(t);
-          }, 150);
+          openOldSpaceLink();
         }
 
         // ---- Shared course link (?course=ID): opens the course page once courses have loaded ----
@@ -14498,113 +9844,6 @@ try {
             if (c) { clearInterval(t); openCourseDetail(c.id); }
             else if (tries > 40) { clearInterval(t); if (typeof openAppAlertModal === 'function') openAppAlertModal("This course isn't available anymore."); }
           }, 500);
-        }
-
-        async function recordClassInviteRemote(classId, email){
-          const sb = getSupabaseClient();
-          if (!sb) return;
-          try {
-            const id = 'cinv' + Date.now() + Math.random().toString(36).slice(2, 6);
-            await sb.from('class_invites').insert({ id, class_id: classId, email: email.toLowerCase() });
-          } catch (e) {  }
-        }
-
-        function inviteSelectedChipsHTML(){
-          return Array.from(inviteUserSelected.values()).map(p => `<button onclick="toggleInviteUser('${p.user_id}')" class="flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold" style="background:rgba(10,37,64,0.08);color:${NAVY};">@${escapeHtml(p.username || '')} <span style="font-size:14px;line-height:1;">&times;</span></button>`).join('');
-        }
-
-        function inviteResultsHTML(q){
-          if (!q) return '';
-          if (!inviteUserResults.length) return '<div class="text-sm text-gray-400 py-3">No one found with that username.</div>';
-          return inviteUserResults.map(p => {
-            const sel = inviteUserSelected.has(p.user_id);
-            return `<button onclick="toggleInviteUser('${p.user_id}')" class="w-full flex items-center gap-3 py-3 text-left border-b border-gray-100">
-              <span class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 flex-shrink-0 overflow-hidden" style="${sel ? `box-shadow:0 0 0 2.5px ${ROYAL};` : ''}">${avatarMediaHTML(p.photo || null, 'user', 'w-6 h-6', p.name || p.username)}</span>
-              <span class="min-w-0 flex-1">
-                <span class="block font-semibold text-sm text-gray-800 truncate">${escapeHtml(p.name || p.username || 'Unnamed')}</span>
-                <span class="block text-xs text-gray-400 truncate">@${escapeHtml(p.username || '')}</span>
-              </span>
-              <span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center" style="${sel ? `background:${ROYAL};color:#fff;` : 'border:2px solid #d1d5db;'}">${sel ? IconBold('check','w-3.5 h-3.5') : ''}</span>
-            </button>`;
-          }).join('');
-        }
-
-        function refreshInviteUserUI(){
-          const q = (document.getElementById('invite-user-input') || {}).value || '';
-          const chips = document.getElementById('invite-user-selected');
-          if (chips) chips.innerHTML = inviteSelectedChipsHTML();
-          const res = document.getElementById('invite-user-results');
-          if (res) res.innerHTML = inviteResultsHTML(q.trim().replace(/^@/, ''));
-          const b = document.getElementById('invite-submit-btn');
-          if (b) {
-            const c = inviteUserSelected.size > 0;
-            b.disabled = !c;
-            b.className = 'font-display w-full font-semibold text-sm py-3 rounded-2xl ' + (c ? 'text-white' : 'text-gray-400 bg-gray-100');
-            b.style.background = c ? `linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%)` : '';
-            b.style.boxShadow = c ? '0 4px 14px rgba(65,105,225,0.35)' : '';
-          }
-        }
-
-        function searchInviteUsers(value){
-          const q = String(value || '').trim().replace(/^@/, '');
-          if (inviteUserTimer) clearTimeout(inviteUserTimer);
-          if (!q) { inviteUserResults = []; refreshInviteUserUI(); return; }
-          inviteUserTimer = setTimeout(async () => {
-            const sb = getSupabaseClient();
-            let rows = [];
-            try {
-              if (sb) {
-                const safe = q.replace(/[\\%_]/g, ch => '\\' + ch);
-                const { data } = await sb.from(PUBLIC_PROFILES_TABLE).select('user_id,name,username,photo').ilike('username', safe + '%').limit(8);
-                rows = data || [];
-              }
-            } catch (e) {}
-            const cls = myClasses.find(c => c.id === currentClassId);
-            const myId = (typeof currentUserId !== 'undefined') ? currentUserId : null;
-            inviteUserResults = rows.filter(p => p.user_id !== myId && !(cls && ((cls.members || []).includes(p.user_id) || (cls.students || []).some(st => st.id === p.user_id))));
-            // Ignore stale responses if the box changed while we were searching
-            const cur = ((document.getElementById('invite-user-input') || {}).value || '').trim().replace(/^@/, '');
-            if (cur !== q) return;
-            refreshInviteUserUI();
-          }, 250);
-        }
-
-        function toggleInviteUser(userId){
-          if (inviteUserSelected.has(userId)) inviteUserSelected.delete(userId);
-          else {
-            const p = inviteUserResults.find(r => r.user_id === userId);
-            if (p) inviteUserSelected.set(userId, p);
-          }
-          refreshInviteUserUI();
-        }
-
-        async function submitInviteStudents(){
-          const cls = myClasses.find(c => c.id === currentClassId);
-          if (!cls || !inviteUserSelected.size) return;
-          inviteUserSelected.forEach(p => {
-            if ((cls.members || []).includes(p.user_id) || cls.students.some(st => st.id === p.user_id)) return;
-            cls.students.push({ id: p.user_id, name: p.name || p.username || '', username: p.username || '', email: '', pending: true, inApp: true });
-          });
-          inviteUserSelected = new Map();
-          queueSaveClassRemote(cls);
-          backToClassDetailPeople();
-        }
-
-        function cancelStudentInvite(classId, index){
-          const cls = myClasses.find(c => c.id === classId);
-          if (!cls || !cls.students) return;
-          const removed = cls.students[index];
-          cls.students.splice(index, 1);
-          queueSaveClassRemote(cls);
-          if (removed && removed.email && !cls.isCourse) {
-            const sb = getSupabaseClient();
-            if (sb) {
-              const likeSafeEmail = removed.email.replace(/[\\%_]/g, ch => '\\' + ch);
-              sb.from('class_invites').delete().eq('class_id', classId).ilike('email', likeSafeEmail).then(() => {}, () => {});
-            }
-          }
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = classDetailHTML();
         }
 
         // ---- Study timetable (weekly class schedule) ----
@@ -14778,23 +10017,6 @@ try {
           queueSaveUserState();
         }
 
-        function getNextUpcomingClass(){
-          if (!classSchedule.length) return null;
-          const now = new Date();
-          let best = null;
-          classSchedule.forEach(c => {
-            const dayIdx = WEEKDAYS.indexOf(c.day);
-            const [h,m] = c.start.split(':').map(Number);
-            let diffDays = (dayIdx - now.getDay() + 7) % 7;
-            const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffDays, h, m, 0, 0);
-            if (candidate < now) candidate.setDate(candidate.getDate() + 7);
-            if (!best || candidate < best.when) best = { ...c, when: candidate };
-          });
-          if (!best) return null;
-          const diffDays = Math.round((new Date(best.when.getFullYear(), best.when.getMonth(), best.when.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
-          const dayLabel = diffDays === 0 ? 'today' : diffDays === 1 ? 'tomorrow' : best.day;
-          return { ...best, dayLabel };
-        }
 
         // ---- Study reminders ----
         function reminderWhen(r){
@@ -15062,7 +10284,7 @@ try {
 
         function checkClassroomNotifications(){
           const now = new Date();
-          myClasses.forEach(cls => {
+          lectureAllClasses().forEach(cls => {
             (cls.lectures || []).forEach(l => {
               if (l.status !== 'scheduled' || !l.date || !l.time) return;
               const [y, mo, da] = l.date.split('-').map(Number);

@@ -9165,7 +9165,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const classThreadOpen = !!document.getElementById('cm-input'); // class message thread shares this composer behaviour
           if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind !== 'conversation' && !classThreadOpen) {
             setConvoKbFiller(false);
-            if (currentOverlayKind === 'classDetail' && ov.style.bottom && ov.style.bottom !== '0px' && ov.style.bottom !== '0') ov.style.bottom = '0';
             return;
           }
           const keyboardInset = getKeyboardInset(convoInputFocused);
@@ -9761,9 +9760,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const msgBtn = document.getElementById('call-minimized-msg-btn');
           const labelEl = document.getElementById('call-minimized-label');
           if (typeof lectureBannerActive === 'function' && lectureBannerActive() && !callMinimized) {
-            const cls = (typeof myClasses !== 'undefined') ? myClasses.find(c => c.id === liveLectureState.classId) : null;
+            const cls = lectureClassById(liveLectureState.classId);
             const nm = document.getElementById('call-minimized-name');
-            if (nm) nm.textContent = (cls && cls.name) || 'Space call';
+            if (nm) nm.textContent = (cls && cls.name) || 'Live session';
             const tm = document.getElementById('call-minimized-timer');
             if (tm) tm.textContent = formatCallTime(liveLectureState.seconds);
             if (labelEl) labelEl.textContent = 'Session in progress';
@@ -9825,14 +9824,14 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function openCallNotes(){
           if (lectureBannerActive() && !callMinimized) {
             activeCallNotesConvoId = 'lecture:' + liveLectureState.lectureId;
-            const cls = myClasses.find(c => c.id === liveLectureState.classId);
+            const cls = lectureClassById(liveLectureState.classId);
             const modal = document.getElementById('callNotesModal');
             const titleEl = document.getElementById('callNotesModalTitle');
             const ta = document.getElementById('callNotesTextarea');
             const hint = document.getElementById('callNotesSavedHint');
-            if (titleEl) titleEl.textContent = `Notes · ${(cls && cls.name) || 'Space'}`;
+            if (titleEl) titleEl.textContent = `Notes · ${(cls && cls.name) || 'Live session'}`;
             if (ta) ta.value = lectureNoteText();
-            if (hint) hint.textContent = 'Saved to your space Notebook';
+            if (hint) hint.textContent = 'Saved to your Notebook';
             if (modal) modal.classList.remove('hidden');
             callNotesWatch();
             requestAnimationFrame(() => { if (ta) ta.focus(); });
@@ -9903,7 +9902,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             callNotesSaveTimer = setTimeout(() => {
               queueSaveUserState();
               const h2 = document.getElementById('callNotesSavedHint');
-              if (h2) h2.textContent = 'Saved to your space Notebook';
+              if (h2) h2.textContent = 'Saved to your Notebook';
             }, 500);
             return;
           }
@@ -10816,7 +10815,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const id = callState.convoId;
           if (!id) return false;
           if (isMeetingConvo(id)) return !!(activeMeeting && activeMeeting.isAdmin);
-          if (window.CW && /^collab-/.test(String(id))) return CW.isAdmin(id);
+          if (window.CW && /^(collab-|c\d{12,}-[0-9a-f]{8,}$)/.test(String(id))) return CW.isAdmin(id);
           const meta = convoMeta[id];
           if (!meta || meta.icon !== 'users') return false;
           return meta.createdBy === 'me' || isMe(meta.createdBy);
@@ -10826,7 +10825,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const id = callState.convoId;
           if (!id) return [];
           if (isMeetingConvo(id)) return (activeMeeting && activeMeeting.adminIds) || [];
-          if (window.CW && /^collab-/.test(String(id))) return CW.adminIds(id);
+          if (window.CW && /^(collab-|c\d{12,}-[0-9a-f]{8,}$)/.test(String(id))) return CW.adminIds(id);
           const meta = convoMeta[id];
           return (meta && meta.createdBy && meta.createdBy !== 'me') ? [meta.createdBy] : [];
         }
@@ -11426,7 +11425,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               ${callState.mediaError && isVideo ? (/denied/i.test(callState.mediaError) ? `<button type="button" class="cu-grant" onclick="grantCameraMicAccess('call')">Tap to grant camera/mic access</button>` : `<div class="cu-grant cu-grant-text">${escapeHtml(callState.mediaError)}</div>`) : ''}
               ${callAdminBarHTML()}
               <div class="cu-stage" id="call-stage-wrap">${callStageHTML()}</div>
-              ${(!isMeetingCall && window.CT && /^collab-/.test(String(callState.convoId))) ? `<div id="ct-layer">${CT.layerHTML()}</div>` : ''}
+              ${(!isMeetingCall && window.CT && /^(collab-|c\d{12,}-[0-9a-f]{8,}$)/.test(String(callState.convoId))) ? `<div id="ct-layer">${CT.layerHTML()}</div>` : ''}
               <div id="call-controls-bar" class="cu-bar">${callControlsHTML()}</div>
               ${isMeetingCall ? meetingOverlaysHTML() : `<div id="call-sheets-region">${callMoreSheetHTML()}</div>`}
             </div>`;
@@ -12866,8 +12865,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           }
           if (typeof liveLectureState !== 'undefined' && liveLectureState && liveLectureState.connected && liveLectureState.lectureId) {
             const classId = liveLectureState.classId, lid = String(liveLectureState.lectureId);
-            const cls = (typeof myClasses !== 'undefined') ? myClasses.find(c => c.id === classId) : null;
-            return { table: 'lecture_messages', keyCol: 'lecture_id', key: lid, title: (cls && cls.name) || 'Space session', heading: 'In-call chat', noun: 'session', extra: { class_id: classId },
+            const cls = lectureClassById(classId);
+            return { table: 'lecture_messages', keyCol: 'lecture_id', key: lid, title: (cls && cls.name) || 'Live session', heading: 'In-call chat', noun: 'session', extra: { class_id: classId },
               join: async (sb) => { const r = await sb.rpc('join_lecture_chat', { p_class: classId, p_lecture: lid }); if (r.error) throw r.error; },
               float: (id, t, n) => { if (typeof addLectureFloatingComment === 'function') addLectureFloatingComment(id, t, n); } };
           }
@@ -12992,7 +12991,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (!(post || meeting || collab || lecture || glimpse || joinClass || course || challenge || uname || opp)) return true;
             ev.preventDefault();
             if (uname) { history.replaceState(null, '', window.location.pathname + '?u=' + encodeURIComponent(uname)); if (typeof checkPendingProfileLink === 'function') checkPendingProfileLink(); }
-            else if (joinClass && typeof openClassJoinWithCode === 'function') openClassJoinWithCode(joinClass);
+            else if (joinClass) openOldSpaceLink();
             else if (course && typeof openCourseById === 'function') openCourseById(course);
             else if (opp && typeof openJobDetail === 'function') { history.replaceState(null, '', window.location.pathname + '?opp=' + encodeURIComponent(opp)); if (typeof checkPendingOppLink === 'function') checkPendingOppLink(); }
             else if (challenge && typeof joinChallengeByCode === 'function') { joinChallengeByCode(String(challenge).trim().toUpperCase()); }

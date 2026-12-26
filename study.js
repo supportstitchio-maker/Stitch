@@ -2,97 +2,8 @@ let studyFabMenuOpen = false;
 
         let studyFabScrollCleanup = null;
         // ---- Study floating-action-button (FAB) menu ----
-        function armStudyFabScrollCloser(scrollEl, isOpen){
-          if (studyFabScrollCleanup) { studyFabScrollCleanup(); studyFabScrollCleanup = null; }
-          if (!isOpen || !scrollEl) return;
-          const anchor = scrollEl.scrollTop;
-          let armed = false;
-          const armTimer = setTimeout(() => { armed = true; }, 300);
-          const onScroll = () => {
-            if (armed && Math.abs(scrollEl.scrollTop - anchor) > 4) {
-              cleanup();
-              closeStudyFabMenu();
-            }
-          };
-          function cleanup(){
-            clearTimeout(armTimer);
-            scrollEl.removeEventListener('scroll', onScroll);
-            if (studyFabScrollCleanup === cleanup) studyFabScrollCleanup = null;
-          }
-          scrollEl.addEventListener('scroll', onScroll, { passive: true });
-          studyFabScrollCleanup = cleanup;
-        }
-
-        // Close-only: dragging on the dim backdrop fires touchmove many times, so a plain toggle
-        // would flip the menu open and shut while scrolling.
-        function closeStudyFabMenu(){
-          if (!studyFabMenuOpen) return;
-          toggleStudyFabMenu();
-        }
-
-        function toggleStudyFabMenu(){
-          studyFabMenuOpen = !studyFabMenuOpen;
-          renderStudy();
-          morphPlusIcon('study-fab-icon', !studyFabMenuOpen);
-          const classroomNavEl = document.getElementById('classroom-nav');
-          if (classroomNavEl) classroomNavEl.style.display = studyFabMenuOpen ? 'none' : '';
-          armStudyFabScrollCloser(document.getElementById('screen'), studyFabMenuOpen);
-        }
-
-        function studyFabHTML(){
-          return `
-            <div id="study-fab-wrap">
-              ${studyFabMenuOpen ? `
-                <div onclick="closeStudyFabMenu()" onwheel="closeStudyFabMenu()" ontouchmove="closeStudyFabMenu()" class="fixed inset-0 z-30" style="background:rgba(10,15,25,0.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);"></div>
-                <div id="study-fab-menu" class="fixed w-52 bg-white rounded-2xl shadow-lg border border-gray-100 py-2 z-30" style="right:1.25rem;bottom:8.5rem;">
-                  <button onclick="toggleStudyFabMenu(); openJoinClassroom();" class="w-full flex items-center gap-3 text-left px-4 py-2.5 text-sm font-semibold text-gray-700">${Icon('users','w-4 h-4')} Join space</button>
-                  <button onclick="toggleStudyFabMenu(); openCreateClassroom();" class="w-full flex items-center gap-3 text-left px-4 py-2.5 text-sm font-semibold text-gray-700">${Icon('plus','w-4 h-4')} Create space</button>
-                </div>` : ''}
-              <button id="study-fab-btn" onclick="toggleStudyFabMenu()" class="fixed flex items-center justify-center text-white rounded-2xl shadow-lg z-30" style="right:1.25rem;bottom:5.25rem;width:2.5rem;height:2.5rem;background:rgba(30,144,255,0.85);">
-                <span id="study-fab-icon" class="plus-morph-icon${studyFabMenuOpen ? '' : ' is-plus'}">${IconBold('plus','w-5 h-5')}</span>
-              </button>
-            </div>`;
-        }
 
         // ---- Classroom/study tab render + class cards ----
-        function renderStudy() {
-          const hasClasses = myClasses.length > 0;
-          document.getElementById('screen').innerHTML = `
-            <div class="px-5${classroomAreaTab === 'courses' ? ' cx-dsk-page' : ''}" style="padding-top:var(--top-safe-pad);padding-bottom:50px;">
-              ${(classroomAreaTab === 'courses' || (classroomAreaTab === 'classes' && (studySub === 'resources' || studySub === 'exams'))) ? `
-              <div class="flex items-center justify-between mb-4">
-                <button onclick="openLeaveClassModal()" class="study-leave-classroom-btn flex items-center gap-1 flex-shrink-0 text-red-500">${IconBold('back','w-4 h-4 study-leave-classroom-icon')}<span class="font-bold text-xs study-leave-classroom-label">Leave</span></button>
-                <h1 class="text-3xl font-bold font-display grad-text truncate ml-3">Workspace</h1>
-              </div>` : `
-              <div class="flex items-center gap-2 mb-4">
-                <h1 class="text-3xl font-bold font-display grad-text truncate">Workspace</h1>
-              </div>`}
-              <div class="classroom-toggle-wrap seg-bar mb-5">
-                <button onclick="setClassroomAreaTab('classes')" class="seg-btn classroom-toggle-pill ${classroomAreaTab === 'classes' ? 'on' : ''}"><span class="seg-lbl-m">My Spaces</span><span class="seg-lbl-d">Spaces</span></button>
-                <button onclick="setClassroomAreaTab('courses')" class="seg-btn classroom-toggle-pill ${classroomAreaTab === 'courses' ? 'on' : ''}">Courses</button>
-              </div>
-              <div class="classroom-tab-panel ${(window.__studyNoSlide || !classroomAreaTabSlideDir) ? '' : (classroomAreaTabSlideDir === 'left' ? 'classroom-tab-slide-left' : 'classroom-tab-slide-right')}">
-              ${classroomAreaTab === 'courses' ? coursesHomeHTML() : `
-                ${hasClasses ? (studySub === 'resources' ? '' : myClassesListHTML()) : `
-                <div class="flex gap-2 mb-5">
-                  <button onclick="openJoinClassroom()" class="flex-1 flex items-center justify-center gap-2 bg-white border border-gray-200 rounded-2xl py-3 font-semibold text-sm text-[${NAVY}]">
-                    ${Icon('users','w-4 h-4')} Join a Space
-                  </button>
-                  <button onclick="openCreateClassroom()" class="flex-1 flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm border" style="color:${NAVY};border-color:rgba(30,144,255,0.09);background-image:linear-gradient(rgba(30,144,255,0.09),rgba(30,144,255,0.09));background-color:#ffffff;">
-                    ${Icon('plus','w-4 h-4')} Create a Space
-                  </button>
-                </div>`}
-                <div id="study-content">${studyContent()}</div>`}
-              </div>
-            </div>
-            ${classroomAreaTab === 'classes' && hasClasses && (studySub === 'exams' || studySub === 'resources') ? studyFabHTML() : ''}`;
-          // The slide-in plays once per tab switch, not on every re-draw (re-draws look like blinking)
-          classroomAreaTabSlideDir = null;
-          setTimeout(studyMiniBarSync, 0);
-          const classroomNav = document.getElementById('classroom-nav');
-          if (classroomNav) classroomNav.style.display = '';
-          updateClassroomNav();
-        }
 
         const classCardPalette = [
           ['#2563eb', '#1d4ed8'], 
@@ -116,121 +27,11 @@ let studyFabMenuOpen = false;
 
         function classCardIndex(cls){
           if (typeof cls.colorIndex === 'number') return cls.colorIndex;
-          const i = myClasses.findIndex(c => c.id === cls.id);
-          return i === -1 ? 0 : i;
+          return 0;
         }
         function classCardMotifIndex(cls, fallbackIndex){
           if (typeof cls.motifIndex === 'number') return cls.motifIndex;
           return fallbackIndex;
-        }
-        function classCardBackgroundStyle(cls){
-          const [from, to] = classCardPalette[classCardIndex(cls) % classCardPalette.length];
-          return `background:linear-gradient(135deg,${from},${to});`;
-        }
-
-        function myClassesListHTML(){
-          if (!myClasses.length) return '';
-          return `
-            <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-3">My Spaces</div>
-            <div class="my-spaces-grid">${myClasses.map((c, i) => {
-              const motif = classCardMotifs[classCardMotifIndex(c, i) % classCardMotifs.length];
-              return `
-              <div onclick="openClassDetailWithLoading('${c.id}')" class="class-color-card ${i % 2 ? 'class-tone-b' : 'class-tone-a'} rounded-3xl p-5 text-white relative overflow-hidden mb-3 cursor-pointer" style="${c.photo ? `background-image:linear-gradient(rgba(10,37,64,0.45),rgba(10,37,64,0.45)),url('${c.photo}');background-size:cover;background-position:center;` : classCardBackgroundStyle(c)}min-height:104px;">
-                ${c.photo ? '' : `<svg viewBox="0 0 300 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full" style="opacity:0.16;">${motif}</svg>`}
-                <div class="flex items-center justify-between gap-2 mb-1 relative">
-                  <div class="nm-wrap nm-left text-base font-bold font-display" style="flex:1;min-width:0;"><span class="nm-inner">${escapeHtml(c.name)}</span></div>
-                  <span class="text-[10px] font-bold uppercase px-2 py-1 rounded-full flex-shrink-0 bg-white/20">${c.role === 'teacher' ? 'Moderating' : 'Member'}</span>
-                </div>
-                ${(c.section || classFeeLabel(c)) ? `<div class="flex items-center justify-between gap-3 relative">
-                  <div class="text-sm text-white/85 truncate">${c.section ? escapeHtml(c.section) : ''}</div>
-                  ${classFeeLabel(c) ? `<div class="text-sm font-bold text-white/95 flex-shrink-0">${classFeeLabel(c)}</div>` : ''}
-                </div>` : ''}
-              </div>`;
-            }).join('')}</div>
-          `;
-        }
-
-        // Tracks which classes have already played the "Preparing class" spin-up animation this
-        // session
-        let preparedClassIds = new Set();
-        function openClassDetailWithLoading(id){
-          enterClassroomTab();
-          if (preparedClassIds.has(id)) {
-            openClassDetail(id);
-            return;
-          }
-          { const _c = myClasses.find(x => x.id === id); classSkeletonRole = (_c && _c.role === 'student') ? 'student' : 'teacher'; }
-          runClassActionLoading('Preparing space', 'folder', () => {
-            preparedClassIds.add(id);
-            openClassDetail(id);
-          });
-        }
-
-        function studyFeatureCard(icon, eyebrow, title, sub, actionsHtml, onclick, extraStyle, image){
-          return `
-            <div ${onclick ? `onclick="${onclick}" class="bg-white rounded-3xl p-6 mb-4 relative overflow-hidden border border-gray-100 cursor-pointer"` : `class="bg-white rounded-3xl p-6 mb-4 relative overflow-hidden border border-gray-100"`} style="${extraStyle || ''}">
-              <div class="relative">
-                <div class="text-base font-bold mb-2 text-[${NAVY}]">${title}</div>
-                <div class="text-sm mb-4 text-gray-500">${sub}</div>
-                ${actionsHtml}
-              </div>
-            </div>`;
-        }
-
-        function studyContent(){
-          // No class yet: the original Study Planner + upload box. Once the person joins or creates a class: the new tiles.
-          if (studySub === 'resources' && !myClasses.length) return `
-            <div class="bg-white rounded-3xl p-5 mb-4 shadow-sm">
-              <div class="flex items-center gap-2 mb-1">
-                ${Icon('calendar','w-6 h-6 text-['+NAVY+']')}
-                <div class="text-base font-bold text-[${NAVY}]">Study Planner</div>
-              </div>
-              <div class="text-xs font-bold text-amber-600 mb-4">Timetable &amp; reminders</div>
-              ${plannerRow('calendar','Set Timetable','Add your weekly schedule', "openOverlay('studyTimetable')")}
-              ${plannerRow('clock','Set Reminders','Add exams, deadlines, or study sessions', "openOverlay('studyReminders')")}
-            </div>
-            <div class="bg-white rounded-3xl p-5 mb-4 shadow-sm">
-              <div class="flex items-center justify-between mb-4">
-                <div class="text-base font-bold text-[${NAVY}]">Upload a resource</div>
-              </div>
-              <input type="file" id="resource-file-input" accept=".pdf,.docx,.pptx" multiple class="hidden" onchange="handleResourceFileSelect(event)">
-              <div onclick="document.getElementById('resource-file-input').click()"
-                   ondragover="event.preventDefault();this.classList.add('bg-amber-100')"
-                   ondragleave="this.classList.remove('bg-amber-100')"
-                   ondrop="handleResourceDrop(event)"
-                   class="resource-dropzone bg-amber-50 border-2 border-dashed border-gray-300 rounded-3xl p-8 flex flex-col items-center text-center cursor-pointer">
-                <div class="w-12 h-12 bg-gray-400 rounded-2xl flex items-center justify-center text-white mb-3">${Icon('upload','w-6 h-6')}</div>
-                <div class="text-sm font-bold text-gray-800 mb-1">Drag &amp; drop files here, or <span style="text-decoration:underline" class="text-amber-600">click to upload</span></div>
-                <div class="text-xs text-gray-500">Textbooks, lecture slides, practice tests. PDF, DOCX, PPTX · Max 50MB per file</div>
-              </div>
-            </div>
-            ${uploadedResources.length ? `
-              <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-3">Your Uploads</div>
-              ${uploadedResources.map(resourceStatusRow).join('')}
-            ` : `
-              <div class="text-sm text-gray-400 text-center py-6">Upload a PDF, DOCX, or PPTX above to unlock quizzes and flashcards built from it.</div>
-            `}
-          `;
-          if (studySub === 'resources') return `
-            ${studyToolsHTML()}
-            ${myClasses.length ? myClassesListHTML() : ''}
-          `;
-          if (studySub === 'exams') return `
-            ${studyFeatureCard('doc', 'Practice Tests', 'Full mock tests, timed or self-paced', 'Exam-ready questions sourced from your uploaded resources.', `
-              <div class="font-semibold px-6 py-3 rounded-full inline-block text-white" style="font-family:'Gendy','Montserrat',sans-serif;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Browse Mock Tests</div>
-            `, 'openPracticeTestsOverlay()', null)}
-            ${studyFeatureCard('bolt', 'Live · Head-to-head', 'Challenge Arena', 'Real-time, competitive practice: go head-to-head with another student on the same question set.', `
-              <div class="challenge-arena-actions relative">
-                <button onclick="openChallengeSetupModal()" class="w-full flex items-center justify-center gap-2 font-semibold px-6 py-2.5 rounded-full mb-3 text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Set Up a Challenge</button>
-                <button onclick="openInviteFriendModal()" class="w-full flex items-center justify-center gap-2 font-semibold px-6 py-2.5 rounded-full mb-3 text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Invite a Friend</button>
-                <button onclick="openJoinChallengeCodeModal()" class="w-full flex items-center justify-center gap-2 font-semibold px-6 py-2.5 rounded-full border" style="font-family:'Gendy','Montserrat',sans-serif;border-color:${NAVY};color:${NAVY};">Join with a Code</button>
-              </div>
-            `, null, null)}
-            <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-3 mt-6">Flashcards</div>
-            ${studyFeatureCard('bookmark', 'All Resources', 'Study All Flashcards', "Auto-generated from everything you've uploaded: no need to open each resource separately.", `
-              <div class="font-semibold px-6 py-3 rounded-full inline-block text-white" style="font-family:'Gendy','Montserrat',sans-serif;background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">Start Studying</div>
-            `, "openFlashDeck('all')", 'margin-bottom:50px;')}
-          `;
         }
 
         // ---- Study plan cards + tab/limit helpers ----
@@ -259,38 +60,6 @@ let studyFabMenuOpen = false;
 
         // Study Planner hub: what is next, then Timetable and Reminders as call-card rows
         // ---- Workspace tools: next class (call card) + Upload / Timetable / Reminders ----
-        function studyToolsHTML(){
-          const next = (typeof getNextUpcomingClass === 'function') ? getNextUpcomingClass() : null;
-          const now = new Date();
-          const remCount = [...studyReminders].filter(r => reminderWhen(r) >= now).length;
-          const classCount = classSchedule.length;
-          const nextCard = next ? `
-            <div class="call-min-card rounded-2xl overflow-hidden bg-white" style="margin-bottom:12px;cursor:pointer;" onclick="openStudyTimetable()">
-              <div class="flex items-center gap-3 px-4 py-3 select-none">
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-semibold text-gray-900 truncate font-display">${escapeHtml(next.subject)}</div>
-                  <div class="text-xs text-gray-500 truncate">${next.dayLabel === 'today' ? 'Today' : next.dayLabel === 'tomorrow' ? 'Tomorrow' : next.dayLabel} &middot; ${formatTime12(next.start)}${next.room ? ' &middot; ' + escapeHtml(next.room) : ''}</div>
-                </div>
-                <span class="text-xs font-bold flex-shrink-0" style="color:#1e90ff;white-space:nowrap;text-align:right;line-height:1.35;"><span style="display:block;">Class starts in</span><span style="display:block;">${plannerCountdownText(next.when - now)}</span></span>
-              </div>
-            </div>` : '';
-          const tile = (icon, title, sub, fn) => `
-            <button onclick="${fn}" class="stg-card bgi-card" style="flex:1;min-width:0;">
-              <span class="bgi-ico">${Icon(icon,'w-full h-full')}</span>
-              <div class="stg-title bgi-t">${title}</div>
-              <div class="stg-sub bgi-s">${sub}</div>
-            </button>`;
-          const files = uploadedResources.length;
-          return `
-            <div style="margin-bottom:6px;">
-              ${nextCard}
-              <div id="study-tools-tiles" style="display:flex;gap:10px;">
-                ${tile('upload','Upload', files ? `${files} file${files === 1 ? '' : 's'}` : 'Add a file', 'openUploadSheet()')}
-                ${tile('calendar','Timetable', classCount ? `${classCount} this week` : 'Set up', 'openStudyTimetable()')}
-                ${tile('bell','Reminders', remCount ? `${remCount} due` : 'Add one', "openOverlay('studyReminders')")}
-              </div>
-            </div>`;
-        }
 
         // Upload lives in a sheet: picker + every upload with its status
         function uploadSheetInnerHTML(){
@@ -326,32 +95,6 @@ let studyFabMenuOpen = false;
           if (nb) nb.scrollTop = top;
         }
 
-        // Slim tool bar that appears once the tiles scroll out of view
-        let studyMiniObserver = null;
-        function studyMiniBarRemove(){
-          if (studyMiniObserver) { try { studyMiniObserver.disconnect(); } catch (e) {} studyMiniObserver = null; }
-          const b = document.getElementById('study-mini-bar');
-          if (b) b.remove();
-        }
-        function studyMiniBarSync(){
-          studyMiniBarRemove();
-          const tiles = document.getElementById('study-tools-tiles');
-          if (!tiles || typeof IntersectionObserver === 'undefined' || window.innerWidth >= 1100) return;
-          const bar = document.createElement('div');
-          bar.id = 'study-mini-bar';
-          bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:20;display:none;gap:8px;padding:calc(var(--top-safe-pad, 0px) + 8px) 16px 10px;background:rgba(249,250,251,.96);box-shadow:0 6px 16px rgba(15,23,42,.08);backdrop-filter:blur(8px);justify-content:center;';
-          const pill = (icon, label, fn) => `<button onclick="${fn}" class="stg-card" style="display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;font-size:13px;font-weight:700;"><span class="stg-ico flex items-center">${Icon(icon,'w-4 h-4')}</span><span class="stg-title">${label}</span></button>`;
-          bar.innerHTML = pill('upload','Upload','openUploadSheet()') + pill('calendar','Timetable','openStudyTimetable()') + pill('bell','Reminders',"openOverlay('studyReminders')");
-          document.body.appendChild(bar);
-          studyMiniObserver = new IntersectionObserver(entries => {
-            const e = entries[entries.length - 1];
-            if (!tiles.isConnected) { studyMiniBarRemove(); return; }
-            const ov = document.getElementById('overlay');
-            const overlayOpen = ov && !ov.classList.contains('hidden') && ov.style.display !== 'none' && ov.innerHTML.trim();
-            bar.style.display = (!e.isIntersecting && !overlayOpen) ? 'flex' : 'none';
-          });
-          studyMiniObserver.observe(tiles);
-        }
 
         function plannerHubRow(icon,title,sub,onclick){
           return `
@@ -365,17 +108,6 @@ let studyFabMenuOpen = false;
             </button>`;
         }
 
-        function plannerRow(icon,title,sub,onclick){
-          return `
-            <div onclick="${onclick}" class="border border-gray-200 rounded-3xl p-4 flex items-center gap-4 mb-3 cursor-pointer">
-              <div class="w-12 h-12 flex items-center justify-center text-gray-600 flex-shrink-0">${Icon(icon,'w-6 h-6')}</div>
-              <div class="flex-1">
-                <div class="font-semibold text-sm">${title}</div>
-                <div class="text-xs text-gray-500">${sub}</div>
-              </div>
-              <div class="text-gray-300">›</div>
-            </div>`;
-        }
 
         function statCard(icon,label,count,bg,onclick){
           return `
@@ -1184,11 +916,6 @@ let studyFabMenuOpen = false;
         }
 
         function refreshResourcesUI(){
-          if (studySub === 'resources') {
-            const el = document.getElementById('study-content');
-            if (el) el.innerHTML = studyContent();
-            studyMiniBarSync();
-          }
           refreshUploadSheet();
           if (inLectureCall) refreshClassPadUploadedResources();
         }
