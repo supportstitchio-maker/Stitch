@@ -147,6 +147,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             c.type = typeof a.type === 'string' ? a.type.slice(0, 100) : '';
             if (c.type === 'stitch/post') {
               if (c.thumbnail != null) c.thumbnail = safeChatUrl(c.thumbnail) || undefined;
+              if (c.oppId != null) { c.oppId = /^[A-Za-z0-9_-]{1,80}$/.test(String(c.oppId)) ? String(c.oppId) : ''; c.title = String(a.title || '').slice(0, 140); }   // an opportunity
               out.push(c);
               return;
             }
@@ -3319,6 +3320,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               if (mine) return first.taggedName ? `You tagged ${first.taggedName}` : 'You tagged them in a post';
               return first.authorName ? `${first.authorName} tagged you` : 'Tagged you in a post';
             }
+            if (first.oppId != null) return `Shared an opportunity: "${String(first.title || '').slice(0, 60)}"`;
             return first.caption ? `Shared a post: "${first.caption.slice(0,60)}"` : 'Shared a post';
           }
           if (first && first.type === 'stitch/livefile') return (window.LW && LW.previewText) ? LW.previewText(first) : 'Shared a document';
@@ -7750,7 +7752,16 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (!items || !items.length) return '';
           return `
             <div class="flex flex-col gap-1.5">
-              ${items.map(sp => `
+              ${items.map(sp => sp.oppId != null ? `
+                <button type="button" onclick="openSharedOppFromChat('${escapeHtml(sp.oppId)}')" class="block text-left overflow-hidden bg-white" style="max-width:230px;width:100%;border-radius:16px;border:1px solid rgba(0,0,0,0.08);">
+                  ${sp.thumbnail ? `<img src="${escapeHtml(sp.thumbnail)}" alt="" onerror="this.remove()" style="width:100%;height:130px;object-fit:cover;display:block;">` : ''}
+                  <div style="padding:9px 12px 11px;">
+                    <div class="text-gray-800" style="font-size:13.5px;font-weight:600;line-height:1.3;">${escapeHtml(sp.title || 'Opportunity')}</div>
+                    ${sp.authorName ? `<div class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(sp.authorName)}</div>` : ''}
+                    ${sp.caption ? `<div class="text-gray-700 mt-1" style="font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(sp.caption)}</div>` : ''}
+                    <div class="text-[11px] text-gray-400 mt-1">Tap to view</div>
+                  </div>
+                </button>` : `
                 <button type="button" onclick="openSharedPostFromChat(${escapeHtml(JSON.stringify(sp.postId))})" class="block text-left overflow-hidden bg-white" style="max-width:230px;width:100%;border-radius:16px;border:1px solid rgba(0,0,0,0.08);">
                   ${sp.thumbnail ? `<img src="${escapeHtml(sp.thumbnail)}" alt="" onerror="this.outerHTML='<div class=&quot;sp-media-fallback&quot; aria-hidden=&quot;true&quot;></div>'" style="width:100%;height:140px;object-fit:cover;display:block;">` : ''}
                   <div style="padding:8px 12px 10px;">
@@ -12985,7 +12996,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (!sameSite) return true;
             const q = u.searchParams;
             let post = q.get('post'), meeting = q.get('meeting'), collab = q.get('joinCollab'), lecture = q.get('joinLecture'), glimpse = q.get('glimpse');
-            const joinClass = q.get('joinClass'), course = q.get('course'), challenge = q.get('joinChallenge'); const opp = q.get('opp');
+            const joinClass = q.get('joinClass'), course = q.get('course'), challenge = q.get('joinChallenge'); let opp = q.get('opp');
+            const om = /^\/o\/([^/]+)\/?$/.exec(u.pathname); if (om && !opp) opp = decodeURIComponent(om[1]);
             // Shared post and profile links are /p/<id> and /u/<username>
             let uname = null;
             const pm = /^\/p\/([^/]+)\/?$/.exec(u.pathname); if (pm && !post) post = decodeURIComponent(pm[1]);

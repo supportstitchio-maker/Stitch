@@ -2834,9 +2834,10 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           // Same pop the post save button does (lists were just redrawn, so animate the fresh buttons)
           document.querySelectorAll('[data-save-job="' + String(id).replace(/"/g, '') + '"]').forEach(btn => {
             const svg = btn.querySelector('svg');
-            if (svg) btn.innerHTML = Icon(job.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5');
+            if (svg) btn.innerHTML = btn.classList.contains('opp-top-save') ? oppTopSaveIcon(job.saved) : Icon(job.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5');
             btn.classList.toggle('is-saved', !!job.saved);
-            btn.style.color = job.saved ? ROYAL : (btn.classList.contains('opp-save-btn') ? '#475569' : '#9ca3af');
+            btn.style.color = btn.classList.contains('opp-top-save') ? '' : job.saved ? ROYAL : (btn.classList.contains('opp-save-btn') ? '#475569' : '#9ca3af');
+            if (btn.classList.contains('opp-top-save')) { const l = job.saved ? 'Saved' : 'Save'; btn.title = l; btn.setAttribute('aria-label', l); }
             btn.classList.remove('like-pop', 'like-unpop');
             void btn.offsetWidth;
             btn.classList.add(job.saved ? 'like-pop' : 'like-unpop');
@@ -4367,37 +4368,35 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         function opPill(text, icon){ return `<span class="op-pill">${icon ? opIcon(icon) : ''}${escapeHtml(text)}</span>`; }
         function opActs(btns){ return `<div class="op-acts">${btns.filter(Boolean).join('')}</div>`; }
 
-        // Share a listing: ?opp=ID opens it in the app
+        // Share a listing: the same sheet as posts (your people, Share, Copy link, WhatsApp, Messages), with the listing's picture and
+        // description on top. /o/<id> is the address that shows that picture and text in WhatsApp and other apps (see _worker.js).
+        function oppShareLink(id){ return location.origin + '/o/' + encodeURIComponent(id); }
+        function oppShareText(job){
+          return oppDescSections(job.description).map(x => x.body).join('\n').split('\n').map(l => l.trim().replace(/^[~•*\-–]+\s*/, '')).filter(Boolean).join(', ').replace(/([.!?,:;]),\s/g, '$1 ').replace(/\s+/g, ' ').slice(0, 200);
+        }
+        function oppShareCover(job){ return job.coverImage || (job.type === 'Course' && job.courseId && (allCourses.find(x => x.id === job.courseId) || {}).photo) || ''; }
         function shareOpportunityLink(id){
-          const job = findJob(id); if (!job) return;
-          const url = location.origin + location.pathname + '?opp=' + encodeURIComponent(id);
-          const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(url).then(() => true, () => false) : Promise.resolve(false)).then(ok => openAppAlertModal(ok ? 'Link copied!' : 'Link: ' + url));
-          const desktop = typeof isDesktopLayout === 'function' && isDesktopLayout();
-          if (!desktop && navigator.share) navigator.share({ title: job.title, text: job.title + (job.org ? ' at ' + job.org : '') + ' on Stittch', url }).catch(err => { if (!err || err.name !== 'AbortError') copy(); });
-          else copy();
+          const job = findJob(id); if (!job || document.getElementById('opp-share')) return;
+          shareSelected = new Set();
+          shareOppId = id;
+          const d = document.createElement('div');
+          d.id = 'opp-share';
+          d.innerHTML = shareSheetWrapperHTML({ id: SHARE_OPP });
+          const top = d.querySelector('.shx-top'), pic = oppShareCover(job), text = oppShareText(job);
+          top.insertAdjacentHTML('beforebegin', `<div class="opp-shp">${pic ? `<img src="${escapeHtml(pic)}" alt="" onerror="this.remove()">` : ''}<div><b>${escapeHtml(job.title)}</b><span>${escapeHtml(text || job.org || '')}</span></div></div>`);
+          document.body.appendChild(d);
+          pushModalBackHandler(fromPop => closeShareSheet(fromPop));
         }
-        // Top right of a listing: copy the link, or send it on WhatsApp. One tap each, no sheet.
-        const OPP_TOP_ICONS = {
-          link: '<path d="M10 13.500a4.500 4.500 0 0 0 6.600.400l2.700-2.700a4.500 4.500 0 0 0-6.400-6.400l-1.200 1.200"/><path d="M14 10.500a4.500 4.500 0 0 0-6.600-.400l-2.700 2.700a4.500 4.500 0 0 0 6.400 6.400l1.200-1.200"/>',
-          done: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
-          wa: '<g transform="translate(-5.300 -5.200) scale(.72)"><path stroke-width="2.200" d="M24 10.200a13.800 13.800 0 0 1 11.900 20.800 13.800 13.800 0 0 1-18.400 5.100L10.400 38l2.100-6.900A13.800 13.800 0 0 1 24 10.200z"/><path fill="currentColor" stroke="none" transform="translate(14.900 14.600) scale(.76)" d="M6.620 10.790c1.440 2.830 3.760 5.140 6.590 6.590l2.200-2.200c.270-.270.670-.360 1.020-.240 1.120.370 2.330.570 3.570.570.550 0 1 .450 1 1V20c0 .550-.450 1-1 1-9.390 0-17-7.610-17-17 0-.550.450-1 1-1h3.500c.550 0 1 .450 1 1 0 1.250.200 2.450.570 3.570.110.350.030.740-.250 1.020l-2.200 2.200z"/></g>'
-        };
-        function oppTopIcon(k){ return `<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OPP_TOP_ICONS[k]}</svg>`; }
+        function oppTopSaveIcon(on){ return `<svg viewBox="0 0 24 24" width="23" height="23" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 4h11A1.500 1.500 0 0 1 19 5.500V20.500l-7-4.700-7 4.700V5.500A1.500 1.500 0 0 1 6.500 4z"/></svg>`; }
         function oppTopActions(job){
-          return `<span class="opp-top"><button type="button" onclick="oppCopyLink('${job.id}', this)" aria-label="Copy link" title="Copy link">${oppTopIcon('link')}</button><button type="button" onclick="oppSendWhatsApp('${job.id}')" aria-label="Send on WhatsApp" title="Send on WhatsApp">${oppTopIcon('wa')}</button></span>`;
+          return `<span class="opp-top"><button type="button" class="opp-top-save" data-save-job="${job.id}" onclick="toggleSaveJob('${job.id}')" aria-label="${job.saved ? 'Saved' : 'Save'}" title="${job.saved ? 'Saved' : 'Save'}">${oppTopSaveIcon(job.saved)}</button><button type="button" onclick="shareOpportunityLink('${job.id}')" aria-label="Share" title="Share">${hdrIcon('share')}</button></span>`;
         }
-        function oppLinkOf(id){ return location.origin + location.pathname + '?opp=' + encodeURIComponent(id); }
-        async function oppCopyLink(id, btn){
-          let ok = false;
-          try { await navigator.clipboard.writeText(oppLinkOf(id)); ok = true; } catch (e) {}
-          if (!ok) { openAppAlertModal('Link: ' + oppLinkOf(id)); return; }
-          if (!btn) return;
-          btn.innerHTML = oppTopIcon('done');
-          clearTimeout(btn._t); btn._t = setTimeout(() => { btn.innerHTML = oppTopIcon('link'); }, 1800);
-        }
-        function oppSendWhatsApp(id){
-          const job = findJob(id); if (!job) return;
-          window.open('https://wa.me/?text=' + encodeURIComponent(job.title + (job.org ? ' at ' + job.org : '') + '\n' + oppLinkOf(id)), '_blank', 'noopener');
+        // Tapping a shared listing in a chat
+        function openSharedOppFromChat(id){
+          if (!id) return;
+          const chat = currentOverlayKind === 'conversation';
+          openJobDetail(String(id));
+          if (chat) overlayReturnTo = 'conversation';   // Back goes to the chat it was tapped in
         }
         function checkPendingOppLink(){
           let id = null;

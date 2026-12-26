@@ -23,6 +23,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           careerCancelReason: (fromPopState) => { if (fromPopState) overlayHistoryPushed = false; openOverlayFrom('careerMatches', 'careerSubscription'); },
           careerCancelDetail: (fromPopState) => { if (fromPopState) overlayHistoryPushed = false; openOverlayFrom('careerSubscription', 'careerCancelReason'); },
           profileAnalytics: (fromPopState) => { if (overlayReturnTo) { overlayGoBack(); return; } closeOverlay(fromPopState); },
+          jobDetail: (fromPopState) => { if (overlayReturnTo) { if (fromPopState) overlayHistoryPushed = false; overlayGoBack(); return; } closeOverlay(fromPopState); },
           jobDashboard: (fromPopState) => jobDashboardBack(fromPopState),
           call: (fromPopState) => minimizeCall(fromPopState),
           addToCall: () => returnToCallScreen(),

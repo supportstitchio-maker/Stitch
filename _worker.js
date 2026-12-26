@@ -1,5 +1,6 @@
 // Runs Stittch's special addresses on Cloudflare Pages. Keep this file in the main folder of the repo, next to index.html.
 //   /p/<id>         shared post       /u/<username>   shared profile
+//   /o/<id>         shared opportunity
 //   /icon/<name>    home screen icons
 //   /               the landing page for new visitors and for Google; the app for anyone who already uses it here
 // _routes.json makes sure only these addresses come here. Everything else is served straight from the files.
@@ -60,6 +61,56 @@ async function postPage(context) {
   return new Response(html, {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600', 'X-Robots-Tag': 'noindex' },
+  });
+}
+
+// A shared opportunity: WhatsApp and other apps read its picture, title and description here; people go straight on to the listing
+async function oppPage(request, rawId) {
+  const raw = String(rawId || '').trim(), id = /^[A-Za-z0-9_-]{1,80}$/.test(raw) ? raw : '';
+  const origin = new URL(request.url).origin;
+  let p = null;
+  if (id) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_opportunity_preview`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_id: id }),
+      });
+      if (r.ok) { const j = await r.json(); p = Array.isArray(j) ? j[0] : j; }
+    } catch (e) { /* fall back to the generic card */ }
+  }
+  const title = p && p.title ? p.title + (p.org ? ' | ' + p.org : '') : 'An opportunity on Stittch';
+  // Headings in capitals and list marks are left out, so the preview reads as a sentence
+  const text = p ? String(p.description || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !(l.length <= 42 && l === l.toUpperCase() && /[A-Z]/.test(l) && !/[.!?,:;]$/.test(l)))
+    .map((l) => l.replace(/^[~\u2022*\-\u2013]+\s*/, '')).join(', ').replace(/([.!?,:;]),\s/g, '$1 ').replace(/\s+/g, ' ').slice(0, 200) : '';
+  const desc = text || 'Jobs, internships and scholarships on Stittch.';
+  const own = !!(p && /^https:\/\//i.test(p.image || '')), image = own ? p.image : `${origin}/icon/share.jpg`;
+  const url = `${origin}/o/${encodeURIComponent(id)}`, target = id ? `/?opp=${encodeURIComponent(id)}` : '/';
+  const html = `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>${esc(title)}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Stittch">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(image)}">
+<meta property="og:image:secure_url" content="${esc(image)}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="${esc(title)}">
+<meta property="og:url" content="${esc(url)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(image)}">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+<script>location.replace(${JSON.stringify(target)});</script>
+</head><body style="font-family:sans-serif;padding:24px"><a href="${esc(target)}">Open this opportunity on Stittch</a></body></html>`;
+  return new Response(html, {
+    status: 200,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': p ? 'public, s-maxage=300, stale-while-revalidate=600' : 'no-store', 'X-Robots-Tag': 'noindex' },
   });
 }
 
@@ -241,6 +292,7 @@ export default {
     let m;
     const part = (s) => { try { return decodeURIComponent(s); } catch (e) { return ''; } };
     if ((m = url.pathname.match(/^\/p\/([^/]+)\/?$/))) return postPage({ request, params: { id: part(m[1]) } });
+    if ((m = url.pathname.match(/^\/o\/([^/]+)\/?$/))) return oppPage(request, part(m[1]));
     if ((m = url.pathname.match(/^\/u\/([^/]+)\/?$/))) return profilePage({ request, params: { username: part(m[1]) } });
     // The old receipt check page is gone: scanning a receipt only plays the receipt-to-profile animation (/u/<username>?s=r)
     if (/^\/(?:r(?:\/.*)?|receipt(?:\.html)?\/?)$/.test(url.pathname)) return new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store' } });

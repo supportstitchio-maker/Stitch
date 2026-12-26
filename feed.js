@@ -8756,6 +8756,30 @@
 
         // ---- Share a post to contacts ----
         let shareSheetReturnHTML = null;
+        // The sheet also shares an opportunity: it then works on SHARE_OPP instead of a post id (opened by shareOpportunityLink in jobs.js)
+        const SHARE_OPP = -1;
+        let shareOppId = null;
+        // What is being shared: its link, the line that goes with it, and the card for a chat
+        function shareInfo(id){
+          if (id === SHARE_OPP) {
+            const job = findJob(shareOppId);
+            if (!job) return null;
+            return {
+              link: oppShareLink(job.id), line: job.title + (job.org ? ' at ' + job.org : ''), title: job.title,
+              preview: `Shared an opportunity: "${String(job.title || '').slice(0, 60)}"`, count: () => {},
+              card: () => ({ type: 'stitch/post', oppId: String(job.id), title: String(job.title || '').slice(0, 140), authorName: String(job.org || '').slice(0, 100), caption: oppShareText(job), thumbnail: oppShareCover(job) || null }),
+            };
+          }
+          const post = findPost(id);
+          if (!post) return null;
+          const caption = (post.body || '').trim();
+          return {
+            link: postShareLink(id), line: `Check out ${post.name || 'this post'}'s post on Stittch`, title: 'Stittch',
+            preview: caption ? `Shared a post: "${caption.slice(0,60)}"` : 'Shared a post',
+            count: () => { PostsAPI.share(id).then(() => bumpShareCountDisplay(id)); },
+            card: () => buildPostShareAttachment(post),
+          };
+        }
 
         function openShare(id){
           if (blockedWhileShowingCachedFeed()) return;
@@ -8783,6 +8807,8 @@
 
         function closeShareSheet(fromPopState){
           if (typeof popModalBackHandler === 'function') popModalBackHandler(fromPopState);
+          const oppSheet = document.getElementById('opp-share');
+          if (oppSheet) { oppSheet.remove(); return; }   // it lies over the open listing, which stays as it was
           const ov = document.getElementById('overlay');
           const returnHTML = shareSheetReturnHTML;
           shareSheetReturnHTML = null;
@@ -8848,7 +8874,7 @@
             </div>
             <div class="shx-bottom">
               <div id="shx-quick-${id}" class="shx-quick">
-                ${shareExternalOption('send','Share', `sharePostExternally(${id})`, '#1e90ff', '#fff')}
+                ${shareExternalOption('share','Share', `sharePostExternally(${id})`, '#1e90ff', '#fff')}
                 ${shareExternalOption('copy','Copy link', `copyPostLink(${id}, this)`, '#eef0f4', NAVY)}
                 ${shareWhatsAppOption(`shareViaWhatsApp(${id})`)}
                 ${shareMessagesOption(`shareViaSMS(${id})`)}
@@ -9049,20 +9075,18 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
 
         async function sendPostToSelectedContacts(postId){
           if (!shareSelected.size || shareSendBusy) return;
-          const post = findPost(postId);
-          if (!post) { closeShareSheet(); return; }
+          const info = shareInfo(postId);
+          if (!info) { closeShareSheet(); return; }
           shareSendBusy = true;
           try {
             const note = shareTypedNote(postId);
-            const caption = (post.body || '').trim();
-            // The caption now travels inside the shared-post card itself, so the plain-text bubble
-            // only needs to exist as an inbox preview / fallback for clients that don't render the
-            const previewText = note || (caption ? `Shared a post: "${caption.slice(0,60)}"` : 'Shared a post');
-            const attachment = buildPostShareAttachment(post);
+            // The caption travels inside the shared card itself, so the plain-text bubble only needs to exist as an inbox preview
+            const previewText = note || info.preview;
+            const attachment = info.card();
             try { attachment.thumbnail = await postShareThumbSnapshot(attachment.thumbnail); } catch (e) {}
             const ids = Array.from(shareSelected);
             ids.forEach(contactId => deliverSharedMessage(contactId, note, { attachments: [attachment], previewText }));
-            PostsAPI.share(postId).then(() => bumpShareCountDisplay(postId));
+            info.count();
             closeShareSheet();
             openAppAlertModal(ids.length === 1 ? 'Sent' : `Sent to ${ids.length} people`);
           } finally { shareSendBusy = false; }
@@ -9186,8 +9210,9 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
         }
 
         function copyPostLink(id, btn){
-          const link = postShareLink(id);
-          PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
+          const info = shareInfo(id); if (!info) { closeShareSheet(); return; }
+          const link = info.link;
+          info.count();
           // The label under the button says "Copied", then the sheet closes
           const label = (btn && btn.parentNode) ? btn.parentNode.lastElementChild : null;
           if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -9201,18 +9226,17 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
         }
 
         function sharePostExternally(id){
-          const post = findPost(id);
-          const link = postShareLink(id);
+          const info = shareInfo(id); if (!info) { closeShareSheet(); return; }
+          const link = info.link;
           // Closing our own sheet used to happen before navigator.share() was even called, so there
           // was a brief flash of the bare feed underneath before the OS share sheet slid up on top
           if (navigator.share) {
-            const authorName = (post && post.name) ? post.name : 'this post';
-            navigator.share({ title: 'Stittch', text: `Check out ${authorName}'s post on Stittch`, url: link })
-              .then(() => { PostsAPI.share(id).then(() => bumpShareCountDisplay(id)); })
+            navigator.share({ title: info.title, text: info.line, url: link })
+              .then(() => { info.count(); })
               .catch(() => {})
               .finally(() => closeShareSheet());
           } else if (navigator.clipboard && navigator.clipboard.writeText) {
-            PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
+            info.count();
             navigator.clipboard.writeText(link).then(() => openAppAlertModal('Sharing isn\'t supported here -- link copied instead'));
             closeShareSheet();
           } else {
@@ -9222,21 +9246,19 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
         }
 
         function shareViaWhatsApp(id){
-          const post = findPost(id);
-          const link = postShareLink(id);
-          const authorName = (post && post.name) ? post.name : 'this post';
-          const text = `Check out ${authorName}'s post on Stittch: ${link}`;
-          PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
+          const info = shareInfo(id); if (!info) { closeShareSheet(); return; }
+          const link = info.link;
+          const text = `${info.line}: ${link}`;
+          info.count();
           window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
           closeShareSheet();
         }
 
         function shareViaSMS(id){
-          const post = findPost(id);
-          const link = postShareLink(id);
-          const authorName = (post && post.name) ? post.name : 'this post';
-          const text = `Check out ${authorName}'s post on Stittch: ${link}`;
-          PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
+          const info = shareInfo(id); if (!info) { closeShareSheet(); return; }
+          const link = info.link;
+          const text = `${info.line}: ${link}`;
+          info.count();
           window.location.href = `sms:?&body=${encodeURIComponent(text)}`;
           closeShareSheet();
         }
@@ -9341,7 +9363,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
             <div class="share-sheet-actions flex-shrink-0 w-full border-t border-gray-100" style="background:#fafafa;">
               <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:22px;padding:16px 20px calc(env(safe-area-inset-bottom, 12px) + 16px) 20px;overflow-x:auto;-webkit-overflow-scrolling:touch;justify-content:center !important;">
                 <div id="share-glimpse-action-${g.id}">${shareGlimpseActionHTML(g.id)}</div>
-                ${shareExternalOption('send','Share', `shareGlimpseExternally(${g.id})`, '#1e90ff', '#fff')}
+                ${shareExternalOption('share','Share', `shareGlimpseExternally(${g.id})`, '#1e90ff', '#fff')}
                 ${shareExternalOption('copy','Copy link', `copyGlimpseLink(${g.id})`, '#eef0f4', NAVY)}
                 ${shareWhatsAppOption(`shareGlimpseViaWhatsApp(${g.id})`)}
                 ${shareMessagesOption(`shareGlimpseViaSMS(${g.id})`)}
