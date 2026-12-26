@@ -3408,6 +3408,24 @@ let userPoints = 0;
         }
         // coming back with the browser Back button (page restored from cache) must not leave the button stuck loading
         window.addEventListener('pageshow', function(){ authSetGoogleLoading(false); });
+        // Straight to Google and back to stittch.com/signin (signin.html), so nobody passes through the long supabase.co address.
+        // https://stittch.com/signin must be listed under "Authorized redirect URIs" for this client in Google Cloud.
+        const GOOGLE_CLIENT_ID = '310875677013-v4vg2v8389p4t5avq91k3oeiec81fqno.apps.googleusercontent.com';
+        async function authGoogleDirect(){
+          if (location.origin !== 'https://stittch.com' || !(window.crypto && crypto.subtle)) return false;
+          try {
+            const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+            const nonce = rnd(), state = rnd();
+            const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce))), b => b.toString(16).padStart(2, '0')).join('');
+            const dark = document.documentElement.classList.contains('dark-mode') || document.body.classList.contains('dark-mode');
+            localStorage.setItem('stitchGoogleTry', JSON.stringify({ nonce, state, dark, back: location.pathname + location.search, at: Date.now() }));
+            window.location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+              client_id: GOOGLE_CLIENT_ID, redirect_uri: location.origin + '/signin', response_type: 'id_token',
+              scope: 'openid email profile', nonce: hash, state
+            }));
+            return true;
+          } catch (e) { return false; }
+        }
         async function authContinueWithGoogle(){
           if (document.querySelector('#auth-gate .auth-google-cta.is-loading')) return;
           authSetGoogleLoading(true);
@@ -3420,6 +3438,7 @@ let userPoints = 0;
               openAppAlertModal('Sign-in is not available right now. Please try again in a moment.');
               return;
             }
+            if (await authGoogleDirect()) return;
             const { error } = await sb.auth.signInWithOAuth({
               provider: 'google',
               options: {

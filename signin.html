@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Google sends people back here after they choose an account. This page hands Google's answer to Supabase, then opens the app,
+     so nobody passes through the long supabase.co address. If anything goes wrong it falls back to the older route. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Signing you in | Stittch</title>
+<style>
+html{background:#fff;height:100%}html.dk{background:#121212}
+body{margin:0;height:100%;display:flex;align-items:center;justify-content:center}
+i{width:30px;height:30px;border-radius:50%;border:3px solid rgba(30,144,255,.22);border-top-color:#1e90ff;animation:s .8s linear infinite;opacity:0;transition:opacity .2s}
+i.on{opacity:1}@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<i id="sp" role="status" aria-label="Signing you in"></i>
+<script>
+(function(){
+  var SB='https://ljhitfxfnbvxovdkboyw.supabase.co', KEY='sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7', saved=null, back='/?start=1';
+  var q=new URLSearchParams((location.hash||'').slice(1)), token=q.get('id_token'), err=q.get('error')||new URLSearchParams(location.search).get('error');
+  try{history.replaceState(null,'','/signin')}catch(e){}
+  try{saved=JSON.parse(localStorage.getItem('stitchGoogleTry')||'null');localStorage.removeItem('stitchGoogleTry')}catch(e){}
+  if(saved&&Date.now()-saved.at>18e5)saved=null;
+  if(saved&&saved.dark)document.documentElement.className='dk';
+  if(saved&&typeof saved.back==='string'){try{var b=new URL(saved.back,location.origin);if(b.origin===location.origin)back=b.pathname+b.search}catch(e){}}
+  if(back==='/')back='/?start=1';
+  setTimeout(function(){document.getElementById('sp').className='on'},350);
+  function older(){location.replace(SB+'/auth/v1/authorize?provider=google&scopes='+encodeURIComponent('email profile')+'&redirect_to='+encodeURIComponent(location.origin+back))}
+  // Closed or cancelled at Google, or opened with nothing to do: back to the sign-in page
+  if(!token){location.replace(back);return}
+  // Only finish a sign-in that was started on this device
+  if(!saved||!saved.state||saved.state!==q.get('state')){location.replace(back);return}
+  var ctl=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ctl)ctl.abort()},15000);
+  fetch(SB+'/auth/v1/token?grant_type=id_token',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify({provider:'google',id_token:token,nonce:saved.nonce}),signal:ctl?ctl.signal:undefined})
+    .then(function(r){return r.ok?r.json():Promise.reject(new Error(String(r.status)))})
+    .then(function(s){
+      clearTimeout(t);
+      if(!s||!s.access_token||!s.refresh_token)throw new Error('empty');
+      var h=new URLSearchParams({access_token:s.access_token,refresh_token:s.refresh_token,expires_in:String(s.expires_in||3600),token_type:s.token_type||'bearer'});
+      if(s.expires_at)h.set('expires_at',String(s.expires_at));
+      location.replace(back+'#'+h.toString());
+    })
+    .catch(function(){clearTimeout(t);older()});
+})();
+</script>
+</body>
+</html>
