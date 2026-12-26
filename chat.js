@@ -283,13 +283,33 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (typeof currentTab !== 'undefined' && currentTab === 3) renderInboxTab();
         }
 
-        async function refreshConvoAvatarFromProfile(convoId){
-          const meta = convoMeta[convoId];
+        // Last-seen times for everyone in the chat list, fetched together so a chat opens with the real date
+        // Kept per person, so rebuilding a chat's details can't lose it
+        let lastActivesAt = 0; const lastActiveById = {};
+        async function loadLastActives(){
+          if (Date.now() - lastActivesAt < 60000) return;
+          const sb = getSupabaseClient(); if (!sb) return;
+          const metas = Object.keys(convoMeta).map(k => convoMeta[k]).concat(convoArrays().flat()).filter(m => m && m.otherUserId);
+          const ids = [...new Set(metas.map(m => m.otherUserId))].slice(0, 200);
+          if (!ids.length) return;
+          lastActivesAt = Date.now();
+          try {
+            const { data, error } = await sb.from(PUBLIC_PROFILES_TABLE).select('user_id,last_active').in('user_id', ids);
+            if (error || !data) { lastActivesAt = 0; return; }
+            data.forEach(x => { if (x.last_active) lastActiveById[x.user_id] = x.last_active; });
+            if (activeConvoId) refreshConvoStatusLine(activeConvoId);
+          } catch (e) { lastActivesAt = 0; }
+        }
+
+        async function refreshConvoAvatarFromProfile(convoId, again){
+          const meta = convoMeta[convoId] || (activeConvoId === convoId ? activeConvoMetaSafe(convoId) : null);
           if (!meta || !meta.otherUserId) return;
           const sb = getSupabaseClient();
           if (!sb) return;
           try {
-            const { data: row } = await sb.from(PUBLIC_PROFILES_TABLE).select('photo,username,name,last_active').eq('user_id', meta.otherUserId).maybeSingle();
+            const { data: row, error: rowError } = await sb.from(PUBLIC_PROFILES_TABLE).select('photo,username,name,last_active').eq('user_id', meta.otherUserId).maybeSingle();
+            // A dropped connection must not wipe the photo and last seen we already have: keep them and try once more
+            if (rowError) { if (!again) setTimeout(() => refreshConvoAvatarFromProfile(convoId, true), 4000); return; }
             // A chat started before the person's details were known only has a placeholder name
             let nameFixed = false;
             const realName = row && (row.name || row.username);
@@ -299,6 +319,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               if (ph) ph.name = realName;
               nameFixed = true;
             }
+            if (row && row.last_active) lastActiveById[meta.otherUserId] = row.last_active;
             const blockedPair = isBlockedWith(meta.otherUserId);
             const freshPhoto = blockedPair ? null : ((row && row.photo) || null);
             const freshUsername = (row && row.username) || '';
@@ -1966,6 +1987,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           // Empty inbox / requests / pinned: just a clean blank page, no text
           const emptyState = (title, body, fallback) => `<div class="inbox-empty empty-center"></div>`;
           if (inboxFilter === 'meetings') inboxFilter = 'general';
+          loadLastActives();
           if (inboxFilter === 'general') {
             dedupeDirectConvos();
             // General shows everything (direct chats and collaborations) until the Collaborations pill separates them out
@@ -1980,27 +2002,32 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const incoming = applyView(requestConvos);
             const sent = applyView(sentRequestConvos);
             loadRequestHistory();
-            const history = inboxViewFilter === 'all' ? (requestHistory || []) : [];
-            if (!incoming.length && !sent.length && !history.length) {
-              return emptyState('No requests yet', 'Message requests you send and receive will appear here.', 'No requests.');
+            // A request still waiting is already at the top with its buttons, so it isn't repeated below
+            const waiting = new Set(requestConvos.concat(sentRequestConvos).map(c => c && (c.connectionRequestId || c.id)).filter(Boolean));
+            const history = inboxViewFilter === 'all' ? (requestHistory || []).filter(h => !(h.kind === 'sent' && waiting.has(h.req))) : [];
+            const top = incoming.map(c => requestRow(c)).join('') + sent.map(c => sentRequestRow(c)).join('');
+            if (inboxViewFilter === 'all' && requestHistoryFailed && !requestHistory) {
+              return top + `<div class="req-hist-note">Your history could not be loaded.<br><button type="button" onclick="requestHistoryRetry()">Try again</button></div>`;
             }
-            const incomingHTML = incoming.length ? incoming.map(c => requestRow(c)).join('') : '';
-            const sentHTML = sent.length ? `
-              ${sent.map(c => sentRequestRow(c)).join('')}` : '';
-            return incomingHTML + sentHTML + requestHistoryHTML(history, !!(incoming.length || sent.length));
+            if (inboxViewFilter === 'all' && !requestHistory) {
+              return top + `<div aria-hidden="true">${'<div class="req-hist-sk"><i></i><span><b></b><b></b></span></div>'.repeat(top ? 3 : 7)}</div>`;
+            }
+            if (!top && !history.length) {
+              return `<div class="req-hist-note">No requests yet.<br>Requests you send and receive will show here.</div>`;
+            }
+            return top + requestHistoryHTML(history);
           }
           if (inboxFilter === 'collaborations') {
             if (!generalCollabsLoaded && !generalCollabsLoading) loadGeneralCollabs();
             const list = sortConvosByRecentActivity(applyView(shown(collabConvos)));
             const discoverHTML = inboxViewFilter === 'all' ? discoverCollabsSectionHTML() : '';
-            const spacesPart = inboxViewFilter === 'all' ? sxSpacesHTML() : '';
-            if (list.length) return list.map(c => convoRow(c)).join('') + spacesPart + discoverHTML;
+            if (list.length) return list.map(c => convoRow(c)).join('') + discoverHTML;
             if (discoverHTML && inboxViewFilter === 'all') {
               return `
                 <div class="bg-white px-5 pt-6 pb-4 flex flex-col items-center text-center">
                   <button type="button" onclick="openNewCollaboration()" class="ce-btn" aria-label="Create a collaboration">${Icon('plus', 'w-5 h-5')}<span>New collaboration</span></button>
                   <div class="text-sm text-gray-400" style="max-width:280px;line-height:1.5;margin-top:12px;">Start your own, or join one below</div>
-                </div>${spacesPart}${discoverHTML}`;
+                </div>${discoverHTML}`;
             }
             if (inboxViewFilter === 'pinned') {
               return `<div class="inbox-empty bg-white p-8 text-center text-gray-400 text-sm">${emptyLabel('No collaborations yet.')}</div>`;
@@ -2013,7 +2040,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                   <p>Make a collaboration for a project, a study group or an assignment. Everyone gets one chat and shared files.</p>
                   <button type="button" onclick="openNewCollaboration()" class="ce2-btn" aria-label="Create a collaboration">${Icon('plus', 'w-5 h-5')}<span>New collaboration</span></button>
                 </div>
-              </div>${spacesPart}`;
+              </div>`;
           }
           return `
             <div class="inbox-empty bg-white p-8 text-center text-gray-400 text-sm">${emptyLabel('No general messages.')}</div>`;
@@ -2145,25 +2172,26 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             </div>`;
         }
 
-        // ---- Request history: requests you sent or received that were answered (accepted or declined) ----
-        // Read straight from connection_requests (sender or recipient can read their own rows), newest first.
-        // Withdrawn requests are deleted, so they don't show here.
-        let requestHistory = null, requestHistoryLoading = false, requestHistoryAt = 0;
+        // ---- Request history: everything that happened with your requests, newest first ----
+        // Read from connection_events (received, sent, accepted, declined, cancelled, removed).
+        // The database writes each entry itself; people can only read their own.
+        const CONNECTION_EVENTS_TABLE = 'connection_events';
+        let requestHistory = null, requestHistoryLoading = false, requestHistoryAt = 0, requestHistoryFailed = false;
         async function loadRequestHistory(force){
-          if (requestHistoryLoading) return;
-          if (!force && requestHistory && Date.now() - requestHistoryAt < 60000) return;
+          if (requestHistoryLoading) { if (force) requestHistoryAt = 0; return; }
+          if (!force && requestHistoryAt && Date.now() - requestHistoryAt < 10000) return;
           const sb = getSupabaseClient(); if (!sb) return;
           requestHistoryLoading = true;
-          let changed = false;
+          const before = JSON.stringify(requestHistory) + requestHistoryFailed;
           try {
             const me = await getCachedAuthUser(); if (!me) return;
-            const { data, error } = await sb.from(CONNECTION_REQUESTS_TABLE)
-              .select('id,from_user,to_user,status,created_at,accepted_at')
+            const { data, error } = await sb.from(CONNECTION_EVENTS_TABLE)
+              .select('id,request_id,from_user,to_user,kind,actor,created_at')
               .or(`from_user.eq.${me.id},to_user.eq.${me.id}`)
-              .in('status', ['accepted', 'rejected'])
               .order('created_at', { ascending: false })
-              .limit(60);
-            if (error) return;
+              .order('id', { ascending: false })
+              .limit(150);
+            if (error) throw error;
             const rows = Array.isArray(data) ? data : [];
             const others = Array.from(new Set(rows.map(r => r.from_user === me.id ? r.to_user : r.from_user).filter(Boolean)));
             const profs = {};
@@ -2171,38 +2199,48 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               const { data: pr } = await sb.from(PUBLIC_PROFILES_TABLE).select('user_id,name,username,photo').in('user_id', others);
               (pr || []).forEach(x => { profs[x.user_id] = x; });
             }
-            const seen = new Set();
-            const next = rows.map(r => {
+            requestHistory = rows.map(r => {
               const mine = r.from_user === me.id, other = mine ? r.to_user : r.from_user, p = profs[other] || {};
-              return { id: r.id, mine, other, status: r.status, at: r.accepted_at || r.created_at, name: p.name || p.username || 'Stittch member', photo: p.photo || null, bio: String(p.bio || '').trim(), username: p.username || '' };
-            }).filter(x => { const k = x.other + '|' + x.mine; if (seen.has(k)) return false; seen.add(k); return true; });
-            changed = JSON.stringify(next) !== JSON.stringify(requestHistory);
-            requestHistory = next;
-            requestHistoryAt = Date.now();
-          } catch (e) {} finally { requestHistoryLoading = false; }
-          if (changed && typeof inboxFilter !== 'undefined' && inboxFilter === 'requests' && typeof currentTab !== 'undefined' && currentTab === 3) {
-            if (typeof rerenderInboxList === 'function') rerenderInboxList(); else renderInboxTab();
-          }
+              return { id: r.id, req: r.request_id, mine, other, kind: r.kind, byMe: r.actor === me.id, at: r.created_at, name: p.name || p.username || 'Stittch member', photo: p.photo || null };
+            });
+            requestHistoryFailed = false;
+          } catch (e) { requestHistoryFailed = true; console.warn('Loading request history failed:', e); }
+          finally { requestHistoryLoading = false; requestHistoryAt = Date.now(); }
+          const changed = before !== JSON.stringify(requestHistory) + requestHistoryFailed;
+          if (changed && inboxFilter === 'requests' && typeof currentTab !== 'undefined' && currentTab === 3) rerenderInboxList();
         }
-        function requestHistoryHTML(list, hasAbove){
+        function requestHistoryRetry(){ requestHistoryFailed = false; requestHistoryAt = 0; rerenderInboxList(); }
+        function requestHistoryLine(h){
+          if (h.kind === 'sent') return h.mine ? 'You sent a request' : 'Sent you a request';
+          if (h.kind === 'accepted') return h.mine ? 'Accepted your request' : 'You accepted their request';
+          if (h.kind === 'declined') return h.mine ? 'Your request was not accepted' : 'You declined their request';
+          if (h.kind === 'cancelled') return 'You cancelled your request';
+          return 'You removed this connection';
+        }
+        function requestHistoryHTML(list){
           if (!list || !list.length) return '';
-          const when = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const now = new Date(); return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' }); };
-          const line = (h) => h.mine
-            ? (h.status === 'accepted' ? 'Accepted your request' : 'Your request was not accepted')
-            : (h.status === 'accepted' ? 'You accepted their request' : 'You declined their request');
-          const pill = (h) => h.status === 'accepted' ? 'Connected' : (h.mine ? 'Not accepted' : 'Declined');
-          return `
-            ${hasAbove ? '<div class="pt-4"></div>' : ''}
-            ${list.map(h => `
-            <div class="req-hist-row flex items-center gap-5 px-5 py-4 bg-white cursor-pointer" onclick="openPersonProfile('${escapeForJsAttr(h.other)}')">
-              <div class="mg-av flex-shrink-0 rounded-full flex items-center justify-center overflow-hidden" style="width:52px;height:52px;">${avatarMediaHTML(h.photo, 'user', 'w-6 h-6', h.name || h.username)}</div>
+          const now = new Date(), dayOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+          const label = (d) => {
+            const gap = Math.round((dayOf(now) - dayOf(d)) / 864e5);
+            if (gap <= 0) return 'Today';
+            if (gap === 1) return 'Yesterday';
+            return d.toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'long' }, gap < 7 ? { weekday: 'long' } : {}, d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }));
+          };
+          let last = '';
+          return list.map(h => {
+            const d = new Date(h.at); if (isNaN(d)) return '';
+            const day = label(d), head = day === last ? '' : `<div class="mr-sec mr-pad req-hist-day">${day}</div>`;
+            last = day;
+            return `${head}
+            <div class="req-hist-row flex items-center gap-4 px-5 py-3 cursor-pointer" onclick="openPersonProfile('${escapeForJsAttr(h.other)}')">
+              <div class="mg-av flex-shrink-0 rounded-full flex items-center justify-center overflow-hidden" style="width:48px;height:48px;">${avatarMediaHTML(h.photo, 'user', 'w-6 h-6', h.name)}</div>
               <div class="flex-1 min-w-0">
-                <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(h.name)}</div>
-                ${(h.bio || h.username) ? `<div class="text-xs text-gray-500 mt-0.5 truncate">${escapeHtml(h.bio || ('@' + h.username))}</div>` : ''}
-                <div class="text-[11px] text-gray-400 mt-0.5">${when(h.at)}</div>
+                <div class="req-hist-name truncate">${escapeHtml(h.name)}</div>
+                <div class="req-hist-line truncate">${requestHistoryLine(h)}</div>
               </div>
-              <span class="req-hist-pill text-xs font-semibold px-3 py-1 flex-shrink-0">${pill(h)}</span>
-            </div>`).join('')}`;
+              <span class="req-hist-time flex-shrink-0">${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+            </div>`;
+          }).join('');
         }
 
         // ---- Requests I've sent (pending, cancellable) ----
@@ -2236,7 +2274,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           // FIX: this used to remove the row and save state immediately, with no check on whether
           // the backend cancel actually succeeded
           cancelMyConnectionRequestTo(c.otherUserId).then(ok => {
-            if (ok) { queueSaveUserState(); return; }
+            if (ok) { queueSaveUserState(); loadRequestHistory(true); return; }
             sentRequestConvos.splice(idx, 0, c);
             const dp = (typeof discoverPeople !== 'undefined') ? discoverPeople.find(p => p.id === c.otherUserId) : null;
             if (dp) dp.requestSent = true;
@@ -5856,7 +5894,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           // "Last seen" is only for people in my network: strangers (e.g. someone I messaged from
           // their glimpse) get no last-seen line at all
           if (meta.otherUserId && !isUserInMyNetwork(meta.otherUserId)) return '';
-          return formatLastActiveText(meta.lastActive);
+          return formatLastActiveText(lastActiveById[meta.otherUserId] || meta.lastActive);
         }
 
         // Puts "You" first, then everyone else in their existing order
@@ -5875,10 +5913,10 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         function formatLastActiveText(lastActive){
-          if (!lastActive) return 'last seen recently';
+          if (!lastActive) return ''; // not known yet: say nothing rather than guess
           const then = new Date(lastActive);
           const thenMs = then.getTime();
-          if (!thenMs || Number.isNaN(thenMs)) return 'last seen recently';
+          if (!thenMs || Number.isNaN(thenMs)) return '';
           const now = new Date();
           const startOfDay = date => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
           const diffDays = Math.round((startOfDay(now) - startOfDay(then)) / 86400000);

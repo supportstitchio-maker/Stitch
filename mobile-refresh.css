@@ -526,3 +526,7 @@ body.mr.mr.mr .ibx-n{font:500 18px var(--mn);color:var(--mi);margin-left:4px}
 /* New notifications: a red dot on the bell, no number */
 html:not(#_):not(#__):not(#___) body.mr #topbar-icons #notif-bell-btn #notif-badge:not(#_){top:8px;right:1px;width:8px!important;min-width:0!important;max-width:8px;height:8px!important;padding:0!important;border-radius:50%!important;font-size:0!important;line-height:0;color:transparent!important;background:#ef4444!important;box-shadow:0 0 0 2px var(--mbg)!important}
 html:not(#_):not(#__):not(#___) body.mr #inbox-pin-btn{position:relative;left:9px}
+/* Jobs and one opportunity: smaller headings, and the list sits closer under its heading */
+body.mr.mr.mr #jobs-content>.mr-sec,body.mr.mr.mr .mr-facts~.mr-sec{font-size:17px}
+body.mr.mr.mr #jobs-content>.mr-sec{margin-bottom:0}
+body.mr.mr.mr #jobs-content>.mr-sec+.mr-job{padding-top:7px!important}

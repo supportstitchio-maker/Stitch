@@ -357,7 +357,7 @@
     if (inboxFilter !== 'requests' || (inboxSearchActive && inboxSearchQuery.trim())) return html;
     var tpl = T(html), box = tpl.content;
     var head = function(el, t){ if (el) el.insertAdjacentHTML('beforebegin', '<div class="mr-sec mr-pad">' + t + '</div>'); };
-    head(box.querySelector('.mr-req:not(.sent)'), 'Waiting for you'); head(box.querySelector('.mr-req.sent'), 'You sent'); head(box.querySelector('.req-hist-row'), 'Answered');
+    head(box.querySelector('.mr-req:not(.sent)'), 'Waiting for you'); head(box.querySelector('.mr-req.sent'), 'You sent');
     return tpl.innerHTML;
   });
   // Chat header: voice and video side by side for one person

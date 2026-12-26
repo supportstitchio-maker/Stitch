@@ -455,3 +455,7 @@ body.dr.dr.dr .mr-epf:not(#_){flex-direction:row!important}body.dr.dr.dr .mr-epf
 body.dr.dr.dr .mr-job .t{font-weight:400!important}
 body.dr.dr.dr .opp-sticky-bar .jb-pill{padding:0 26px!important;white-space:nowrap}
 }
+/* Jobs and one opportunity: smaller headings (same as the phone) */
+body.dr.dr.dr #jobs-content>.mr-sec,body.dr.dr.dr .mr-facts~.mr-sec{font-size:17px}
+body.dr.dr.dr #app-shell.dr-split #jobs-content>.mr-sec{margin-bottom:0!important}
+body.dr.dr.dr #app-shell.dr-split #jobs-content>.mr-sec+.mr-job{padding-top:9px!important}

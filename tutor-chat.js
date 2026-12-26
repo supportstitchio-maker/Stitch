@@ -255,22 +255,9 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     if (k !== 'examTake') sh.classList.remove('sx-quiz');
   }
 
-  /* ----- Spaces, inside the Collaborations tab ----- */
-  window.sxSpacesHTML = function(){
-    var l = attempt(function(){ return WSX.classes(); }, []) || [];
-    return '<div class="sx-sech"><span>Spaces</span><button type="button" onclick="wsCreateJoin(\'join\')">Join</button><button type="button" onclick="wsCreateJoin(\'create\')">Create</button></div><div class="sx-find sx-sp">' +
-      (l.length ? l.map(function(c){ var n = attempt(function(){ return classRosterList(c).length; }, 0) || (c.students || []).length;
-        return row(circ(Icon('users', 'w-6 h-6')), E(c.name || 'Space'), [c.role === 'teacher' ? 'You run this space' : E(c.subject || ''), n + ' member' + (n === 1 ? '' : 's')].filter(Boolean).join(' \u00b7 '), 'wsOpenCourse(\'' + J(c.id) + '\')',
-          '<button type="button" class="sx-nb" title="Notice Board" aria-label="Notice Board" onclick="event.stopPropagation();sxNotices(\'' + J(c.id) + '\')">' + Icon('bellOutline', 'w-5 h-5') + (notices(c.id) ? '<i></i>' : '') + '</button>'); }).join('')
-        : '<div class="sx-none">Classes with lectures, tasks and a notice board live here.</div>') + '</div>';
-  };
   function notices(id){ return (typeof notifData !== 'undefined' ? notifData : []).some(function(n){ return n.source === 'classroom' && n.classId === id && !n.read; }); }
   window.sxNotices = function(id){ window.wsNoticeScopeOnce = { k: 'space', id: id }; openClassroomNavOverlay('classAnnouncements'); };
   if (typeof window.wsNoticeScope === 'function') { var oScope = window.wsNoticeScope; window.wsNoticeScope = function(){ if (window.wsNoticeScopeOnce) { var s = window.wsNoticeScopeOnce; window.wsNoticeScopeOnce = null; return s; } return oScope.apply(this, arguments); }; }
-  { /* spaces that arrive after the list was drawn */
-    var lastSp = -1; setInterval(function(){ var n = attempt(function(){ return WSX.classes().length; }, 0); if (n !== lastSp) { lastSp = n; if (currentTab === 3 && inboxFilter === 'collaborations' && !inboxSearchActive) { var l = $('inbox-list'); if (l) l.innerHTML = inboxContent(); } } }, 1500);
-  }
-
   /* ----- Logoligi in the chat list ----- */
   var UN = Number(attempt(function(){ return localStorage.getItem('tc-unread'); }, 0)) || 0;
   function setUn(n){ UN = n; attempt(function(){ localStorage.setItem('tc-unread', String(n)); }); if (typeof refreshMessagingBadges === 'function') refreshMessagingBadges(); }

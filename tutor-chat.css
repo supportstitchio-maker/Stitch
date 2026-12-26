@@ -532,3 +532,22 @@ html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) body #auth-g
   html body .tc-bub{-webkit-user-select:none!important;user-select:none!important}
   html body input,html body textarea,html body [contenteditable="true"],html body .ql-editor,html body.ws-hl-on .ws-hlzone{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
 }
+
+/* Requests: history by day */
+.req-hist-row{background:transparent}
+.req-hist-name{font:600 15px/1.35 var(--mn,inherit);color:var(--mi,#111827)}
+.req-hist-line{font:400 13.5px/1.4 var(--mn,inherit);color:var(--mm,#6b7280);margin-top:1px}
+.req-hist-time{font:400 12px/1.3 var(--mn,inherit);color:var(--mm,#6b7280);align-self:flex-start;padding-top:4px}
+body.mr.mr.mr .req-hist-day,body.dr.dr.dr .req-hist-day{font-size:16px;margin-top:18px;margin-bottom:2px}
+.req-hist-note{padding:88px 40px 0;text-align:center;font:400 14.5px/1.55 var(--mn,inherit);color:var(--mm,#6b7280)}
+.req-hist-note button{margin-top:10px;font-weight:600;color:var(--sx-blue,#1e90ff)}
+.req-hist-sk{display:flex;align-items:center;gap:16px;padding:12px 20px}
+.req-hist-sk i{width:48px;height:48px;border-radius:50%;flex:none}
+.req-hist-sk span{flex:1;display:flex;flex-direction:column;gap:9px}
+.req-hist-sk b{height:11px;width:42%;border-radius:6px}
+.req-hist-sk b+b{width:64%}
+.req-hist-sk i,.req-hist-sk b{display:block;background:rgba(127,135,150,.16);animation:reqHistSk 1.3s ease-in-out infinite}
+@keyframes reqHistSk{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.req-hist-sk i,.req-hist-sk b{animation:none}}
+body.dr.dr.dr #inbox-list .mr-pad{margin-left:20px;margin-right:20px}
+body.dr.dr.dr #inbox-list .mr-req{padding-left:20px;padding-right:20px}
