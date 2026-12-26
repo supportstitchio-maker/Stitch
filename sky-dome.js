@@ -10,7 +10,18 @@
   window.__stitchSky = IMG_SRC; try { window.dispatchEvent(new Event('stitch-sky')); } catch (e) {}   // the sign-in scene on computers shows the same sky
 
   var gate, host;
-  var SNAP_KEY = 'stx-sky-snap-' + (window.innerWidth < 700 ? 'p' : 'd');
+  var SNAP_KEY = 'stx-sky-v2-d';   // computers only: phones always show the photo itself
+  try { localStorage.removeItem('stx-sky-snap-p'); localStorage.removeItem('stx-sky-snap-d'); } catch (e) {}   // older copies could be black
+  // True when the drawing really shows the sky. A graphics chip that ran out of memory, or dropped the drawing, gives a black picture instead.
+  function looksLikeSky(canvas) {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 12;
+      var x = c.getContext('2d'); x.drawImage(canvas, 0, 0, 12, 12);
+      var d = x.getImageData(0, 0, 12, 12).data, dark = 0, i;
+      for (i = 0; i < d.length; i += 4) if (d[i + 3] < 200 || d[i] + d[i + 1] + d[i + 2] < 210) dark++;
+      return dark < 8;
+    } catch (e) { return false; }
+  }
   // Keep a small copy of the first sky frame so the next visit can show it instantly
   function saveSnap(canvas) {
     try {
@@ -59,7 +70,15 @@
   }
 
   function start() {
-    if (live || !gateVisible() || !webglOK()) return;
+    if (live || !gateVisible()) return;
+    // Phones: the sky never moves, so it is simply the photo. No 3D drawing means nothing that can turn black.
+    if (window.innerWidth < 700) {
+      live = { cleanup: function () {} };
+      if (!host.classList.contains('on')) host.classList.add('on');
+      if (!gate.classList.contains('has-sky')) gate.classList.add('has-sky');
+      return;
+    }
+    if (!webglOK()) return;
     var token = {}; live = token; // guards against stop() being called while three.js is still loading
     loadThree().then(function () {
       if (live !== token || !gateVisible()) { if (live === token) live = null; return; }
@@ -76,6 +95,13 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 700 ? 1.5 : 2));
     renderer.domElement.setAttribute('aria-hidden', 'true');
     host.appendChild(renderer.domElement);
+    // The computer took the drawing back (sleep, low memory): show the photo underneath instead of a black page
+    renderer.domElement.addEventListener('webglcontextlost', function (e) {
+      e.preventDefault();
+      if (live !== token) return;
+      renderer.domElement.classList.remove('ready'); token.failed = true;
+      cancelAnimationFrame(token.raf);
+    });
 
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
@@ -158,7 +184,7 @@
     gate.addEventListener('wheel', onWheel, { passive: true });
 
     function frame(now) {
-      if (live !== token) return;
+      if (live !== token || token.failed) return;
       token.raf = requestAnimationFrame(frame);
       var dt = Math.min(0.1, (now - last) / 1000); last = now;
       var drifting = idle && !dragging && !isPhone();
@@ -175,6 +201,7 @@
       renderer.render(scene, camera);
       if (token.texReady && !token.shown) {   // first real frame: remember it, then fade the 3D sky in over the still picture
         token.shown = true;
+        if (!looksLikeSky(renderer.domElement)) { token.failed = true; cancelAnimationFrame(token.raf); return; }   // keep the photo
         if (!userTouched) saveSnap(renderer.domElement);
         renderer.domElement.classList.add('ready');
       }

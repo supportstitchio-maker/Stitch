@@ -169,7 +169,7 @@ body.mr.mr.mr #comment-input{border-radius:15px!important;border-color:var(--ml)
 body.mr.mr.mr .shx-search{border-radius:14px!important;background:var(--mf)!important;border:0!important;box-shadow:none!important}
 body.mr.mr.mr .shx-pic{width:68px!important;height:68px!important}body.mr.mr.mr .shx-name{font:500 13px var(--mn)!important;color:var(--mi)!important}
 body.mr.mr.mr .shx-quick{justify-content:space-around!important;gap:0!important}
-body.mr.mr.mr .mr-sopt{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:64px;color:var(--mx);font:500 12.5px var(--mn)}
+body.mr.mr.mr .mr-sopt{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:60px;color:var(--mx);font:500 11px var(--mn)}
 body.mr.mr.mr .shx-compose{gap:10px!important}body.mr.mr.mr .shx-msg{border:1px solid var(--ml)!important;border-radius:14px!important;height:48px!important;padding:0 15px!important;font:400 15px var(--mn)!important}
 /* Search */
 body.mr.mr.mr .ds-chips{gap:8px!important;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px!important}body.mr.mr.mr .ds-chips::-webkit-scrollbar{display:none}

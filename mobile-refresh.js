@@ -33,6 +33,8 @@
     phone:'<path d="M22 16.920v3a2 2 0 0 1-2.18 2 19.80 19.80 0 0 1-8.63-3.07 19.50 19.50 0 0 1-6-6 19.80 19.80 0 0 1-3.07-8.670A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.80 12.80 0 0 0 .7 2.81 2 2 0 0 1-.45 2.110L8.09 9.910a16 16 0 0 0 6 6l1.27-1.270a2 2 0 0 1 2.11-.45 12.80 12.80 0 0 0 2.81.7A2 2 0 0 1 22 16.920z"/>',
     link:'<path d="M10 13a5 5 0 0 0 7.50.5l3-3a5 5 0 0 0-7-7l-1.70 1.70"/><path d="M14 11a5 5 0 0 0-7.50-.5l-3 3a5 5 0 0 0 7 7l1.70-1.70"/>',
     chat:'<path d="M21 11.500a8.40 8.40 0 0 1-12.30 7.400L3 21l2.10-5.700A8.40 8.40 0 1 1 21 11.500z"/>',
+    copy2:'<rect x="8.5" y="8.5" width="12" height="12" rx="3"/><path d="M15.5 8.500V6.500a3 3 0 0 0-3-3h-6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h2"/>',
+    wa:'<g transform="translate(-5.300 -5.200) scale(.72)"><path stroke-width="2.200" d="M24 10.200a13.800 13.800 0 0 1 11.900 20.800 13.800 13.800 0 0 1-18.400 5.100L10.400 38l2.100-6.900A13.800 13.800 0 0 1 24 10.200z"/><path fill="currentColor" stroke="none" transform="translate(14.900 14.600) scale(.76)" d="M6.620 10.790c1.440 2.830 3.760 5.140 6.590 6.590l2.200-2.200c.270-.270.670-.360 1.020-.240 1.120.370 2.330.570 3.570.570.550 0 1 .450 1 1V20c0 .550-.450 1-1 1-9.390 0-17-7.610-17-17 0-.550.450-1 1-1h3.500c.550 0 1 .450 1 1 0 1.250.200 2.450.570 3.570.110.350.030.740-.250 1.020l-2.200 2.200z"/></g>',
     sms:'<path d="M6 4.5h12A2.5 2.5 0 0120.5 7v8a2.5 2.5 0 01-2.5 2.5h-5.3l-3.6 3a.6.6 0 01-.98-.46V17.5H6A2.5 2.5 0 013.5 15V7A2.5 2.5 0 016 4.5z"/><path d="M7.8 9.4h8.4M7.8 12.8h5.2"/>',
     grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
     bookmark:'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
@@ -133,9 +135,9 @@
   ['shareExternalOption', 'shareBrandOption', 'shareBrandSvgOption'].forEach(function(name){
     onPhone(name, function(old){
       var a = [].slice.call(arguments, 1), label = name === 'shareExternalOption' ? a[1] : a[0], fn = name === 'shareExternalOption' ? a[2] : a[1];
-      var k = { 'Copy link': 'link', WhatsApp: 'chat', Messages: 'sms', Share: 'share' }[label];
+      var k = { 'Copy link': 'copy2', WhatsApp: 'wa', Messages: 'sms', Share: 'share' }[label];
       if (!k) return;
-      return '<button type="button" class="mr-sopt" onclick="' + fn + '">' + ic(k, 25, 1.6) + '<span>' + label + '</span></button>';
+      return '<button type="button" class="mr-sopt" onclick="' + fn + '">' + ic(k, 20, 1.6) + '<span>' + label + '</span></button>';
     });
   });
 

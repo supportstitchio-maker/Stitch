@@ -5962,7 +5962,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               <div class="cv-wa-acts flex items-center flex-shrink-0" style="position:relative;">
                 ${meta.isMeeting ? `<button onclick="toggleGroupCallMenu(event)" title="Call" aria-label="Call" class="cv-act cv-act-callgrp cv-call-dd">${gradIcon(Icon('video','w-5 h-5'))}<svg class="cv-call-caret" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M6 9l6 6 6-6z"/></svg></button>`
                   : meta.icon === 'users' ? `<button onclick="startCall(activeConvoId,'video')" title="Call" aria-label="Call" class="cv-act">${gradIcon(Icon('video','w-5 h-5'))}</button>`
-                  : `<button onclick="startCall(activeConvoId,'audio')" title="Call" aria-label="Call" class="cv-act">${gradIcon(Icon('phoneOutline','w-5 h-5'))}</button>`}
+                  : `<button onclick="startCall(activeConvoId,'audio')" title="Call" aria-label="Call" class="cv-act cv-act-ph">${gradIcon(Icon('phoneOutline','w-5 h-5')).replace('<svg ', '<svg style="width:var(--cvp,19.5px)!important;height:var(--cvp,19.5px)!important" ')}</button>`}
                 <button onclick="toggleConvoOptionsMenu()" title="More" aria-label="More" class="cv-act">${gradIcon('<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><circle cx="12" cy="5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.35" fill="currentColor" stroke="none"/></svg>')}</button>
               </div>
             </div>

@@ -349,7 +349,7 @@
         });
       })();
     </script>
-    <script src="sky-dome.js?v=20261224zz9" async></script>
+    <script src="sky-dome.js?v=20261226v1" async></script>
     <!-- Critical CSS: inlined so it applies immediately, before the external styles.css request
        even resolves -->
     <style>
@@ -502,7 +502,7 @@
     <script>
       (function(){
         var h = document.documentElement.classList, cover = !h.contains('no-splash') || h.contains('app-boot');
-        var files = ['styles.css?v=20261226u1', 'mobile-refresh.css?v=20261226r1', 'desktop-refresh.css?v=20261226k1', 'tutor-chat.css?v=20261226k1'], left = files.length;
+        var files = ['styles.css?v=20261226v2', 'mobile-refresh.css?v=20261226v1', 'desktop-refresh.css?v=20261226k1', 'tutor-chat.css?v=20261226k1'], left = files.length;
         window.__stitchCssOne = function(l){
           if (l.__in) return; l.__in = 1; l.media = 'all';
           if (!--left) { window.__stitchCssReady = 1; try { window.dispatchEvent(new Event('stitch-css')); } catch (e) {} }
@@ -541,7 +541,7 @@
         document.addEventListener('DOMContentLoaded', function(){ js = true; go(); });
       })();
     </script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261226u1"><link rel="stylesheet" href="mobile-refresh.css?v=20261226r1"><link rel="stylesheet" href="desktop-refresh.css?v=20261226k1"><link rel="stylesheet" href="tutor-chat.css?v=20261226k1"></noscript>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261226v2"><link rel="stylesheet" href="mobile-refresh.css?v=20261226v1"><link rel="stylesheet" href="desktop-refresh.css?v=20261226k1"><link rel="stylesheet" href="tutor-chat.css?v=20261226k1"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -621,13 +621,13 @@
       <div id="auth-sky" aria-hidden="true"></div>
       <script>
         /* Show the sky straight away. The 3D sky (sky-dome.js) fades in over it a moment later, so refreshing never leaves a blank screen.
-           Uses the picture saved from the last visit when there is one (it matches the 3D view exactly), else the sky photo. */
+           On computers it uses the picture saved from the last visit when there is one (it matches the 3D view exactly), else the sky photo. */
         (function(){
           try {
             var g = document.getElementById('auth-gate'), h = document.getElementById('auth-sky');
             if (!g || !h || !(window.stitchAuthLightLock && window.stitchAuthLightLock())) return;
             var snap = null;
-            try { snap = localStorage.getItem('stx-sky-snap-' + (window.innerWidth < 700 ? 'p' : 'd')); } catch (e) {}
+            try { if (window.innerWidth >= 700) snap = localStorage.getItem('stx-sky-v2-d'); } catch (e) {}
             if (snap && snap.indexOf('data:image/') === 0) { h.style.backgroundImage = 'url(' + snap + ')'; h.style.backgroundSize = 'cover'; h.style.backgroundPosition = 'center'; }
             h.classList.add('on'); g.classList.add('has-sky');
           } catch (e) {}
@@ -1463,7 +1463,7 @@
     <script>window.NAVY = window.NAVY || '#1e90ff';</script>
     <script src="core.js?v=20261226u1"></script>
     <script src="feed.js?v=20261226u1"></script>
-    <script src="chat.js?v=20261226u1"></script>
+    <script src="chat.js?v=20261226v2"></script>
     <script src="study.js?v=20261226t1"></script>
     <script src="courses.js?v=20261226t1"></script>
     <script src="quizzesAndGames.js?v=20261224zp1"></script>
@@ -1478,8 +1478,8 @@
     <script src="live.js?v=20261224zp1"></script>
 <script src="collab-work.js?v=20261226r1"></script>
 <script src="call-tools.js?v=20261226r1"></script>
-<script src="mobile-refresh.js?v=20261226r1"></script>
+<script src="mobile-refresh.js?v=20261226v1"></script>
 <script src="desktop-refresh.js?v=20261224zp1"></script>
-<script src="tutor-chat.js?v=20261226u1"></script>
+<script src="tutor-chat.js?v=20261226v2"></script>
 </body>
 </html>
