@@ -148,7 +148,7 @@
                 </div>
               </div>
 
-              <div class="fn-feed" id="feed-list" data-sig="${feedNewsSig(feedVisiblePosts())}">${feedNewsBodyHTML(feedVisiblePosts())}</div>
+              <div class="fn-feed" id="feed-list" data-sig="${escapeHtml(feedNewsSig(feedVisiblePosts()))}">${feedNewsBodyHTML(feedVisiblePosts())}</div>
             </div>`;
           if (screenEl) {
             screenEl.scrollTop = prevScrollTop;
@@ -701,7 +701,7 @@
               <div class="flex flex-col items-center gap-1.5 flex-shrink-0 w-20">
                 <div class="relative">
                   <button onclick="${openMine}" class="gl-ring w-20 h-20 rounded-full overflow-hidden flex items-center justify-center" style="padding:1.5px;background:${mineRingBg};">
-                    <div class="ph-av w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-white" style="color:${NAVY};background:rgba(10,37,64,0.14);">${profileData.photo ? `<img alt="Profile photo" src="${profileData.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${avFace(avMe(), s.icon, 'w-9 h-9')}</div>` : avFace(avMe(), s.icon, 'w-9 h-9')}</div>
+                    <div class="ph-av w-full h-full rounded-full overflow-hidden flex items-center justify-center border-2 border-white" style="color:${NAVY};background:rgba(10,37,64,0.14);">${profileData.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(profileData.photo))}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${avFace(avMe(), s.icon, 'w-9 h-9')}</div>` : avFace(avMe(), s.icon, 'w-9 h-9')}</div>
                   </button>
                   <button onclick="event.stopPropagation(); openMyGlimpses()" title="Add to your glimpse" class="absolute z-10 rounded-full flex items-center justify-center shadow" style="top:0;left:0;width:1.5rem;height:1.5rem;box-sizing:border-box;color:${NAVY};background:#ffffff;border:3px solid #ffffff;">${Icon('plus','w-3 h-3')}</button>
                 </div>
@@ -714,7 +714,7 @@
           return `
             <button onclick="viewStory('${s.id}')" class="flex flex-col items-center gap-1.5 flex-shrink-0 w-20">
               <div class="gl-ring w-20 h-20 rounded-full" style="${ringStyle}">
-                <div class="w-full h-full rounded-full ${s.bg} flex items-center justify-center border-2 border-white overflow-hidden">${s.photo ? `<img alt="Profile photo" src="${s.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${avFace(s.name, s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>` : avFace(s.name, s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>
+                <div class="w-full h-full rounded-full ${s.bg} flex items-center justify-center border-2 border-white overflow-hidden">${s.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(s.photo))}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="w-full h-full items-center justify-center" style="display:none;">${avFace(s.name, s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>` : avFace(s.name, s.icon, 'w-9 h-9 ' + (s.iconClass||''))}</div>
               </div>
               <div class="text-xs font-semibold text-gray-800 truncate w-20 text-center">${escapeHtml(s.name)}</div>
             </button>`;
@@ -1353,7 +1353,7 @@
           const noBgFallback = `linear-gradient(135deg, ${NAVY}, ${ROYAL})`;
           const timeLabel = glimpseTimeLabel(item.createdAt || (s.mine ? item.id : 0));
           const reshared = item.repostedFrom ? resharedLinkHtml(item) : '';
-          const avatar = (s.mine && profileData.photo) ? `<img src="${profileData.photo}" alt="">` : (!s.mine && s.photo) ? `<img src="${s.photo}" alt="">` : avFace(s.mine ? avMe() : s.name, icon, 'w-5 h-5 ' + (iconClass||''));
+          const avatar = (s.mine && profileData.photo) ? `<img src="${escapeHtml(stitchSafeUrl(profileData.photo))}" alt="">` : (!s.mine && s.photo) ? `<img src="${escapeHtml(stitchSafeUrl(s.photo))}" alt="">` : avFace(s.mine ? avMe() : s.name, icon, 'w-5 h-5 ' + (iconClass||''));
           return `
             <div id="story-viewer-screen" class="gv-root flex flex-col h-full" ontouchstart="storySwipeStart(event)" ontouchmove="storySwipeMove(event)" ontouchend="storySwipeEnd(event)" ontouchcancel="storySwipeEnd(event)" style="touch-action:none;--gv-fg:${fg};--gv-track:${track};--gv-pill:${pill};${item.mediaUrl ? 'background:#000;' : (item.bgStyle || ('background:' + noBgFallback + ';'))}">
               <div class="gv-bars">${segments}</div>
@@ -2759,7 +2759,7 @@
               <div class="gv-head">
                 <button type="button" onclick="openMyGlimpses()" aria-label="Back" class="gv-icobtn">${GV_ICONS.back}</button>
                 <button type="button" onclick="openMyGlimpses()" aria-label="Add to your glimpse" class="gv-avatar" style="border:0;padding:0;">
-                  <div class="gv-avimg">${profileData.photo ? `<img src="${profileData.photo}" alt="">` : avFace(avMe(), g.icon, 'w-5 h-5')}</div>
+                  <div class="gv-avimg">${profileData.photo ? `<img src="${escapeHtml(stitchSafeUrl(profileData.photo))}" alt="">` : avFace(avMe(), g.icon, 'w-5 h-5')}</div>
                   <span class="gv-plus">${GV_ICONS.plus}</span>
                 </button>
                 <div class="min-w-0 flex-1" style="padding-left:2px;">
@@ -4837,6 +4837,11 @@
         // Newest posts fetched per load.
         const FEED_FETCH_LIMIT = 300;
 
+        // A post's id is used as a number inside its buttons, so it must be one: the row's own id decides
+        function postIdOf(row){
+          const n = Number(row.id);
+          return Number.isFinite(n) ? n : (Number.isFinite(Number(row.data && row.data.id)) ? Number(row.data.id) : 0);
+        }
         function fetchRemotePostsRaw(){
           const sb = getSupabaseClient();
           if (!sb) return Promise.resolve({ rawData: null, error: null, noClient: true });
@@ -4982,7 +4987,7 @@
             newRows.forEach(row => {
               const id = row.id;
               const isMine = !!(me && row.created_by === me.id);
-              feedPosts.push({ ...row.data, id: row.data.id ?? id, mine: isMine, authorId: row.created_by, connected: isMine ? true : !!row.data.connected, photo: isMine ? row.data.photo : (photoFetchFailed ? null : (photoById[row.created_by] || null)), name: isMine ? row.data.name : (photoFetchFailed ? row.data.name : (nameById[row.created_by] || row.data.name)) });
+              feedPosts.push({ ...row.data, id: postIdOf(row), mine: isMine, authorId: row.created_by, connected: isMine ? true : !!row.data.connected, photo: isMine ? row.data.photo : (photoFetchFailed ? null : (photoById[row.created_by] || null)), name: isMine ? row.data.name : (photoFetchFailed ? row.data.name : (nameById[row.created_by] || row.data.name)) });
               knownIds.add(id);
             });
             // Catch up on tags made while this device was offline/closed: the realtime handler below
@@ -5280,7 +5285,7 @@
               } catch (e) {}
             }
             if (!feedPosts.some(p => String(p.id) === String(row.data.id ?? row.id))) {
-              feedPosts.push({ ...row.data, id: row.data.id ?? row.id, mine: isMine, authorId: row.created_by, connected: isMine ? true : !!row.data.connected, photo, name });
+              feedPosts.push({ ...row.data, id: postIdOf(row), mine: isMine, authorId: row.created_by, connected: isMine ? true : !!row.data.connected, photo, name });
             }
             return !!(typeof findPost === 'function' && findPost(id));
           } catch (e) { return false; }
@@ -5419,7 +5424,7 @@
             });
           }
           if (typeof currentTab !== 'undefined' && currentTab === 0 && typeof feedPosts !== 'undefined' && !feedPosts.some(p => String(p.id) === String(row.data.id))) {
-            feedPosts.unshift(Object.assign({}, row.data, { mine: false, authorId: row.created_by }));
+            feedPosts.unshift(Object.assign({}, row.data, { id: postIdOf(row), mine: false, authorId: row.created_by }));
             const feedList = document.getElementById('feed-list');
             if (feedList && typeof patchFeedInPlace === 'function') patchFeedInPlace();
           }
@@ -6647,7 +6652,7 @@
             <div class="-mx-5 mb-4 pb-1 border-b border-gray-100">
               <div class="flex gap-2 overflow-x-auto no-scrollbar px-5 pb-3" style="scroll-snap-type:x proximity;scroll-padding-left:1.25rem;scroll-padding-right:1.25rem;">
                 ${trending.map(t => `
-                  <button onclick="openHashtagFeed('${t.tag}')" class="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold" style="background:rgba(10,37,64,0.06);color:${NAVY};scroll-snap-align:start;">
+                  <button onclick="openHashtagFeed('${escapeForJsAttr(t.tag)}')" class="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold" style="background:rgba(10,37,64,0.06);color:${NAVY};scroll-snap-align:start;">
                     <span>#${escapeHtml(t.tag)}</span>
                     <span class="text-gray-400 font-medium">${formatCount(t.count)}</span>
                   </button>`).join('')}

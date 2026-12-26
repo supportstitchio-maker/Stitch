@@ -310,6 +310,88 @@
         }
         window.stitchUploadRefused = stitchUploadRefused;
 
+        // ---- Everything that comes from the database or a live channel is cleaned here, once, before any page sees it ----
+        // People can write to the database without using the app, so a photo address, an id or a post's media may hold anything.
+        // The parts that go into the page as code are checked by name; ordinary text is escaped where it is shown.
+        const STITCH_MEDIA_TAGS = /^(div|span|img|video|source|button|p|br|b|i|svg|path|circle|rect|line|polyline|polygon|g)$/i;
+        const STITCH_MEDIA_ATTRS = /^(class|style|src|alt|poster|decoding|loading|preload|muted|playsinline|webkit-playsinline|loop|controls|controlslist|disablepictureinpicture|width|height|type|title|role|aria-[a-z]+|data-[a-z0-9-]+|id|viewbox|xmlns|fill|fill-rule|clip-rule|fill-opacity|stroke|stroke-width|stroke-linecap|stroke-linejoin|d|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|points|transform|opacity)$/;
+        // Only the handlers the app itself puts in a post's media
+        const STITCH_MEDIA_HANDLER = /^\s*(?:(?:event\.stopPropagation\(\)|(?:openPostMediaGallery\(postGridOwnerId\(this\), ?\d{1,3}\)|(?:feedMediaAutoRetry|armFeedVideoThumbnail|armFeedVideoReveal|revealFeedVideoWrap|revealFeedVideo|updatePostCarouselDots|toggleFeedVideoMute|toggleFeedVideoPlay|scrubTouchStart|scrubTouchMove|scrubTouchEnd)\((?:this|event|'[\w-]{0,40}')?(?:, ?(?:this|'[\w-]{0,40}'|\d{1,4})){0,3}\)))\s*;?\s*)+$/;
+        function stitchSafeUrl(v){
+          const s = String(v == null ? '' : v).trim();
+          if (!s) return '';
+          const flat = s.replace(/[\u0000-\u0020\u007f-\u009f]/g, '').toLowerCase();
+          if (/^[a-z][a-z0-9+.-]*:/.test(flat) && !/^(https?:|blob:|mailto:|tel:|data:(image|video|audio|application\/(pdf|octet-stream|msword|vnd\.))|stitch[a-z]*:)/.test(flat)) return '';
+          return s.replace(/["'<>`\\\s]/g, ch => encodeURIComponent(ch) === ch ? '%' + ch.charCodeAt(0).toString(16) : encodeURIComponent(ch));
+        }
+        function stitchSafeMediaHtml(html){
+          const src = String(html == null ? '' : html);
+          if (!src) return src;
+          try {
+            const t = document.createElement('template');
+            t.innerHTML = src;
+            let bad = false;
+            t.content.querySelectorAll('*').forEach(n => {
+              if (!STITCH_MEDIA_TAGS.test(n.tagName)) { bad = true; n.remove(); return; }
+              Array.from(n.attributes).forEach(at => {
+                const k = at.name.toLowerCase(), v = at.value;
+                let ok;
+                if (k.indexOf('on') === 0) ok = STITCH_MEDIA_HANDLER.test(v) || v === "const b=this.closest('.feed-video-wrap').querySelector('.feed-video-playbtn'); if(b) b.style.opacity='1';";
+                else if (k === 'src' || k === 'poster') ok = /^(https:|blob:|data:(image|video)\/)/i.test(v.trim()) && !/["'<>`]/.test(v);
+                else if (k === 'style') ok = !/fixed|expression|url\s*\(|@import|\\/i.test(v);
+                else if (k === 'id') ok = /^(pmc|pv)[a-z0-9]+(-[a-z-]+)?$/.test(v);
+                else ok = STITCH_MEDIA_ATTRS.test(k);
+                if (!ok) { bad = true; n.removeAttribute(at.name); }
+              });
+            });
+            // Untouched only when it is also complete, well-formed markup: a tag left open would swallow what follows it
+            const whole = /^(?:[^<>]|<\/?[a-zA-Z][a-zA-Z0-9]*(?:\s+[a-zA-Z:-][\w:-]*(?:="[^"]*")?)*\s*\/?>)*$/.test(src);
+            return bad || !whole ? t.innerHTML : src;
+          } catch (e) { return ''; }
+        }
+        const STITCH_ID_KEY = /^(id|uid|from_user|to_user|created_by|actor|other|convoId|convo)$|_id$|[a-z]Id$/;
+        const STITCH_URL_KEY = /^(photo|avatar|avatarUrl|avatar_url|thumbnail|coverImage|cover|mediaUrl|media_url|posterUrl|poster|callerPhoto|image|logo|voice_url|url|src|website|link|href)$/;
+        const STITCH_CLASS_KEY = /^(avatarBg|avatar_bg|avatarIcon|icon|iconBg|iconClass|tagClass|bg|bgStyle|code|timeLabel|time|role|status|visibility|kind|type|mainWord|hashtags|tag|postSub|postType)$/;
+        const STITCH_NUMBER_KEY = /^(likes|reposts|shares|views|uploadCount|enrolledCount|comments|unreadCount|colorIndex|motifIndex)$/;
+        function stitchCleanData(v, key, st, depth){
+          if (typeof v === 'string') {
+            let out = v;
+            if (key === 'mediaHtml') out = stitchSafeMediaHtml(v);
+            else if (STITCH_ID_KEY.test(key)) { if (/[<>"'`\\\s&()=;{}]/.test(v)) out = v.replace(/[<>"'`\\\s&()=;{}]/g, ''); }
+            else if (STITCH_URL_KEY.test(key)) { if (/["'<>`\\\s]|^[^/?#]*:/.test(v)) out = stitchSafeUrl(v); }
+            else if (STITCH_CLASS_KEY.test(key)) { if (/[<>"'`]/.test(v)) out = v.replace(/[<>"'`]/g, ''); }
+            else if (STITCH_NUMBER_KEY.test(key)) out = Number(v) || 0;
+            if (out !== v) st.changed = true;
+            return out;
+          }
+          if (!v || typeof v !== 'object' || depth > 40) return v;
+          if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = stitchCleanData(v[i], key === 'mediaHtml' ? '' : key, st, depth + 1); return v; }
+          if (Object.getPrototypeOf(v) !== Object.prototype) return v;   // binary data and the like
+          for (const k of Object.keys(v)) v[k] = stitchCleanData(v[k], k, st, depth + 1);
+          return v;
+        }
+        async function stitchCleanFetch(input, init){
+          const res = await fetch(input, init);
+          try {
+            const url = typeof input === 'string' ? input : (input && input.url) || String(input);
+            if (url.indexOf('/rest/v1/') < 0 || (init && init.method === 'HEAD') || res.status === 204 || res.status === 304 || !/json/.test(res.headers.get('content-type') || '')) return res;
+            const text = await res.clone().text();
+            if (!/["'<>`\\]/.test(text)) return res;
+            const st = { changed: false }, data = stitchCleanData(JSON.parse(text), '', st, 0);
+            return st.changed ? new Response(JSON.stringify(data), { status: res.status, statusText: res.statusText, headers: res.headers }) : res;
+          } catch (e) { return res; }
+        }
+        function stitchCleanChannels(client){
+          const make = client.channel.bind(client);
+          client.channel = function(){
+            const ch = make.apply(null, arguments), on = ch.on.bind(ch);
+            ch.on = function(type, filter, cb){
+              return on(type, filter, typeof cb === 'function' ? function(p){ try { p = stitchCleanData(p, '', {}, 0); } catch (e) {} return cb.apply(this, [p].concat([].slice.call(arguments, 1))); } : cb);
+            };
+            return ch;
+          };
+        }
+
         function getSupabaseClient(){
           if (SUPABASE_PROJECT_REF === 'YOUR_PROJECT_REF' || !window.supabase) return null;
           if (!_sbClient) {
@@ -323,9 +405,11 @@
                   autoRefreshToken: true,
                   storage: native ? window.localStorage : window.sessionStorage,
                   storageKey: 'stitch-auth',
-                }
+                },
+                global: { fetch: stitchCleanFetch },
               }
             );
+            try { stitchCleanChannels(_sbClient); } catch (e) {}
             try {
               // Show the upload progress card for every storage upload (display only).
               const __st = _sbClient.storage, __from = __st.from.bind(__st);

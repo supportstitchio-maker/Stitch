@@ -4364,6 +4364,11 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const ok = await isAcceptedConnectionWith(payload.fromUserId);
             // Silenced for me: no ring, no decline sent back (their side just keeps ringing as normal)
             if (!ok) { handleCallAttempt(payload); return; }
+          } else {
+            // A group call only rings for a group I am really in, and carries that group's own name
+            const g = convoMeta[payload.convoId];
+            if (!g || g.icon !== 'users' || !(g.members || []).some(m => m && m.otherUserId === payload.fromUserId)) return;
+            payload = Object.assign({}, payload, { groupName: g.name || payload.groupName });
           }
           if (callState.convoId || incomingCallInfo) {
             sendCallResponse(payload.convoId, payload.fromUserId, 'busy');
@@ -5439,7 +5444,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                       <button onclick="editCollabDescription()" class="cp-desc flex items-start gap-1.5 max-w-full text-left" title="Edit description" style="margin-top:6px;">
                         <span class="text-sm ${meta.description ? 'text-gray-600' : 'text-gray-400'}" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;">${meta.description ? escapeHtml(meta.description) : 'Add a description'}</span>
                         ${Icon('edit','w-3.5 h-3.5 text-gray-400 flex-shrink-0')}
-                      </button>` : `<div id="convo-profile-status" class="text-xs text-gray-400" style="margin-top:4px;">${convoLastSeenText(meta)}</div>`}
+                      </button>` : `<div id="convo-profile-status" class="text-xs text-gray-400" style="margin-top:4px;">${escapeHtml(convoLastSeenText(meta))}</div>`}
                   </div>
                 </div>
                 ${isGroup ? `<div class="mb-4"></div>` : `
@@ -5958,7 +5963,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 <div id="chat-header-avw" class="av-w${avOnCls(meta)}"><div id="chat-header-avatar" class="cv-wa-avatar mg-av">${avatarInnerHTML(meta, 'w-5 h-5')}</div></div>
                 <div class="flex-1 min-w-0">
                   <div class="cv-nm"><div id="chat-header-name" class="truncate grad-text mg-cname${convoDisplayName(meta).length > 20 ? ' cv-long-name' : ''}" style="--nl:${Math.max(6, convoDisplayName(meta).length)};font-family:'Gendy','Montserrat',sans-serif;font-weight:400;font-size:15px;line-height:1.25;">${escapeHtml(convoDisplayName(meta))}</div><span id="chat-header-vb">${chatVerifiedBadge(meta)}</span></div>
-                  <div id="chat-header-status" class="text-gray-400 chat-status-scroll" style="font-size:11px;line-height:1.25;">${convoLastSeenText(meta)}</div>
+                  <div id="chat-header-status" class="text-gray-400 chat-status-scroll" style="font-size:11px;line-height:1.25;">${escapeHtml(convoLastSeenText(meta))}</div>
                 </div>
               </div>
               <div class="cv-wa-acts flex items-center flex-shrink-0" style="position:relative;">
@@ -11921,7 +11926,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (!list.length) return `<div class="text-center text-gray-400 text-sm py-6">No one found${q ? ` for "${escapeHtml(meetingDraft.search)}"` : ''}.</div>`;
           return list.map(p => {
             const on = meetingDraft.admins.some(a => a.id === p.id);
-            const avatar = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : avFace(p.name || p.username, 'user', 'w-4 h-4');
+            const avatar = p.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(p.photo))}" class="w-full h-full object-cover">` : avFace(p.name || p.username, 'user', 'w-4 h-4');
             return `
               <button onclick="toggleMeetingAdmin('${escapeHtml(String(p.id))}')" class="w-full flex items-center gap-3 py-2.5 px-1 text-left">
                 <span class="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 ${p.avatarBg || 'bg-blue-50'} text-[${NAVY}]">${avatar}</span>

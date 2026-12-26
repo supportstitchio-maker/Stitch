@@ -401,7 +401,7 @@ let userPoints = 0;
                 ${quizFriends.map(f => `
                   <button onclick="quizInviteFriendById('${f.id}')" class="w-full flex items-center gap-2.5 rounded-2xl p-3 text-left" style="background:rgba(65,105,225,0.06);">
                     <div class="relative flex-shrink-0">
-                      <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white font-bold" style="background:${f.color};">${f.photo ? `<img alt="Profile photo" src="${f.photo}" class="w-full h-full object-cover">` : escapeHtml(f.name.charAt(0))}</div>
+                      <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center text-white font-bold" style="background:${f.color};">${f.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(f.photo))}" class="w-full h-full object-cover">` : escapeHtml(f.name.charAt(0))}</div>
                       ${quizWinLossBadgeHTML(f)}
                     </div>
                     <div class="flex-1 min-w-0">
@@ -488,7 +488,7 @@ let userPoints = 0;
           return `
             <div class="text-center py-4">
               <div class="relative w-20 h-20 mx-auto mb-4">
-                <div class="w-20 h-20 rounded-full overflow-hidden flex items-center justify-center text-white font-bold text-xl" style="background:${t.color};">${t.photo ? `<img alt="Profile photo" src="${t.photo}" class="w-full h-full object-cover">` : escapeHtml(t.name.charAt(0))}</div>
+                <div class="w-20 h-20 rounded-full overflow-hidden flex items-center justify-center text-white font-bold text-xl" style="background:${t.color};">${t.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(t.photo))}" class="w-full h-full object-cover">` : escapeHtml(t.name.charAt(0))}</div>
                 ${quizWinLossBadgeHTML(t)}
               </div>
               <div class="text-lg font-bold text-gray-900 mb-1">Waiting for ${escapeHtml(t.name)}...</div>

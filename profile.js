@@ -370,7 +370,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           // instead of the browser's broken-image glyph.
           const hasPhoto = !!profileData.photo && photoIsReady(profileData.photo);
           const media = hasPhoto
-            ? `<img alt="Profile photo" src="${profileData.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(profileData.photo))}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="w-full h-full items-center justify-center" style="display:none;">${avFace(avMe(), 'user', 'w-9 h-9')}</div>`
             : avFace(avMe(), 'user', 'w-9 h-9');
           return `<button id="profile-photo-el" ${hasPhoto ? `onclick="viewProfilePhoto('${escapeForJsAttr(profileData.photo)}', '${escapeForJsAttr(profileData.name || '')}')"` : ''} class="ph-av w-20 h-20 rounded-full overflow-hidden flex items-center justify-center" style="color:${NAVY};background:rgba(10,37,64,0.14);">${media}</button>`;
@@ -467,7 +467,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
               inner = post.mediaHtml;
             }
           } else {
-            inner = `<div class="w-full h-full bg-gray-100 flex items-center justify-center p-2"><div class="text-[9px] leading-tight text-gray-500 text-center overflow-hidden" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;">${post.body||''}</div></div>`;
+            inner = `<div class="w-full h-full bg-gray-100 flex items-center justify-center p-2"><div class="text-[9px] leading-tight text-gray-500 text-center overflow-hidden" style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;">${escapeHtml(post.body||'')}</div></div>`;
           }
           // Badge sits on a small dark pill (not just a drop-shadowed icon) so it reads clearly over
           // bright/white photos too, and a title attribute spells it out for anyone hovering on
@@ -1391,7 +1391,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           // Same broken-image fallback as profilePhotoButtonHTML above: an image that fails to load
           // falls back to the plain silhouette instead of showing a broken-image icon
           const avatarInner = p.photo
-            ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(p.photo))}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="w-full h-full items-center justify-center" style="display:none;">${avFace(avMe(), 'user', 'w-8 h-8')}</div>`
             : avFace(avMe(), 'user', 'w-8 h-8');
           return `
@@ -2205,7 +2205,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         }
 
         function profileQRHTML(){
-          const photoHTML = profileData.photo ? `<img alt="Profile photo" src="${profileData.photo}" class="w-full h-full object-cover">` : Icon('camera','w-5 h-5 text-white');
+          const photoHTML = profileData.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(profileData.photo))}" class="w-full h-full object-cover">` : Icon('camera','w-5 h-5 text-white');
           return qrScreenHTML('profile-qr-code', photoHTML, '@' + escapeHtml(profileData.username), 'shareProfileQR()', 'copyProfileQRLink()', 'downloadProfileQR()');
         }
 

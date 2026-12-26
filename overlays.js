@@ -1825,7 +1825,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           }
           const avs = composeTaggedUsers.slice(0, 3).map((u, i) => {
             const person = (typeof discoverPeople !== 'undefined' && discoverPeople.find(x => x.id === u.id)) || {};
-            const inner = person.photo ? `<img alt="Profile photo" src="${person.photo}" class="w-full h-full object-cover">` : (avInitialsHTML(u.name || u.username) || escapeHtml((u.name || u.username || '?').charAt(0).toUpperCase()));
+            const inner = person.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(person.photo))}" class="w-full h-full object-cover">` : (avInitialsHTML(u.name || u.username) || escapeHtml((u.name || u.username || '?').charAt(0).toUpperCase()));
             return `<div class="flex items-center justify-center overflow-hidden text-xs font-bold text-white" style="width:34px;height:34px;border-radius:50%;background:${ROYAL};border:2px solid #fff;margin-left:${i ? -10 : 0}px;">${inner}</div>`;
           }).join('');
           return `<div style="display:flex;">${avs}</div><div class="flex-1 min-w-0"><div class="font-semibold" style="font-size:15px;color:#111827;">Tag people</div><div class="truncate" style="font-size:12px;color:#6b7280;">${composeTaggedUsers.map(u => escapeHtml(u.name || u.username)).join(', ')}</div></div>${chev}`;
@@ -1897,7 +1897,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!filtered.length) return `<div class="text-center text-gray-400 text-sm py-10">No one found${q ? ` for "${escapeHtml(tagPickerSearchQuery)}"` : ''}.</div>`;
           return filtered.map(p => {
             const tagged = composeTaggedUsers.some(u => u.id === p.id);
-            const avatarInner = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : avFace(p.name || p.username, 'user', 'w-4 h-4');
+            const avatarInner = p.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(p.photo))}" class="w-full h-full object-cover">` : avFace(p.name || p.username, 'user', 'w-4 h-4');
             return `
               <button type="button" onclick="toggleComposeTagPerson('${escapeForJsAttr(p.id)}')" class="w-full flex items-center text-left" style="gap:12px;padding:11px 4px;border-bottom:1px solid rgba(0,0,0,0.06);">
                 <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${avatarInner}</div>
@@ -3332,7 +3332,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function messageRequestComposeHTML(){
           const p = viewedProfile || {};
           const avatarInner = p.photo
-            ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(p.photo))}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="w-full h-full items-center justify-center" style="display:none;">${avFace(p.name || p.username, p.icon || 'user', 'w-5 h-5')}</div>`
             : avFace(p.name || p.username, p.icon || 'user', 'w-5 h-5');
           return `
@@ -3633,7 +3633,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
 
         function personProfileQRHTML(){
           const p = viewedProfile || {};
-          const photoHTML = p.photo ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5 text-white');
+          const photoHTML = p.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(p.photo))}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5 text-white');
           return qrScreenHTML('person-profile-qr-code', photoHTML, p.username ? '@' + escapeHtml(p.username) : escapeHtml(p.name || 'Stittch member'), 'sharePersonProfileQR()', 'copyPersonProfileQRLink()', 'downloadPersonProfileQR()');
         }
 
@@ -3696,7 +3696,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           // Same broken-image fallback as avatarMediaHTML in chat.js and editProfileHTML in profile.js:
           // show the plain silhouette instead of the browser's broken icon.
           const avatarInner = showPhoto
-            ? `<img alt="Profile photo" src="${p.photo}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(p.photo))}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="w-full h-full items-center justify-center" style="display:none;">${avFace(p.name || p.username, p.icon || 'user', 'w-9 h-9')}</div>`
             : avFace(p.name || p.username, p.icon || 'user', 'w-9 h-9');
           const postGroups = personProfilePostGroups();

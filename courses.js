@@ -2443,7 +2443,6 @@ try {
                   c.enrolledUsers.push({
                     id: myId,
                     name: d.name.trim(),
-                    email: d.email.trim(),
                     username: (typeof profileData !== 'undefined' && profileData.username) || '',
                     enrolledAt: Date.now(),
                     progress: 0, done: 0, doneIds: [],
@@ -2452,7 +2451,7 @@ try {
                 if (c.leftUsers) c.leftUsers = c.leftUsers.filter(u => u.id !== myId);
               }
               // Students can't write to the courses table directly
-              courseReportSelf(courseId, 'enroll', { name: d.name.trim(), email: d.email.trim(), username: (typeof profileData !== 'undefined' && profileData.username) || '' });
+              courseReportSelf(courseId, 'enroll', { name: d.name.trim(), username: (typeof profileData !== 'undefined' && profileData.username) || '' });
             }
           }
         }
