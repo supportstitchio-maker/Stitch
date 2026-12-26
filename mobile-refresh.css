@@ -143,7 +143,7 @@ body.mr.mr.mr .mr-post textarea.cs-hl{width:100%;border:0!important;background:n
 body.mr.mr.mr .mr-post .mr-cnt{font:400 13px var(--mn);color:var(--mm);padding:8px 0 14px;border-bottom:1px solid var(--ml);margin-bottom:12px}
 body.mr.mr.mr .mr-post .cs-para-wrap{border:0!important;background:none!important;padding:0!important;box-shadow:none!important}
 body.mr.mr.mr .mr-post textarea.cs-para{border:0!important;background:none!important;box-shadow:none!important;padding:6px 0!important;font:400 16px/1.65 var(--mo)!important;color:var(--mx)!important}
-body.mr.mr.mr .mr-post .cs-media{border:0!important;padding:0!important;background:none!important}body.mr.mr.mr .mr-post .cs-media-box{border-radius:18px!important;overflow:hidden}
+body.mr.mr.mr .mr-post .cs-media{border:0!important;padding:0!important;background:none!important}body.mr.mr.mr .mr-post .cs-media-box{border-radius:0!important;overflow:hidden}
 body.mr.mr.mr .mr-post input.cs-cap{border:0!important;background:none!important;padding:9px 0!important;font:400 14px var(--mn)!important}
 body.mr.mr.mr .mr-post .mr-hashrow{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border:1px solid var(--ml);border-radius:14px;color:var(--mm)}
 body.mr.mr.mr .mr-post .mr-hashrow[hidden],body.mr.mr.mr .mr-post #compose-tag-row[hidden]{display:none!important}
@@ -530,3 +530,18 @@ html:not(#_):not(#__):not(#___) body.mr #inbox-pin-btn{position:relative;left:9p
 body.mr.mr.mr #jobs-content>.mr-sec,body.mr.mr.mr .mr-facts~.mr-sec{font-size:17px}
 body.mr.mr.mr #jobs-content>.mr-sec{margin-bottom:0}
 body.mr.mr.mr #jobs-content>.mr-sec+.mr-job{padding-top:7px!important}
+
+/* New post: straight edges on the picture and its caption */
+html body.mr.mr.mr .mr-post .cs-block.cs-media:not(#_){border-radius:0!important;box-shadow:none!important;overflow:visible;margin:14px 0}
+html body.mr.mr.mr .mr-post .cs-cap:not(#_):not(#__){border-radius:0!important;border:0!important;border-bottom:1px solid var(--ml)!important}
+body.mr.mr.mr .mr-post textarea.cs-hl{caret-color:var(--mb)!important;-webkit-user-select:text!important;user-select:text!important;pointer-events:auto!important;position:relative;z-index:1}
+body.mr.mr.mr .mr-post textarea.cs-para{caret-color:var(--mb)!important}
+body.mr.mr.mr .mr-post .mr-cnt{cursor:text}
+body.mr.mr.mr .mr-post .cs-para-wrap:has(.cs-para-x) textarea.cs-para{padding-right:34px!important}
+body.mr.mr.mr .mr-post .cs-para-x{right:0!important}
+body.mr.mr.mr.dark-mode .mr-post .cs-para-x{background:rgba(255,255,255,.1)!important;color:#d1d5db!important}
+html body.mr.mr.mr.dark-mode .mr-post .cs-block.cs-media:not(#_),html body.mr.mr.mr.dark-mode .mr-post .cs-cap:not(#_):not(#__){background:transparent!important}
+body.mr.mr.mr.dark-mode .mr-post textarea{caret-color:#fff!important}
+/* Dark mode: page title and back arrow are white; on a full-screen post the arrow sits on the dark picture, so it is always white */
+html body.mr.mr.mr.dark-mode .mr-hd,html body.mr.mr.mr.dark-mode .mr-hd>b,html body.mr.mr.mr.dark-mode .mr-hd>button:first-child{color:#fff!important}
+html body.mr.mr.mr .feed-viewer-back:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________),html body.mr.mr.mr .feed-viewer-back:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________) svg *{color:#fff!important;stroke:#fff!important}

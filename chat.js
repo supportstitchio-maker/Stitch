@@ -1466,7 +1466,16 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           else if (pillRect.left < rowRect.left + pad) row.scrollLeft -= rowRect.left - pillRect.left + pad;
         }
 
+        // If one list can't be drawn, Messaging still opens (on All) instead of leaving the last page on screen
         function renderInboxTab(){
+          try { return drawInboxTab(); } catch (e) {
+            console.error('Messaging could not be drawn:', e);
+            if (inboxFilter === 'general') throw e;
+            inboxFilter = 'general'; inboxViewFilter = 'all';
+            return drawInboxTab();
+          }
+        }
+        function drawInboxTab(){
           dedupeSentRequestConvos();
           // Background updates (realtime messages, request loaders, state sync) call this at any
           // time

@@ -255,6 +255,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     if (k !== 'examTake') sh.classList.remove('sx-quiz');
   }
 
+  window.sxSpacesHTML = function(){ return ''; };   // the Spaces list is gone; an older saved chat.js may still ask for it
   function notices(id){ return (typeof notifData !== 'undefined' ? notifData : []).some(function(n){ return n.source === 'classroom' && n.classId === id && !n.read; }); }
   window.sxNotices = function(id){ window.wsNoticeScopeOnce = { k: 'space', id: id }; openClassroomNavOverlay('classAnnouncements'); };
   if (typeof window.wsNoticeScope === 'function') { var oScope = window.wsNoticeScope; window.wsNoticeScope = function(){ if (window.wsNoticeScopeOnce) { var s = window.wsNoticeScopeOnce; window.wsNoticeScopeOnce = null; return s; } return oScope.apply(this, arguments); }; }

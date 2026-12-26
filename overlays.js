@@ -992,6 +992,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           composeBlocks = [{ t: 'p', text: '' }];
           composeActiveIdx = -1;
           composeInsertAfter = null;
+          composeCaret = null;
         }
 
         // Minimums so a story never lands in the feed looking empty: a real headline, a few
@@ -1024,14 +1025,55 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
 
         // Keeps the block list in step with the picked files: removed files drop out, newly picked
         // ones land right after the block you were on (or at the end)
+        // Where the cursor last was in the story, so a picture can go in at that exact place
+        let composeCaret = null;
+        function composeKeepCaret(ta){
+          const b = composeBlocks[Number(ta.getAttribute('data-bi'))];
+          if (b && b.t === 'p') composeCaret = { b, pos: ta.selectionEnd };
+        }
+        // Cuts a text at the cursor without breaking a sentence: the cut moves to the end of the
+        // sentence (or line) the cursor is in. Returns [before, gap, after]
+        function composeCutText(text, pos){
+          const s = String(text || '');
+          pos = Math.max(0, Math.min(pos, s.length));
+          if (s.slice(0, pos).trim() && !/\n\s*$/.test(s.slice(0, pos)) && !/[.!?]["'\u2019\u201d)\]]*\s*$/.test(s.slice(0, pos))) {
+            const m = /[.!?]["'\u2019\u201d)\]]*(?=\s|$)|\n/.exec(s.slice(pos));
+            pos = m ? pos + m.index + (m[0] === '\n' ? 0 : m[0].length) : s.length;
+          }
+          const a = s.slice(0, pos), z = s.slice(pos);
+          const left = a.replace(/\s+$/, ''), right = z.replace(/^\s+/, '');
+          return [left, a.slice(left.length) + z.slice(0, z.length - right.length), right];
+        }
+
         function composeSyncBlocks(){
-          composeBlocks = composeBlocks.filter(b => b.t !== 'm' || selectedMediaItems.indexOf(b.item) !== -1);
+          // Text that was cut to make room for a picture joins up again when that picture is removed
+          for (let i = composeBlocks.length - 1; i >= 0; i--) {
+            const b = composeBlocks[i];
+            if (b.t !== 'm' || selectedMediaItems.indexOf(b.item) !== -1) continue;
+            composeBlocks.splice(i, 1);
+            const p = composeBlocks[i - 1], n = composeBlocks[i];
+            if (b.cut != null && p && n && p.t === 'p' && n.t === 'p') {
+              p.text = [p.text, n.text].filter(x => String(x || '').trim()).join(b.cut || '\n\n');
+              composeBlocks.splice(i, 1);
+              composeActiveIdx = i - 1;
+            }
+          }
           const have = new Set(composeBlocks.filter(b => b.t === 'm').map(b => b.item));
           const fresh = selectedMediaItems.filter(it => !have.has(it));
           if (fresh.length) {
-            const at = (composeInsertAfter == null || composeInsertAfter >= composeBlocks.length) ? composeBlocks.length : composeInsertAfter + 1;
-            composeBlocks.splice(at, 0, ...fresh.map(it => ({ t: 'm', item: it, cap: '' })));
+            let at = (composeInsertAfter == null || composeInsertAfter >= composeBlocks.length) ? composeBlocks.length : composeInsertAfter + 1;
+            let cut = null;
+            const on = composeBlocks[at - 1];
+            if (on && on.t === 'p' && composeCaret && composeCaret.b === on && String(on.text || '').trim()) {
+              const c = composeCutText(on.text, composeCaret.pos);
+              if (!c[0]) at -= 1;                 // cursor at the very start: the picture goes above the text
+              else if (c[2]) { on.text = c[0]; cut = c[1]; composeBlocks.splice(at, 0, { t: 'p', text: c[2] }); }
+            }
+            composeBlocks.splice(at, 0, ...fresh.map(it => ({ t: 'm', item: it, cap: '', cut })));
             composeActiveIdx = at + fresh.length - 1;
+            composeCaret = null;
+            // Always leave a line to carry on writing under the last picture
+            if (composeActiveIdx === composeBlocks.length - 1 && composeStats().story) composeBlocks.push({ t: 'p', text: '' });
           }
           composeInsertAfter = null;
           if (!composeBlocks.length) composeBlocks.push({ t: 'p', text: '' });
@@ -1041,7 +1083,22 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         const CS_UP_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
         const CS_DOWN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
+        // Every box on the page is as tall as its text, also right after the page is redrawn
+        function composeGrowAll(){
+          document.querySelectorAll('#compose-blocks textarea.cs-para').forEach(composeGrowPara);
+          const h = document.getElementById('compose-headline');
+          if (h && typeof mrGrow === 'function') mrGrow(h);
+        }
+        window.addEventListener('resize', () => { if (document.getElementById('compose-headline')) requestAnimationFrame(composeGrowAll); });
+        // A tap anywhere in the headline area starts typing there, not only right on the words
+        document.addEventListener('click', e => {
+          const c = e.target && e.target.closest && e.target.closest('#cs-hl-count');
+          const h = c && document.getElementById('compose-headline');
+          if (h) { h.focus(); try { h.setSelectionRange(h.value.length, h.value.length); } catch (x) {} }
+        });
+
         function composeBlocksHTML(){
+          requestAnimationFrame(composeGrowAll);
           const paraCount = composeBlocks.filter(b => b.t === 'p').length;
           const firstPara = composeBlocks.findIndex(b => b.t === 'p');
           return composeBlocks.map((b, i) => {
@@ -1049,7 +1106,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               const ph = i === firstPara ? 'Start the story...' : 'Write the next paragraph...';
               return `
                 <div class="cs-block cs-para-wrap">
-                  <textarea class="cs-para" data-bi="${i}" rows="2" placeholder="${ph}" onfocus="composeFocusBlock(${i}); composeGrowPara(this)" oninput="onComposeBlockInput(this)">${escapeHtml(b.text || '')}</textarea>
+                  <textarea class="cs-para" data-bi="${i}" rows="2" placeholder="${ph}" onfocus="composeFocusBlock(${i}); composeGrowPara(this)" oninput="onComposeBlockInput(this)" onkeyup="composeKeepCaret(this)" onclick="composeKeepCaret(this)" onselect="composeKeepCaret(this)" onblur="composeKeepCaret(this)">${escapeHtml(b.text || '')}</textarea>
                   ${paraCount > 1 ? `<button type="button" class="cs-para-x" onclick="composeRemoveBlock(${i})" aria-label="Remove paragraph">${IconBold('close','w-2.5 h-2.5')}</button>` : ''}
                 </div>`;
             }
@@ -1263,6 +1320,8 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             if (typeof openAppAlertModal === 'function') openAppAlertModal(msg);
             return;
           }
+          const typing = document.activeElement;
+          if (typing && typing.classList && typing.classList.contains('cs-para')) composeKeepCaret(typing);
           composeInsertAfter = (composeActiveIdx >= 0 && composeActiveIdx < composeBlocks.length) ? composeActiveIdx : composeBlocks.length - 1;
           pickMedia(kind === 'video' ? 'video/*' : 'image/*');
         }
@@ -1270,6 +1329,21 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function composeMoveBlock(i, dir){
           const j = i + dir;
           if (i < 0 || j < 0 || i >= composeBlocks.length || j >= composeBlocks.length) return;
+          // A picture steps over one paragraph at a time, also when several sit in the same text box
+          const pic = composeBlocks[i], box = composeBlocks[j];
+          if (pic.t === 'm' && box.t === 'p' && /\S\s*\n\s*\S/.test(box.text || '')) {
+            const paras = box.text.split(/(?:[ \t]*\n)+[ \t]*/).filter(x => x.trim());
+            const gap = /\n[ \t]*\n/.test(box.text) ? '\n\n' : '\n';
+            const step = dir < 0 ? paras.pop() : paras.shift();
+            box.text = paras.join(gap);
+            const k = i - dir, far = composeBlocks[k];
+            if (far && far.t === 'p') far.text = !String(far.text || '').trim() ? step : dir < 0 ? step + gap + far.text : far.text + gap + step;
+            else composeBlocks.splice(dir < 0 ? i + 1 : i, 0, { t: 'p', text: step });
+            pic.cut = gap;
+            composeActiveIdx = composeBlocks.indexOf(pic);
+            composeRerenderBlocks();
+            return;
+          }
           const tmp = composeBlocks[i]; composeBlocks[i] = composeBlocks[j]; composeBlocks[j] = tmp;
           composeActiveIdx = j;
           composeRerenderBlocks();

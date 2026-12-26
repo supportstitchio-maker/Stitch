@@ -13,7 +13,7 @@ body.dr.dr.dr .mr-post .mr-cnt{font:400 13px var(--mn);color:var(--mm);padding:8
 body.dr.dr.dr .mr-post .cs-para-wrap{border:0!important;background:none!important;padding:0!important;box-shadow:none!important}
 body.dr.dr.dr .mr-post textarea.cs-para{border:0!important;background:none!important;box-shadow:none!important;padding:6px 0!important;font:400 16px/1.65 var(--mo)!important;color:var(--mx)!important}
 body.dr.dr.dr .mr-post .cs-media{border:0!important;padding:0!important;background:none!important}
-body.dr.dr.dr .mr-post .cs-media-box{border-radius:18px!important;overflow:hidden}
+body.dr.dr.dr .mr-post .cs-media-box{border-radius:0!important;overflow:hidden}
 body.dr.dr.dr .mr-post input.cs-cap{border:0!important;background:none!important;padding:9px 0!important;font:400 14px var(--mn)!important}
 body.dr.dr.dr .mr-post .mr-hashrow{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border:1px solid var(--ml);border-radius:14px;color:var(--mm)}
 body.dr.dr.dr .mr-post .mr-hashrow[hidden],body.dr.dr.dr .mr-post #compose-tag-row[hidden]{display:none!important}
@@ -459,3 +459,16 @@ body.dr.dr.dr .opp-sticky-bar .jb-pill{padding:0 26px!important;white-space:nowr
 body.dr.dr.dr #jobs-content>.mr-sec,body.dr.dr.dr .mr-facts~.mr-sec{font-size:17px}
 body.dr.dr.dr #app-shell.dr-split #jobs-content>.mr-sec{margin-bottom:0!important}
 body.dr.dr.dr #app-shell.dr-split #jobs-content>.mr-sec+.mr-job{padding-top:9px!important}
+
+/* New post: straight edges on the picture and its caption */
+html body.dr.dr.dr .mr-post .cs-block.cs-media:not(#_){border-radius:0!important;box-shadow:none!important;overflow:visible;margin:14px 0}
+html body.dr.dr.dr .mr-post .cs-cap:not(#_):not(#__){border-radius:0!important;border:0!important;border-bottom:1px solid var(--ml)!important}
+body.dr.dr.dr .mr-post .mr-ptools{position:sticky;bottom:-24px;z-index:3;margin:18px 0 0;padding:12px 0 14px;background:var(--mbg)}
+body.dr.dr.dr .mr-post textarea.cs-hl{caret-color:var(--mb)!important;-webkit-user-select:text!important;user-select:text!important;pointer-events:auto!important;position:relative;z-index:1}
+body.dr.dr.dr .mr-post textarea.cs-para{caret-color:var(--mb)!important}
+body.dr.dr.dr .mr-post .mr-cnt{cursor:text}
+body.dr.dr.dr .mr-post .cs-para-wrap:has(.cs-para-x) textarea.cs-para{padding-right:34px!important}
+body.dr.dr.dr .mr-post .cs-para-x{right:0!important}
+body.dr.dr.dr.dark-mode .mr-post .cs-para-x{background:rgba(255,255,255,.1)!important;color:#d1d5db!important}
+html body.dr.dr.dr.dark-mode .mr-post .cs-block.cs-media:not(#_),html body.dr.dr.dr.dark-mode .mr-post .cs-cap:not(#_):not(#__){background:transparent!important}
+body.dr.dr.dr.dark-mode .mr-post textarea{caret-color:#fff!important}
