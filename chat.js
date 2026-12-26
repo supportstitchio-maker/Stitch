@@ -3895,12 +3895,22 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               };
               // a group inside a collaboration has its own chat, but it is reached from the collaboration, not listed in Messages
               if (row.parent_id) { if (!conversationMessages[id]) conversationMessages[id] = []; return; }
+              // The person who made it reads "You created", everyone else "You were added"
+              const iMadeIt = row.created_by === myId;
               if (!collabConvos.some(c => c.id === id)) {
-                collabConvos.unshift({ id, icon: 'users', avatarBg: 'bg-emerald-100', name: displayName, photo: row.photo || null, preview: 'You were added to this collaboration', time: formatRequestTime(Date.now()), unread: true, read: false, unreadCount: 1 });
-                if (!conversationMessages[id]) conversationMessages[id] = [{ from: 'them', text: `You were added to "${displayName}".`, time: Date.now() }];
+                collabConvos.unshift({ id, icon: 'users', avatarBg: 'bg-emerald-100', name: displayName, photo: row.photo || null, preview: iMadeIt ? 'You created this collaboration' : 'You were added to this collaboration', time: formatRequestTime(Date.now()), ...(iMadeIt ? { unread: false } : { unread: true, read: false, unreadCount: 1 }) });
+                if (!conversationMessages[id]) conversationMessages[id] = [{ from: 'them', text: iMadeIt ? `You created "${displayName}".` : `You were added to "${displayName}".`, time: Date.now() }];
               } else {
                 const entry = collabConvos.find(c => c.id === id);
                 if (entry) { entry.name = displayName; entry.photo = row.photo || null; }
+              }
+              // Put right the ones already saved with the wrong words
+              if (iMadeIt) {
+                const mine = collabConvos.find(c => c.id === id);
+                if (mine && mine.preview === 'You were added to this collaboration') mine.preview = 'You created this collaboration';
+                if (convoMeta[id].preview === 'You were added to this collaboration') convoMeta[id].preview = 'You created this collaboration';
+                const first = (conversationMessages[id] || [])[0];
+                if (first && first.from === 'them' && /^You were added to "/.test(first.text || '')) first.text = first.text.replace('You were added to', 'You created');
               }
             });
             const allMembersFlat = collabs.flatMap(row => (convoMeta[row.id] && convoMeta[row.id].members) || []);
@@ -3944,7 +3954,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               if (typeof refreshMessagingBadges === 'function') refreshMessagingBadges();
               const collabId = payload && payload.new && payload.new.collab_id;
               const meta = collabId && convoMeta[collabId];
-              if (meta) {
+              // Making one yourself is not news: only people someone else added get the notification
+              if (meta && meta.createdBy !== myId) {
                 pushInAppNotification('New collaboration', `You were added to "${meta.name}".`);
                 if (typeof addNotif === 'function') {
                   addNotif({
@@ -8662,6 +8673,44 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           }
         }
 
+        // ---- Documents in dark view: white PDF pages turn dark (styles.css does the turning, so switching between Light and Dark works
+        // while a file is open). Pages that are already dark are left alone, and photos keep their real colours. ----
+        function docDarkSample(src, x, y, w, h){
+          const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d', { willReadFrequently: true });
+          g.fillStyle = '#fff'; g.fillRect(0, 0, 48, 48); g.drawImage(src, x, y, w, h, 0, 0, 48, 48);
+          const d = g.getImageData(0, 0, 48, 48).data; let sum = 0, white = 0;
+          for (let i = 0; i < d.length; i += 4) { const l = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; sum += l; if (l > 243) white++; }
+          return { light: sum / 2304 / 255, white: white / 2304 };
+        }
+        async function docDark(canvas, page, viewport){
+          try {
+            const host = canvas.parentElement; if (!host) return; const run = canvas.__dk = {};
+            host.querySelectorAll('.doc-ph').forEach(n => { if (n.__of === canvas) n.remove(); });
+            const dk = docDarkSample(canvas, 0, 0, canvas.width, canvas.height).light > .5; canvas.classList.toggle('doc-dk', dk);
+            if (!dk) return;
+            const O = pdfjsLib.OPS, U = pdfjsLib.Util, list = await page.getOperatorList(), W = canvas.width, H = canvas.height, stack = [], rects = [];
+            if (canvas.__dk !== run || !canvas.parentElement) return;   // turned to another page meanwhile
+            let m = viewport.transform.slice();
+            list.fnArray.forEach((f, i) => {
+              const a = list.argsArray[i];
+              if (f === O.save) stack.push(m); else if (f === O.restore) m = stack.pop() || m;
+              else if (f === O.transform) m = U.transform(m, a);
+              else if (f === O.paintFormXObjectBegin) { stack.push(m); if (a && a[0]) m = U.transform(m, a[0]); } else if (f === O.paintFormXObjectEnd) m = stack.pop() || m;
+              else if (f === O.paintImageXObject || f === O.paintInlineImageXObject || f === O.paintJpegXObject) {
+                const p = [[0, 0], [1, 0], [0, 1], [1, 1]].map(q => U.applyTransform(q, m)), xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+                const x = Math.max(0, Math.ceil(Math.min(...xs)) + 1), y = Math.max(0, Math.ceil(Math.min(...ys)) + 1), w = Math.min(W, Math.floor(Math.max(...xs)) - 1) - x, h = Math.min(H, Math.floor(Math.max(...ys)) - 1) - y;
+                // a scan of the whole page turns dark like any page; so do logos on white
+                if (w > 12 && h > 12 && w * h < W * H * .8 && rects.length < 40 && docDarkSample(canvas, x, y, w, h).white < .35) rects.push([x, y, w, h]);
+              }
+            });
+            if (!rects.length) return;
+            if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+            const pics = rects.map(([x, y, w, h]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = 'doc-ph'; c.__of = canvas; c.setAttribute('aria-hidden', 'true'); c.getContext('2d').drawImage(canvas, x, y, w, h, 0, 0, w, h); host.appendChild(c); return c; });
+            const place = () => { const k = canvas.offsetWidth / W, v = canvas.offsetHeight / H; pics.forEach((c, i) => { const r = rects[i]; c.style.cssText = `position:absolute!important;margin:0!important;max-width:none!important;max-height:none!important;pointer-events:none;left:${canvas.offsetLeft + r[0] * k}px;top:${canvas.offsetTop + r[1] * v}px;width:${r[2] * k}px!important;height:${r[3] * v}px!important`; }); };
+            place(); try { new ResizeObserver(place).observe(canvas); } catch (e) {}
+          } catch (e) {}
+        }
+
         async function renderConvoDocViewerPdfPages(){
           const s = convoDocViewerState;
           if (!s || s.kind !== 'pdf' || !s.pdfDoc) return;
@@ -8684,6 +8733,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             canvas.className = 'rounded shadow-sm flex-shrink-0';
             container.appendChild(canvas);
             await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            await docDark(canvas, page, viewport);
           }
         }
 
@@ -8713,6 +8763,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               useBase64URL: true, experimental: false
             });
             if (!convoDocViewerState || convoDocViewerState.url !== s.url) return;
+            // phones have no Symbol or Wingdings font: Word's bullet marks become normal ones
+            inner.querySelectorAll('style').forEach(n => { if (/[\uf000-\uf0ff]/.test(n.textContent)) n.textContent = n.textContent.replace(/[\uf000-\uf0ff]/g, '\u2022').replace(/font-family:\s*["']?(Symbol|Wingdings)["']?/gi, 'font-family: Arial, sans-serif'); });
             const secs = inner.querySelectorAll('section.docx');
             let maxW = 0;
             secs.forEach(x => { maxW = Math.max(maxW, x.offsetWidth); });
@@ -9891,7 +9943,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (e.candidate) sendCallSignal({ kind: 'ice', candidate: e.candidate, to: peerId });
           };
           pc.ontrack = (e) => {
-            entry.stream = e.streams[0];
+            entry.stream = e.streams[0] || entry.stream || new MediaStream([e.track]);
             entry.connected = true;
             if (!callState.connected) {
               callState.connected = true;
@@ -9995,6 +10047,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               const myId = await getCurrentUserId();
               sendCallSignal({ kind: 'here', userId: myId, to: payload.from, muted: !!callState.muted, camOff: !!callState.camOff, hand: !!callState.handRaised });
             }
+            // Switched between voice and video while it was still ringing: tell whoever just picked up
+            if (callState.modeSwitched && !callState.connected && !isGroupCallConvo(callState.convoId) && !isMeetingConvo(callState.convoId)) sendCallSignal({ kind: 'call_mode', video: callState.type === 'video', to: payload.from });
             await maybeBecomeCallOfferer(payload.from);
             return;
           }
@@ -10830,9 +10884,15 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           for (const [pid, e] of Object.entries(callPeers)) {
             if (!e.pc) continue;
             const snd = callVideoSender(e.pc);
-            if (snd) { snd.replaceTrack(track).catch(() => {}); continue; }
             try {
-              e.pc.addTrack(track, callLocalStream);
+              if (snd) {
+                await snd.replaceTrack(track);
+                // This side was only receiving video until now: it has to be opened for sending too, or the other person sees nothing
+                const tr = e.pc.getTransceivers().find(x => x.sender === snd);
+                if (!tr || tr.direction === 'sendrecv' || tr.direction === 'sendonly') continue;
+                tr.direction = 'sendrecv';
+                if (snd.setStreams) snd.setStreams(callLocalStream);
+              } else e.pc.addTrack(track, callLocalStream);
               const offer = await e.pc.createOffer();
               await e.pc.setLocalDescription(offer);
               sendCallSignal({ kind: 'offer', sdp: offer, to: pid });
@@ -10852,10 +10912,14 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           attachCallRemoteVideo();
         }
         async function switchCallToVideo(){
-          if (!callState.convoId || callState.type === 'video') return;
+          if (!callState.convoId || callState.type === 'video' || callState.switching) return;
+          const st = callState;
+          st.switching = true;
           const t = await addCallCameraTrack();
-          if (!t) return;
-          callState.type = 'video'; callState.camOff = false;
+          st.switching = false;
+          if (!t || callState !== st) return;
+          callState.type = 'video'; callState.camOff = false; callState.modeSwitched = true;
+          if (callLocalStream && callLocalStream.getAudioTracks().length) callState.mediaError = null;
           applyCallTrackStates();
           sendCallSignal({ kind: 'call_mode', video: true });
           broadcastMyCallState();
@@ -10864,7 +10928,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function switchCallToVoice(){
           if (!callState.convoId || callState.type !== 'video') return;
           dropCallCameraTrack();
-          callState.type = 'audio'; callState.camOff = true; callState.swapped = false;
+          callState.type = 'audio'; callState.camOff = true; callState.swapped = false; callState.modeSwitched = true;
           sendCallSignal({ kind: 'call_mode', video: false });
           broadcastMyCallState();
           redrawCallScreen();
@@ -10876,7 +10940,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             callState.type = 'video';
             callState.camOff = !(callLocalStream && callLocalStream.getVideoTracks().length);
             redrawCallScreen();
-            callToast('Video is on. Tap Camera to turn yours on.');
+            callToast('Video is on. Tap Start video to turn yours on.');
           } else if (!video && callState.type === 'video') {
             dropCallCameraTrack();
             callState.type = 'audio'; callState.camOff = true; callState.swapped = false;
@@ -11256,7 +11320,15 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         // The "More" sheet on a normal call (add people, notes, messages, flip camera)
         let callSheetOpen = false;
+        // One person on the call: "Add" brings someone else in. Group calls keep More (it holds their tools).
+        function isOneToOneCall(){ return !!callState.convoId && !isGroupCallConvo(callState.convoId) && !isMeetingConvo(callState.convoId); }
+        // The top right button of a one-to-one call: a camera on a voice call, a phone on a video call
+        function callSwitchBtnHTML(cls){
+          const v = callState.type === 'video', label = v ? 'Switch to voice call' : 'Switch to video call';
+          return `<button type="button" id="call-switch-btn" onclick="${v ? 'switchCallToVoice()' : 'switchCallToVideo()'}" title="${label}" aria-label="${label}" class="${cls}">${Icon(v ? 'phoneOutline' : 'video', 'w-6 h-6')}</button>`;
+        }
         function callMoreBtnSpec(){
+          if (isOneToOneCall()) return { id: 'call-more-btn', onclick: 'openAddToCall()', icon: 'personPlus', label: 'Add', title: 'Add people' };
           return { id: 'call-more-btn', onclick: 'toggleCallMoreSheet()', icon: 'dotsH', label: 'More', on: !!callSheetOpen };
         }
         function callMoreSheetHTML(){
@@ -11296,7 +11368,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           } else {
             ctls.push(cuCtlHTML({ id: 'call-mute-btn', onclick: "toggleCallControl('muted')", icon: callState.muted ? 'micOff' : 'mic', label: callState.muted ? 'Unmute' : 'Mute', on: callState.muted }));
             ctls.push(cuCtlHTML({ id: 'call-secondary-btn', onclick: "toggleCallControl('speaker')", icon: 'volume', label: 'Speaker', on: callState.speaker }));
-            if (callState.connected && !isGroupCallConvo(callState.convoId)) ctls.push(cuCtlHTML({ id: 'call-video-btn', onclick: 'switchCallToVideo()', icon: 'video', label: 'Video' }));
             ctls.push(cuCtlHTML(callMoreBtnSpec()));
           }
           ctls.push(cuCtlHTML({ onclick: 'endCall()', icon: 'phoneHangup', label: isMeetingCall ? 'Leave' : 'End', end: true, title: isMeetingCall ? 'Leave meeting' : 'End call' }));
@@ -11330,7 +11401,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           // Desktop: the same breadcrumb page header as the live lecture session (name | call type), with the timer on the right and no extra back arrow
           const isDeskCall = window.innerWidth >= 1100;
           const callKindLabel = isMeetingCall ? 'Meeting' : ((isGroup ? 'Group ' : '') + (isVideo ? 'video call' : 'voice call')).replace(/^./, ch => ch.toUpperCase());
-          const deskHeader = isDeskCall ? `<div id="call-header" class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="if(!(window.CT&&CT.back&&CT.back()))minimizeCall()"><span id="call-display-name">${escapeHtml(callDisplayName(meta))}</span></button><i>|</i><b>${callKindLabel}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;gap:10px;">${callStatusInMiddle() ? '' : statusHTML}${isMeetingCall ? headRight : ''}</div></div>` : '';
+          const deskHeader = isDeskCall ? `<div id="call-header" class="ws-hdr ws-hdr-s ov-dcrumb-hdr lc-dhdr"><div class="ws-crumb"><button type="button" onclick="if(!(window.CT&&CT.back&&CT.back()))minimizeCall()"><span id="call-display-name">${escapeHtml(callDisplayName(meta))}</span></button><i>|</i><b>${callKindLabel}</b></div><div class="cu-status" style="flex-shrink:0;white-space:nowrap;gap:10px;">${callStatusInMiddle() ? '' : statusHTML}${isMeetingCall ? headRight : isGroup ? '' : callSwitchBtnHTML('cu-glass cu-switch')}</div></div>` : '';
           // Phone video calls fill the whole screen: two round buttons float on the video (shrink the call, people)
           const vFull = isVideo && !isDeskCall;
           const vMinIcon = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4l-6 6M14 5v5h5"/><path d="M4 20l6-6M10 19v-5H5"/></svg>';
@@ -11339,7 +11410,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const vFullHeader = `<div id="call-header" class="cu-vtop">
                 <button onclick="if(!(window.CT&&CT.back&&CT.back()))minimizeCall()" title="Shrink the call" aria-label="Shrink the call" class="cu-vc"><span class="cu-ic-min">${vMinIcon}</span><span class="cu-ic-back">${IconBold('back', 'w-6 h-6')}</span></button>
                 <div class="cu-vtt"></div>
-                <button onclick="${vPplAct}" title="People on the call" aria-label="People on the call" class="cu-vc cu-vppl">${vPplIcon}</button>
+                ${(isGroup || isMeetingCall) ? `<button onclick="${vPplAct}" title="People on the call" aria-label="People on the call" class="cu-vc cu-vppl">${vPplIcon}</button>` : callSwitchBtnHTML('cu-vc cu-switch')}
               </div>`;
           return `
             <div id="call-screen" class="cu-screen${isDeskCall ? ' lc-desk' : ''}${vFull ? ' cu-vfull' : ''}" style="padding-top:${vFull ? '0' : 'var(--top-safe-pad)'};">
@@ -11348,7 +11419,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 <div class="cu-top-row">
                   <button onclick="if(!(window.CT&&CT.back&&CT.back()))minimizeCall()" title="Back" class="cu-glass">${IconBold('back', 'w-5 h-5')}</button>
                   <div id="call-display-name" class="cu-title-name">${escapeHtml(callDisplayName(meta))}</div>
-                  ${isMeetingCall ? headRight : (isGroup && window.CT) ? `<button onclick="CT.people()" title="People on the call" aria-label="People on the call" class="cu-glass cu-ppl">${typeof membersOutlineIcon === 'function' ? String(membersOutlineIcon('')).replace('<svg', '<svg width="22" height="22" style="width:22px;height:22px"') : Icon('users','w-5 h-5')}<span class="cu-ppl-n">${peopleCount}</span></button>` : ''}
+                  ${isMeetingCall ? headRight : (isGroup && window.CT) ? `<button onclick="CT.people()" title="People on the call" aria-label="People on the call" class="cu-glass cu-ppl">${typeof membersOutlineIcon === 'function' ? String(membersOutlineIcon('')).replace('<svg', '<svg width="22" height="22" style="width:22px;height:22px"') : Icon('users','w-5 h-5')}<span class="cu-ppl-n">${peopleCount}</span></button>` : isGroup ? '' : callSwitchBtnHTML('cu-glass cu-switch')}
                 </div>
                 ${callStatusInMiddle() ? '' : `<div class="cu-status cu-status2">${statusHTML}</div>`}
               </div>`}

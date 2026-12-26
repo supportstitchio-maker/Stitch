@@ -91,6 +91,8 @@ function isMediaRequest(request){
   try {
     const url = new URL(request.url);
     // Supabase Storage public object URLs, wherever the project is hosted.
+    // A CV keeps the same address when it is replaced, so a saved copy would show the old one
+    if (url.pathname.includes('/resume-files/')) return false;
     return url.pathname.includes('/storage/v1/object/');
   } catch (e) {
     return false;

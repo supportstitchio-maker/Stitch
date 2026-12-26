@@ -12385,6 +12385,7 @@ try {
               <div class="cu-sheet-title">Class tools</div>
               <div class="cu-tilegrid cu-tilegrid4">
                 ${tile("toggleLectureReactionsSheet()", 'laugh', 'Reactions')}
+                ${tile("closeLectureSheets();openLectureAddPeople()", 'personPlus', 'Add people')}
                 ${tile("closeLectureSheets();openMeetingChatPage()", 'commentText', 'Messages')}
                 ${tile(`closeLectureSheets();shareLectureLink('${liveLectureState.classId}','${liveLectureState.lectureId}')`, 'link', 'Share link')}
               </div>
@@ -12635,6 +12636,7 @@ try {
           canvas.width = viewport.width;
           canvas.height = viewport.height;
           await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+          if (typeof docDark === 'function') docDark(canvas, page, viewport);
         }
 
         function previewPdfNav(dir){

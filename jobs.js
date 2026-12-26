@@ -5004,6 +5004,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             const winner = syncedTime >= localTime ? (synced || local) : local;
             careerStartProfile = winner || null;
             if (key && winner) { try { localStorage.setItem(key, JSON.stringify(winner)); } catch (e) {  } }
+            if (winner) setTimeout(cvSend, 4000);   // a CV that never finished uploading goes up now
           } catch (e) {  }
         }
         // ---- City and country: asked once (Match with CV or any application) and reused everywhere ----
@@ -6177,6 +6178,28 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         function openCareerNotificationsPage(){ openOverlayFrom('careerAutoApply', 'careerNotifications'); }
         function openCareerPreferencesPage(){ openOverlayFrom('careerAutoApply', 'careerPreferences'); }
 
+        // ---- The original CV file. A copy stays on this phone as soon as it is picked, and it is sent to storage until that works:
+        // on a weak connection the upload used to be lost, and then only the words of the CV were left ----
+        const cvKeepKey = async () => { const u = await getCurrentUserId(); return u ? 'cv:' + u : ''; };
+        async function cvKeep(file){ try { const k = await cvKeepKey(); if (k) await saveConvoDocBlobToDB(k, { name: file.name, at: Date.now(), blob: new Blob([await file.arrayBuffer()], { type: file.type || careerMimeFor(file.name) }) }); } catch (e) {} }
+        async function cvKept(){ try { const k = await cvKeepKey(), r = k && await loadConvoDocBlobFromDB(k), p = careerStartProfile; return r && r.blob && p && r.name === p.resumeFileName ? r : null; } catch (e) { return null; } }
+        async function cvForget(){ try { const k = await cvKeepKey(); if (k) await saveConvoDocBlobToDB(k, null); } catch (e) {} }
+        let cvSending = '';
+        async function cvSend(){
+          let r = await cvKept(); const p = careerStartProfile; if (!r || !p || /^https?:/.test(p.resumeDataUrl || '') || cvSending === r.name) return;
+          cvSending = r.name;
+          try {
+            for (let i = 0; i < 4; i++) {
+              if (i) await new Promise(ok => setTimeout(ok, [0, 3000, 10000, 30000][i]));
+              if (!careerStartProfile || careerStartProfile.resumeFileName !== r.name) return;
+              r = (await cvKept()) || r;   // the newest pick
+              const f = new File([r.blob], r.name, { type: r.blob.type }), u = await Promise.race([uploadResumeFileToStorage(f), new Promise(ok => setTimeout(() => ok(null), 90000))]);
+              const q = careerStartProfile; if (u && q && q.resumeFileName === r.name) { const now = await cvKept(); if (now && now.at !== r.at) { i = 0; continue; } q.resumeDataUrl = u; q.updatedAt = Date.now(); saveCareerStartProfile(); return; }
+            }
+          } finally { cvSending = ''; }
+        }
+        window.addEventListener('online', () => setTimeout(cvSend, 1500));
+
         // ---- View / download any stored file (CV or an Auto apply document) ----
         function careerMimeFor(name){
           const e = String(name || '').split('.').pop().toLowerCase();
@@ -6185,6 +6208,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         async function careerResolveFile(src){
           const p = careerBotEnsure(); if (!p) return null;
           if (src.kind === 'resume') {
+            const kept = await cvKept(); if (kept) return { blob: kept.blob, name: kept.name };
             const u = p.resumeDataUrl; if (!u) return null;
             let href = u;
             try {
@@ -6202,7 +6226,9 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           try { if (d.url && typeof getApplicationDocumentSignedUrl === 'function') { const s = await getApplicationDocumentSignedUrl(d.url); if (s) href = s; } } catch (e) {}
           return { href, name: d.fileName || 'document' };
         }
-        async function careerFileBlob(href, name){
+        async function careerFileBlob(f){
+          if (f.blob) return f.blob;
+          const href = f.href, name = f.name;
           const r = await fetch(href); if (!r.ok) throw new Error('file ' + r.status);
           const b = await r.blob();
           const type = (b.type && b.type !== 'application/octet-stream') ? b.type : careerMimeFor(name);
@@ -6217,56 +6243,76 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           #cvv .pg{position:relative;background:#fff;border:1px solid #dfe4ec;border-radius:6px;margin:0 0 14px;overflow:hidden;box-shadow:0 4px 18px rgba(15,31,51,.07);cursor:zoom-in}#cvv .pg canvas,#cvv .pg img{display:block;width:100%;height:auto}#cvv .z .pg{width:210%;cursor:zoom-out}#cvv .z .who{visibility:hidden}
           #cvv .ln{padding:26px 24px 60px;cursor:default}#cvv .ln i{display:block;height:9px;border-radius:5px;background:#e8ecf2;margin-bottom:14px;animation:cvvP 1.200s ease-in-out infinite alternate}@keyframes cvvP{to{opacity:.4}}
           #cvv .doc{padding:26px 22px;font:400 13.5px/1.6 Inter,Montserrat,sans-serif;color:#1f2937;cursor:default;overflow-wrap:anywhere}#cvv .doc :is(h1,h2,h3){font-weight:700;font-size:16px;margin:14px 0 6px}#cvv .doc h1{font-size:19px}#cvv .doc p{margin:0 0 9px}#cvv .doc ul{list-style:disc;padding-left:20px;margin:0 0 9px}#cvv .doc ol{list-style:decimal;padding-left:20px;margin:0 0 9px}#cvv .doc table{width:100%}#cvv .doc td{vertical-align:top;padding:2px 8px 2px 0}#cvv .doc img{max-width:100%}
+          #cvv .pg.wd{overflow:hidden}#cvv .wd section.docx{box-shadow:none!important;margin:0!important;color:#000;background:#fff}
+          body.dark-mode #cvv .pg{background:#1f1f1f;border-color:#2f2f32;box-shadow:none}body.dark-mode #cvv .doc{color:#e0e0e0}body.dark-mode #cvv .ln i{background:#333336}
           #cvv .s{font-size:14px;line-height:1.5;color:#4d5f76;margin:0 0 14px}#cvv .w{font:400 14px/1.65 Inter,Montserrat,sans-serif;color:#1f2937;white-space:pre-wrap;overflow-wrap:anywhere}
           #cvv .f{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 20px calc(env(safe-area-inset-bottom,0px) + 18px);pointer-events:none;z-index:2}html body #cvv .f .op-btn.op-btn:not(#_):not(#__):not(#___){pointer-events:auto;flex:1!important;min-width:0!important;box-shadow:0 4px 16px rgba(15,31,51,.12)!important}
           body.dark-mode #cvv{background:#1a1a1a;color:#f2f2f2}body.dark-mode #cvv .t{color:#f2f2f2}body.dark-mode #cvv .g{background:#5f5f64}body.dark-mode #cvv :is(.n,.s){color:#b9bec7}body.dark-mode #cvv .w{color:#e6e6e6}
-          @media(min-width:1100px){#cvv{left:50%;right:auto;bottom:auto;top:50%;width:720px;height:min(88vh,980px);border-radius:26px;transform:translate(-50%,-47%);opacity:0;transition:transform .22s,opacity .22s}#cvv.on{transform:translate(-50%,-50%);opacity:1}#cvv .g{display:none}#cvv .h{padding:22px 32px 0}#cvv .b{padding-left:32px;padding-right:32px}#cvv .f{padding:12px 32px 22px}#cvv .t{color:#111}}
+          #cvv .tl{display:none}
+          /* Computer: a small window in the bottom right corner. The page behind stays clear and usable, and the actions are icons at the top */
+          @media(min-width:1100px){#cvv-scrim{display:none}#cvv{left:auto;right:24px;top:auto;bottom:24px;width:400px;height:min(620px,calc(100dvh - 48px));border:1px solid #e3e7ed;border-radius:20px;outline:none;box-shadow:0 14px 44px rgba(15,31,51,.18);transform:translateY(16px);opacity:0;transition:transform .2s ease-out,opacity .2s}#cvv.on{transform:none;opacity:1}
+            #cvv .g,#cvv .f{display:none}#cvv .h{padding:14px 16px 12px;border-bottom:1px solid #e7ebf0}#cvv .t{font-size:16px;color:#111;padding-right:116px}#cvv .n{font-size:12px;margin-top:1px;padding-right:116px}#cvv .cvm-tabs{padding:10px 0 0;gap:6px}html body #cvv .cvm-tabs .filter-pill:not(#_):not(#__){height:30px!important;min-height:0!important;padding:0 11px!important;font-size:12.5px!important;border-radius:9px!important}
+            #cvv .tl{display:flex;gap:2px;position:absolute;right:10px;top:12px}#cvv .tl button{width:34px;height:34px;border-radius:10px;border:0;background:none;color:#344054;display:flex;align-items:center;justify-content:center;cursor:pointer}#cvv .tl button:hover,#cvv .tl button:focus-visible{background:#f0f2f5}#cvv .tl svg{width:19px;height:19px}
+            #cvv .b{padding:12px 16px 16px;background:#f7f8fa}#cvv .who{height:54px;margin-bottom:-3px}html body #cvv .who .tus-i.tus-i{height:54px!important}#cvv .doc{font-size:12.5px;padding:18px 16px}#cvv .w{font-size:13px}#cvv .s{font-size:13px}
+            body.dark-mode #cvv{border-color:#2f2f32;box-shadow:0 14px 44px rgba(0,0,0,.55)}body.dark-mode #cvv .h{border-color:#2f2f32}body.dark-mode #cvv .b{background:#141414}body.dark-mode #cvv .tl button{color:#f2f2f2}body.dark-mode #cvv .tl button:hover,body.dark-mode #cvv .tl button:focus-visible{background:#2f2f32}}
+          /* Match with CV on a computer: the CV is simply there, in the right column, a little wider than usual. Nothing is covered */
+          @media(min-width:1100px){html.cv-dock.cv-dock{--rp-width:clamp(400px,32vw,560px)!important}html.cv-dock #desktop-right-panel{visibility:hidden}
+            #cvv.dock{top:var(--dtop-h,16px);right:16px;bottom:16px;width:var(--rp-width);height:auto;z-index:41;border:0;border-radius:0;background:transparent;box-shadow:none;transform:none;opacity:1;transition:none}#cvv.dock .h{border:0;padding:6px 4px 0}#cvv.dock .t{font-size:20px;color:#111;padding-right:200px}#cvv.dock .n{font-size:13px;padding-right:200px}#cvv.dock .cvm-tabs{padding:14px 0 0;gap:8px}
+            html body #cvv.dock .cvm-tabs .filter-pill:not(#_):not(#__){height:38px!important;padding:0 14px!important;font-size:14px!important;border-radius:12px!important}#cvv.dock .b{background:none!important;padding:16px 4px 20px;scrollbar-width:thin}#cvv.dock .who{height:92px;margin-bottom:-5px}html body #cvv.dock .who .tus-i.tus-i{height:92px!important}
+            #cvv.dock .tl{gap:8px;right:4px;top:6px}#cvv.dock .tl button{width:auto;height:34px;padding:0 11px;gap:6px;border:1px solid #dfe4ec;font:500 13px Inter,system-ui,sans-serif}#cvv.dock .tl button::after{content:attr(title)}#cvv.dock .tl svg{width:16px;height:16px}#cvv.dock .tl [data-close]{display:none}#cvv.dock .pg{box-shadow:none}
+            body.dark-mode #cvv.dock{background:transparent}body.dark-mode #cvv.dock .t{color:#f2f2f2}body.dark-mode #cvv.dock .tl button{border-color:#3a3a3d}}
           @media(prefers-reduced-motion:reduce){#cvv,#cvv-scrim{transition:none}#cvv .ln i{animation:none}}`;
         function closeCareerView(fromPop){
           const el = document.getElementById('cvv'), sc = document.getElementById('cvv-scrim'); if (!el) return;
           if (el.__shut) return; el.__shut = true;
+          if (el.classList.contains('dock')) { el.remove(); cvDockOff(); return; }
           if (el.__back && !fromPop) { try { popModalBackHandler(false); } catch (e) {} }
           el.classList.remove('on'); if (sc) sc.classList.remove('on');
           setTimeout(() => { el.remove(); if (sc) sc.remove(); }, 330);
         }
         async function careerViewFile(src){
-          const p = cvmP() || {}, cv = src.kind === 'resume', d = cv ? null : careerBotDocList(src.docId)[src.idx || 0]; if (!cv && !d) return;
+          const dock = !!src.dock, p = cvmP() || {}, cv = src.kind === 'resume', d = cv ? null : careerBotDocList(src.docId)[src.idx || 0]; if (!cv && !d) return;
           const name = String((cv ? p.resumeFileName : d.fileName) || 'document'), ext = name.split('.').pop().toLowerCase(), words = String((cv ? p.resumeText : d.text) || '').trim();
           ['cvv', 'cvv-scrim'].forEach(i => { const o = document.getElementById(i); if (o) { if (o.__back && !o.__shut) { try { popModalBackHandler(false); } catch (e) {} } o.remove(); } });
-          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+          if (!dock && document.activeElement && document.activeElement.blur) document.activeElement.blur();
           if (!document.getElementById('cvv-css')) { const st = document.createElement('style'); st.id = 'cvv-css'; st.textContent = CV_VIEW_CSS; document.head.appendChild(st); }
           const scrim = document.createElement('div'); scrim.id = 'cvv-scrim'; scrim.onclick = () => closeCareerView();
-          const el = document.createElement('div'); el.id = 'cvv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', cv ? 'Your CV' : name); el.tabIndex = -1;
-          const swap = cv && currentOverlayKind === 'careerStart', tab = (k, t) => `<button type="button" class="filter-pill career-tab-pill flex-shrink-0" data-k="${k}">${t}</button>`;
-          el.innerHTML = `<div class="g"></div><div class="h"><div class="t">${cv ? 'Your CV' : 'Your document'}</div><div class="n">${escapeHtml(name)}</div>${cv ? `<div class="cvm-tabs">${tab('page', 'The page')}${tab('words', 'What Logoligi reads')}</div>` : ''}</div><div class="b"></div>
+          const el = document.createElement('div'); el.id = 'cvv'; if (dock) { el.className = 'dock on'; el.__key = src.dock; } el.setAttribute('role', dock ? 'complementary' : 'dialog'); el.setAttribute('aria-label', cv ? 'Your CV' : name); el.tabIndex = -1;
+          const swap = cv && (dock || currentOverlayKind === 'careerStart'), tool = (a, t, d) => `<button type="button" ${a} title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`, tab = (k, t) => `<button type="button" class="filter-pill career-tab-pill flex-shrink-0" data-k="${k}">${t}</button>`;
+          el.innerHTML = `<div class="g"></div><div class="h"><div class="t">${cv ? 'Your CV' : 'Your document'}</div><div class="n">${escapeHtml(name)}</div>${cv ? `<div class="cvm-tabs">${tab('page', 'The page')}${tab('words', 'What Logoligi reads')}</div>` : ''}<div class="tl">${swap ? tool('data-r', 'Replace', '<path d="M4 11a8 8 0 0 1 14-4.500L20 8.500M20 4v4.500h-4.500M20 13a8 8 0 0 1-14 4.500L4 15.500M4 20v-4.500h4.500"/>') : ''}${tool('data-d', 'Download', '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>')}${tool('data-close', 'Close', '<path d="M6 6l12 12M18 6 6 18"/>')}</div></div><div class="b"></div>
             <div class="f">${swap ? '<input type="file" accept=".pdf,.docx" class="hidden"><button type="button" class="op-btn sec" data-r>Replace</button>' : '<button type="button" class="op-btn sec" data-close>Close</button>'}<button type="button" class="op-btn" data-d>Download</button></div>`;
-          document.body.append(scrim, el);
+          if (dock) document.body.append(el); else document.body.append(scrim, el);
           const body = el.querySelector('.b'), who = cv && typeof TUS !== 'undefined' ? `<div class="who">${TUS.img('sit')}</div>` : '';
           const wait = who + '<div class="pg ln">' + [46, 30, 0, 92, 84, 88, 0, 40, 90, 78, 86].map(w => w ? `<i style="width:${w}%"></i>` : '<i style="opacity:0;animation:none"></i>').join('') + '</div>';
           let page = null, lines = words, mode = 'page';
+          const fit = () => body.querySelectorAll('.pg.wd').forEach(n => n.__fit && n.__fit());
+          try { new ResizeObserver(fit).observe(body); } catch (e) {}
           const show = () => {
             el.querySelectorAll('[data-k]').forEach(b => { const on = b.dataset.k === mode; b.classList.toggle('on', on); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
             body.classList.remove('z'); body.scrollTop = body.scrollLeft = 0;
             if (mode === 'words') body.innerHTML = `<p class="s">${lines ? 'These are the words Logoligi matches to posts. If something important is missing here, she cannot use it.' : 'There are no words saved for this CV. Add it again so Logoligi can read it.'}</p><div class="w">${escapeHtml(lines)}</div>`;
-            else if (page) body.replaceChildren(page); else body.innerHTML = wait;
+            else if (page) { body.replaceChildren(page); fit(); } else body.innerHTML = wait;
           };
           el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { mode = b.dataset.k; show(); });
           // Tap a page to bring it closer, tap again to go back
           body.addEventListener('click', e => {
             const pg = e.target.closest('.pg'); if (!pg || pg.matches('.ln,.doc')) return;
-            const r = pg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, b = body.getBoundingClientRect(); body.classList.toggle('z');
+            const r = pg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, b = body.getBoundingClientRect(); body.classList.toggle('z'); fit();
             const n = pg.getBoundingClientRect(); body.scrollLeft += n.left + x * n.width - b.left - b.width / 2; body.scrollTop += n.top + y * n.height - b.top - b.height / 2;
           });
-          el.querySelector('[data-d]').onclick = () => careerDownloadFile(src);
-          const c = el.querySelector('[data-close]'); if (c) c.onclick = () => closeCareerView();
-          if (swap) { const f = el.querySelector('input'); el.querySelector('[data-r]').onclick = () => f.click(); f.onchange = ev => { const go = cvmPick(ev); closeCareerView(); return go; }; }
-          el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeCareerView(); } });
-          show(); void el.offsetHeight; requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on'); }); el.focus({ preventScroll: true });
-          try { pushModalBackHandler(() => closeCareerView(true)); el.__back = true; } catch (e) {}
+          el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => careerDownloadFile(src));
+          el.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeCareerView());
+          if (swap) { const f = el.querySelector('input'); el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => f.click()); f.onchange = ev => { if (currentOverlayKind === 'careerMatches') { cvmEditing = true; cvmView = 'hub'; } const go = cvmPick(ev); closeCareerView(); return go; }; }
+          el.addEventListener('keydown', e => { if (e.key === 'Escape' && !dock) { e.stopPropagation(); closeCareerView(); } });
+          show(); void el.offsetHeight; requestAnimationFrame(() => { scrim.classList.add('on'); el.classList.add('on'); }); if (!dock) el.focus({ preventScroll: true });
+          // On a computer the window sits beside the page, so it stays open between steps and closes when that page is left
+          if (dock) { /* cvDock looks after it */ }
+          else if (window.innerWidth >= 1100) { const at = currentOverlayKind, iv = setInterval(() => { if (!el.isConnected) clearInterval(iv); else if (currentOverlayKind !== at) { clearInterval(iv); closeCareerView(); } }, 300); }
+          else try { pushModalBackHandler(() => closeCareerView(true)); el.__back = true; } catch (e) {}
           const box = document.createElement('div'); box.innerHTML = who;
           const sheet = (cls) => { const n = document.createElement('div'); n.className = 'pg ' + (cls || ''); box.appendChild(n); return n; };
           try {
-            const blob = await Promise.race([(async () => { const f = await careerResolveFile(src); if (!f) throw new Error('none'); return careerFileBlob(f.href, f.name); })(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 20000))]);
+            const blob = await Promise.race([(async () => { const f = await careerResolveFile(src); if (!f) throw new Error('none'); return careerFileBlob(f); })(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 20000))]);
             if (/^(png|jpe?g|gif|webp)$/.test(ext)) { const u = URL.createObjectURL(blob), im = new Image(); im.alt = name; im.src = u; await im.decode(); sheet().appendChild(im); setTimeout(() => URL.revokeObjectURL(u), 60000); }
             else if (ext === 'pdf') {
               const lib = await courseLoadLib('pdfjsLib', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'), pdf = await lib.getDocument({ data: await blob.arrayBuffer() }).promise, out = [];
@@ -6274,37 +6320,75 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                 const pg = await pdf.getPage(i), v = pg.getViewport({ scale: 1 }), cw = Math.min(1500, Math.max(900, body.clientWidth * 2 * Math.min(2, window.devicePixelRatio || 1))), vp = pg.getViewport({ scale: cw / v.width }), cn = document.createElement('canvas');
                 cn.width = vp.width; cn.height = vp.height; cn.setAttribute('role', 'img'); cn.setAttribute('aria-label', 'Page ' + i + ' of ' + pdf.numPages);
                 await pg.render({ canvasContext: cn.getContext('2d'), viewport: vp }).promise; if (!el.isConnected) return;
-                sheet().appendChild(cn); let y = null, t = '';
+                sheet().appendChild(cn); if (typeof docDark === 'function') docDark(cn, pg, vp); let y = null, t = '';
                 (await pg.getTextContent()).items.forEach(o => { const q = Math.round(o.transform[5]); if (y !== null && Math.abs(q - y) > 2 && !t.endsWith('\n')) t += Math.abs(q - y) > 20 ? '\n\n' : '\n'; t += o.str; y = q; }); out.push(t.trim());
                 if (i === 1) { page = box; if (mode === 'page') show(); }
               }
+              if (pdf.numPages > 12) { const m = document.createElement('p'); m.className = 's'; m.textContent = 'Tap Download to see the other pages.'; box.appendChild(m); }
               if (words && out.join('').trim()) { lines = out.join('\n\n').trim(); if (mode === 'words') show(); }
             } else if (ext === 'docx') {
-              const lib = await courseLoadLib('mammoth', 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js'), dom = new DOMParser().parseFromString((await lib.convertToHtml({ arrayBuffer: await blob.arrayBuffer() })).value, 'text/html');
+              const buf = await blob.arrayBuffer();
+              // Word: the real pages with their own margins, fonts, colours and tables. If that fails, a plain version
+              try {
+                await courseLoadLib('JSZip', 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+                const w = await courseLoadLib('docx', 'https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js'), hold = document.createElement('div');
+                hold.style.cssText = 'position:absolute;left:-9999px;top:0;width:1400px;visibility:hidden'; el.appendChild(hold);
+                await w.renderAsync(buf.slice(0), hold, null, { className: 'docx', inWrapper: false, breakPages: true, ignoreLastRenderedPageBreak: false, renderHeaders: true, renderFooters: true, renderFootnotes: true, useBase64URL: true });
+                if (!el.isConnected) return;
+                const secs = [...hold.querySelectorAll('section.docx')].filter(x => x.offsetWidth); if (!secs.length) throw new Error('empty');
+                // phones have no Symbol or Wingdings font, so Word's bullet marks are swapped for normal ones
+                const dots = { '\uf0b7': '\u2022', '\uf0a7': '\u25aa', '\uf0d8': '\u27a2', '\uf0fc': '\u2713', '\uf076': '\u2756', '\uf02d': '\u2013' };
+                hold.querySelectorAll('style').forEach(n => { n.textContent = n.textContent.replace(/[\uf000-\uf0ff]/g, c => dots[c] || '\u2022').replace(/font-family:\s*["']?(Symbol|Wingdings)["']?/gi, 'font-family: Arial, sans-serif'); box.appendChild(n); });
+                secs.forEach(x => { const W = x.offsetWidth, n = sheet('wd'); n.appendChild(x); n.__fit = () => { x.style.zoom = n.clientWidth / W; }; });
+                hold.remove(); page = box; if (mode === 'page') show(); else fit();
+              } catch (e) {
+              el.querySelectorAll(':scope > div[style*="-9999px"]').forEach(n => n.remove()); box.querySelectorAll('.pg').forEach(n => n.remove());
+              const lib = await courseLoadLib('mammoth', 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js'), dom = new DOMParser().parseFromString((await lib.convertToHtml({ arrayBuffer: buf })).value, 'text/html');
               dom.querySelectorAll('script,style,iframe,object').forEach(n => n.remove()); dom.querySelectorAll('a').forEach(a => a.replaceWith(...a.childNodes)); sheet('doc').append(...dom.body.childNodes);
+              }
             } else if (words) sheet('doc').innerHTML = `<div style="white-space:pre-wrap">${escapeHtml(words)}</div>`;
             else sheet('doc').innerHTML = '<p>This kind of file cannot be shown here. Tap Download to open it.</p>';
           } catch (e) {
             if (!el.isConnected) return;
             // The file itself is out of reach (offline, or added on another phone): show the words that were read from it
-            if (!box.querySelector('.pg')) sheet('doc').innerHTML = words ? `<p><b>We could not load the original file, so here are its words.</b></p><div style="white-space:pre-wrap">${escapeHtml(words)}</div>` : `<p>We could not load this file. Check your connection and try again${swap ? ', or tap Replace to add it again' : ''}.</p>`;
+            if (!box.querySelector('.pg')) sheet('doc').innerHTML = words ? `<p>${swap ? 'The original file did not finish uploading. Tap Replace to add it again.' : 'We could not load the original file. Check your connection and try again.'} These are its words.</p><div style="white-space:pre-wrap">${escapeHtml(words)}</div>` : `<p>We could not load this file. Check your connection and try again${swap ? ', or tap Replace to add it again' : ''}.</p>`;
           }
           if (!el.isConnected) return; page = box; if (mode === 'page' && !box.isConnected) show();
+          if (cv) cvSend();
         }
         async function careerDownloadFile(src){
           try {
             const f = await careerResolveFile(src); if (!f) { openAppAlertModal('The original file is not on this phone. Tap Replace to add it again.', 'Nothing to download'); return; }
-            const blob = await careerFileBlob(f.href, f.name);
+            const blob = await careerFileBlob(f);
             const u = URL.createObjectURL(blob);
             const a = document.createElement('a'); a.href = u; a.download = f.name;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(u), 60000);
           } catch (e) {
-            try { const f = await careerResolveFile(src); if (f) window.open(f.href, '_blank'); }
+            try { const f = await careerResolveFile(src); if (f && f.href) window.open(f.href, '_blank'); }
             catch (e2) { openAppAlertModal("We couldn't download that file. Check your connection and try again."); }
           }
         }
-        function careerViewResume(){ careerViewFile({ kind: 'resume' }); }
+        function careerViewResume(){ if (window.innerWidth >= 1100 && document.querySelector('#cvv.dock')) return; careerViewFile({ kind: 'resume' }); }
+        // ---- Computer: the CV shows by itself in the right column for as long as Match with CV is open ----
+        let cvDockT = 0, cvDockWas = null;
+        const cvDockKey = () => { const p = cvmP(); return window.innerWidth >= 1100 && (currentOverlayKind === 'careerStart' || currentOverlayKind === 'careerMatches') && !(currentOverlayKind === 'careerStart' && cvmView === 'read') && p && p.resumeFileName ? p.resumeFileName + '|' + String(p.resumeText || '').length : ''; };
+        function cvDockOff(){
+          clearInterval(cvDockT); cvDockT = 0; document.documentElement.classList.remove('cv-dock');
+          const sh = document.getElementById('app-shell'); if (sh && cvDockWas) { if (cvDockWas.shut) sh.classList.add('rp-collapsed'); if (cvDockWas.none && !rightPanelMode) sh.classList.remove('right-panel-open'); } cvDockWas = null;
+        }
+        function cvDock(){
+          const key = cvDockKey(), el = document.getElementById('cvv');
+          if (!key) { if (el && el.classList.contains('dock')) { el.remove(); cvDockOff(); } return; }
+          if (el && el.__key === key) return;
+          if (el && !el.classList.contains('dock')) return;
+          const sh = document.getElementById('app-shell');
+          if (sh && !cvDockWas) { cvDockWas = { shut: sh.classList.contains('rp-collapsed'), none: !sh.classList.contains('right-panel-open') }; sh.classList.remove('rp-collapsed'); sh.classList.add('right-panel-open'); }
+          document.documentElement.classList.add('cv-dock');
+          if (!cvDockT) cvDockT = setInterval(cvDock, 250);
+          careerViewFile({ kind: 'resume', dock: key });
+        }
+        window.addEventListener('resize', () => { if (/^career(Start|Matches)$/.test(currentOverlayKind || '')) cvDock(); });
         function careerDownloadResume(){ careerDownloadFile({ kind: 'resume' }); }
         function careerViewDoc(docId, idx){ careerViewFile({ kind: 'doc', docId, idx }); }
         function careerDownloadDoc(docId, idx){ careerDownloadFile({ kind: 'doc', docId, idx }); }
@@ -6651,7 +6735,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const nApps = allJobs().filter(j => isJobApplied(j) && j.type !== 'Course').length;
           const cv = `${input}<div class="cxq-card op-card" style="margin-top:6px;"><div class="top"><span class="tx"><b>Your CV</b><small>${p && p.resumeFileName ? escapeHtml(p.resumeFileName) : 'No CV attached yet'}</small></span></div>
               <div class="row"><div class="cell"><b>${nApps}</b><span>${nApps === 1 ? 'Application' : 'Applications'}</span></div><div class="cell"><b>${nDocs}</b><span>${nDocs === 1 ? 'Document' : 'Documents'}</span></div><div class="cell"><b>${p && p.resumeFileName ? 'Ready' : 'Missing'}</b><span>Status</span></div></div>
-              <div class="op-acts">${p && p.resumeFileName ? `${p.resumeDataUrl ? `<button class="act" onclick="careerViewResume()">View</button>` : ''}<button class="act" onclick="${pick}">Replace</button>` : `<button class="act" onclick="${pick}">Attach CV</button>`}</div></div>`;
+              <div class="op-acts">${p && p.resumeFileName ? `<button class="act" onclick="careerViewResume()">View</button><button class="act" onclick="${pick}">Replace</button>` : `<button class="act" onclick="${pick}">Attach CV</button>`}</div></div>`;
           return `
             <div class="flex-1 overflow-y-auto aa-flow" style="padding-bottom:30px;">
               ${careerSubPageHeaderHTML('Documents')}
@@ -7224,23 +7308,18 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           rerenderCareerMatches();
           Promise.all([extractCareerStartResumeText(file), fileToDataUrl(file)]).then(([text, dataUrl]) => {
             careerStartProfile.resumeText = text;
-            careerStartProfile.resumeDataUrl = dataUrl; 
+            if (!/^https?:/.test(careerStartProfile.resumeDataUrl || '')) careerStartProfile.resumeDataUrl = dataUrl;
             saveCareerStartProfile();
             markCareerStartPillDismissed();
             refreshCareerMatches();
           });
-          if (typeof uploadResumeFileToStorage === 'function') {
-            uploadResumeFileToStorage(file).then(url => {
-              if (url && careerStartProfile && careerStartProfile.resumeFileName === file.name) {
-                careerStartProfile.resumeDataUrl = url;
-                saveCareerStartProfile();
-              }
-            });
-          }
+          careerStartProfile.resumeDataUrl = '';
+          cvKeep(file).then(cvSend);
         }
         function deleteCareerProfileResume(){
           if (!careerStartProfile || !careerStartProfile.resumeFileName) return;
           openAppConfirmModal('Delete this resume?', "This removes it from your Career Profile. A resume is required for Stittch Bot to match and apply for you, so remember to attach a new one.", 'Delete', function(){
+            cvForget();
             careerStartProfile.resumeFileName = '';
             careerStartProfile.resumeText = '';
             careerStartProfile.resumeDataUrl = '';
@@ -11488,6 +11567,10 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           .cvm .op-prow b,.cvm .op-prow small{white-space:normal}.cvm .op-prow svg{color:#1e90ff;flex:none}.cvm .mb-4 .auth-intent-row{padding:6px 0 0}
           body.dark-mode .cvm-why,body.dark-mode .cvm-file{color:#e6e6e6}body.dark-mode .cvm-need{color:#f0c36b}
           @media(prefers-reduced-motion:reduce){.cvm-ln{animation:none}}
+          /* What people type: light and even in every box, never bold or pure black */
+          html body #overlay .cvm :is(input:not([type=file]),textarea):not(#_):not(#__){font:400 15px/1.5 Inter,system-ui,sans-serif!important;color:#475467!important;-webkit-text-fill-color:#475467;padding:13px 15px!important;-webkit-font-smoothing:antialiased}
+          html body.dark-mode #overlay .cvm :is(input:not([type=file]),textarea):not(#_):not(#__){color:#cfd3da!important;-webkit-text-fill-color:#cfd3da}
+          html body #overlay .cvm :is(input,textarea):not(#_):not(#__)::placeholder{color:#a3adba!important;-webkit-text-fill-color:#a3adba;opacity:1}html body.dark-mode #overlay .cvm :is(input,textarea):not(#_):not(#__)::placeholder{color:#70757e!important;-webkit-text-fill-color:#70757e}
           .cvm-ic{transition:opacity .18s ease-out}@media(max-width:1099px){.cvm-h:has(>[data-hos-hidden="1"]) .cvm-ic{opacity:0;pointer-events:none}}
           /* Back and Continue float over the page: no bar behind them, and the page can be touched between them */
           html body .cvm~.op-foot.op-foot{background:none!important;pointer-events:none;transition:bottom .2s ease-out}.cvm~.op-foot .op-btn{pointer-events:auto}
@@ -11538,16 +11621,16 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           auto: ['Auto apply', 'You can turn this off or change it at any time from your matches.'] };
         function cvmHelp(k){ openAppAlertModal(CVM_HELP[k][1], CVM_HELP[k][0]); }
         function cvmIcons(){
-          const on = currentOverlayKind === 'careerMatches', j = cvmJob && findJob(cvmJob);
+          const on = currentOverlayKind === 'careerMatches';
           if (on) return [['Look again', 'again', "cvmFind()"], ['Your CV and answers', '', "cvmShow('hub')"], ['Auto apply settings', 'set', cvmPro() ? "cvmGo('auto')" : 'cvmAutoToggle()']];
-          if (cvmView === 'start') return [['How it works', 'help', "cvmHelp('start')"], ['Saved', 'save', "closeOverlay();jobsSubTab('saved')"]];
+          if (cvmView === 'start') return [['How it works', 'help', "cvmHelp('start')"]];
           if (cvmView === 'read' || cvmView === 'find') return [];
-          if (cvmView === 'check') return [['See the post', 'eye', `overlayReturnTo='careerStart';openJobOrClassroom('${cvmJob}')`], [j && j.saved ? 'Saved' : 'Save', 'save', `toggleSaveJob('${cvmJob}');cvmShow('check',false)`, j && j.saved]];
+          if (cvmView === 'check') return [['See the post', 'eye', `overlayReturnTo='careerStart';openJobOrClassroom('${cvmJob}')`]];
           if (cvmView === 'sent') return [['See what you have applied to', 'sent', "cvmTab='done';openOverlay('careerMatches')"]];
           if (cvmView === 'hub') return [['View my CV', '', 'careerViewResume()'], ['Delete my CV', 'bin', 'cvmDelete()']];
           return [['Why we ask', 'help', `cvmHelp('${cvmView}')`], ['View my CV', '', 'careerViewResume()']];
         }
-        const cvmHead = (t) => `<div class="cvm-h">${overlayHeader(t || 'Match with CV', '20px', currentOverlayKind === 'careerMatches' ? 'closeOverlay()' : CVM_STEPS.includes(cvmView) && !cvmEditing ? 'closeOverlay()' : 'careerStartBack()', null, { center: true, hideOnScroll: true, deskCrumb: t ? [['Jobs', 'closeOverlay()'], ['Match with CV', 'careerStartBack()'], [t]] : [['Jobs', 'closeOverlay()'], ['Match with CV']] })}<div class="cvm-ic">${cvmIcons().map(x => `<button type="button" onclick="${x[2]}" aria-label="${x[0]}" title="${x[0]}">${x[1] ? careerIc(CVM_IC[x[1]], x[3]) : cvmDoc(24)}</button>`).join('')}</div></div>`;
+        const cvmHead = (t) => `<div class="cvm-h">${overlayHeader(t || 'Match with CV', '20px', currentOverlayKind === 'careerMatches' ? 'closeOverlay()' : CVM_STEPS.includes(cvmView) && !cvmEditing ? 'closeOverlay()' : 'careerStartBack()', null, { center: true, hideOnScroll: true, deskCrumb: t ? [['Jobs', 'closeOverlay()'], ['Match with CV', 'careerStartBack()'], [t]] : [['Jobs', 'closeOverlay()'], ['Match with CV']] })}<div class="cvm-ic">${cvmIcons().filter(x => window.innerWidth < 1100 || x[2] !== 'careerViewResume()').map(x => `<button type="button" onclick="${x[2]}" aria-label="${x[0]}" title="${x[0]}">${x[1] ? careerIc(CVM_IC[x[1]], x[3]) : cvmDoc(24)}</button>`).join('')}</div></div>`;
         const cvmPage = (body, foot, t) => `${CVM_CSS}${cvmHead(t)}<div class="cvm flex-1 overflow-y-auto px-5 op-pg op-apply" style="padding-bottom:110px;">${body}</div>${foot ? `<div class="op-foot">${foot}</div>` : ''}`;
         const cvmBtn = (t, fn, sec, off) => `<button class="op-btn${sec ? ' sec' : ''}"${sec ? ' style="width:96px;flex-shrink:0;"' : ''} ${off ? 'disabled' : ''} onclick="${fn}">${t}</button>`;
         const cvmBar = (n, of, t) => { let s = ''; for (let i = 1; i <= of; i++) s += `<i${i <= n ? ' class="on"' : ''}></i>`; return `<div class="mr-step"><div><b>${t}</b><span>Step ${n} of ${of}</span></div><div class="seg">${s}</div></div>`; };
@@ -11651,7 +11734,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (mail && !p.email) { p.email = mail[0]; p.cvmFilled = true; }
           if (tel && !p.phone) { p.phone = tel[0].trim().replace(/^0/, '+233 '); p.cvmFilled = true; }
           cvmSave(); careerBotEnsure(); careerBotPrefs(); if (![75, 0].includes(p.botPrefs.minScore)) p.botPrefs.minScore = 75; if (![3, 5, 10].includes(p.botPrefs.dailyLimit)) p.botPrefs.dailyLimit = 5;
-          uploadResumeFileToStorage(file).then(u => { if (u && cvmP() && cvmP().resumeFileName === file.name) { cvmP().resumeDataUrl = u; saveCareerStartProfile(); } });
+          cvKeep(file).then(cvSend);
           if (cvmEditing) { cvmFind(); return; }
           cvmStep('want');
         }
@@ -11898,6 +11981,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             <button type="button" onclick="toggleSaveJob('${j.id}')" data-save-job="${j.id}" aria-label="Save" class="like-tap save-tap opp-card-save${j.saved ? ' is-saved' : ''}">${Icon(j.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5')}</button></div>`;
         }
         function careerMatchesHTML(){
+          setTimeout(cvDock, 0);
           const p = cvmP(), all = cvmMs(), ms = cvmPro() ? all : all.slice(0, CVM_FREE_MATCHES), more = all.length - ms.length, wt = cvmWaiting(), ap = cvmApplied(ms), list = cvmTab === 'wait' ? wt : cvmTab === 'done' ? ap : ms, on = cvmOn(), m = cvmPref('mode');
           if (cvmTop) { const y = cvmTop; cvmTop = 0; requestAnimationFrame(() => { const sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = y; }); }
           const tab = (k, t, n) => `<button class="filter-pill career-tab-pill flex-shrink-0 ${cvmTab === k ? 'on' : ''}" aria-pressed="${cvmTab === k}" onclick="cvmTabTo('${k}')">${t}${n ? ' ' + n : ''}</button>`;
@@ -11917,8 +12001,9 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             if (paths.length && sb) sb.storage.from(APPLICATION_DOCUMENT_STORAGE_BUCKET).remove(paths).catch(() => {});
           } catch (e) {}
         }
-        function cvmDelete(){ openAppConfirmModal('Delete your CV?', 'Your matches, answers and documents here go with it. Applications you already sent stay with the posters.', 'Delete', function(){ const gone = careerStartProfile; cvmRun++; cvmForget(gone); careerStartProfile = null; saveCareerStartProfile(); if (typeof deleteResumeFileFromStorage === 'function') deleteResumeFileFromStorage(); cvmEditing = false; cvmMsg = ''; cvmView = 'start'; openOverlay('careerStart'); }); }
+        function cvmDelete(){ openAppConfirmModal('Delete your CV?', 'Your matches, answers and documents here go with it. Applications you already sent stay with the posters.', 'Delete', function(){ const gone = careerStartProfile; cvmRun++; cvmForget(gone); cvForget(); careerStartProfile = null; saveCareerStartProfile(); if (typeof deleteResumeFileFromStorage === 'function') deleteResumeFileFromStorage(); cvmEditing = false; cvmMsg = ''; cvmView = 'start'; openOverlay('careerStart'); }); }
         function careerStartFormHTML(){
+          setTimeout(cvDock, 0);
           if (cvmView === 'start') return cvmStartHTML();
           if (cvmView === 'read') return cvmPage(cvmTopHTML('read'));
           if (cvmView === 'find') return cvmPage(cvmTopHTML('find'));

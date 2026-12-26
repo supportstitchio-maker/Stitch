@@ -336,9 +336,9 @@ body.mr.mr.mr .nc-row{padding:11px 0!important;gap:14px!important}body.mr.mr.mr 
 body.mr.mr.mr .nc-ck{width:24px!important;height:24px!important;border-width:1.6px!important}body.mr.mr.mr .nc-ck-on{background:var(--mb)!important;border-color:var(--mb)!important}
 body.mr.mr.mr .nc-strip{padding:14px 20px 12px!important;border-bottom:1px solid var(--ml)}body.mr.mr.mr .nc-strip .w-12{width:54px!important;height:54px!important}body.mr.mr.mr .nc-strip .text-\[11px\]{font:500 13px var(--mn)!important;color:var(--mi)!important}body.mr.mr.mr .nc-strip-x{background:#475467!important;color:#fff!important;border:2px solid var(--mbg)!important}
 /* Calls */
-body.mr.mr.mr .mr-call{background:var(--mf)!important}
-body.mr.mr.mr .mr-ctop{display:flex;justify-content:space-between;padding:12px 20px;flex:none}body.mr.mr.mr .mr-round{width:42px;height:42px;border-radius:50%;background:var(--mbg);color:var(--mb);display:flex;align-items:center;justify-content:center}
-body.mr.mr.mr .mr-voice .cu-voice-avatar-wrap{width:184px!important;padding:16px;border-radius:50%;background:var(--mbg);margin-bottom:18px!important}body.mr.mr.mr .mr-voice .cu-ring{display:none}body.mr.mr.mr .mr-voice .cu-voice-avatar{background:var(--mav)!important}body.mr.mr.mr .mr-voice .cu-voice-avatar svg{width:78px;height:78px}
+body.mr.mr.mr .mr-call,body.mr.mr.mr .cu-incoming{background:var(--mbg)!important}
+body.mr.mr.mr .mr-ctop{display:flex;justify-content:space-between;padding:12px 20px;flex:none}body.mr.mr.mr .mr-round{width:42px;height:42px;border-radius:50%;background:var(--mf);color:var(--mb);display:flex;align-items:center;justify-content:center}
+body.mr.mr.mr .mr-voice .cu-voice-avatar-wrap{width:184px!important;padding:16px;border-radius:50%;background:var(--mf);margin-bottom:18px!important}body.mr.mr.mr .mr-voice .cu-ring{display:none}body.mr.mr.mr .mr-voice .cu-voice-avatar{background:var(--mav)!important}body.mr.mr.mr .mr-voice .cu-voice-avatar svg{width:78px;height:78px}
 body.mr.mr.mr .mr-voice .cu-voice-name{font:400 28px/1.3 var(--mg)!important;color:var(--mi)}body.mr.mr.mr .mr-voice .cu-voice-sub{font:400 16px var(--mn)!important;color:var(--mm)!important;margin:0!important}
 body.mr.mr.mr .mr-call .cu-bar:not(.cu-bar-incoming) .cu-bar-inner{flex-wrap:nowrap!important;justify-content:space-around!important;gap:0!important;padding:20px 10px!important;border-radius:28px!important;border:0!important;background:var(--mbg)!important;box-shadow:none!important}
 body.mr.mr.mr .mr-call .cu-bar .cu-ctl,body.mr.mr.mr .mr-call .cu-bar:not(.cu-bar-incoming) .cu-ctl.end{flex:0 1 auto!important;flex-direction:column!important;width:auto!important;height:auto!important;min-width:56px;gap:8px!important;margin:0!important;padding:0!important;background:none!important;color:var(--mi)!important}
@@ -356,7 +356,7 @@ body.mr.mr.mr .ov-sticky-head button svg,body.mr.mr.mr .ov-sticky-head button{co
 body.mr.mr.mr #call-screen.cu-vfull.mr-call .cu-fgrid{background:var(--mf)!important;gap:10px!important;padding:calc(var(--top-safe-pad) + 62px) 16px 146px!important;box-sizing:border-box}
 body.mr.mr.mr #call-screen.cu-vfull.mr-call .cu-fcell{border-radius:22px;overflow:hidden}body.mr.mr.mr #call-screen.cu-vfull.mr-call .cu-fcell>.cu-tile{border-radius:22px!important}
 body.mr.mr.mr #call-screen.cu-vfull.mr-call .cu-fgrid .cu-fcell .cu-chip,body.mr.mr.mr #call-screen.cu-vfull.mr-call .cu-fgrid[style] .cu-fcell:nth-last-child(-n+2) .cu-chip{top:auto!important;bottom:10px!important;left:10px!important}
-body.mr.mr.mr #call-screen.cu-vfull.mr-call{background:var(--mf)!important}
+body.mr.mr.mr #call-screen.cu-vfull.mr-call{background:var(--mbg)!important}
 /* Workspace */
 body.mr.mr.mr .ws-hdr-s{gap:2px!important}
 body.mr.mr.mr #ws-notes .fh:not(#_):not(#__),body.mr.mr.mr #ws-ftimer .fh:not(#_):not(#__){gap:14px!important;padding:calc(var(--top-safe-pad,0px) + 6px) 20px 12px!important}body.mr.mr.mr #ws-notes .fh button:not(#_):not(#__),body.mr.mr.mr #ws-ftimer .fh button:not(#_):not(#__){width:24px!important;height:34px!important;justify-content:flex-start!important;padding:0!important}body.mr.mr.mr #ws-notes .fh b:not(#_):not(#__),body.mr.mr.mr #ws-ftimer .fh b:not(#_):not(#__){font:400 18px/1.35 var(--mg)!important;color:var(--mb)!important}

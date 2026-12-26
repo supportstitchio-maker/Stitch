@@ -360,10 +360,6 @@
     head(box.querySelector('.mr-req:not(.sent)'), 'Waiting for you'); head(box.querySelector('.mr-req.sent'), 'You sent');
     return tpl.innerHTML;
   });
-  // Chat header: voice and video side by side for one person
-  onPhone('conversationHTML', function(old){
-    return old().replace(/(<button onclick="startCall\(activeConvoId,'audio'\)"[\s\S]*?<\/button>)/, '$1<button type="button" onclick="startCall(activeConvoId,\'video\')" title="Video call" aria-label="Video call" class="cv-act">' + ic('video', 21) + '</button>');
-  });
 
   /* Contact info and collaboration info */
   onPhone('convoProfileHTML', function(old, embed){
@@ -490,7 +486,7 @@
   });
 
   /* ---------- Calls ---------- */
-  var CALL = { mic: 'mic', micOff: 'micOff', volume: 'volume', video: 'video', cameraOff: 'videoOff', dotsH: 'dots', phoneHangup: 'hangup', edit: 'notes', share: 'screen', invite: 'addUser' };
+  var CALL = { mic: 'mic', micOff: 'micOff', volume: 'volume', video: 'video', cameraOff: 'videoOff', dotsH: 'dots', phoneHangup: 'hangup', edit: 'notes', share: 'screen', invite: 'addUser', personPlus: 'addUser' };
   onPhone('cuCtlInnerHTML', function(old, o){
     if (!CALL[o.icon]) return;
     return '<span class="cu-ctl-btn">' + ic(CALL[o.icon], 24) + '</span><span class="cu-ctl-label">' + esc(o.label || '') + '</span>';
@@ -508,8 +504,8 @@
       return html.replace(/<button id="(?:call|meeting)-more-btn"[\s\S]*?<\/button>/, sh);
     }
     if (!oneToOneVoice() || !callState.connected) return html;
-    // Voice call: Mute, Speaker, Video, Notes, End. "More" opens from the person button at the top
-    return html.replace(/<button id="call-more-btn"[\s\S]*?<\/button>/, cuCtlHTML({ onclick: 'openCallNotes()', icon: 'edit', label: 'Notes' }));
+    // Voice call: Mute, Speaker, Add, Notes, End. The camera at the top right switches to video
+    return html.replace(/<button id="call-more-btn"[\s\S]*?<\/button>/, function(add){ return add + cuCtlHTML({ onclick: 'openCallNotes()', icon: 'edit', label: 'Notes' }); }).replace('cu-voicegrid"', 'cu-voicegrid cu-v5"');
   });
   onPhone('callStageHTML', function(old){
     var html = old(); if (!oneToOneVoice()) return html;
@@ -526,10 +522,11 @@
       var top = h.querySelector('.cu-vppl,.cu-ppl') || h.querySelector('[onclick*="shareActiveMeetingLink"]');
       if (top) { top.setAttribute('onclick', isMeetingConvo(callState.convoId) ? 'toggleMeetingMenu()' : 'toggleCallMoreSheet()'); top.title = 'More'; top.setAttribute('aria-label', 'More'); top.innerHTML = ic('dots', 24); }
     }
+    var sw = h.querySelector('.cu-switch'); if (sw) sw.innerHTML = ic(callState.type === 'video' ? 'phone' : 'video', 22);
     if (oneToOneVoice()) {
       scr.classList.add('mr-voice');
       h.className = 'mr-ctop';
-      h.innerHTML = '<button type="button" class="mr-round" onclick="minimizeCall()" aria-label="Shrink the call">' + ic('mini', 21) + '</button><span></span><button type="button" class="mr-round" onclick="toggleCallMoreSheet()" aria-label="More">' + ic('dots', 24) + '</button>';
+      h.innerHTML = '<button type="button" class="mr-round" onclick="minimizeCall()" aria-label="Shrink the call">' + ic('mini', 21) + '</button><span></span><button type="button" id="call-switch-btn" class="mr-round" onclick="switchCallToVideo()" title="Switch to video call" aria-label="Switch to video call">' + ic('video', 22) + '</button>';
     }
     return t.innerHTML;
   });
