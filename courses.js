@@ -6707,7 +6707,7 @@ try {
           if (incomingLectureCallChannel && incomingLectureCallSubscribedForUserId === myId) return;
           if (incomingLectureCallChannel) { try { sb.removeChannel(incomingLectureCallChannel); } catch (e) {  } incomingLectureCallChannel = null; }
           incomingLectureCallSubscribedForUserId = myId;
-          incomingLectureCallChannel = sb.channel('incoming-lecture-calls:' + myId, { config: { broadcast: { self: false } } })
+          incomingLectureCallChannel = sb.channel('incoming-lecture-calls:' + myId, { config: { private: true, broadcast: { self: false } } })
             .on('broadcast', { event: 'ring' }, ({ payload }) => handleIncomingLectureRing(payload))
             .subscribe();
         }
@@ -6715,13 +6715,7 @@ try {
         function broadcastLectureRingToUser(userId, payload){
           const sb = getSupabaseClient();
           if (!sb || !userId) return;
-          const ch = sb.channel('incoming-lecture-calls:' + userId, { config: { broadcast: { self: false } } });
-          ch.subscribe((status) => {
-            if (status === 'SUBSCRIBED') {
-              ch.send({ type: 'broadcast', event: 'ring', payload });
-              setTimeout(() => { try { sb.removeChannel(ch); } catch (e) {  } }, 1000);
-            }
-          });
+          sb.rpc('ring_user', { p_to: userId, p_event: 'lecture', p_payload: payload }).then(r => { if (r && r.error) console.warn('Session ring not sent:', r.error.message); }, () => {});
         }
 
         async function ringClassMembersForLecture(cls, lecture){
@@ -8240,16 +8234,28 @@ try {
           return !!(cls && cls.role === 'teacher');
         }
 
-        function joinLectureSignaling(lectureId){
+        async function joinLectureSignaling(lectureId){
           const sb = getSupabaseClient();
-          if (!sb) return; 
+          if (!sb) return;
+          // The room is private: the server lets in the teacher and enrolled students. A session that has just been started may
+          // take a moment to be saved, so ask again for a little while.
+          const classId = liveLectureState.classId, still = () => liveLectureState.connected && liveLectureState.lectureId === lectureId;
+          for (let i = 0; ; i++) {
+            let error = null;
+            try { error = (await sb.rpc('join_lecture_chat', { p_class: classId, p_lecture: String(lectureId) })).error; } catch (e) { error = e; }
+            if (!still()) return;
+            if (!error) break;
+            if (i >= 9) { console.warn('Could not enter the session:', error); pushInAppNotification("Couldn't join the session", 'Check that you are enrolled in this course, then try again.'); return; }
+            await new Promise(r => setTimeout(r, 1200));
+            if (!still()) return;
+          }
           myLecturePeerId = newCallPeerId();
           lecturePresence = {};
           lecturePeerConnections = {};
           lectureRemoteStreams = {};
           lecturePendingIce = {};
           lectureRemoteDescSet = {};
-          lectureChannel = sb.channel(`lecture:${lectureId}`, { config: { broadcast: { self: false }, presence: { key: myLecturePeerId } } });
+          lectureChannel = sb.channel(`lecture:${lectureId}`, { config: { private: true, broadcast: { self: false }, presence: { key: myLecturePeerId } } });
           lectureChannel.on('broadcast', { event: 'lecture-signal' }, ({ payload }) => handleLectureSignal(payload));
           lectureChannel.on('presence', { event: 'sync' }, () => syncLecturePresence());
           lectureChannel.subscribe((status) => {

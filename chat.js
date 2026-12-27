@@ -438,7 +438,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (convoTypingChannelId === convoId && convoTypingChannel) return;
           leaveConvoTypingChannel();
           convoTypingChannelId = convoId;
-          convoTypingChannel = sb.channel('typing:' + convoId, { config: { broadcast: { self: false } } });
+          convoTypingChannel = sb.channel('typing:' + convoId, { config: { private: true, broadcast: { self: false } } });
+          const typingCh = convoTypingChannel;
           convoTypingChannel
             .on('broadcast', { event: 'typing' }, (msg) => {
               const payload = msg && msg.payload;
@@ -468,7 +469,10 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               }
               if (activeConvoId === convoId) refreshConvoStatusLine(convoId);
             })
-            .subscribe();
+            .subscribe((status) => {
+              // A chat that has not started yet has no typing line: do not keep asking
+              if (status === 'CHANNEL_ERROR' && convoTypingChannel === typingCh) { convoTypingChannel = null; convoTypingChannelId = null; setTimeout(() => { try { sb.removeChannel(typingCh); } catch (e) {} }, 0); }
+            });
         }
 
         function leaveConvoTypingChannel(){
@@ -4166,7 +4170,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (incomingCallChannel && incomingCallSubscribedForUserId === myId) return;
           if (incomingCallChannel) { try { sb.removeChannel(incomingCallChannel); } catch (e) {  } incomingCallChannel = null; }
           incomingCallSubscribedForUserId = myId;
-          incomingCallChannel = sb.channel('incoming-calls:' + myId, { config: { broadcast: { self: false } } })
+          incomingCallChannel = sb.channel('incoming-calls:' + myId, { config: { private: true, broadcast: { self: false } } })
             .on('broadcast', { event: 'ring' }, ({ payload }) => handleIncomingCallRing(payload))
             .on('broadcast', { event: 'response' }, ({ payload }) => handleCallResponse(payload))
             .on('broadcast', { event: 'cancel' }, ({ payload }) => handleCallCancel(payload))
@@ -4179,29 +4183,12 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function broadcastToUserChannel(userId, event, payload){
           const sb = getSupabaseClient();
           if (!sb || !userId) return;
-          // Keep one open channel per person we signal. A fresh subscribe for every message added a
-          // visible delay to cancel / decline / end, so ring and cancel now go out the moment you tap.
-          const drop = (uid) => { const x = outboundCallChannels[uid]; if (!x) return; clearTimeout(x.t); delete outboundCallChannels[uid]; try { sb.removeChannel(x.ch); } catch (e) {  } };
-          let e = outboundCallChannels[userId];
-          if (!e) {
-            const ch = sb.channel('incoming-calls:' + userId, { config: { broadcast: { self: false } } });
-            e = { ch, ready: false, queue: [], t: null };
-            outboundCallChannels[userId] = e;
-            ch.subscribe((status) => {
-              if (status === 'SUBSCRIBED') {
-                e.ready = true;
-                e.queue.splice(0).forEach(m => { try { ch.send(m); } catch (err) {  } });
-              } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-                if (outboundCallChannels[userId] === e) drop(userId);
-              }
-            });
-          }
-          const msg = { type: 'broadcast', event, payload };
-          if (e.ready) { try { e.ch.send(msg); } catch (err) { drop(userId); } } else e.queue.push(msg);
-          clearTimeout(e.t);
-          e.t = setTimeout(() => drop(userId), 180000);
+          // The database delivers it: it checks that I may reach this person about this call and puts my real id and name on it.
+          // One at a time per person, so a cancel can never overtake its ring.
+          const go = () => sb.rpc('ring_user', { p_to: userId, p_event: event, p_payload: payload }).then(r => { if (r && r.error) console.warn('Call signal not sent:', event, r.error.message); }, () => {});
+          outboundCallQueue[userId] = (outboundCallQueue[userId] || Promise.resolve()).then(go);
         }
-        const outboundCallChannels = {};
+        const outboundCallQueue = {};
 
         // Someone who isn't a connection never gets a ringing phone: they get a silent notice instead
         async function sendCallAttempt(otherUserId, type, convoId){
@@ -4354,6 +4341,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         async function handleIncomingCallRing(payload){
+          // Rings arrive on my own private channel, which only the database can write to: it has already checked the caller and the group
           if (!payload || !payload.convoId) return;
           if (String(payload.convoId).indexOf('interview-') === 0) {
             ensureInterviewConvoMeta(payload.convoId, payload.fromUserId, payload.callerName, payload.callerPhoto);
@@ -4364,11 +4352,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const ok = await isAcceptedConnectionWith(payload.fromUserId);
             // Silenced for me: no ring, no decline sent back (their side just keeps ringing as normal)
             if (!ok) { handleCallAttempt(payload); return; }
-          } else {
-            // A group call only rings for a group I am really in, and carries that group's own name
-            const g = convoMeta[payload.convoId];
-            if (!g || g.icon !== 'users' || !(g.members || []).some(m => m && m.otherUserId === payload.fromUserId)) return;
-            payload = Object.assign({}, payload, { groupName: g.name || payload.groupName });
           }
           if (callState.convoId || incomingCallInfo) {
             sendCallResponse(payload.convoId, payload.fromUserId, 'busy');
@@ -4404,6 +4387,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (isMeetingConvo(callState.convoId)) return;
           const peers = Object.values(callPeers);
           if (peers.length > 1) return;
+          // Someone who already left a call with several people: the one still here is not the one who hung up
+          if (peers.length && peers[0].userId && peers[0].userId !== payload.fromUserId) return;
           endCall(true);
         }
 
@@ -9985,7 +9970,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           myCallPeerId = newCallPeerId();
           const myId = await getCurrentUserId();
           myCallUserId = myId;
-          callChannel = sb.channel(`call:${convoId}`, { config: { broadcast: { self: false } } });
+          callChannel = sb.channel(`call:${convoId}`, { config: { private: true, broadcast: { self: false } } });
           callChannel.on('broadcast', { event: 'signal' }, ({ payload }) => handleCallSignal(payload));
           callChannel.subscribe((status) => {
             if (status === 'SUBSCRIBED') sendCallSignal({ kind: 'join', userId: myId, muted: !!callState.muted, camOff: !!callState.camOff });
