@@ -68,7 +68,7 @@ p{text-wrap:pretty}a{color:inherit;text-decoration:none}img,svg{display:block}bu
 .kf{grid-column:span 2;background:#dcecf9}.kf h3{max-width:9.5em;font-size:clamp(18px,1.6vw,22px)}.kf p{position:absolute;left:22px;bottom:20px;max-width:15em}
 .kf u{position:absolute;text-decoration:none;left:var(--x);top:var(--y);width:68px;height:68px;border:3px solid #fff}
 /* words that run past */
-.run{overflow:hidden;padding:clamp(34px,4vw,56px) 0 0;color:#93a3b5}.run div{display:flex;flex-wrap:wrap;justify-content:center;row-gap:8px;max-width:1000px;margin:auto;padding-inline:var(--pad)}.run span:nth-child(n+11){display:none}.run span{font-family:Gendy;font-size:clamp(18px,1.6vw,23px);-webkit-text-stroke:.012em currentColor;padding-inline:clamp(12px,1.8vw,28px);white-space:nowrap}
+.run{display:flex;flex-wrap:wrap;justify-content:center;gap:4px clamp(10px,1.6vw,26px);max-width:1000px;margin:auto;padding:clamp(34px,4vw,56px) var(--pad) 0}.run a{font-family:Gendy;font-size:clamp(18px,1.6vw,23px);line-height:1.2;-webkit-text-stroke:.012em currentColor;color:#7d8c9c;padding:10px 8px;white-space:nowrap;transition:color .2s}.run a:hover,.run a:active{color:var(--b2)}
 
 /* cards that stack */
 .stack{background:linear-gradient(#fff,#f1f5f9 340px,#f1f5f9);padding:clamp(80px,8.5vw,130px) 0 clamp(90px,10vw,150px)}.stack>h2{text-align:center;max-width:13.5em;margin:0 auto clamp(34px,3.6vw,54px);padding-inline:16px}
@@ -224,6 +224,8 @@ body{font-size:15.5px}.bar .l{display:none}.bar{padding-left:16px}.bar .lg img{h
 .rig.on .hop.ent{animation:ent .85s cubic-bezier(.3,1.2,.4,1)}
 @keyframes ent{0%{transform:translateY(120px) scale(1.12,.62);opacity:0}45%{transform:translateY(-44px) scale(.94,1.08);opacity:1}72%{transform:scale(1.06,.93)}100%{transform:none}}
 .rig{width:100%}.rig .hop.ent{opacity:1}
+@media(max-width:820px){.run{gap:0 8px;padding-inline:14px}}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,a[href^=mailto]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}img{-webkit-user-drag:none}
 </style>
 </head>
 <body>
@@ -243,7 +245,7 @@ body{font-size:15.5px}.bar .l{display:none}.bar{padding-left:16px}.bar .lg img{h
 <svg class="ln" viewBox="0 0 120 60" preserveAspectRatio="none" aria-hidden="true"><path d="M2 14C50 14 60 40 118 34"/></svg>
 <div class="ft2" data-m="-8"><b>Strong fit</b><span>Data Analyst Intern</span><p>They ask for Excel and charts. You have both.</p></div></div>
 </div></div>
-<div class="run" aria-hidden="true"><div><span>Quizzes</span><span>Flashcards</span><span>Live lectures</span><span>Group calls</span><span>Reports</span><span>Campus news</span><span>Short courses</span><span>Certificates</span><span>Internships</span><span>Scholarships</span><span>Quizzes</span><span>Flashcards</span><span>Live lectures</span><span>Group calls</span><span>Reports</span><span>Campus news</span><span>Short courses</span><span>Certificates</span><span>Internships</span><span>Scholarships</span></div></div></header>
+<nav class="run" aria-label="What is inside"><a href="/study" data-go="study" data-tap="#rows .rw:nth-child(2)">Quizzes</a><a href="/study" data-go="study" data-tap="#rows .rw:nth-child(3)">Flashcards</a><a href="/chat" data-go="chat">Live lectures</a><a href="/#collab" data-go="collab" data-tap="#ctab button:nth-child(3)">Group calls</a><a href="/#collab" data-go="collab" data-tap="#ctab button:nth-child(1)">Reports</a><a href="/#feed" data-go="feed">Campus news</a><a href="/courses" data-go="courses">Short courses</a><a href="/courses" data-go="courses">Certificates</a><a href="/jobs" data-go="jobs">Internships</a><a href="/jobs" data-go="jobs">Scholarships</a></nav></header>
 
 <section class="stack"><h2 class="h2 rv">From your first lecture to your first job</h2><div class="cs" id="stack">
 <article class="c k0" data-n="chat" style="--i:0;--bg:#d5e9fa"><div class="hd"><div>Chat<small>Message, call and meet live</small></div><a class="go mg" href="/?start=1">Say hello</a></div><div class="tx"><h2 class="rv"><em>The whole class</em> in one chat</h2><p>Send notes, call your group, join the lecture live and write the report together.</p></div>
@@ -401,7 +403,7 @@ d.setDate(d.getDate()+3);})();
 (function(){var P={study:'study',chat:'chat',classes:'chat',courses:'courses',jobs:'jobs'},RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function go(i,smooth){var y=0,c=document.querySelector('.c[data-n="'+i+'"]');if(c){var k=[].indexOf.call(c.parentNode.children,c),g=parseFloat(getComputedStyle(c.parentNode).rowGap);y=c.parentNode.getBoundingClientRect().top+scrollY+k*(c.offsetHeight+g)-parseFloat(getComputedStyle(c).top||0)+2}else if(i!=='top'){y=document.getElementById(i).getBoundingClientRect().top+scrollY}scrollTo({top:Math.max(0,y),behavior:smooth&&!RM?'smooth':'instant'})}
 function here(){return P[location.pathname.replace(/^\/+|\/+$/g,'')]||'top'}
-document.addEventListener('click',function(e){var a=e.target.closest('a[data-go]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;e.preventDefault();if(location.pathname!==a.getAttribute('href'))history.pushState(null,'',a.getAttribute('href'));go(a.dataset.go,1)});
+document.addEventListener('click',function(e){var a=e.target.closest('a[data-go]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;e.preventDefault();if(location.pathname!==a.getAttribute('href'))history.pushState(null,'',a.getAttribute('href'));if(a.dataset.tap)document.querySelector(a.dataset.tap).click();go(a.dataset.go,1)});
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 addEventListener('popstate',function(){go(here(),0)});
 if(here()!=='top'){go(here(),0);addEventListener('load',function(){setTimeout(function(){go(here(),0)},60)})}
