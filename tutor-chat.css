@@ -47,6 +47,21 @@ body.dark-mode #sx-fabs .mini:has(.lb){background:#000}body.dark-mode #sx-fabs .
 @media (prefers-reduced-motion:reduce){#sx-fabs .mini.fold,#sx-fabs .mini .lb{transition:none}}
 #sx-fabs .big{align-self:flex-end;width:58px;height:58px;border-radius:19px;background:var(--sx-fill);box-shadow:none;color:var(--sx-fill)}
 #app-shell.boot-locked~#sx-fabs{display:none}
+/* Hold Festus: the tools around him, over the blurred page */
+#sx-fabs .mini{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}#sx-fabs .mini img{pointer-events:none}
+#fd-dial{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.1);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);animation:fdIn .16s ease both;touch-action:none;pointer-events:none}
+body.dark-mode #fd-dial{background:rgba(0,0,0,.35)}
+#fd-dial.off{opacity:0;transition:opacity .15s ease}
+#fd-dial svg{position:absolute;inset:0;overflow:visible}#fd-dial>svg{animation:fdOut .24s cubic-bezier(.2,1.2,.4,1) both}
+html body #fd-dial path.w{fill:#fff;stroke:#fff;stroke-width:14px;stroke-linejoin:round}html body.dark-mode #fd-dial path.w{fill:#2b2b2b;stroke:#2b2b2b}
+html body #fd-dial path.w.on{fill:#1e90ff;stroke:#1e90ff}
+html body #fd-dial g.i{fill:none;stroke:#3b4656;stroke-width:1.8px;stroke-linecap:round;stroke-linejoin:round}html body.dark-mode #fd-dial g.i{stroke:#e5e5e5}
+html body #fd-dial g.i *{fill:none;stroke:inherit}html body #fd-dial g.i.on{stroke:#fff}
+html body #fd-dial text{fill:#26303d;font:400 15px/1 var(--sx-g);text-anchor:middle;stroke:none}html body.dark-mode #fd-dial text{fill:#f2f2f2}html body #fd-dial text.on{fill:#fff}
+#fd-dial .me{position:absolute;width:76px;height:76px}html body #fd-dial .me .tus-i.tus-i{width:100%!important;height:100%!important;object-fit:contain;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#fd-dial .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes fdIn{from{opacity:0}}@keyframes fdOut{from{transform:scale(.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){#fd-dial,#fd-dial>svg{animation:none}}
 
 /* ---- drop menu ---- */
 #sx-menu-bg,#tc-pop-bg{position:fixed;inset:0;z-index:11990}

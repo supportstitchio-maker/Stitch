@@ -243,14 +243,80 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     if (!on) { if (f) f.remove(); return; }
     if (!f) {
       f = document.createElement('div'); f.id = 'sx-fabs';
-      f.innerHTML = '<button type="button" class="mini" aria-label="Festus" title="Festus" onclick="TC.open()"><img src="' + AV + '" alt=""><span class="lb" aria-hidden="true">Ask Festus</span></button>' +
+      f.innerHTML = '<button type="button" class="mini" aria-label="Festus" title="Festus. Hold for tools" onclick="fdTap()"><img src="' + AV + '" alt=""><span class="lb" aria-hidden="true">Ask Festus</span></button>' +
         '<button type="button" class="big" aria-label="New" title="New" onclick="sxNew()"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M6 4.500h12A2.500 2.500 0 0120.500 7v8a2.500 2.500 0 01-2.500 2.500h-5.300l-3.600 3a.6.6 0 01-.98-.46V17.500H6A2.500 2.500 0 013.500 15V7A2.500 2.500 0 016 4.500z" fill="#fff"/><path d="M12 8v6M9 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
-      document.body.appendChild(f); askOnce(f.firstChild);
+      document.body.appendChild(f); askOnce(f.firstChild); fdArm(f.firstChild);
     }
     var s = $('screen'), r = s && s.getBoundingClientRect();
     if (desk() && r) { f.style.right = Math.max(16, Math.round(window.innerWidth - r.right + 18)) + 'px'; f.style.bottom = '26px'; } else { f.style.right = ''; f.style.bottom = ''; }
   };
   window.addEventListener('resize', function(){ sxFabs(); });
+
+  /* ----- Hold Festus: his tools open around him. Slide to one and let go; slide further for its smaller choices.
+     Back on Festus (or outside the tools) and let go = nothing happens. A tap still opens his chat ----- */
+  function fdGo(fn, a){ TC.open(); setTimeout(function(){ TC[fn](a); }, 380); }
+  var FD_ALL = {
+    talk: { i: 'mic', n: 'Talk live', go: function(){ fdGo('talk'); } },
+    lesson: { i: 'aud', n: 'Lesson', go: function(){ fdGo('run', 'audio'); }, subs: [['Audio', function(){ fdGo('run', 'audio'); }], ['Video', function(){ fdGo('run', 'video'); }]] },
+    audio: { i: 'aud', n: 'Audio', go: function(){ fdGo('run', 'audio'); } }, video: { i: 'vid', n: 'Video', go: function(){ fdGo('run', 'video'); } },
+    cards: { i: 'card', n: 'Flashcards', go: function(){ fdGo('run', 'flashcards'); } },
+    quiz: { i: 'quiz', n: 'Quiz', go: function(){ fdGo('quiz'); }, subs: ['10', '20', '40'].map(function(c){ return [c, function(){ Q.count = c; fdGo('quiz'); }]; }) },
+    sum: { i: 'sum', n: 'Summary', go: function(){ fdGo('run', 'summary'); }, subs: [['Full', function(){ fdGo('run', 'summary'); }], ['Quick', function(){ fdGo('run', 'cheat'); }]] },
+    dia: { i: 'dia', n: 'Diagram', go: function(){ fdGo('run', 'diagram'); } }, notes: { i: 'note', n: 'Add notes', go: function(){ fdGo('addNotes'); } }
+  };
+  var FD = null, fdEnd = 0;
+  window.fdTap = function(){ if (Date.now() - fdEnd > 450) TC.open(); };
+  function fdOpen(b){
+    if (FD) return; var q = b.getBoundingClientRect(), cx = q.right - 22, cy = q.top + q.height / 2, half = Math.min(cx, window.innerWidth - cx) > 235;
+    /* room on both sides (computers): a half circle over Festus. In the corner (phones): a fan up and to the left, with fewer and wider tools */
+    FD = { cx: cx, cy: cy, a0: half ? 184 : 196, a1: half ? -4 : 74, R0: half ? 88 : 92, R1: half ? 164 : 172, big: half ? 1.7 : 2, sel: -1, sub: -1,
+      t: (half ? ['talk', 'audio', 'video', 'cards', 'quiz', 'sum', 'dia', 'notes'] : ['talk', 'lesson', 'cards', 'quiz', 'sum']).map(function(k){ return FD_ALL[k]; }) };
+    FD.w = FD.t.map(function(){ return 1; });
+    var d = document.createElement('div'); d.id = 'fd-dial'; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = '<svg width="100%" height="100%"></svg><span class="me" style="left:' + (cx - 38) + 'px;top:' + (cy - 42) + 'px">' + TUS.img('wave') + '</span><span class="sr" role="status"></span>';
+    d.querySelector('svg').style.transformOrigin = cx + 'px ' + cy + 'px'; document.body.appendChild(d); FD.el = d; FD.svg = d.querySelector('svg'); fdDraw(); attempt(function(){ fcBuzz(14); });
+  }
+  function fdClose(){ var d = FD; FD = null; if (!d) return; fdEnd = Date.now(); cancelAnimationFrame(d.raf); d.el.classList.add('off'); setTimeout(function(){ d.el.remove(); }, 160); }
+  function fdWant(){ return FD.t.map(function(_, i){ return i === FD.sel ? FD.big : 1; }); }
+  /* where each tool starts and ends, in degrees, for a set of widths */
+  function fdSpan(w){ var tot = w.reduce(function(n, x){ return n + x; }, 0), a = FD.a0, k = (FD.a0 - FD.a1) / tot; return w.map(function(x){ var o = [a, a - x * k]; a -= x * k; return o; }); }
+  function fdSubs(){ var t = FD.t[FD.sel]; if (!t || !t.subs) return null; var n = t.subs.length, w = Math.min(24, 13 + 4 * Math.max(1, t.subs[0][0].length / 2)), m = fdSpan(fdWant())[FD.sel], top = Math.min(FD.a0, Math.max(FD.a1 + n * w, (m[0] + m[1]) / 2 + n * w / 2)); return { w: w, top: top, n: n }; }
+  function fdWedge(r0, r1, a, b, on){
+    var k = 7, pt = function(r, d){ d *= Math.PI / 180; return (FD.cx + r * Math.cos(d)).toFixed(1) + ' ' + (FD.cy - r * Math.sin(d)).toFixed(1); }, ro = r1 - k, ri = r0 + k, g0 = (k + 2.5) / r0 * 57.3, g1 = (k + 2.5) / r1 * 57.3;
+    return '<path class="w' + (on ? ' on' : '') + '" d="M' + pt(ro, a - g1) + 'A' + ro + ' ' + ro + ' 0 0 1 ' + pt(ro, b + g1) + 'L' + pt(ri, b + g0) + 'A' + ri + ' ' + ri + ' 0 0 0 ' + pt(ri, a - g0) + 'Z"/>';
+  }
+  function fdMid(r, a, b){ var d = (a + b) / 2 * Math.PI / 180; return [FD.cx + r * Math.cos(d), FD.cy - r * Math.sin(d)]; }
+  function fdDraw(){
+    if (!FD) return; var want = fdWant(), move = false, h = '';
+    FD.w = FD.w.map(function(x, i){ var d = want[i] - x; if (Math.abs(d) < .02) return want[i]; move = true; return x + d * .34; });
+    fdSpan(FD.w).forEach(function(z, i){
+      var on = i === FD.sel, t = FD.t[i], c = fdMid((FD.R0 + FD.R1) / 2, z[0], z[1]);
+      h += fdWedge(FD.R0, FD.R1, z[0], z[1], on) + '<g class="i' + (on ? ' on' : '') + '" transform="translate(' + (c[0] - 11.5).toFixed(1) + ',' + (c[1] - (on ? 21 : 11.5)).toFixed(1) + ') scale(.96)">' + D[t.i] + '</g>' + (on ? '<text class="on" x="' + c[0].toFixed(1) + '" y="' + (c[1] + 19).toFixed(1) + '">' + t.n + '</text>' : '');
+    });
+    var u = fdSubs(); if (u) FD.t[FD.sel].subs.forEach(function(x, i){ var a = u.top - i * u.w, on = i === FD.sub, r0 = FD.R1 + 5, r1 = r0 + 48, c = fdMid((r0 + r1) / 2, a, a - u.w); h += fdWedge(r0, r1, a, a - u.w, on) + '<text class="' + (on ? 'on' : '') + '" x="' + c[0].toFixed(1) + '" y="' + (c[1] + 5).toFixed(1) + '">' + x[0] + '</text>'; });
+    FD.svg.innerHTML = h; cancelAnimationFrame(FD.raf); if (move) FD.raf = requestAnimationFrame(fdDraw);
+  }
+  function fdMove(x, y){
+    if (!FD) return; var dx = x - FD.cx, dy = FD.cy - y, d = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx) * 180 / Math.PI, sel = -1, sub = -1; if (a < -90) a += 360;
+    if (d > 54) {
+      var u = d > FD.R1 + 2 ? fdSubs() : null, i = u ? Math.floor((u.top - a) / u.w) : -1;
+      if (u && i >= 0 && i < u.n) { sel = FD.sel; sub = i; }
+      else if (d < FD.R1 + 70 && a < FD.a0 + 14 && a > FD.a1 - 14) { a = Math.max(FD.a1 + .1, Math.min(FD.a0 - .1, a)); fdSpan(fdWant()).forEach(function(z, k){ if (a <= z[0] && a > z[1]) sel = k; }); }
+    }
+    if (sel === FD.sel && sub === FD.sub) return; FD.sel = sel; FD.sub = sub; if (sel >= 0) attempt(function(){ fcBuzz(6); }); fdDraw();
+    var n = FD.el.querySelector('.sr'), t = FD.t[sel]; if (n) n.textContent = t ? t.n + (sub >= 0 ? ', ' + t.subs[sub][0] : '') : '';
+  }
+  function fdArm(b){
+    var tm = 0, id = null, x0 = 0, y0 = 0;
+    var stop = function(){ clearTimeout(tm); tm = 0; id = null; };
+    b.addEventListener('pointerdown', function(e){ if (e.button || id !== null) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; attempt(function(){ b.setPointerCapture(id); }); tm = setTimeout(function(){ if (id !== null) fdOpen(b); }, 300); });
+    b.addEventListener('pointermove', function(e){ if (e.pointerId !== id) return; if (!FD && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 14) { clearTimeout(tm); fdOpen(b); } fdMove(e.clientX, e.clientY); });
+    b.addEventListener('pointerup', function(e){ if (e.pointerId !== id) return; stop(); if (!FD) return; var t = FD.t[FD.sel], go = t && (FD.sub >= 0 ? t.subs[FD.sub][1] : t.go); fdClose(); if (go) go(); });
+    b.addEventListener('pointercancel', function(){ stop(); fdClose(); });
+    b.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    b.addEventListener('dragstart', function(e){ e.preventDefault(); });
+  }
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') fdClose(); });
   setInterval(function(){ sxFabs(); }, 700);   /* follows pages that open and close without going through the usual functions */
   ['openOverlay', 'closeOverlay', 'switchTab'].forEach(function(n){ var o = window[n]; window[n] = function(){ sxMenuClose(); var r = o.apply(this, arguments); spaceLook(); sxFabs(); return r; }; });
   /* The Notice Board opened over Messages keeps the study page look */
