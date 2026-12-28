@@ -17,7 +17,7 @@
   PLANS.forEach(function(p){ p.price = PRO_PLANS[p.id].price; });
   // What the plans page shows. The real limits come from the server (feature_limits); these numbers are only the fallback.
   var LIMITS = [
-    { k: 'chat',        label: 'Ask Logoligi',           free: 5, pro: 40, per: 'day' },
+    { k: 'chat',        label: 'Ask Festus',           free: 5, pro: 40, per: 'day' },
     { k: 'chat_deep',   label: 'Deep answers',           free: 0, pro: 2,  per: 'day' },
     { k: 'ai_generate', label: 'Uploads into questions', free: 3, pro: 30, per: 'month' },
     { k: 'mock_test',   label: 'Mock tests',             free: 3, pro: 30, per: 'week' },

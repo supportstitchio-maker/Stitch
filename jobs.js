@@ -6263,7 +6263,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const scrim = document.createElement('div'); scrim.id = 'cvv-scrim'; scrim.onclick = () => closeCareerView();
           const el = document.createElement('div'); el.id = 'cvv'; if (dock) { el.className = 'dock on'; el.__key = src.dock; } el.setAttribute('role', dock ? 'complementary' : 'dialog'); el.setAttribute('aria-label', cv ? 'Your CV' : name); el.tabIndex = -1;
           const swap = cv && (dock || currentOverlayKind === 'careerStart'), tool = (a, t, d) => `<button type="button" ${a} title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></button>`, tab = (k, t) => `<button type="button" class="filter-pill career-tab-pill flex-shrink-0" data-k="${k}">${t}</button>`;
-          el.innerHTML = `<div class="g"></div><div class="h"><div class="t">${cv ? 'Your CV' : 'Your document'}</div><div class="n">${escapeHtml(name)}</div>${cv ? `<div class="cvm-tabs">${tab('page', 'The page')}${tab('words', 'What Logoligi reads')}</div>` : ''}<div class="tl">${swap ? tool('data-r', 'Replace', '<path d="M4 11a8 8 0 0 1 14-4.500L20 8.500M20 4v4.500h-4.500M20 13a8 8 0 0 1-14 4.500L4 15.500M4 20v-4.500h4.500"/>') : ''}${tool('data-d', 'Download', '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>')}${tool('data-close', 'Close', '<path d="M6 6l12 12M18 6 6 18"/>')}</div></div><div class="b"></div>
+          el.innerHTML = `<div class="g"></div><div class="h"><div class="t">${cv ? 'Your CV' : 'Your document'}</div><div class="n">${escapeHtml(name)}</div>${cv ? `<div class="cvm-tabs">${tab('page', 'The page')}${tab('words', 'What Festus reads')}</div>` : ''}<div class="tl">${swap ? tool('data-r', 'Replace', '<path d="M4 11a8 8 0 0 1 14-4.500L20 8.500M20 4v4.500h-4.500M20 13a8 8 0 0 1-14 4.500L4 15.500M4 20v-4.500h4.500"/>') : ''}${tool('data-d', 'Download', '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>')}${tool('data-close', 'Close', '<path d="M6 6l12 12M18 6 6 18"/>')}</div></div><div class="b"></div>
             <div class="f">${swap ? '<input type="file" accept=".pdf,.docx" class="hidden"><button type="button" class="op-btn sec" data-r>Replace</button>' : '<button type="button" class="op-btn sec" data-close>Close</button>'}<button type="button" class="op-btn" data-d>Download</button></div>`;
           if (dock) document.body.append(el); else document.body.append(scrim, el);
           const body = el.querySelector('.b'), who = cv && typeof TUS !== 'undefined' ? `<div class="who">${TUS.img('sit')}</div>` : '';
@@ -6274,7 +6274,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const show = () => {
             el.querySelectorAll('[data-k]').forEach(b => { const on = b.dataset.k === mode; b.classList.toggle('on', on); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
             body.classList.remove('z'); body.scrollTop = body.scrollLeft = 0;
-            if (mode === 'words') body.innerHTML = `<p class="s">${lines ? 'These are the words Logoligi matches to posts. If something important is missing here, she cannot use it.' : 'There are no words saved for this CV. Add it again so Logoligi can read it.'}</p><div class="w">${escapeHtml(lines)}</div>`;
+            if (mode === 'words') body.innerHTML = `<p class="s">${lines ? 'These are the words Festus matches to posts. If something important is missing here, he cannot use it.' : 'There are no words saved for this CV. Add it again so Festus can read it.'}</p><div class="w">${escapeHtml(lines)}</div>`;
             else if (page) { body.replaceChildren(page); fit(); } else body.innerHTML = wait;
           };
           el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { mode = b.dataset.k; show(); });
@@ -11504,7 +11504,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
 
         // ---- Match with CV ----
-        // Add your CV, answer five short steps, see what fits. Seeing matches is free. Auto apply (Logoligi gets each
+        // Add your CV, answer five short steps, see what fits. Seeing matches is free. Auto apply (Festus gets each
         // application ready to approve, or sends it) is part of Stittch Pro and works while the app is open.
         const cvmTick = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
         const cvmDoc = (s) => `<svg viewBox="0 0 24 24" width="${s||24}" height="${s||24}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 3.500h11A1.500 1.500 0 0 1 19 5v14a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 5 19V5a1.500 1.500 0 0 1 1.500-1.500z"/><circle cx="12" cy="8.700" r="1.900"/><path d="M8.600 14c.5-1.600 1.800-2.300 3.400-2.300s2.900.7 3.400 2.300M8.700 17.200h6.600"/></svg>`;
@@ -11583,9 +11583,9 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           eye: '<path d="M2.800 12S6 5.800 12 5.800 21.200 12 21.200 12 18 18.200 12 18.200 2.800 12 2.800 12z"/><circle cx="12" cy="12" r="2.800"/>', bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10.300 10.800v5M13.700 10.800v5"/>',
           save: '<path d="m18 20-6-3.600L6 20V5.500A1.500 1.500 0 0 1 7.500 4h9A1.500 1.500 0 0 1 18 5.500z"/>', sent: '<path fill="currentColor" stroke-width="1.300" stroke-linejoin="round" stroke-linecap="round" d="M2.900 20.600V14.200L14.400 12 2.900 9.800V3.400L21.200 12z"/>' };
         const CVM_HELP = {
-          start: ['How it works', 'Add your CV and answer a few questions. Logoligi finds the posts that fit you, then applies for you or gets each one ready for you to approve.'],
-          want: ['What you want', 'Logoligi only looks at the kinds of posts you choose here.'], about: ['About you', 'These go on your applications so the poster can reach you. Only posters you apply to see them.'],
-          study: ['Studies and experience', 'Posts on Stittch ask these same questions. Answer once and you will not type them again.'], docs: ['Your documents', 'If a post asks for something you have not added, Logoligi leaves it and tells you what is missing.'],
+          start: ['How it works', 'Add your CV and answer a few questions. Festus finds the posts that fit you, then applies for you or gets each one ready for you to approve.'],
+          want: ['What you want', 'Festus only looks at the kinds of posts you choose here.'], about: ['About you', 'These go on your applications so the poster can reach you. Only posters you apply to see them.'],
+          study: ['Studies and experience', 'Posts on Stittch ask these same questions. Answer once and you will not type them again.'], docs: ['Your documents', 'If a post asks for something you have not added, Festus leaves it and tells you what is missing.'],
           auto: ['Auto apply', 'You can turn this off or change it at any time from your matches.'] };
         function cvmHelp(k){ openAppAlertModal(CVM_HELP[k][1], CVM_HELP[k][0]); }
         function cvmIcons(){
@@ -11636,14 +11636,14 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         const cvmFileIn = '<input id="cvm-in" type="file" accept=".pdf,.docx" class="hidden" onchange="cvmPick(event)">';
         // state: '' (add), read, find
         function cvmTopHTML(state){
-          const T = { '': ['Let your CV find the job', cvmPro() ? 'Logoligi reads it, finds what fits you and can apply for you. You choose if it asks you first.' : 'Logoligi reads it and shows you the posts that fit you best.'], read: ['Reading your CV', 'This takes a few seconds.'], find: ['Finding what fits you', 'Checking every open post against your CV.'] }[state];
+          const T = { '': ['Let your CV find the job', cvmPro() ? 'Festus reads it, finds what fits you and can apply for you. You choose if it asks you first.' : 'Festus reads it and shows you the posts that fit you best.'], read: ['Reading your CV', 'This takes a few seconds.'], find: ['Finding what fits you', 'Checking every open post against your CV.'] }[state];
           const btn = state ? '' : `<button class="op-btn" onclick="document.getElementById('cvm-in').click()">Add your CV</button>`, small = state ? '<div class="op-sub"></div>' : '<div class="op-sub">PDF or Word. You can delete it any time.</div>';
           const h = `<h2 class="pa-h2">${T[0]}</h2><div class="op-body">${T[1]}</div>`;
           if (state) { setTimeout(cvmReadGo, 0); return `<div class="cvm-top sH" role="status">${h}<div class="cvm-rd">${cvmReadSVG(state)}</div></div>`; }
           return `<div class="cvm-top sH">${h}<div class="seat"><div class="who">${TUS.img('sit')}</div>${btn}</div>${small}</div>`;
         }
-        // Reading: Logoligi sits with her headphones on and holds the CV up like a newspaper. Her eyes follow each line as it fills in,
-        // every part gets a tick when it is done, and her feet tap along. Everything is in the size of her own drawing (495 x 640).
+        // Reading: Festus sits with his headphones on and holds the CV up like a newspaper. His eyes follow each line as it fills in,
+        // every part gets a tick when it is done, and his feet tap along. Everything is in the size of his own drawing (495 x 640).
         function cvmReadSVG(state){
           const H = state === 'read' ? ['Education', 'Skills', 'Experience'] : ['Jobs', 'Internships', 'Scholarships'], W = [[256, 180], [206, 268], [262, 160]];
           const src = (/src="([^"]+)"/.exec(TUS.img('sit')) || [])[1], im = `<image href="${src}" width="495" height="640"/>`;
@@ -11717,7 +11717,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             ${cvmChips('Your level', 'experienceLevel', [['entry', 'Student or starting out'], ['mid', 'Some experience'], ['senior', 'Senior']])}${cvmChips('Where can you work?', 'workStyle', [['any', 'Anywhere'], ['remote', 'Remote'], ['hybrid', 'Hybrid'], ['onsite', 'On-site']])}${cvmIn('Field or role', 'jobTitle', 'e.g. Data, nursing, teaching', '', true)}`;
         }
         function cvmAboutHTML(){
-          return `<div class="cvm-note">${cvmP().cvmFilled ? 'We filled in what your CV says. ' : ''}Posters need these, so Logoligi puts them on every application.</div>
+          return `<div class="cvm-note">${cvmP().cvmFilled ? 'We filled in what your CV says. ' : ''}Posters need these, so Festus puts them on every application.</div>
             ${cvmIn('Full name', 'fullName', 'e.g. Ama Konadu')}${cvmIn('Email', 'email', 'e.g. you@email.com', 'email')}${cvmIn('Phone', 'phone', 'e.g. +233 24 123 4567', 'tel')}
             <div class="mb-4" data-f="dob">${cvmLab('Date of birth')}<input type="text" inputmode="numeric" maxlength="10" value="${escapeHtml(cvmGet('dob'))}" oninput="this.value=formatTypedDateDigits(this.value);cvmPut('dob',this.value)" onchange="cvmSave()" placeholder="DD/MM/YYYY" class="w-full bg-gray-100 flow-outline rounded-2xl px-4 py-3 text-sm" style="outline:none;">${cvmE('dob')}</div>
             ${cvmChips('Gender', 'gender', careerGenders.map(g => [g.id, g.label]))}${cvmIn('City', 'city', 'e.g. Kumasi')}${cvmIn('Country', 'country', 'e.g. Ghana')}`;
@@ -11730,8 +11730,8 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
         function cvmStudyHTML(){
           const q = cvmQs(), one = f => f.kind === 'chips' ? cvmChips(f.label, 'q.' + f.id, f.options, f.opt) : f.kind === 'area' ? cvmArea(f.label, 'q.' + f.id, f.ph, f.hint, f.opt, f.rows) : cvmIn(f.label.replace('for this internship', ''), 'q.' + f.id, f.ph, '', f.opt);
-          return `<div class="cvm-note">Posts ask these every time. Answer once and Logoligi fills them in for you.</div>${q.filter(f => f.kind !== 'area').map(one).join('')}
-            ${cvmArea('Something you have done that you are proud of', 'q.proud', 'I ran the sales for my hall snack shop in Excel for a year...', 'Logoligi uses this to say why you fit each post.')}${q.filter(f => f.kind === 'area').map(one).join('')}`;
+          return `<div class="cvm-note">Posts ask these every time. Answer once and Festus fills them in for you.</div>${q.filter(f => f.kind !== 'area').map(one).join('')}
+            ${cvmArea('Something you have done that you are proud of', 'q.proud', 'I ran the sales for my hall snack shop in Excel for a year...', 'Festus uses this to say why you fit each post.')}${q.filter(f => f.kind === 'area').map(one).join('')}`;
         }
         function cvmAsk(slot){ return allExploreCards().filter(j => j.type !== 'Course' && (j.requiredDocs || []).some(id => id === slot || (slot === 'openLetter' && /Letter$/.test(id) && !/^custom/.test(id)) || (String(id).startsWith('custom:') && new RegExp({ reference: 'recommend|refer', certificate: 'certificat', degree: 'degree|diploma', writingSample: 'sample', license: 'licen' }[slot] || '$^', 'i').test(id)))).length; }
         const CVM_DOC_HINT = { openLetter: 'A general letter you have already written', transcript: 'Your results so far', portfolio: 'Work you want to show', idDocument: 'Only sent when a post requires it', degree: 'If you have finished', writingSample: 'An essay or report', certificate: 'Sent with every application', reference: 'From a lecturer or employer', license: 'If your work needs one', otherDocument: 'Anything else that helps you' };
@@ -11746,7 +11746,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         const cvmPref = (k) => careerBotPrefs()[k];
         function cvmPrefSet(k, v){ careerBotPrefs(); cvmP().botPrefs[k] = v; cvmSave(); cvmShow(cvmView, false); }
         function cvmAutoToggle(){
-          if (!cvmPro()) { openAppConfirmModal('Get auto apply with Stittch Pro?', 'Logoligi gets each application ready for you, or sends it for you. Seeing your matches and applying yourself stays free.', 'See plans', () => openPayments('buy')); return; }
+          if (!cvmPro()) { openAppConfirmModal('Get auto apply with Stittch Pro?', 'Festus gets each application ready for you, or sends it for you. Seeing your matches and applying yourself stays free.', 'See plans', () => openPayments('buy')); return; }
           const p = cvmP();
           if (!p.autoApply && (Object.keys(cvmCheck('about')).length || Object.keys(cvmCheck('study')).length)) {   // new to Pro: it needs these first
             p.autoApply = true; cvmEditing = false; if (cvmView !== 'auto' || currentOverlayKind === 'careerMatches') { p.cvmDone = false; cvmStep('about'); return; }
@@ -11757,7 +11757,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         const cvmPills = (label, k, opts) => `<div class="mb-4">${cvmLab(label)}<div class="auth-intent-row">${opts.map(o => `<button type="button" aria-pressed="${cvmPref(k) === o[0]}" onclick="cvmPrefSet('${k}',${typeof o[0] === 'number' ? o[0] : `'${o[0]}'`})" class="filter-pill ${cvmPref(k) === o[0] ? 'on' : ''}"><span>${o[1]}</span></button>`).join('')}</div></div>`;
         function cvmAutoHTML(){
           const on = cvmOn(), m = cvmPref('mode'), rad = (v, b, s) => `<button type="button" role="radio" aria-checked="${m === v}" class="op-prow" onclick="cvmPrefSet('mode','${v}')"><span class="tx"><b>${b}</b><small>${s}</small></span><span class="cvm-rad${m === v ? ' on' : ''}"></span></button>`;
-          return `<div class="op-prow" style="padding-top:18px"><span class="tx"><b>Let Logoligi apply for me</b><small>${on ? 'On. You can turn it off any time.' : cvmPro() ? 'Off. You will see your matches and apply yourself.' : 'Part of Stittch Pro. Seeing your matches and applying yourself is free.'}</small></span>${careerSwitchHTML(on, 'cvmAutoToggle()')}</div>
+          return `<div class="op-prow" style="padding-top:18px"><span class="tx"><b>Let Festus apply for me</b><small>${on ? 'On. You can turn it off any time.' : cvmPro() ? 'Off. You will see your matches and apply yourself.' : 'Part of Stittch Pro. Seeing your matches and applying yourself is free.'}</small></span>${careerSwitchHTML(on, 'cvmAutoToggle()')}</div>
             ${on ? `<div role="radiogroup" aria-label="How it applies">${rad('review', 'I approve each one', 'It gets the application ready. Nothing is sent until you say so.')}${rad('auto', 'Apply on its own', 'It sends when a post meets your choices below, then tells you.')}</div><div style="height:18px"></div>
               ${m === 'auto' ? cvmPills('Which matches?', 'minScore', [[75, 'Strong fits only'], [0, 'Every match']]) + cvmPills('Most in one day', 'dailyLimit', [[3, '3'], [5, '5'], [10, '10']]) : ''}
               ${cvmPills('How should it sound?', 'tone', [['professional', 'Professional'], ['friendly', 'Friendly'], ['concise', 'Short and direct']])}
@@ -11875,11 +11875,11 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             const p = cvmP(), min = cvmPref('minScore'), since = Date.now() - 864e5, used = Object.values(p.botApplied || {}).filter(x => x.by === 'auto' && x.ts > since).length;
             const list = cvmMs().filter(m => cvmReady(m.job) && m.score >= min && !(p.botSeen || {})['skip:' + m.job.id]).slice(0, Math.max(0, cvmPref('dailyLimit') - used)); let n = 0;
             for (const m of list) { if (cvmP() !== p || !cvmOn() || cvmPref('mode') !== 'auto') break; if (await cvmSend(m.job.id, 'auto')) n++; else break; }
-            if (n) { cvmMsg = `Logoligi applied to ${n} for you. See ${n > 1 ? 'them' : 'it'} under Applied.`; cvmTell(cvmMsg, 'applications'); }
+            if (n) { cvmMsg = `Festus applied to ${n} for you. See ${n > 1 ? 'them' : 'it'} under Applied.`; cvmTell(cvmMsg, 'applications'); }
           } finally { cvmAutoBusy = false; }
           if (currentOverlayKind === 'careerMatches') rerenderCareerMatches(true);
         }
-        function cvmTell(text, kind){ careerBotLog(text, ''); if (careerBotNotifPrefs()[kind] !== false) notifyCareerContact(cvmP(), { name: 'Logoligi', message: text, icon: 'logoligi' }); }
+        function cvmTell(text, kind){ careerBotLog(text, ''); if (careerBotNotifPrefs()[kind] !== false) notifyCareerContact(cvmP(), { name: 'Festus', message: text, icon: 'logoligi' }); }
         // While the app is open: look for new posts every few hours, then apply, or say there is something to check
         let cvmBgBusy = false;
         async function cvmBackground(){
@@ -11909,11 +11909,11 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             if (currentOverlayKind === 'careerStart' && cvmView === 'check' && !cvmBusy) cvmShow('check', false);
           });
         }
-        let cvmWriting = 0;   // 1 = Logoligi is writing, 2 = Logoligi wrote it
+        let cvmWriting = 0;   // 1 = Festus is writing, 2 = Festus wrote it
         function cvmCheckHTML(){
           const j = findJob(cvmJob), docs = cvmDocsFor(j), F = oppApplyFields(j), area = F.filter(f => f.kind === 'area');
           return cvmPage(`<div class="op-row" style="padding-top:2px;"><span class="tx"><b>${escapeHtml(j.title)}</b><small>${escapeHtml([j.org, (j.deadline || '').replace(/^Closes/, 'closes')].filter(Boolean).join(', '))}</small></span></div>
-            <div style="height:14px"></div>${area.map(f => `<div class="mb-4">${cvmLab(f.label)}<textarea rows="5" oninput="cvmDraft['${f.id}']=this.value;cvmDraft.__own=1" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm" style="outline:none;resize:none;">${escapeHtml(cvmDraft[f.id] || '')}</textarea>${cvmWhy(f) ? `<div class="pa-hint">${cvmWriting === 1 ? 'Logoligi is writing this from your CV...' : cvmWriting === 2 ? 'Logoligi wrote this from your CV. Change anything you like.' : 'Made from your answers. Change anything you like.'}</div>` : ''}</div>`).join('')}
+            <div style="height:14px"></div>${area.map(f => `<div class="mb-4">${cvmLab(f.label)}<textarea rows="5" oninput="cvmDraft['${f.id}']=this.value;cvmDraft.__own=1" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm" style="outline:none;resize:none;">${escapeHtml(cvmDraft[f.id] || '')}</textarea>${cvmWhy(f) ? `<div class="pa-hint">${cvmWriting === 1 ? 'Festus is writing this from your CV...' : cvmWriting === 2 ? 'Festus wrote this from your CV. Change anything you like.' : 'Made from your answers. Change anything you like.'}</div>` : ''}</div>`).join('')}
             <div class="mr-sec">What it will send</div>${Object.keys(docs.documents).map(k => [k === 'resume' ? 'CV' : oppDocLabel(k), docs.documents[k].fileName]).concat(docs.additionalDocuments.map(d => ['Certificate', d.fileName])).map(d => `<div class="op-prow">${cvmTick}<span class="tx"><b>${escapeHtml(d[0])}</b><small>${escapeHtml(d[1])}</small></span></div>`).join('')}
             <div class="mr-sec">Your answers</div>${[['Name', cvmP().fullName], ['Phone', cvmP().phone]].concat(F.filter(f => f.kind !== 'area' && cvmDraft[f.id]).map(f => [f.label, cvmDraft[f.id]])).map(a => `<div class="op-prow"><span class="tx"><small>${escapeHtml(a[0])}</small><b>${escapeHtml(a[1])}</b></span></div>`).join('')}`,
             cvmBtn('Skip', 'cvmSkip()', 1) + cvmBtn(cvmBusy ? 'Sending...' : 'Approve and send', 'cvmApprove()', 0, cvmBusy), 'Check it');
@@ -11944,8 +11944,8 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           else if (miss.length && cvmOn()) { const raw = (j.requiredDocs || []).find(id => id !== 'resume' && !careerBotDocFor(id)), slot = String(raw).startsWith('custom:') ? (/recommend|refer/i.test(raw) ? 'reference' : /certif/i.test(raw) ? 'certificate' : 'otherDocument') : /Letter$/.test(raw) ? 'openLetter' : raw; act = `<input type="file" id="cvm-m-${j.id}" accept=".pdf,.doc,.docx" class="hidden" onchange="cvmDocAdd(event,'${slot}')"><button class="filter-pill" onclick="document.getElementById('cvm-m-${j.id}').click()">Add it</button>`; }
           else act = wait ? `<button class="filter-pill on" onclick="cvmOpenCheck('${j.id}')">Check and approve</button>` : `<button class="filter-pill" onclick="cvmOpen('${j.id}')">View and apply</button>`;
           return `<div class="mr-job" data-job="${j.id}"><div class="tx"><div class="t"><button type="button" style="all:unset;cursor:pointer" onclick="cvmOpen('${j.id}')">${escapeHtml(j.title)}</button></div><div class="s">${escapeHtml([j.org || j.sub, String(j.location || '').replace(', Ghana', '')].filter(Boolean).join(', '))}</div>
-            ${m.reason ? `<div class="cvm-why">${cvmTick}<span>${m.score >= 75 ? '<b style="font-weight:600">Strong fit.</b> ' : ''}${escapeHtml(m.reason)}</span></div>` : ''}${miss.length && cvmOn() ? `<div class="cvm-need">Logoligi needs your ${escapeHtml(miss.join(' and ').toLowerCase())} to apply.</div>` : ''}
-            <div class="cvm-act"><div class="d${days < 7 && !app ? ' soon' : ''}">${app ? (rec ? (rec.by === 'auto' ? 'Logoligi applied ' : 'You approved it ') + cvmDay(rec.ts) + ', ' + rec.sent.length + (rec.sent.length > 1 ? ' documents' : ' document') : '') : left}</div>${act}</div></div>
+            ${m.reason ? `<div class="cvm-why">${cvmTick}<span>${m.score >= 75 ? '<b style="font-weight:600">Strong fit.</b> ' : ''}${escapeHtml(m.reason)}</span></div>` : ''}${miss.length && cvmOn() ? `<div class="cvm-need">Festus needs your ${escapeHtml(miss.join(' and ').toLowerCase())} to apply.</div>` : ''}
+            <div class="cvm-act"><div class="d${days < 7 && !app ? ' soon' : ''}">${app ? (rec ? (rec.by === 'auto' ? 'Festus applied ' : 'You approved it ') + cvmDay(rec.ts) + ', ' + rec.sent.length + (rec.sent.length > 1 ? ' documents' : ' document') : '') : left}</div>${act}</div></div>
             <button type="button" onclick="toggleSaveJob('${j.id}')" data-save-job="${j.id}" aria-label="Save" class="like-tap save-tap opp-card-save${j.saved ? ' is-saved' : ''}">${Icon(j.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5')}</button></div>`;
         }
         function careerMatchesHTML(){

@@ -563,7 +563,7 @@
   }
   var WAVE = '<svg class="wv" viewBox="0 0 350 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14C60-6 110 2 170 14s120 14 180-6v32H0z"/></svg>';
   function tool(go, icon, label){ return '<button class="ws-tool mr-tool" onclick="' + go + '">' + ic(icon, 22) + '<span>' + label + '</span></button>'; }
-  function hw(k){ return ic({ home: 'house', tutor: 'tutor', courses: 'book' }[k], 22) + '<span>' + { home: 'Home', tutor: 'Logoligi', courses: 'Courses' }[k] + '</span>'; }
+  function hw(k){ return ic({ home: 'house', tutor: 'tutor', courses: 'book' }[k], 22) + '<span>' + { home: 'Home', tutor: 'Festus', courses: 'Courses' }[k] + '</span>'; }
   var libQ = '', libF = 'all';
   function kindOf(x){ var e = String(x.ext || '').toLowerCase(); return /pdf/.test(e) ? 'pdf' : /doc/.test(e) ? 'word' : /ppt/.test(e) ? 'slides' : 'other'; }
   var libSrc = [];
@@ -584,7 +584,7 @@
   // For the desktop design
   Object.assign(window.MR, { esc: esc, T: T, courseProg: courseProg, continueCourse: continueCourse, myCourses: myCourses, wave: WAVE });
   window.MR.ws = {
-    mic: function(){ return '<button class="ws-circ" onclick="wsTalk()" aria-label="Talk to Logoligi">' + ic('mic', 22) + '</button>'; },
+    mic: function(){ return '<button class="ws-circ" onclick="wsTalk()" aria-label="Talk to Festus">' + ic('mic', 22) + '</button>'; },
     dock: hw,
     studio: function(o){
       var lim = window.payLimit && payLimit('chat');
@@ -593,7 +593,7 @@
         '<div class="mr-using">' + ic('files', 20) + '<b>' + (o.sources ? 'Using ' + o.sources + (o.sources === 1 ? ' source' : ' sources') : 'No sources yet') + '</b><button type="button" onclick="wsSources()">' + (o.sources ? 'Change' : 'Add one') + '</button></div>' +
         '<div class="mr-stu">' + t('summary', 'lines', 'Summary', 'Key points in a minute') + t('diagrams', 'flow', 'Diagram', 'See how it connects') +
         t('flashcards', 'cards', 'Flashcards', 'Made from your notes') + t('practice', 'quiz', 'Quiz', 'Mock test, marked') +
-        t('talk', 'mic', 'Talk to Logoligi', 'Hands-free lesson') + t('video', 'circlePlay', 'Video lesson', 'Narrated slides') +
+        t('talk', 'mic', 'Talk to Festus', 'Hands-free lesson') + t('video', 'circlePlay', 'Video lesson', 'Narrated slides') +
         t('cheat', 'zap', 'Quick revision', 'Everything on one page') + t('saved', 'bookmark', 'Saved', o.saved ? o.saved + (o.saved === 1 ? ' thing' : ' things') + ' you made' : 'All you have made') + '</div>';
     },
     library: function(s){
@@ -684,7 +684,7 @@
     return '<div class="cxp mr-path' + (wk ? wk.t0 ? ' walk go' : ' walk' : '') + '"' + (wk ? ' data-c="' + esc(c.id) + '" data-n="' + doneN + '" data-end="' + (wt.end + 1).toFixed(2) + '"' : '') + ' style="height:' + y + 'px' + (wk && wk.t0 ? ';--e:' + ((Date.now() - wk.t0) / 1000).toFixed(2) + 's' : '') + '"><svg class="cxp-paws" width="' + W + '" height="' + y + '">' + paws + '</svg>' + html + '</div>';
   });
   function cap(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
-  /* When a lesson was just finished, only the paw prints travel to the next one, and Logoligi appears there when they reach it. It waits until the person is
+  /* When a lesson was just finished, only the paw prints travel to the next one, and Festus appears there when they reach it. It waits until the person is
      really looking at the path (not behind the "Lesson complete" screen), brings that part of the path into view, and plays once.
      If the page redraws halfway, it carries on from the same step. */
   var WK = null, SPEED = 62;
@@ -734,7 +734,7 @@
     var h = root.querySelector('.cx-hdr-w h1'); if (h) h.textContent = mod ? mod.title || c.title : 'Final project';
     var media = root.querySelector('.bg-black'); if (media) { media.classList.add('mr-media'); media.style.borderRadius = ''; pills.parentNode.insertBefore(media, pills); }
     pills.outerHTML = '<div class="mr-les"><h2>' + esc(it.title) + '</h2><p>Lesson ' + (items.findIndex(function(x){ return x.id === it.id; }) + 1) + ' of ' + items.length + (it.duration ? ', ' + esc(it.duration) : '') + (isCourseItemComplete(it) ? ', done' : '') + '</p>' +
-      '<div class="mr-chips"><button type="button" class="on">About</button><button type="button" onclick="wsNotes()">Notes</button><button type="button" onclick="MR.ws.ask()">Ask Logoligi</button></div>' + (it.description ? '' : '<div class="mr-help">The teacher has not written anything about this lesson.</div>') + '</div>';
+      '<div class="mr-chips"><button type="button" class="on">About</button><button type="button" onclick="wsNotes()">Notes</button><button type="button" onclick="MR.ws.ask()">Ask Festus</button></div>' + (it.description ? '' : '<div class="mr-help">The teacher has not written anything about this lesson.</div>') + '</div>';
     return t.innerHTML;
   });
   onPhone('courseLessonQueueHTML', function(old, c, item){
@@ -778,7 +778,7 @@
     if (![].some.call(courseBank, function(c){ return selectedCourseNames.has(c.name); })) selectedCourseNames.add(courseBank[0].name);
     var h = (typeof mockTestScoreHistory !== 'undefined' && mockTestScoreHistory) || [], a = h[0], b = h[1], pc = function(r){ return Math.round(r.correct / r.total * 100); };
     return '<h2 class="mr-h2">Build a mock test</h2><div class="mr-help">Questions come from the files you choose.</div><div class="mr-lab">Study from</div>' +
-      courseBank.map(function(c){ var on = selectedCourseNames.has(c.name); return '<button type="button" class="mr-file" role="checkbox" aria-checked="' + on + '" onclick="MR.ws.pick(this.dataset.n)" data-n="' + esc(c.name) + '"><span class="ft">' + ic('file', 19) + '</span><div><b>' + esc(c.name.replace(/^(Tutor|Logoligi|Tus) · /, '')) + '</b><small>' + c.questions.length + (c.questions.length === 1 ? ' question' : ' questions') + '</small></div><i class="ck' + (on ? ' on' : '') + '">' + (on ? ic('check', 16) : '') + '</i></button>'; }).join('') +
+      courseBank.map(function(c){ var on = selectedCourseNames.has(c.name); return '<button type="button" class="mr-file" role="checkbox" aria-checked="' + on + '" onclick="MR.ws.pick(this.dataset.n)" data-n="' + esc(c.name) + '"><span class="ft">' + ic('file', 19) + '</span><div><b>' + esc(c.name.replace(/^(Tutor|Festus|Logoligi|Tus) · /, '')) + '</b><small>' + c.questions.length + (c.questions.length === 1 ? ' question' : ' questions') + '</small></div><i class="ck' + (on ? ' on' : '') + '">' + (on ? ic('check', 16) : '') + '</i></button>'; }).join('') +
       '<div class="mr-lab">Questions</div><div class="mr-chips">' + mockCountOptions.map(function(v){ return chip('count', v, v, mockConfig.count === v); }).join('') + '</div>' +
       '<div class="mr-lab">Type</div><div class="mr-chips">' + [['mcq', 'Multiple choice'], ['written', 'Written'], ['mixed', 'Mixed']].map(function(x){ return chip('kind', x[0], x[1], mockConfig.kind === x[0]); }).join('') + '</div>' +
       '<div class="mr-lab">Time</div><div class="mr-chips">' + chip('pace', 'self', 'No limit', pace === 'self') + chip('pace', 'timed', '1 min a question', pace === 'timed') + '</div>' +
@@ -815,12 +815,12 @@
     var tabs = '<div class="mr-chips" role="tablist">' + [['buy', 'Plans'], ['rewards', 'Rewards'], ['history', 'History']].map(function(x){ return '<button type="button" role="tab" aria-selected="' + (S.tab === x[0]) + '" class="pay-tab ' + (S.tab === x[0] ? 'on' : '') + '" onclick="paySetTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
     var note = !S.loaded ? '<div class="mr-help" style="margin-top:14px">Loading your plan.</div>' : S.missing ? '<div class="mr-help" style="margin-top:14px">Your plan could not load. Check your connection and open this page again.</div>' : '', body = '', foot = '';
     if (S.tab === 'buy') {
-      if (S.loaded && !S.missing) note = '<div class="mr-prost">' + (S.pro ? 'You have Stittch Pro until ' + payUntil(S.expiresAt) + '. If you pay now, the new time is added after that.' : 'You are on the free plan. One price covers all of Logoligi: your questions, your study tools and applying with your CV.') + '</div>';
+      if (S.loaded && !S.missing) note = '<div class="mr-prost">' + (S.pro ? 'You have Stittch Pro until ' + payUntil(S.expiresAt) + '. If you pay now, the new time is added after that.' : 'You are on the free plan. One price covers all of Festus: your questions, your study tools and applying with your CV.') + '</div>';
       body = '<div class="mr-sec">Choose a plan</div><div class="pay-packs" role="radiogroup">' + P2.map(function(p){
         var on = p.id === S.pack;
         return '<div class="pay-pack mr-pack' + (on ? ' on' : '') + '" onclick="paySetPack(\'' + p.id + '\')" role="radio" aria-checked="' + on + '" tabindex="0"><i></i><div><b>' + esc(p.name) + '</b><small>' + esc(p.note) + '</small></div><div class="p"><b>GH' + CED + p.price + '</b><small>' + p.len + '</small></div></div>';
       }).join('') + '</div><div class="mr-sec">What you get</div>' + limitTable(S) +
-        '<div class="mr-help mr-fine">Photos, voice replies, summaries, audio overviews, video lessons, CV matches and applications Logoligi writes each count as a question. A very long chat or a very big upload can count as more than one.</div>' +
+        '<div class="mr-help mr-fine">Photos, voice replies, summaries, audio overviews, video lessons, CV matches and applications Festus writes each count as a question. A very long chat or a very big upload can count as more than one.</div>' +
         '<div class="mr-help mr-payn">Pay with mobile money or card. It never renews by itself.</div>';
       foot = '<div class="mr-foot fix"><button type="button" id="pay-buy-btn" class="mr-b1" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>' + payBuyLabel() + '</button></div>';
     } else if (S.tab === 'rewards') {

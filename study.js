@@ -166,7 +166,7 @@ let studyFabMenuOpen = false;
           return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
         }
 
-        // ---- How many questions are left for Logoligi today (the server keeps the count; see payLimit in payments.js) ----
+        // ---- How many questions are left for Festus today (the server keeps the count; see payLimit in payments.js) ----
         // The counters below are only still here because older saved accounts carry them.
         let aiPromptCount = 0;
         let aiPromptDate = null;     // 'YYYY-MM-DD'
@@ -250,7 +250,7 @@ let studyFabMenuOpen = false;
 
         // Whatever goes wrong behind the scenes, the person only ever sees a short, friendly line.
         // (The real reason is still sent to reportError for us.)
-        const AI_BUSY_TEXT = "Logoligi isn't available right now. Please try again in a moment.";
+        const AI_BUSY_TEXT = "Festus isn't available right now. Please try again in a moment.";
         const AI_OFFLINE_TEXT = "Can't connect right now. Check your internet and try again.";
         // Never show server setup details (secret names, "not configured") to people, even if they arrive as answer text
         function aiLeaksBackend(t){ return /\(missing [A-Z0-9_]+ secret\)|[A-Z][A-Z0-9]*_API_KEY|AI service is not configured/.test(String(t || '')); }
@@ -279,13 +279,13 @@ let studyFabMenuOpen = false;
         function stitchTokensChanged(){ recordAIPromptUsed(); }
         window.stitchLowTokens = stitchLowTokens;
 
-        // Logoligi voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
-        // Each one counts as a question to Logoligi on the server; overviews are saved to tutor_overviews.
+        // Festus voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
+        // Each one counts as a question to Festus on the server; overviews are saved to tutor_overviews.
         async function callTutorMedia(payload){
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Logoligi.');
+            if (!accessToken) throw new Error('Please log in again to use Festus.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/tutor-media`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken, 'apikey': SUPABASE_ANON_KEY },
@@ -294,7 +294,7 @@ let studyFabMenuOpen = false;
             if (res.status === 401) throw new Error('Your session expired. Please log in again.');
             let data; try { data = await res.json(); } catch { data = null; }
             if (res.status === 402 && data && data.code === 'low_tokens') throw stitchLowTokens(data);
-            if (!res.ok || !data || data.error) throw new Error((data && data.error) || AI_BUSY_TEXT);
+            if (!res.ok || !data || data.error) throw new Error((data && data.error && String(data.error).replace(/\bLogoligi\b/g, 'Festus')) || AI_BUSY_TEXT);
             if (data.tokens) stitchTokensChanged(data.tokens);
             return data;
           } catch (err) {
@@ -306,7 +306,7 @@ let studyFabMenuOpen = false;
         }
         window.callTutorMedia = callTutorMedia;
 
-        // Logoligi's own voice (Supabase function tus-voice): a sentence or two in, an MP3 blob out.
+        // Festus's own voice (Supabase function tus-voice): a sentence or two in, an MP3 blob out.
         async function callTusVoice(text){
           const accessToken = await getAuthAccessToken();
           const err = (m, status) => Object.assign(new Error(m), { status });
@@ -330,7 +330,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Logoligi.');
+            if (!accessToken) throw new Error('Please log in again to use Festus.');
             const body = { systemPrompt, userPrompt, task: task || 'chat' };
             if (Array.isArray(images) && images.length) body.images = images;
             if (purpose) body.purpose = purpose;
@@ -368,7 +368,7 @@ let studyFabMenuOpen = false;
           }
         }
 
-        // Streaming chat for Logoligi. Sends earlier turns as real `messages`, asks ai-proxy for a
+        // Streaming chat for Festus. Sends earlier turns as real `messages`, asks ai-proxy for a
         // server-sent-event stream ({ stream: true }) and calls opts.onDelta(textSoFar) as the answer arrives.
         // Resolves with the full text. Limit errors carry flags: err.chatLimit (+ err.limitWindow) or err.featureLimit.
         async function callClaudeChat(systemPrompt, userPrompt, opts){
@@ -376,7 +376,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Logoligi.');
+            if (!accessToken) throw new Error('Please log in again to use Festus.');
             const body = { systemPrompt, userPrompt, task: 'chat', stream: true };
             if (Array.isArray(opts.messages) && opts.messages.length) body.messages = opts.messages;
             if (opts.deep) body.deep = true;   // Deep answer: the stronger model, counted under its own limit on the server
@@ -396,7 +396,7 @@ let studyFabMenuOpen = false;
               // Not a stream: either an error from ai-proxy, or (rarely) a plain { text } answer.
               let data = null; try { data = await res.json(); } catch { data = null; }
               if (res.status === 429 && data && data.code === 'chat_limit') {
-                const e = new Error(String(data.error || "You've reached your Logoligi limit. Please try again later.").replace(/Stitt?ch (Tutor|AI)|\bTus\b/g, 'Logoligi'));
+                const e = new Error(String(data.error || "You've reached your Festus limit. Please try again later.").replace(/Stitt?ch (Tutor|AI)|\b(Tus|Logoligi)\b/g, 'Festus'));
                 e.chatLimit = true; e.limitWindow = data.window || 'daily';
                 throw e;
               }
@@ -449,7 +449,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Logoligi.');
+            if (!accessToken) throw new Error('Please log in again to use Festus.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
@@ -483,7 +483,7 @@ let studyFabMenuOpen = false;
           checkAiRateLimit();
           try {
             const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Logoligi.');
+            if (!accessToken) throw new Error('Please log in again to use Festus.');
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
               method: 'POST',
               headers: {
@@ -1469,7 +1469,7 @@ let studyFabMenuOpen = false;
         // =====================================================================
         // Stittch Pro: a weekly, monthly or yearly subscription. The page itself is in payments.js.
         // The real limits live on the server (table feature_limits, functions feature_take / feature_status,
-        // ai_charge for Logoligi, and a database trigger on challenge_invites).
+        // ai_charge for Festus, and a database trigger on challenge_invites).
         // Keep prices in sync with PRO_PLANS in the paystack-verify and paystack-webhook functions.
         // =====================================================================
         const PRO_PLANS = {
