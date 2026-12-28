@@ -804,11 +804,11 @@
   function whenOf(ms){ var d = new Date(ms), now = new Date(), t = new Date(); t.setDate(t.getDate() - 1); return isNaN(d) ? '' : d.toDateString() === now.toDateString() ? 'today' : d.toDateString() === t.toDateString() ? 'yesterday' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); }
   // Free and Pro side by side, with the numbers the server uses
   function limitTable(S){
-    var say = function(n, per){ return n ? n + ' a ' + per : 'None'; };
+    var say = function(n, per){ return n >= 999 ? 'No limit' : n ? n + ' a ' + per : 'None'; };
     return '<div class="mr-lim"><div class="h"><span></span><span>Free</span><b>Pro</b></div>' + window.PAY_LIMITS.map(function(x){
-      var f = S.features[x.k] || {}, per = f.period || x.per;
-      return '<div><span>' + x.label + '</span><span>' + say(f.free == null ? x.free : f.free, per) + '</span><b>' + say(f.pro == null ? x.pro : f.pro, per) + '</b></div>';
-    }).join('') + '<div><span>Photos, audio, video lessons and live talk</span><span>None</span><b>Included</b></div><div><span>Matches from your CV</span><span>Best 3, weekly</span><b>All, any day</b></div><div><span>Auto apply with your CV</span><span>None</span><b>Up to 10 a day</b></div></div>';
+      var f = S.features[x.k] || {};
+      return '<div><span>' + x.label + '</span><span>' + say(f.free == null ? x.free : f.free, f.freePer || x.per) + '</span><b>' + (x.k === 'photo' ? 'Any question' : say(f.pro == null ? x.pro : f.pro, f.proPer || x.proPer || x.per)) + '</b></div>';
+    }).join('') + '<div><span>Talk live with Festus</span><span>None</span><b>Included</b></div><div><span>Matches from your CV</span><span>Best 3, weekly</span><b>All, any day</b></div><div><span>Auto apply with your CV</span><span>None</span><b>Up to 10 a day</b></div></div>';
   }
   onPhone('paymentsHTML', function(old){
     var S = window.payState, P2 = window.PAY_PACKS; if (!S || !P2) return old();
@@ -820,7 +820,7 @@
         var on = p.id === S.pack;
         return '<div class="pay-pack mr-pack' + (on ? ' on' : '') + '" onclick="paySetPack(\'' + p.id + '\')" role="radio" aria-checked="' + on + '" tabindex="0"><i></i><div><b>' + esc(p.name) + '</b><small>' + esc(p.note) + '</small></div><div class="p"><b>GH' + CED + p.price + '</b><small>' + p.len + '</small></div></div>';
       }).join('') + '</div><div class="mr-sec">What you get</div>' + limitTable(S) +
-        '<div class="mr-help mr-fine">Photos, voice replies, summaries, audio overviews, video lessons, CV matches and applications Festus writes each count as a question. A very long chat or a very big upload can count as more than one.</div>' +
+        '<div class="mr-help mr-fine">Photos, voice replies, live talk, summaries, CV matches and applications Festus writes each count as a question. A very long chat can count as more than one. Audio and video lessons have their own count.</div>' +
         '<div class="mr-help mr-payn">Pay with mobile money or card. It never renews by itself.</div>';
       foot = '<div class="mr-foot fix"><button type="button" id="pay-buy-btn" class="mr-b1" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>' + payBuyLabel() + '</button></div>';
     } else if (S.tab === 'rewards') {

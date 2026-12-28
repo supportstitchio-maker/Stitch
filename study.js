@@ -182,17 +182,18 @@ let studyFabMenuOpen = false;
         }
         function canSendAIPrompt(){ return remainingAIPromptsToday() > 0; }
         function recordAIPromptUsed(){ if (typeof payUsed === 'function') payUsed(); }
-        // The sentence people see when a limit is used up. key: chat, chat_deep, ai_generate or ai_grade
+        // The sentence people see when a limit is used up. key: chat, chat_deep, overview, photo, ai_generate or ai_grade
         function aiLimitText(key){
           key = key || 'chat';
           const l = (typeof payLimit === 'function') ? payLimit(key) : null;
-          const base = (window.PAY_LIMITS || []).find(x => x.k === key) || { free: 5, pro: 40, per: 'day' };
-          const pro = !!(window.payState && window.payState.pro), per = (l && l.per) || base.per, cap = l ? l.limit : (pro ? base.pro : base.free), more = (l && l.paid) || base.pro;
+          const base = (window.PAY_LIMITS || []).find(x => x.k === key) || { free: 10, pro: 40, per: 'day' };
+          const pro = !!(window.payState && window.payState.pro), per = (l && l.per) || base.per, cap = l ? l.limit : (pro ? base.pro : base.free), more = (l && l.paid) || base.pro, morePer = (l && l.paidPer) || base.proPer || base.per;
           const back = per === 'day' ? 'They come back tomorrow' : per === 'week' ? 'They come back on Monday' : 'They come back on the 1st';
           const when = per === 'day' ? 'for today' : 'for this ' + per;
-          if (key === 'chat_deep') return pro ? `You have used your ${cap} deep answers for today. ${back}. You can still get a normal answer.` : 'Deep answers come with Stittch Pro. Turn Deep off for a normal answer.';
-          const thing = key === 'ai_generate' ? 'uploads into questions' : key === 'ai_grade' ? 'AI-marked answers' : 'questions';
-          return `You have used your ${cap} ${thing} ${when}. ${back}` + (pro ? '.' : `, or get Stittch Pro for ${more} a ${per}.`);
+          if (key === 'chat_deep') return pro ? `You have used your ${cap} deep answers ${when}. ${back}. You can still get a normal answer.` : 'Deep answers come with Stittch Pro. Turn Deep off for a normal answer.';
+          if (key === 'photo') return `You have used your free photo ${when}. You can still type your question, or get Stittch Pro and send a photo with any question.`;
+          const thing = key === 'overview' ? 'audio and video lessons' : key === 'ai_generate' ? 'uploads into questions' : key === 'ai_grade' ? 'AI-marked answers' : 'questions';
+          return `You have used your ${cap} ${thing} ${when}. ${back}` + (pro ? '.' : `, or get Stittch Pro for ${more} a ${morePer}.`);
         }
         // Free accounts are offered the plans; people on Pro only see the message.
         let aiLimitOfferAt = 0;
@@ -265,10 +266,11 @@ let studyFabMenuOpen = false;
           return err;
         }
 
-        // A limit is used up (ai-proxy / tutor-media answer 402 {code:'low_tokens', action}): say so, and show free accounts the plans.
+        // A limit is used up (ai-proxy / tutor-media answer 402 {code:'low_tokens', action, feature}): say so, and show free accounts the plans.
         function stitchLowTokens(data){
-          const a = data && data.action;
-          const key = a === 'chat_deep' || a === 'ai_generate' || a === 'ai_grade' ? a : 'chat';
+          // feature = the counter that is empty. A photo question can stop on the photo or on the question itself
+          const a = data && (data.feature || data.action);
+          const key = ['chat_deep', 'overview', 'photo', 'ai_generate', 'ai_grade'].indexOf(a) >= 0 ? a : 'chat';
           const e = new Error(aiLimitText(key));
           e.lowTokens = true;
           aiLimitOffer(key);
@@ -280,7 +282,7 @@ let studyFabMenuOpen = false;
         window.stitchLowTokens = stitchLowTokens;
 
         // Festus voice and video (Supabase function tutor-media): audio_overview, video_overview, talk.
-        // Each one counts as a question to Festus on the server; overviews are saved to tutor_overviews.
+        // Talking counts as questions to Festus. Overviews have a counter of their own and are saved to tutor_overviews.
         async function callTutorMedia(payload){
           checkAiRateLimit();
           try {
@@ -1495,10 +1497,8 @@ let studyFabMenuOpen = false;
         // Free accounts that reach a limit: say which one, with the way to get more
         function openProSheet(feature){
           const why = {
-            mock_test: 'You have used this week\'s 3 free mock tests.',
             ai_grade: 'You have used this week\'s free AI marking.',
-            arena: 'You have used this week\'s 2 free Challenge Arena games.',
-            ai_generate: 'You have used this month\'s 3 free uploads into questions.'
+            ai_generate: 'You have used this month\'s free uploads into questions.'
           }[feature] || 'You have reached the free limit.';
-          openAppConfirmModal('Get more with Stittch Pro?', why + ' Stittch Pro gives you about ten times more.', 'See plans', () => openPayments('buy'));
+          openAppConfirmModal('Get more with Stittch Pro?', why + ' Stittch Pro gives you more.', 'See plans', () => openPayments('buy'));
         }

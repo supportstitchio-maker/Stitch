@@ -16,13 +16,16 @@
   ];
   PLANS.forEach(function(p){ p.price = PRO_PLANS[p.id].price; });
   // What the plans page shows. The real limits come from the server (feature_limits); these numbers are only the fallback.
+  // 999 or more = no limit. proPer = Pro counts over a different time than free.
   var LIMITS = [
-    { k: 'chat',        label: 'Ask Festus',           free: 5, pro: 40, per: 'day' },
-    { k: 'chat_deep',   label: 'Deep answers',           free: 0, pro: 2,  per: 'day' },
-    { k: 'ai_generate', label: 'Uploads into questions', free: 3, pro: 30, per: 'month' },
-    { k: 'mock_test',   label: 'Mock tests',             free: 3, pro: 30, per: 'week' },
-    { k: 'ai_grade',    label: 'AI-marked answers',      free: 3, pro: 30, per: 'week' },
-    { k: 'arena',       label: 'Challenge Arena',        free: 2, pro: 20, per: 'week' }
+    { k: 'chat',        label: 'Ask Festus',                 free: 10,  pro: 40,  per: 'day' },
+    { k: 'overview',    label: 'Audio and video lessons',    free: 3,   pro: 3,   per: 'week', proPer: 'day' },
+    { k: 'photo',       label: 'Questions with a photo',     free: 1,   pro: 40,  per: 'day' },
+    { k: 'ai_generate', label: 'Uploads into questions',     free: 10,  pro: 30,  per: 'month' },
+    { k: 'ai_grade',    label: 'AI-marked answers',          free: 5,   pro: 30,  per: 'week' },
+    { k: 'chat_deep',   label: 'Deep answers',               free: 0,   pro: 10,  per: 'month' },
+    { k: 'mock_test',   label: 'Mock tests',                 free: 999, pro: 999, per: 'week' },
+    { k: 'arena',       label: 'Challenge Arena',            free: 999, pro: 999, per: 'week' }
   ];
   var CEDI = '\u20b5';
   var S = {
@@ -103,7 +106,7 @@
   window.payLimit = function(k){
     var f = S.loaded && !S.missing && S.features[k], base = LIMITS.filter(function(x){ return x.k === k; })[0];
     if (!f || new Date(S.at || 0).toDateString() !== new Date().toDateString()) return null;
-    return { used: f.used, limit: f.limit, left: Math.max(0, f.limit - f.used), per: f.period, pro: S.pro, free: f.free, paid: f.pro, label: base ? base.label : k };
+    return { used: f.used, limit: f.limit, left: Math.max(0, f.limit - f.used), per: f.period, pro: S.pro, free: f.free, paid: f.pro, paidPer: f.proPer || (base && base.proPer) || f.period, noLimit: f.limit >= 999, label: base ? base.label : k };
   };
 
   // Referral links are retired: drop any code an old link left behind

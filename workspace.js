@@ -1739,10 +1739,10 @@
   /* Free accounts do not have deep answers: offer Stittch Pro instead of switching it on */
   function deepOK(){
     var l = payLimit('chat_deep'); if (!l || l.left > 0) return true;
-    if (l.pro) toast('No deep answers left today', aiLimitText('chat_deep')); else openAppConfirmModal('Get deep answers with Stittch Pro?', 'A deep answer is thought through more, for hard maths and proofs. Pro gives you ' + l.paid + ' a day.', 'See plans', function(){ openPayments('buy'); });
+    if (l.pro) toast('No deep answers left this month', aiLimitText('chat_deep')); else openAppConfirmModal('Get deep answers with Stittch Pro?', 'A deep answer is thought through more, for hard maths and proofs. Pro gives you ' + l.paid + ' a month.', 'See plans', function(){ openPayments('buy'); });
     return false;
   }
-  function deepLeft(){ var l = payLimit('chat_deep'); return l ? 'You have ' + l.left + ' left today.' : ''; }
+  function deepLeft(){ var l = payLimit('chat_deep'); return l ? 'You have ' + l.left + ' left this month.' : ''; }
   window.wsDeep = function(){ if (!T.deep && !deepOK()) return; T.deep = !T.deep; updateDeep(); };
 
   /* ----- What is left of each limit (the server keeps the count) ----- */
@@ -1751,10 +1751,11 @@
     var on = { day: ' today', week: ' this week', month: ' this month' };
     var rows = (window.PAY_LIMITS || []).map(function(x){
       var l = payLimit(x.k), none = l && !l.limit;
-      return '<div class="ws-prow"><div class="tx"><b>' + x.label + '</b><small>' + (none ? 'With Stittch Pro' : (l ? l.limit : x.free) + ' a ' + x.per) + '</small></div>' + costPill(none ? 'Pro' : l ? l.left + ' left' + on[x.per] : x.free + ' a ' + x.per) + '</div>';
+      var open = l ? l.noLimit : x.free >= 999, per = l ? l.per : x.per; if (x.k === 'photo' && l && l.pro) return '';   /* on Pro a photo is just a question */
+      return '<div class="ws-prow"><div class="tx"><b>' + x.label + '</b><small>' + (open ? 'As many as you like' : none ? 'With Stittch Pro' : (l ? l.limit : x.free) + ' a ' + per) + '</small></div>' + costPill(open ? 'No limit' : none ? 'Pro' : l ? l.left + ' left' + on[per] : x.free + ' a ' + per) + '</div>';
     }).join('');
     sheet('<div class="ws-ptitle">Your limits</div>' + rows +
-      '<p class="ws-pnote">Photos, voice replies, summaries, audio overviews and video lessons each count as one question. A very long chat or a very big upload can count as more than one.</p>');
+      '<p class="ws-pnote">Photos, voice replies and summaries each count as one question. A very long chat can count as more than one. Audio and video lessons have their own count.</p>');
   };
 
   window.wsDropChip = function(id){ T.chips = T.chips.filter(function(k){ return k !== id; }); updateChips(); };
@@ -3795,7 +3796,7 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
       '<div class="ov-comp" id="ov-comp"><textarea id="ov-in" class="bg-transparent" rows="1" placeholder="' + (OV.kind === 'video' ? 'Ask while you watch...' : 'Ask while you listen...') + '" oninput="ovGrow()" onkeydown="ovKey(event)"></textarea><button class="ov-mainb" id="ov-main" data-mode="mic" onclick="ovMain()" aria-label="Voice">' + I('mic', 22) + '</button></div>';
     document.body.appendChild(d); fsPush();
   }
-  /* Audio overview and Video lesson are written by the Supabase function tutor-media (each counts as a question,
+  /* Audio overview and Video lesson are written by the Supabase function tutor-media (they have their own count,
      saved to tutor_overviews). Its answer is turned into the shapes this player already uses. */
   var OV_STYLE = { simple: 'simple', steps: 'friendly', exam: 'exam' };
   function ovFromServer(kind, o){
