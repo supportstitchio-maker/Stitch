@@ -98,7 +98,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             </div>
             <div class="p-5" id="jobs-content">${jobsContent()}</div>`;
           stickBarsStack(['career-titlebar','career-searchbar','career-filterbar']);
-          setupCareerTitlebarHide();
           if (prevCareerScrollTop) {
             const restoredScreenEl = document.getElementById('screen');
             if (restoredScreenEl) {
@@ -2319,7 +2318,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             else { clearTimeout(jobRefreshTimer); jobRefreshTimer = setTimeout(() => loadOpportunitiesRemote(), 400); }
           };
           try {
-            opportunitiesChannel = sb.channel('opportunities-live')
+            const oppCh = opportunitiesChannel = sb.channel('opportunities-live')
               .on('postgres_changes', { event: '*', schema: 'public', table: OPPORTUNITIES_TABLE }, onChange)
               .on('postgres_changes', { event: '*', schema: 'public', table: APPLICATIONS_TABLE }, onChange)
               // Direct "I just posted/edited this" message from the poster's device, so everyone else
@@ -2329,11 +2328,13 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
                 if (id) queueJobRefresh(id);
               })
               .subscribe((status) => {
+                // Closing a channel fires CLOSED again: ignore anything from one we already let go, or it loops forever
+                if (oppCh !== opportunitiesChannel) return;
                 if (status === 'SUBSCRIBED') { oppRealtimeRetryMs = 3000; syncOpportunityIds(); return; }
                 if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
                   // Connection dropped: rebuild it and catch up on anything missed
-                  try { sb.removeChannel(opportunitiesChannel); } catch (e) {}
                   opportunitiesChannel = null;
+                  setTimeout(() => { try { Promise.resolve(sb.removeChannel(oppCh)).catch(() => {}); } catch (e) {} }, 0);
                   const wait = oppRealtimeRetryMs; oppRealtimeRetryMs = Math.min(oppRealtimeRetryMs * 2, 30000);
                   setTimeout(() => { subscribeToOpportunitiesRealtime(); }, wait);
                 }

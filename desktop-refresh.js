@@ -190,13 +190,15 @@
     document.querySelectorAll('#jobs-content .mr-job').forEach(function(r){ r.classList.toggle('sel', on && r.getAttribute('onclick').indexOf("'" + activeJobId + "'") > -1); });
   }
 
-  // Listing title: always one line. Shrink to fit before cutting anything off
+  // Listing title: one line when it fits (a little smaller if needed). A longer one breaks onto the next line so the whole name shows
   function fit(){
     if (!D()) return;
     document.querySelectorAll('#overlay .op-pg .op-title').forEach(function(t){
       var key = t.textContent + t.clientWidth; if (t.closest('.op-apply') || t.__dfit === key) return;
-      var s = 28; t.style.setProperty('font-size', s + 'px', 'important');
-      while (t.scrollWidth > t.clientWidth && s > 17) { s -= .5; t.style.setProperty('font-size', s + 'px', 'important'); }
+      var s = 28; t.style.setProperty('white-space', 'nowrap', 'important'); t.style.setProperty('font-size', s + 'px', 'important');
+      while (t.scrollWidth > t.clientWidth && s > 24) { s -= .5; t.style.setProperty('font-size', s + 'px', 'important'); }
+      if (t.scrollWidth > t.clientWidth) t.style.setProperty('font-size', '28px', 'important');
+      t.style.setProperty('white-space', 'normal', 'important'); t.style.setProperty('overflow-wrap', 'anywhere', 'important'); // free to break, even if the page gets narrower later
       t.__dfit = key;
     });
   }

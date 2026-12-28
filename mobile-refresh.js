@@ -382,13 +382,15 @@
     return old().replace('<div class="nc-title">New collaboration</div>', '<div class="nc-title">Select people</div>').replace('<div class="nc-label">Contacts</div>', '<div class="nc-label">Your network</div>').replace('>Next (' + n + ')<', '>Next, ' + n + ' selected<');
   });
 
-  // Listing title: always one line. Shrink to fit before cutting anything off
+  // Listing title: one line when it fits (a little smaller if needed). A longer one breaks onto the next line so the whole name shows
   function fitTitles(){
     if (!M()) return;
     document.querySelectorAll('#overlay .op-pg .op-title').forEach(function(t){
       if (t.closest('.op-apply') || t.__fit === t.textContent + t.clientWidth) return;
-      var s = 21; t.style.setProperty('font-size', s + 'px', 'important');
-      while (t.scrollWidth > t.clientWidth && s > 14) { s -= .5; t.style.setProperty('font-size', s + 'px', 'important'); }
+      var s = 21; t.style.setProperty('white-space', 'nowrap', 'important'); t.style.setProperty('font-size', s + 'px', 'important');
+      while (t.scrollWidth > t.clientWidth && s > 18) { s -= .5; t.style.setProperty('font-size', s + 'px', 'important'); }
+      if (t.scrollWidth > t.clientWidth) t.style.setProperty('font-size', '21px', 'important');
+      t.style.setProperty('white-space', 'normal', 'important'); t.style.setProperty('overflow-wrap', 'anywhere', 'important'); // free to break, even if the page gets narrower later
       t.__fit = t.textContent + t.clientWidth;
     });
     document.querySelectorAll('#overlay h1:has(+ .cx-upd)').forEach(function(t){
