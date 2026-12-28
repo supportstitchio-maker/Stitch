@@ -5647,6 +5647,15 @@
           } catch (e) { return false; }
         }
 
+        // Only the total for each post, never who viewed it. If the totals can't be read, the numbers already on screen are kept.
+        async function loadPostViewCounts(sb, ids){
+          try {
+            const { data, error } = await sb.rpc('post_view_counts', { p_ids: ids });
+            if (!error && data) return { data };
+          } catch (e) {}
+          return { data: null };
+        }
+
         async function loadPostInteractions(){
           const sb = getSupabaseClient();
           if (!sb || !feedPosts.length) return;
@@ -5660,7 +5669,7 @@
                 ? sb.from(POST_SAVES_TABLE).select('post_id').in('post_id', ids).eq('user_id', myId)
                 : Promise.resolve({ data: [] }),
               sb.from(POST_COMMENTS_TABLE).select('id,post_id,parent_id,user_id,author_name,text,created_at').in('post_id', ids).order('created_at', { ascending: true }),
-              sb.from(POST_VIEWS_TABLE).select('post_id').in('post_id', ids),
+              loadPostViewCounts(sb, ids),
               sb.from(POST_SHARES_TABLE).select('post_id').in('post_id', ids),
             ]);
 
@@ -5705,7 +5714,7 @@
                 myReaction: mine ? mine.reaction : null,
               });
             });
-            (viewsRes.data || []).forEach(r => { viewsByPost[r.post_id] = (viewsByPost[r.post_id] || 0) + 1; });
+            (viewsRes.data || []).forEach(r => { viewsByPost[r.post_id] = Number(r.views) || 0; });
             (sharesRes.data || []).forEach(r => { sharesByPost[r.post_id] = (sharesByPost[r.post_id] || 0) + 1; });
 
             feedPosts.forEach(post => {
@@ -5720,7 +5729,7 @@
               post.saved = savedSet.has(pid);
               post.commentsList = remoteComments;
               post.comments = remoteComments.length;
-              post.views = viewsByPost[pid] || 0;
+              if (viewsRes.data) post.views = viewsByPost[pid] || 0;
               post.shares = sharesByPost[pid] || 0;
             });
             rankFeedPosts();

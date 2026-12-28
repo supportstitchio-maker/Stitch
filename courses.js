@@ -1663,11 +1663,13 @@ try {
         }
 
         let newCourseStep = 1;
+        // A course needs something for students to see first: a welcome video, or a cover picture
+        function courseDraftHasFace(d){ return !!(d.welcomeVideo && d.welcomeVideo.url) || courseIsRealCover(d.photo); }
         function courseCreateStepError(step){
           const d = newCourseDraft;
           if (step === 1) {
             if (d.welcomeVideo && d.welcomeVideo.uploading) return 'Your welcome video is still uploading. Please wait a moment.';
-            if (!d.welcomeVideo || !d.welcomeVideo.url) { window.__courseWelcomeErr = true; return 'Please add a welcome video to continue. Students see it first.'; }
+            if (!courseDraftHasFace(d)) { window.__courseWelcomeErr = true; return 'Please add a cover picture or a welcome video to continue. Students see it first.'; }
             if (!d.title.trim()) return 'Please add a course title.';
             if (d.price !== '' && d.price !== undefined && !(parseFloat(d.price) >= 0)) return 'Enter a valid price, or leave it empty for a free course.';
           }
@@ -1715,9 +1717,13 @@ try {
           newCourseDraft.welcomeVideo = null;
           rerenderNewCourseOverlay();
         }
-        function courseWelcomeVideoBlockHTML(c){
+        function courseWelcomeVideoBlockHTML(c, noCover){
           const wv = c && c.welcomeVideo;
-          if (!wv || !wv.url) return '';
+          if (!wv || !wv.url) {
+            const cov = c ? courseCoverOf(c) : '';   // no welcome video: the cover picture takes its place
+            if (!cov || noCover) return '';
+            return `<div class="rounded-3xl overflow-hidden mb-4" style="aspect-ratio:16/9;width:100%;max-height:360px;background:#f2f4f7;"><img src="${escapeHtml(cov)}" alt="" class="w-full h-full object-cover" onerror="this.parentNode.remove()"></div>`;
+          }
           return `<div class="rounded-3xl overflow-hidden bg-black mb-4" style="aspect-ratio:16/9;"><video src="${escapeHtml(wv.url)}#t=1" data-thumb="1" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video></div>`;
         }
 
@@ -1858,14 +1864,53 @@ try {
           try { if (window.haptic) window.haptic('light'); } catch (e) {}
           rerenderNewCourseOverlay();
         }
-        function clearCourseCover(){ newCourseDraft.photo = null; rerenderNewCourseOverlay(); }
+        function clearCourseCover(){ newCourseDraft.photo = null; delete newCourseDraft.coverMade; rerenderNewCourseOverlay(); }
+
+        // A cover made from the course title: ground colour, letter colour, name. Drawn as a real picture, so it shows everywhere.
+        const COURSE_COVER_COLS = [['#1e90ff', '#ffffff', 'Blue'], ['#0a2540', '#ffffff', 'Navy'], ['#dcebff', '#0a2540', 'Pale blue'], ['#ffc24b', '#0a2540', 'Yellow'], ['#ff7a59', '#0a2540', 'Coral']];
+        async function makeCourseTitleCover(i){
+          const title = (newCourseDraft.title || '').trim();
+          if (!title) { openAppAlertModal('Write the course title first, then pick a colour.'); return; }
+          try { if (window.haptic) window.haptic('light'); } catch (e) {}
+          try { await document.fonts.load('400 80px Gendy'); } catch (e) {}
+          const W = 960, H = 540, P = 64, cv = document.createElement('canvas'), g = cv.getContext('2d'), col = COURSE_COVER_COLS[i] || COURSE_COVER_COLS[0];
+          cv.width = W; cv.height = H; g.fillStyle = col[0]; g.fillRect(0, 0, W, H);
+          g.fillStyle = col[1]; g.textBaseline = 'alphabetic';
+          const TW = 640;   // the title stays in the left two thirds
+          let size = 68, lines = [];
+          for (; size >= 36; size -= 4) {
+            g.font = '400 ' + size + 'px Gendy, Montserrat, sans-serif'; lines = [];
+            let cur = '', wide = false;
+            title.split(/\s+/).forEach(w => { const t = cur ? cur + ' ' + w : w; if (g.measureText(w).width > TW) wide = true; if (g.measureText(t).width > TW && cur) { lines.push(cur); cur = w; } else cur = t; });
+            lines.push(cur);
+            const L = lines.length, before = L > 1 ? lines[L - 2].split(' ') : [];   // no tiny word left alone on the last line
+            if (L > 1 && lines[L - 1].length < 4 && before.length > 1) { lines[L - 1] = before.pop() + ' ' + lines[L - 1]; lines[L - 2] = before.join(' '); }
+            if (!wide && lines.length * size * 1.14 <= H - P * 2 - 40 && lines.length <= (size > 48 ? 3 : 4)) break;
+          }
+          const lh = size * 1.14, y0 = H - P - (lines.length - 1) * lh - size * .12;
+          // the one standard pattern: thin lines that run together and open out like threads, kept off the title
+          g.save(); { const top = y0 - size, right = P + Math.max(...lines.map(t => g.measureText(t).width)) + 26; g.beginPath(); g.rect(0, 0, W, top - 14); g.rect(right, top - 14, W, H); g.clip(); }
+          g.strokeStyle = col[1]; g.globalAlpha = i === 1 ? .34 : i === 0 ? .42 : .26; g.lineWidth = 2.5; g.lineCap = 'round';
+          for (let n = 0; n < 22; n++) {
+            const k = n / 21;
+            g.beginPath(); g.moveTo(350 + k * 330, -10);
+            g.bezierCurveTo(500 + k * 150, 170 - k * 60, 720 + k * 20, 60 + k * 90, 770 + k * 30, 200 + k * 26);
+            g.bezierCurveTo(815 + k * 45, 330 - k * 50, 880 - k * 10, 470 - k * 190, W + 10, 560 - k * 420);
+            g.stroke();
+          }
+          g.restore();
+          g.fillStyle = col[1];
+          lines.forEach((t, n) => g.fillText(t, P, y0 + n * lh, W - P * 2));
+          newCourseDraft.photo = cv.toDataURL('image/jpeg', .88); newCourseDraft.coverMade = i;
+          rerenderNewCourseOverlay();
+        }
 
         function handleCoursePhotoSelected(e){
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           const reader = new FileReader();
           reader.onload = function(ev){
-            const done = function(u){ newCourseDraft.photo = u; window.__courseCoverErr = false; rerenderNewCourseOverlay(); };
+            const done = function(u){ newCourseDraft.photo = u; delete newCourseDraft.coverMade; window.__courseCoverErr = false; rerenderNewCourseOverlay(); };
             if (typeof compressImageDataUrl === 'function') compressImageDataUrl(ev.target.result, 1280, 0.82).then(done).catch(function(){ done(ev.target.result); });
             else done(ev.target.result);
           };
@@ -2554,7 +2599,7 @@ try {
                   ${[[String((c.modules || []).length), 'Modules'], [String(total), 'Parts'], [coursePriceLabel(c), 'Price'], [String(c.enrolledCount || 0), 'Enrolled']].map(([v, l]) => `<div class="flex-1 rounded-2xl bg-gray-50 border border-gray-100 py-2.5 text-center"><div class="font-bold text-sm" style="color:${NAVY};">${escapeHtml(v)}</div><div class="text-[10.5px] text-gray-400">${l}</div></div>`).join('')}
                 </div>
                 ${!canManageCourse(c) ? `<button onclick="openReportClass('course','${escapeForJsAttr(c.id)}','${escapeForJsAttr(c.title)}')" class="text-[11px] font-semibold text-gray-400 mb-3 inline-flex items-center gap-1">${Icon('flag','w-3 h-3')} Report this course</button>` : ''}
-                ${courseWelcomeVideoBlockHTML(c)}
+                ${courseWelcomeVideoBlockHTML(c, true)}
                 <div class="text-sm text-gray-600 leading-relaxed mb-4">${renderRichText(c.description)}</div>
 
                 ${courseLiveSectionHTML(c)}
@@ -2683,8 +2728,13 @@ try {
                 <div class="relative overflow-hidden flex-shrink-0 bg-black" style="width:64px;height:44px;border-radius:12px;"><video src="${escapeHtml(c.welcomeVideo.url)}#t=0.1" class="w-full h-full object-cover" muted playsinline preload="metadata" style="pointer-events:none;"></video></div>
                 <span class="grow"><b>Welcome video</b><small>Shown to everyone</small></span>
                 <button onclick="openEditCourse('${c.id}')" style="font-size:13px;font-weight:700;color:#1E90FF;flex-shrink:0;">Replace</button>
+              </div>` : courseCoverOf(c) ? `
+              <div class="cx-lrow cx-t-blue" style="margin-bottom:12px;">
+                <div class="relative overflow-hidden flex-shrink-0" style="width:64px;height:44px;border-radius:12px;"><img src="${escapeHtml(courseCoverOf(c))}" alt="" class="w-full h-full object-cover"></div>
+                <span class="grow"><b>Cover picture</b><small>Shown to everyone</small></span>
+                <button onclick="openEditCourse('${c.id}')" style="font-size:13px;font-weight:700;color:#1E90FF;flex-shrink:0;">Change</button>
               </div>` : `
-              <button onclick="openEditCourse('${c.id}')" class="cx-note cx-t-amber" style="width:100%;margin-bottom:12px;align-items:center;justify-content:center;font-weight:700;">${cxIcon('video', 18)} Add a welcome video (required)</button>`;
+              <button onclick="openEditCourse('${c.id}')" class="cx-note cx-t-amber" style="width:100%;margin-bottom:12px;align-items:center;justify-content:center;font-weight:700;">${cxIcon('image', 18)} Add a cover picture or welcome video</button>`;
             const mods = (c.modules || []).map((m, mi) => {
               const st = A.modules[mi] || { pct: 0 };
               const n = (m.items || []).length;
@@ -2919,7 +2969,7 @@ try {
             // The path: lessons as squircles down a winding trail of paw prints (blue behind you, grey ahead)
             const streak = coursePawStreak(items), grade = courseGradeOf(c);
             body = `
-              ${c.welcomeVideo && c.welcomeVideo.url ? courseWelcomeVideoBlockHTML(c) : ''}
+              ${courseWelcomeVideoBlockHTML(c)}
               ${c.description ? `<div class="cxp-desc">${renderRichText(c.description)}</div>` : ''}
               ${groups.length ? coursePawPathHTML(c, next, groups) : `<div class="cx-empty">No lessons have been added to this course yet.</div>`}`;
           }
@@ -2996,7 +3046,7 @@ try {
           const mods = c.modules || [];
           const tab = (courseDetailTab === 'syllabus' || courseDetailTab === 'resources') ? courseDetailTab : 'overview';
           const tint = cxCoverTint(c);
-          const photo = courseCoverOf(c);
+          const photo = (c.welcomeVideo && c.welcomeVideo.url) ? courseCoverOf(c) : '';   // without a video the cover has its own place below, so the title is not written over it
           const totMin = courseAllItems(c).reduce((n, it) => n + courseItemMinutes(it), 0);
           const stats = [[String(mods.length), mods.length === 1 ? 'Module' : 'Modules', 'purple'], [totMin ? courseMinutesLabel(totMin) : String(total), totMin ? 'Total' : 'Parts', 'blue'], [String(c.enrolledCount || 0), 'Enrolled', 'green']];
           const learnPts = (c.learn || []).filter(Boolean);
@@ -4749,7 +4799,7 @@ try {
                 ${(item.type === 'video' || item.type === 'audio' || item.type === 'image' || item.type === 'document') && item.description ? `
                   <div style="font-size:14.5px;line-height:1.65;color:var(--cx-sub);margin-bottom:18px;">${renderRichText(item.description)}</div>` : ''}
                 ${(item.type === 'reading' || item.type === 'assignment' || item.type === 'project') ? `
-                  <div style="font-size:14.5px;line-height:1.65;color:var(--cx-sub);margin-bottom:18px;">${item.description ? renderRichText(item.description) : 'No additional content was added for this item yet.'}</div>` : ''}
+                  <div class="cx-read" style="font-size:16px;line-height:1.65;color:var(--cx-sub);margin-bottom:18px;max-width:700px;">${item.description ? renderRichText(item.description) : 'No additional content was added for this item yet.'}</div>` : ''}
                 ${isQuiz ? courseQuizFormHTML(item) : ''}
                 ${!isQuiz ? courseLessonQueueHTML(course, item) : ''}
               </div>
@@ -5170,7 +5220,7 @@ try {
           const d = newCourseDraft;
           if (!d.title.trim()) { openAppAlertModal('Please add a course title.'); return; }
           if (d.welcomeVideo && d.welcomeVideo.uploading) { openAppAlertModal('Your welcome video is still uploading. Please wait a moment.'); return; }
-          if (!d.welcomeVideo || !d.welcomeVideo.url) { window.__courseWelcomeErr = true; rerenderNewCourseOverlay(); openAppAlertModal('Please add a welcome video to continue. Students see it first.'); return; }
+          if (!courseDraftHasFace(d)) { window.__courseWelcomeErr = true; rerenderNewCourseOverlay(); openAppAlertModal('Please add a cover picture or a welcome video to continue. Students see it first.'); return; }
           if (d.price !== '' && d.price !== undefined && !(parseFloat(d.price) >= 0)) { openAppAlertModal('Enter a valid price, or leave it empty for a free course.'); return; }
           if (!d.modules.length || !d.modules.some(m => m.items.length)) { openAppAlertModal('Add at least one module with at least one item.'); return; }
           if (newCourseEditingId) {
@@ -5746,15 +5796,37 @@ try {
           } catch (e) { console.warn('Course sync threw an error:', e); return false; }
         }
 
+        // Stittch Academy's own reading courses: their lessons, quizzes and covers are in course-library.js, so the database
+        // only keeps a short row for each (who enrolled, how far they are). The row stays marked as archived so a copy of
+        // the app without that file does not list an empty course. Once a course is edited in the app, its full copy is saved
+        // in the row and that copy is used instead.
+        let courseLibraryLoading = null;
+        function courseLibraryReady(){
+          if (window.STITTCH_LIBRARY) return Promise.resolve();
+          if (!courseLibraryLoading) courseLibraryLoading = new Promise(done => {
+            const e = document.createElement('script'); e.src = 'course-library.js?v=20261228k1'; e.async = true;
+            e.onload = () => done(); e.onerror = () => { courseLibraryLoading = null; e.remove(); done(); };
+            document.head.appendChild(e);
+          });
+          return courseLibraryLoading;
+        }
+        function courseFromRow(row){
+          const d = row && row.data;
+          if (!d || typeof d !== 'object') return null;
+          const lib = d.lib && !(d.modules || []).length && window.STITTCH_LIBRARY && window.STITTCH_LIBRARY[d.lib];
+          return Object.assign({}, lib || {}, d, lib ? { archived: false, modules: JSON.parse(JSON.stringify(lib.modules)) } : { modules: d.modules || [] }, { id: row.id, createdBy: row.created_by || null });
+        }
+
         async function loadCoursesRemote(){
           const sb = getSupabaseClient();
           if (!sb) return;
           try {
             const { data, error } = await sb.from(COURSES_TABLE).select('*');
+            if (!error && (data || []).some(r => r.data && r.data.lib && !(r.data.modules || []).length)) await courseLibraryReady();
             if (error) { console.warn('Loading courses from Supabase failed (see courses table SQL comment above):', error); return; }
             if (!data) return;
             allCourses = data
-              .map(row => (row.data && typeof row.data === 'object') ? Object.assign({}, row.data, { id: row.id, createdBy: row.created_by || null }) : null)
+              .map(courseFromRow)
               .filter(Boolean);
           } catch (e) { console.warn('Loading courses threw an error:', e); }
         }
@@ -5798,7 +5870,7 @@ try {
           if (payload.eventType === 'DELETE') {
             allCourses = allCourses.filter(c => c.id !== row.id);
           } else {
-            const incoming = (row.data && typeof row.data === 'object') ? Object.assign({}, row.data, { id: row.id, createdBy: row.created_by || null }) : null;
+            const incoming = courseFromRow(row);
             if (!incoming) return;
             const idx = allCourses.findIndex(c => c.id === row.id);
             if (idx === -1) allCourses.unshift(incoming); else allCourses[idx] = incoming;
@@ -5907,19 +5979,21 @@ try {
               ${step === 1 ? `
               ${(() => {
                 const ph = courseIsRealCover(d.photo) ? d.photo : '';
-                return '<div class="mb-4"><label class="text-xs font-bold uppercase tracking-wide mb-1 block" style="color:#9ca3af;">Course cover photo <span style="text-transform:none;font-weight:500;">(optional)</span></label>' +
-                  '<div class="relative rounded-2xl overflow-hidden mb-3" style="height:128px;' + (ph ? '' : 'border:1.5px dashed #d1d5db;background:rgba(10,37,64,.03);') + '">' +
+                return '<div class="mb-4"><label class="text-xs font-bold uppercase tracking-wide mb-1 block" style="color:#9ca3af;">Course cover picture</label>' +
+                  '<div class="relative rounded-2xl overflow-hidden mb-3" style="' + (ph ? 'aspect-ratio:16/9;max-width:400px;' : 'height:128px;border:1.5px dashed #d1d5db;background:rgba(10,37,64,.03);') + '">' +
                   (ph ? '<img src="' + ph + '" class="w-full h-full object-cover" alt=""><button type="button" onclick="clearCourseCover()" aria-label="Remove" class="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center text-white" style="background:rgba(0,0,0,0.5);font-size:16px;line-height:1;">&times;</button>'
-                      : '<div class="w-full h-full flex items-center justify-center text-center px-6" style="font-size:13px;font-weight:600;color:#9ca3af;">No photo? Your course shows as a clean white card.</div>') +
-                  '</div><button type="button" onclick="triggerCoursePhotoUpload()" class="flex items-center justify-center gap-2 w-full" style="height:42px;border-radius:21px;font-size:14px;font-weight:700;color:#0a2540;background:rgba(10,37,64,.06);">' +
-                  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>' + (ph ? 'Change picture' : 'Upload a picture') + '</button></div>';
+                      : '<div class="w-full h-full flex items-center justify-center text-center px-6" style="font-size:13px;font-weight:600;color:#9ca3af;">Students see this first when there is no welcome video.</div>') +
+                  '</div><button type="button" onclick="triggerCoursePhotoUpload()" class="flex items-center justify-center gap-2 w-full" style="height:42px;border-radius:21px;font-size:14px;font-weight:700;color:var(--cx-fg,#0a2540);background:var(--cx-field,rgba(10,37,64,.06));">' +
+                  '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>' + (ph ? 'Change picture' : 'Upload a picture') + '</button>' +
+                  '<div style="font-size:13px;color:#6b7280;margin:14px 0 8px;">Or let us make one from your title. Pick a colour.</div><div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+                  COURSE_COVER_COLS.map(function(x, i){ return '<button type="button" onclick="makeCourseTitleCover(' + i + ')" aria-label="' + x[2] + ' cover" style="width:44px;height:44px;border-radius:14px;background:' + x[0] + '!important;border:0!important;box-shadow:' + (ph && d.coverMade === i ? '0 0 0 2px #fff,0 0 0 4px #1e90ff' : 'none') + ';"></button>'; }).join('') + '</div>' +
+                  (window.__courseWelcomeErr && !courseDraftHasFace(d) ? '<div class="text-xs" style="margin-top:8px;color:#ef4444;">Add a cover picture here, or a welcome video below.</div>' : '') + '</div>';
               })()}
               ${(() => {
                 const wv = d.welcomeVideo;
-                const err = !!window.__courseWelcomeErr && !(wv && wv.url);
                 return `
                 <div class="mb-4">
-                  <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Welcome video <span style="color:#ef4444;">*</span></label>
+                  <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Welcome video <span style="text-transform:none;font-weight:500;">(optional)</span></label>
                   <input type="file" id="course-welcome-input" accept="video/*" class="hidden" onchange="handleCourseWelcomeSelected(event)">
                   ${wv && wv.url ? `
                     <div class="relative rounded-2xl overflow-hidden bg-black" style="aspect-ratio:16/9;">
@@ -5927,10 +6001,9 @@ try {
                       ${wv.uploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center gap-2 text-white text-xs font-semibold"><span class="cx-btn-spin"></span>Uploading...</div>` : ''}
                       <button onclick="removeCourseWelcomeVideo()" aria-label="Remove welcome video" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">${IconBold('close','w-4 h-4')}</button>
                     </div>` : `
-                    <button onclick="document.getElementById('course-welcome-input').click()" class="w-full flex items-center justify-center gap-2 rounded-2xl py-4 font-semibold text-sm border border-dashed text-gray-500" style="border-color:${err ? '#ef4444' : '#d1d5db'};${err ? 'color:#ef4444;' : ''}">
+                    <button onclick="document.getElementById('course-welcome-input').click()" class="w-full flex items-center justify-center gap-2 rounded-2xl py-4 font-semibold text-sm border border-dashed text-gray-500" style="border-color:#d1d5db;">
                       ${Icon('video','w-4 h-4')} Upload a welcome video
                     </button>`}
-                  ${err ? `<div class="text-xs" style="margin-top:3px;color:#ef4444;">A welcome video is required.</div>` : ''}
                 </div>`;
               })()}
               <div class="mb-4">
@@ -6005,8 +6078,8 @@ try {
                   </div>
                   ${(() => {
                     const checks = [
-                      [!!(d.welcomeVideo && d.welcomeVideo.url), 'Welcome video', 1],
-                      [!!(d.photo && d.title.trim()), 'Cover and title', 1],
+                      [courseDraftHasFace(d), 'Cover picture or welcome video', 1],
+                      [!!d.title.trim(), 'Title', 1],
                       [!!d.description.trim(), 'Description', 2],
                       [parts > 0, 'At least one module with a part', 3],
                     ];
@@ -6589,13 +6662,42 @@ try {
           return s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/__(.+?)__/g, '<u>$1</u>').replace(/\*(.+?)\*/g, '$1');
         }
 
+        // Code in a lesson looks like a picture of a real editor: black in light and dark mode, window buttons, file name, line numbers.
+        // `lines` are already escaped.
+        function codeScreenHTML(lines){
+          const src = lines.join('\n');
+          const kind = /&lt;\/?[a-z!]/i.test(src) ? 'html' : /^\s*[.#@a-z][^=\n]*\{\s*$/m.test(src) ? 'css' : /^=/.test(src.trim()) ? 'xl' : 'py';
+          const file = { html: 'index.html', css: 'style.css', xl: 'Formula bar', py: 'main.py' }[kind];
+          const c = (col, t) => `<span style="color:${col}!important">${t}</span>`;
+          const paint = line => {
+            // one pass, left to right: strings, tags, words, numbers
+            const re = kind === 'html' ? /(&quot;.*?&quot;)|(&lt;[!\/]?[a-z0-9]+|&gt;)|([a-z-]+)(?==)/gi
+              : kind === 'css' ? /(#[0-9a-f]{3,6}\b)|(^\s*[.@#]?[a-z0-9 .-]+(?=\{|\())|([a-z-]+)(?=:)/gi
+              : /(&quot;.*?&quot;)|\b(def|return|if|elif|else|for|in|while|and|or|not|SUM|AVERAGE|MAX|MIN|COUNT|IF|COUNTIF|SUMIF)\b|\b(print|input|int|len|range|sum|append)(?=\()/g;
+            const cols = kind === 'css' ? ['#ce9178', '#d7ba7d', '#9cdcfe'] : ['#ce9178', '#569cd6', kind === 'html' ? '#9cdcfe' : '#dcdcaa'];
+            return line.replace(re, (m, a, b, d) => c(a ? cols[0] : b ? cols[1] : cols[2], m)) || ' ';
+          };
+          const dot = col => `<i style="width:10px;height:10px;border-radius:50%;background:${col}!important;display:block;"></i>`;
+          return `<div class="code-shot" style="margin:10px 0 12px;border-radius:12px;overflow:hidden;background:#0c0c0c!important;border:1px solid #2e2e2e;">
+            <div style="display:flex;align-items:center;gap:7px;height:32px;padding:0 12px;background:#1f1f1f!important;">${dot('#ff5f57')}${dot('#febc2e')}${dot('#28c840')}<span style="margin-left:8px;font:500 12px/1 ui-monospace,Menlo,Consolas,monospace;color:#a8a8a8!important;">${file}</span></div>
+            <div style="overflow-x:auto;padding:12px 14px 13px 0;"><pre style="margin:0;font:500 13.5px/1.65 ui-monospace,Menlo,Consolas,monospace;color:#f0f0f0!important;background:none!important;white-space:pre;display:inline-block;min-width:100%;">${lines.map((l, n) => `<span aria-hidden="true" style="display:inline-block;width:34px;padding-right:12px;text-align:right;color:#6a6a6a!important;user-select:none;-webkit-user-select:none;">${n + 1}</span>${paint(l)}`).join('\n')}</pre></div></div>`;
+        }
         function renderRichText(str){
           if (!str) return '';
           // Bullets are no longer supported: a leading "- " is dropped and the line shows as plain
           // text
-          return escapeHtml(str).split('\n').map(line => {
+          // ``` on its own line opens and closes a block of code (spaces kept); web addresses become links
+          let code = null;
+          const link = t => t.replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" style="color:#1e90ff;font-weight:600;overflow-wrap:anywhere;">${u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>`);
+          return escapeHtml(str).split('\n').map((line, i, all) => {
+            if (line.trim() === '```') {
+              if (code === null) { code = []; return ''; }
+              const out = codeScreenHTML(code);
+              code = null; return out;
+            }
+            if (code !== null) { code.push(line); return i === all.length - 1 ? codeScreenHTML(code) : ''; }
             const plain = line.replace(/^-\s+/, '');
-            return plain.trim() ? `<div>${inlineRichFormat(plain)}</div>` : '<div>&nbsp;</div>';
+            return plain.trim() ? `<div>${/https?:\/\//.test(plain) ? link(plain) : inlineRichFormat(plain)}</div>` : '<div>&nbsp;</div>';
           }).join('');
         }
 

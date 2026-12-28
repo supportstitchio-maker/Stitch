@@ -84,7 +84,9 @@
   }
 
   // ---- 4. Public helper: window.track('event', { small: 'props' }) ----
+  var waiting = [];   // events from before PostHog arrived (it is fetched after the app has opened)
   function track(name, props) {
+    if (enabled && !ph) { if (waiting.length < 60) waiting.push([name, props]); return; }
     try { if (ph && typeof ph.capture === 'function') ph.capture(name, props || {}); } catch (e) {}
   }
   window.track = track;
@@ -108,7 +110,7 @@
 
   function afterFetch(url, init, res) {
     try {
-      if (!ph) return;
+      if (!enabled) return;
       var m;
       if ((m = url.match(/\/rest\/v1\/rpc\/([a-z0-9_]+)/i))) {
         var name = m[1];
@@ -266,7 +268,19 @@
   }
 
   // ---- 8. Boot ----
-  init();
+  function loadPosthog() {
+    if (!enabled) return;
+    var e = document.createElement('script'); e.src = 'vendor-posthog.js?v=1435_8'; e.async = true;
+    e.onload = function () {
+      init(); if (!ph) return;
+      try { if (identifiedId) ph.identify(identifiedId); } catch (x) {}
+      waiting.splice(0).forEach(function (w) { track(w[0], w[1]); });
+    };
+    document.head.appendChild(e);
+  }
+  function soon() { setTimeout(loadPosthog, 2500); }
+  if (document.readyState === 'complete') soon(); else window.addEventListener('load', soon);
+
   function boot() { try { installHooks(); installAuth(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

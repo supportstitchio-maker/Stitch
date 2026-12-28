@@ -1037,7 +1037,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         // ---- Collaboration invite link (tap to join) ----
         function buildCollabInviteLink(collabId){
-          const key = convoMeta[collabId] && convoMeta[collabId].inviteKey;
+          const key = (convoMeta[collabId] && convoMeta[collabId].inviteKey) || collabInviteKeys[collabId];
           return window.location.origin + window.location.pathname + '?joinCollab=' + encodeURIComponent(collabId) + (key ? '&k=' + encodeURIComponent(key) : '');
         }
         function shareCollabInviteLink(){
@@ -3742,6 +3742,23 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         const COLLABORATIONS_TABLE = 'collaborations';
         const COLLAB_MEMBERS_TABLE = 'collaboration_members';
 
+        // A new group's invite link needs its secret key straight away. Use the one the database made; if it made none, ask for one.
+        // Never stops the group from being created: without a key the link works as before, and the next sync picks the key up.
+        const collabInviteKeys = {};
+        async function collabFetchInviteKey(id){
+          try {
+            const sb = getSupabaseClient();
+            const { data } = await sb.from(COLLABORATIONS_TABLE).select('invite_key').eq('id', id).maybeSingle();
+            let key = data && data.invite_key;
+            if (!key) {
+              const r = await sb.rpc('reset_collab_invite', { p_collab_id: id });
+              key = !r.error && r.data && r.data.status === 'ok' ? r.data.key : null;
+            }
+            if (key) { collabInviteKeys[id] = key; if (convoMeta[id]) convoMeta[id].inviteKey = key; }
+            return key || null;
+          } catch (e) { return null; }
+        }
+
         async function collabCreateRemote(id, name, photo, memberContacts, description, visibility){
           const sb = getSupabaseClient();
           const myId = await getCurrentUserId();
@@ -3769,6 +3786,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             });
             const { error: mErr } = await sb.from(COLLAB_MEMBERS_TABLE).upsert(rows, { onConflict: 'collab_id,user_id', ignoreDuplicates: true });
             if (mErr) console.warn('Collaboration members did not sync to Supabase:', mErr);
+            await collabFetchInviteKey(id);
             return true;
           } catch (e) { console.warn('Creating collaboration threw an error:', e); return false; }
         }

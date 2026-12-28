@@ -2500,6 +2500,17 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             .filter(j => (!isOpportunityDeadlinePassed(j) || jobKeptAfterDeadline(j)) && !jobCourseGone(j)));
         }
 
+        // Subject headings on the Courses list
+        const COURSE_SUBJECTS = ['Study and career skills', 'Data and computing', 'Mathematics', 'Science and engineering', 'Business and economics', 'Society and law', 'Health and environment', 'Languages and arts'];
+        function courseSubjectOf(c){ return c.subject || (/\becon|account|business|market|financ/i.test(c.title || '') ? 'Business and economics' : ''); }
+        function courseCardSubject(j){ return j.subject || (j.courseId ? courseSubjectOf((allCourses || []).find(c => c.id === j.courseId) || j) : courseSubjectOf(j)); }
+        function courseListBySubject(list){
+          if (list.length < 7) return careerListOrEmpty(list);
+          const rest = list.filter(j => !COURSE_SUBJECTS.includes(courseCardSubject(j)));
+          return (rest.length ? [['More courses', rest]] : []).concat(COURSE_SUBJECTS.map(s => [s, list.filter(j => courseCardSubject(j) === s)])).filter(g => g[1].length)
+            .map(g => `<div class="mr-sec">${escapeHtml(g[0])}</div>${g[1].map(jobCard).join('')}`).join('');
+        }
+
         function courseAsExploreCard(course){
           return {
             id: course.id,
@@ -2515,6 +2526,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             isCatalogCourse: true, 
             colorIndex: course.colorIndex,
             motifIndex: course.motifIndex,
+            subject: courseSubjectOf(course),
           };
         }
 
@@ -2880,8 +2892,8 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         function phoneCoursesHTML(){
           const ids = myCoursesList().map(c => c.id), now = myCurrentCourses();
           const more = exploreCourseCards().filter(j => !ids.includes(j.courseId || j.id));
-          if (!now.length) return careerListOrEmpty(more);
-          return myCourseCardHTML(now[0], ids.length) + (more.length ? `<div class="myc-h"><h2>Find a course</h2></div>` + careerListOrEmpty(more) : '');
+          if (!now.length) return courseListBySubject(more);
+          return myCourseCardHTML(now[0], ids.length) + (more.length ? `<div class="myc-h"><h2>Find a course</h2></div>` + courseListBySubject(more) : '');
         }
         function jobsContent(){
           const q = careerSearchQuery.trim().toLowerCase();
@@ -2899,7 +2911,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           }
           if (jobsSub === 'opportunities') return careerListOrEmpty(jobsData.opportunities.filter(j => !isOpportunityDeadlinePassed(j)));
           if (jobsSub === 'internships') return careerListOrEmpty(jobsData.internships.filter(j => !isOpportunityDeadlinePassed(j)));
-          if (jobsSub === 'courses') return window.innerWidth < 1100 ? phoneCoursesHTML() : careerListOrEmpty(exploreCourseCards());
+          if (jobsSub === 'courses') return window.innerWidth < 1100 ? phoneCoursesHTML() : courseListBySubject(exploreCourseCards());
           if (jobsSub === 'scholarships') {
             const scholarships = jobsData.scholarships.filter(j => !isOpportunityDeadlinePassed(j));
             return careerListOrEmpty(scholarships);
