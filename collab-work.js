@@ -302,7 +302,7 @@
     return api;
   }
   function closeAll(){ pages.slice().forEach(function(p){ p.close(); }); }
-  CW.closeAll = closeAll;
+  CW.closeAll = closeAll; CW.page = page; CW.notify = notify;   // used by collab-home.js
   function loading(p){ p.body.innerHTML = '<div class="cw-empty">Loading...</div>'; }
   function rowHTML(o){
     return '<button class="cw-row' + (o.danger ? ' d' : '') + '"' + (o.id ? ' data-r="' + o.id + '"' : '') + '>' +
@@ -527,6 +527,7 @@
       setTimeout(function(){ groupDocInfo(cid); }, 50);
       return '<div class="mg-sec"><span>Group</span></div><div class="flat-list cp-list mg-rows">' +
         (m.project ? infoRow(ic('star'), 'Project', { text: m.project.length > 26 ? m.project.slice(0, 25) + '...' : m.project }, "CW.showProject('" + cid + "')") : '') +
+        (window.CH ? infoRow(CH.icon, 'Who is doing what', CH.countHTML(cid), "CH.openParts('" + cid + "')") : '') +
         infoRow(ic('doc'), 'Group document', '', "CW.openGroupDoc('" + cid + "')") +
         (m.workId ? infoRow(ic('hand'), 'Submit work', { id: 'cw-gstat', text: '' }, "CW.handInGroup('" + cid + "')") : '') +
         (pm ? infoRow(ic('share'), 'Share to ' + (pm.name || 'the collaboration'), '', "CW.shareGroupWork('" + cid + "')") : '') +
@@ -536,6 +537,7 @@
     setTimeout(function(){ countGroups(cid); }, 60);
     return '<div class="mg-sec"><span>Class</span></div><div class="flat-list cp-list mg-rows">' +
       infoRow(ic('check'), 'Quizzes and assignments', '', "CW.openList('" + cid + "')") +
+      (window.CH ? infoRow(CH.icon, 'Who is doing what', CH.countHTML(cid), "CH.openParts('" + cid + "')") : '') +
       infoRow(people(22), 'Groups', { id: 'cw-gcount', text: '' }, "CW.openGroups('" + cid + "')") +
       infoRow(ic('files'), 'Live files', '', "CW.openLiveFiles('" + cid + "')") +
       infoRow(ic('cal'), 'Scheduled calls', '', "CW.openCalls('" + cid + "')") +

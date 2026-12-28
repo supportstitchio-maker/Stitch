@@ -3564,7 +3564,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           renderPersonProfile();
         }
 
-        // The block icon beside Connect / Message. It always asks first, never a menu. For someone in your network the question
+        // Block, from the three dots. It always asks first. For someone in your network the question
         // also offers to only remove them. Sharing is the QR button at the top.
         function personProfileBlockTap(){
           const p = viewedProfile;
@@ -3574,45 +3574,62 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (p.connected && !blocked) appConfirmExtra('Remove from network instead', removeConnectionWithViewedProfile);
         }
 
-        // ---- LinkedIn-style pill row: Connect/Message/Pending on the left, a round "..." dots
-        // button (Share/Block/Remove) on the right --
-        function personProfileActionRowHTML(p){
-          const pillBase = 'flex-1 flex items-center justify-center gap-1.5 py-2.5 text-sm font-semibold min-w-0';
-          const sq = 'border-radius:18px !important;corner-shape:squircle;';
-          const filled = `color:#fff;background:${ROYAL};${sq}`;
-          const outline = `border:1.5px solid #d1d5db;color:#6b7280;${sq}`;
+        // ---- Message and Call (or Connect, Pending) side by side. Share, Report, Remove and Block are behind the three dots
+        // in the header; the small side panel has no header, so its dots sit at the end of this row --
+        function personProfileDotsHTML(cls){
+          return `<button type="button" id="pp-more-btn" class="${cls}" onclick="togglePersonProfileMenu()" aria-label="More" title="More"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>`;
+        }
+        function personProfileActionRowHTML(p, embed){
+          const b = (label, onclick, on) => `<button type="button" onclick="${onclick}" class="pp-b${on ? ' on' : ''}">${label}</button>`;
           let pills;
-          if (p.connected) {
-            pills = `<button onclick="messageViewedProfile()" class="${pillBase}" style="${filled}">${Icon('mail','w-4 h-4')} Message</button>`;
-          } else if (p.requestSent) {
-            pills = `
-              <button onclick="messageAndConnectViewedProfile()" class="${pillBase}" style="${filled}">${Icon('mail','w-4 h-4')} Message</button>
-              <button onclick="confirmWithdrawViewedProfileRequest()" class="${pillBase} bg-white" style="${outline}">${Icon('clock','w-4 h-4')} Pending</button>`;
-          } else {
-            pills = `
-              <button onclick="connectWithViewedProfile()" class="${pillBase}" style="${filled}">${Icon('personPlus','w-4 h-4')} Connect</button>
-              <button onclick="messageAndConnectViewedProfile()" class="${pillBase} bg-white" style="${outline}">${Icon('mail','w-4 h-4')} Message</button>`;
-          }
-          return `
-            <div id="person-profile-action-row" class="flex items-center gap-2 mb-4 relative">
-              ${pills}
-              <button id="pp-more-btn" onclick="personProfileBlockTap()" aria-label="${isPersonProfileBlocked(p) ? 'Unblock' : 'Block'}" title="${isPersonProfileBlocked(p) ? 'Unblock' : 'Block'}" class="hdr-circ${isPersonProfileBlocked(p) ? ' is-blk' : ''}" style="color:#ef4444;"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.700 5.700 12.600 12.600"/></svg></button>
-            </div>`;
+          if (isPersonProfileBlocked(p)) pills = b('Unblock', 'personProfileBlockTap()');
+          else if (p.connected) {
+            const c = p.id && convoArrays().flat().find(x => x.otherUserId && String(x.otherUserId) === String(p.id));
+            pills = b('Message', 'messageViewedProfile()', true) + (c ? b('Call', `startCall('${escapeForJsAttr(c.id)}','audio')`) : '');
+          } else if (p.requestSent) pills = b('Message', 'messageAndConnectViewedProfile()', true) + b('Pending', 'confirmWithdrawViewedProfileRequest()');
+          else pills = b('Connect', 'connectWithViewedProfile()', true) + b('Message', 'messageAndConnectViewedProfile()');
+          return `<div id="person-profile-action-row" class="pp-acts">${pills}${embed ? personProfileDotsHTML('pp-dots') : ''}</div>`;
         }
 
-        // ---- "More" menu for a viewed profile: a small dropdown card anchored to the right,
-        // right under the "..." button --
+        // ---- The three dots on someone's profile --
         function personProfileDropdownMenuHTML(p){
-          const blocked = isPersonProfileBlocked(p);
+          const first = escapeHtml(String(p.name || 'this person').split(' ')[0]);
           const rows = [
             { onclick: "togglePersonProfileMenu(); openOverlayFrom('personProfile','personProfileQR');", icon: 'send', label: 'Share profile' },
-            { onclick: "togglePersonProfileMenu(); togglePersonProfileBlock();", icon: 'block', label: blocked ? 'Unblock' : 'Block', cls: 'text-red-500' }
+            { onclick: 'personProfileReportOpen()', icon: 'flag', label: 'Report' }
           ];
-          if (p.connected) {
-            rows.push({ onclick: "togglePersonProfileMenu(); removeConnectionWithViewedProfile();", icon: 'trash', label: 'Remove from network', cls: 'text-red-500' });
-          }
-          rows.shift();   // Share: the QR button at the top does that
+          if (p.connected) rows.push({ onclick: 'togglePersonProfileMenu(); removeConnectionWithViewedProfile();', icon: 'trash', label: 'Remove from network' });
+          rows.push({ onclick: 'togglePersonProfileMenu(); personProfileBlockTap();', icon: 'block', label: (isPersonProfileBlocked(p) ? 'Unblock ' : 'Block ') + first });
           return classMenuSheetHTML('togglePersonProfileMenu', rows);
+        }
+
+        // Report a person: pick a reason, then it goes to the admins (content_reports; the database tells every admin)
+        const PROFILE_REPORT_REASONS = [['fake', 'Fake account'], ['spam', 'Spam or scam'], ['harassment', 'Harassment or hate'], ['sexual', 'Nudity or sexual content'], ['other', 'Something else']];
+        let profileReportBusy = false;
+        function personProfileReportOpen(){
+          togglePersonProfileMenu();
+          personProfileMenuOpen = true;
+          const host = document.createElement('div');
+          host.id = 'pp-menu-host';
+          host.innerHTML = classMenuSheetHTML('togglePersonProfileMenu', PROFILE_REPORT_REASONS.map(r => ({ onclick: `personProfileReportSend('${r[0]}')`, label: r[1] })));
+          document.body.appendChild(host);
+          try { const dots = document.getElementById('pp-more-btn'), sheet = host.querySelector('[style*="z-index:11001"]'); if (dots && sheet && typeof window.dskAnchorMenu === 'function') window.dskAnchorMenu(sheet, dots); } catch (e) {}
+        }
+        async function personProfileReportSend(reason){
+          const p = viewedProfile, r = PROFILE_REPORT_REASONS.find(x => x[0] === reason);
+          closePersonProfileMenu();
+          if (!p || !p.id || !r || profileReportBusy) return;
+          profileReportBusy = true;
+          try {
+            const sb = getSupabaseClient(), uid = await getCurrentUserId();
+            if (!sb || !uid) throw new Error('signin');
+            const { error } = await sb.from('content_reports').insert({ content_type: 'profile', content_id: String(p.id), content_owner_id: String(p.id), reporter_id: uid, reason_id: r[0], reason_label: r[1], details: '', snapshot: { name: p.name || '', username: p.username || '' }, status: 'open' });
+            if (error && error.code !== '23505') throw error;
+            openAppAlertModal(error ? 'You already reported this person. Our team will look at it.' : 'Thank you. Our team will look at this account.');
+          } catch (e) {
+            console.warn('Profile report failed:', e);
+            openAppAlertModal(e && e.message === 'signin' ? 'Please sign in again to send a report.' : "Couldn't send your report. Please try again.");
+          } finally { profileReportBusy = false; }
         }
 
         // Admin: verify / un-verify the person whose profile is open, then redraw the profile
@@ -3731,7 +3748,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
               ${!p.loaded ? `<div class="text-gray-400 text-xs mb-6">Loading profile...</div>` : `
                 ${p.bio ? `<div class="text-sm text-gray-600 mb-4">${escapeHtml(p.bio)}</div>` : ''}
                 ${profileLinksHTML(p.links)}
-                ${personProfileActionRowHTML(p)}
+                ${personProfileActionRowHTML(p, embed)}
               `}
             </div>
             <div class="flex border-t border-gray-200" id="person-profile-tabs">${personProfileTabsHTML()}</div>

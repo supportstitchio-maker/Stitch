@@ -67,7 +67,7 @@
   onDesk('personProfileHTML', function(old, embed){
     var html = old(); if (embed) return html;
     var t = T(html), h = t.content.querySelector('.ov-dcrumb-hdr'); if (!h) return html;
-    h.insertAdjacentHTML('beforeend', '<div class="dr-hr"><button type="button" class="dr-ib" onclick="openOverlayFrom(\'personProfile\',\'personProfileQR\')" aria-label="QR code" title="QR code">' + ic('qr', 21, 1.6) + '</button></div>');
+    h.insertAdjacentHTML('beforeend', '<div class="dr-hr"><button type="button" class="dr-ib" onclick="openOverlayFrom(\'personProfile\',\'personProfileQR\')" aria-label="QR code" title="QR code">' + ic('qr', 21, 1.6) + '</button>' + personProfileDotsHTML('dr-ib') + '</div>');
     return t.innerHTML;
   });
 

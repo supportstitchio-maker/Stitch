@@ -541,3 +541,18 @@ body.mr.mr.mr.dark-mode .mr-post textarea{caret-color:#fff!important}
 /* Dark mode: page title and back arrow are white; on a full-screen post the arrow sits on the dark picture, so it is always white */
 html body.mr.mr.mr.dark-mode .mr-hd,html body.mr.mr.mr.dark-mode .mr-hd>b,html body.mr.mr.mr.dark-mode .mr-hd>button:first-child{color:#fff!important}
 html body.mr.mr.mr .feed-viewer-back:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________),html body.mr.mr.mr .feed-viewer-back:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________) svg *{color:#fff!important;stroke:#fff!important}
+/* Course subjects in the list: small quiet labels */
+body.mr.mr.mr #jobs-content>.mr-sec{font-size:14.5px;color:var(--mm)}
+body.mr.mr.mr #jobs-content>.mr-sec+.mr-job{padding-top:11px!important}
+
+/* Messages that drop from the top on a phone: one steady width and a proper height (52 for a line, 70 with a heading) */
+@media (max-width:1099px){
+html:not(#_):not(#__):not(#___) body.mr .app-toast:not(#delete-confirm-toast){width:calc(100% - 24px)!important;max-width:460px!important;min-height:52px!important;padding:12px 15px!important;border-radius:16px!important;box-sizing:border-box!important;align-items:center!important}
+html:not(#_):not(#__):not(#___) body.mr .app-toast:not(#delete-confirm-toast) .text-sm{font:400 14px/1.4 var(--mg)!important}
+html:not(#_):not(#__):not(#___) body.mr .app-toast:not(#delete-confirm-toast) .text-sm:not(:only-child){font-size:16px!important}
+html:not(#_):not(#__):not(#___) body.mr .app-toast:not(#delete-confirm-toast) .text-xs{font-size:13.5px!important;line-height:1.4!important;margin-top:3px}
+html:not(#_):not(#__):not(#___) body.mr #delete-confirm-toast.dct-is-busy{min-height:52px!important;padding:12px 20px!important;border-radius:16px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important}
+html:not(#_):not(#__):not(#___) body.mr .nbn{max-width:460px!important;min-height:70px!important;padding:12px 15px!important;gap:12px!important;box-sizing:border-box!important}
+html:not(#_):not(#__):not(#___) body.mr .nbn>:first-child{zoom:1}
+html:not(#_):not(#__):not(#___) body.mr .nbn-t{font-size:15px!important}html:not(#_):not(#__):not(#___) body.mr .nbn-m{font-size:13.5px!important;margin-top:3px}html:not(#_):not(#__):not(#___) body.mr .nbn-time{font-size:12px!important}
+}

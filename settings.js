@@ -640,7 +640,7 @@ let appPrefs = {
         const reportIssueTypes = [
           { id: 'bug', icon: 'alertTriangle', ico: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>', label: 'Bug / Something Broken', title: 'Something broken', sub: 'Bugs and crashes' },
           { id: 'safety', icon: 'shield', ico: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', label: 'Safety Concern', title: 'Safety concern', sub: 'A person or situation' },
-          { id: 'content', icon: 'block', ico: '<path d="M5 21V4h11l-2 4 2 4H5"/>', label: 'Inappropriate Content', title: 'Inappropriate content', sub: 'Posts, messages' },
+          { id: 'content', icon: 'block', ico: '<circle cx="12" cy="12" r="9.2"/><path d="M12 7.4v5.4"/><path d="M12 16.4h.01"/>', label: 'Inappropriate Content', title: 'Inappropriate content', sub: 'Posts, messages' },
           { id: 'feature', icon: 'rocket', ico: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.5.4.5 1 .5 1.1h6c0-.1 0-.7.5-1.1A6 6 0 0 0 12 3z"/>', label: 'Feature Request', title: 'Idea', sub: 'Feature request' },
         ];
         const reportAreas = ['Chat', 'Calls', 'Courses', 'Feed', 'Payments', 'Profile', 'Other'];

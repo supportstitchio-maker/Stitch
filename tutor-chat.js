@@ -121,7 +121,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     plus: '<path d="M12 5v14M5 12h14"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.300-4.300"/>',
     exp: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/>', trash: '<path d="M4 7h16M9 7V4.500h6V7M18 7l-1 13H7L6 7"/>',
     pin: '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', user: '<circle cx="12" cy="8" r="3.500"/><path d="M5 19.500c.6-3.800 3.400-5.500 7-5.500s6.400 1.700 7 5.500"/>',
-    flag: '<path d="M6 21V4h11l-2 4 2 4H6"/>', block: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8h.01"/>',
+    flag: '<circle cx="12" cy="12" r="9.2"/><path d="M12 7.4v5.4"/><path d="M12 16.4h.01"/>', block: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8h.01"/>',
     video: '<rect x="3" y="6.500" width="12" height="11" rx="2.500"/><path d="M15 11l6-3v8l-6-3z"/>', cal: '<rect x="4" y="5.500" width="16" height="15" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',
     call: '<path d="M8.200 4.500l2 4-2 1.600a12 12 0 005.700 5.700l1.600-2 4 2v3a1.700 1.700 0 01-1.800 1.700A15.500 15.500 0 013.500 6.300 1.700 1.700 0 015.200 4.500z"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M11 4.500L3.800 12l7.200 7.500M4.800 12h15.400"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>'

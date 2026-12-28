@@ -201,15 +201,7 @@
   });
   onPhone('personProfileHTML', function(old, embed){
     var html = old(embed); if (embed || html.indexOf('pp-mhdr') < 0) return html;
-    return html.replace(/(pp-mhdr"[\s\S]*?<\/button>)/, '$1<span style="flex:1"></span><button type="button" class="mr-qr" onclick="openOverlayFrom(\'personProfile\',\'personProfileQR\')" aria-label="QR code">' + ic('qr', 23, 1.6) + '</button>');
-  });
-
-  // A call button beside Message once you are connected
-  onPhone('personProfileActionRowHTML', function(old, p){
-    var mail = String(Icon('mail', 'w-4 h-4')), was = old; old = function(q){ return was(q).split(mail + ' Message').join(ic('sms', 18) + ' Message'); };   // the app's messaging icon, not an envelope
-    if (!p.connected) return old(p);
-    var c = convoArrays().flat().find(function(x){ return x.otherUserId && String(x.otherUserId) === String(p.id); }); if (!c) return old(p);
-    return old(p).replace(/(<button id="pp-more-btn")/, '<button type="button" class="hdr-circ mr-pcall" onclick="startCall(\'' + escapeForJsAttr(c.id) + '\',\'audio\')" aria-label="Call">' + ic('phone', 20) + '</button>$1');
+    return html.replace(/(pp-mhdr"[\s\S]*?<\/button>)/, '$1<span style="flex:1"></span><button type="button" class="mr-qr" onclick="openOverlayFrom(\'personProfile\',\'personProfileQR\')" aria-label="QR code">' + ic('qr', 23, 1.6) + '</button>' + personProfileDotsHTML('mr-qr'));
   });
 
   /* ---------- Notifications: Accept and Decline in words ---------- */

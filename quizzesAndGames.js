@@ -2193,7 +2193,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           const won = correct > challengeOpponentScore, tied = correct === challengeOpponentScore;
           return arVsHTML({
             me: correct, opp: challengeOpponentScore, total, oppName: 'Your Friend',
-            headline: tied ? "It's a Tie!" : (won ? 'You Won!' : 'Your Friend Wins'), icon: tied ? 'flag' : (won ? 'trophy' : 'block'),
+            headline: tied ? "It's a Tie!" : (won ? 'You Won!' : 'Your Friend Wins'), icon: tied ? 'users' : (won ? 'trophy' : 'block'),
             bg: tied ? 'linear-gradient(135deg,#6b7280,#4b5563)' : (won ? 'linear-gradient(135deg,#16a34a,#15803d)' : 'linear-gradient(135deg,#dc2626,#b91c1c)')
           });
         }

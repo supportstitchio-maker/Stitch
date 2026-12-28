@@ -1873,7 +1873,12 @@ try {
           if (!title) { openAppAlertModal('Write the course title first, then pick a colour.'); return; }
           try { if (window.haptic) window.haptic('light'); } catch (e) {}
           try { await document.fonts.load('400 80px Gendy'); } catch (e) {}
-          const W = 960, H = 540, P = 64, cv = document.createElement('canvas'), g = cv.getContext('2d'), col = COURSE_COVER_COLS[i] || COURSE_COVER_COLS[0];
+          newCourseDraft.photo = drawCourseTitleCover(title, COURSE_COVER_COLS[i] || COURSE_COVER_COLS[0]).toDataURL('image/jpeg', .88); newCourseDraft.coverMade = i;
+          rerenderNewCourseOverlay();
+        }
+        // col: ground, letters. The Academy courses' covers in course-library.js were drawn with this too
+        function drawCourseTitleCover(title, col){
+          const W = 960, H = 540, P = 64, cv = document.createElement('canvas'), g = cv.getContext('2d');
           cv.width = W; cv.height = H; g.fillStyle = col[0]; g.fillRect(0, 0, W, H);
           g.fillStyle = col[1]; g.textBaseline = 'alphabetic';
           const TW = 640;   // the title stays in the left two thirds
@@ -1890,7 +1895,7 @@ try {
           const lh = size * 1.14, y0 = H - P - (lines.length - 1) * lh - size * .12;
           // the one standard pattern: thin lines that run together and open out like threads, kept off the title
           g.save(); { const top = y0 - size, right = P + Math.max(...lines.map(t => g.measureText(t).width)) + 26; g.beginPath(); g.rect(0, 0, W, top - 14); g.rect(right, top - 14, W, H); g.clip(); }
-          g.strokeStyle = col[1]; g.globalAlpha = i === 1 ? .34 : i === 0 ? .42 : .26; g.lineWidth = 2.5; g.lineCap = 'round';
+          g.strokeStyle = col[1]; g.globalAlpha = col[1] !== '#ffffff' ? .26 : col[0] === '#0a2540' ? .34 : .42; g.lineWidth = 2.5; g.lineCap = 'round';
           for (let n = 0; n < 22; n++) {
             const k = n / 21;
             g.beginPath(); g.moveTo(350 + k * 330, -10);
@@ -1901,8 +1906,7 @@ try {
           g.restore();
           g.fillStyle = col[1];
           lines.forEach((t, n) => g.fillText(t, P, y0 + n * lh, W - P * 2));
-          newCourseDraft.photo = cv.toDataURL('image/jpeg', .88); newCourseDraft.coverMade = i;
-          rerenderNewCourseOverlay();
+          return cv;
         }
 
         function handleCoursePhotoSelected(e){
@@ -2332,7 +2336,7 @@ try {
         function courseOptionsSheetHTML(rows, title, toggleFn){
           title = title || 'Course options'; toggleFn = toggleFn || 'toggleCourseDetailMenu';
           const sv = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
-          const ic = { bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>', doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>', refresh: '<path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', medal: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', personPlus: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0 0-6M21 20c0-2-1-4-3-4.5"/>', chart: '<path d="M4 20V4M4 20h16M9 16v-5M14 16V8M19 16v-3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>', image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', folder: '<path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', list: '<path d="M4 6h16M4 12h16M4 18h10"/>', logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>' };
+          const ic = { bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>', doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>', refresh: '<path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', medal: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', personPlus: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M17 11a3 3 0 1 0 0-6M21 20c0-2-1-4-3-4.5"/>', chart: '<path d="M4 20V4M4 20h16M9 16v-5M14 16V8M19 16v-3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', flag: '<circle cx="12" cy="12" r="9.2"/><path d="M12 7.4v5.4"/><path d="M12 16.4h.01"/>', share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>', video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>', image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>', folder: '<path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', list: '<path d="M4 6h16M4 12h16M4 18h10"/>', logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>' };
           // the eye uses the app's own eye icon (same as the "Preview as a student" button)
           const icon = r => r.icon === 'eye' ? cxIcon('eye', 22) : sv + (ic[r.icon] || '') + '</svg>';
           const row = r => '<button type="button" class="it' + (r.red ? ' red' : '') + '" onclick="' + r.onclick + '">' + icon(r) + '<span>' + r.label + '</span></button>';
@@ -5804,17 +5808,30 @@ try {
         function courseLibraryReady(){
           if (window.STITTCH_LIBRARY) return Promise.resolve();
           if (!courseLibraryLoading) courseLibraryLoading = new Promise(done => {
-            const e = document.createElement('script'); e.src = 'course-library.js?v=20261228k1'; e.async = true;
-            e.onload = () => done(); e.onerror = () => { courseLibraryLoading = null; e.remove(); done(); };
+            const e = document.createElement('script'); e.src = 'course-library.js?v=20261228t1'; e.async = true;
+            e.onload = () => { const f = document.fonts && document.fonts.load ? document.fonts.load('400 68px Gendy').catch(() => {}) : null; Promise.race([f, new Promise(r => setTimeout(r, 1500))]).then(() => done()); }; e.onerror = () => { courseLibraryLoading = null; e.remove(); done(); };
             document.head.appendChild(e);
           });
           return courseLibraryLoading;
+        }
+        // The Academy courses' covers are drawn from their titles the first time one is shown, so they cost nothing to load
+        const libraryCovers = {};
+        function libraryCover(key){
+          const lib = window.STITTCH_LIBRARY && window.STITTCH_LIBRARY[key];
+          if (!libraryCovers[key] && lib) try { libraryCovers[key] = drawCourseTitleCover(lib.title, lib.cover).toDataURL('image/jpeg', .88); } catch (e) { return ''; }
+          return libraryCovers[key] || '';
+        }
+        function lazyCourseCover(o, prop, key){
+          Object.defineProperty(o, prop, { configurable: true, enumerable: true, get(){ return libraryCover(key); }, set(v){ Object.defineProperty(o, prop, { value: v, writable: true, configurable: true, enumerable: true }); } });
+          return o;
         }
         function courseFromRow(row){
           const d = row && row.data;
           if (!d || typeof d !== 'object') return null;
           const lib = d.lib && !(d.modules || []).length && window.STITTCH_LIBRARY && window.STITTCH_LIBRARY[d.lib];
-          return Object.assign({}, lib || {}, d, lib ? { archived: false, modules: JSON.parse(JSON.stringify(lib.modules)) } : { modules: d.modules || [] }, { id: row.id, createdBy: row.created_by || null });
+          const out = Object.assign({}, lib || {}, d, lib ? { archived: false, modules: JSON.parse(JSON.stringify(lib.modules)) } : { modules: d.modules || [] }, { id: row.id, createdBy: row.created_by || null });
+          if (lib && lib.cover) { delete out.cover; if (!d.photo) lazyCourseCover(out, 'photo', d.lib); }
+          return out;
         }
 
         async function loadCoursesRemote(){

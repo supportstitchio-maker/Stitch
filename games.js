@@ -2605,7 +2605,7 @@ let userPoints = 0;
           try {
             el.classList.add('app-toast');
             let off = 0;
-            document.querySelectorAll('.app-toast:not(.toast-desk)').forEach(o => { if (o !== el && o.isConnected) off = Math.max(off, o.getBoundingClientRect().bottom); });
+            document.querySelectorAll('.app-toast:not(.toast-desk)').forEach(o => { if (o !== el && o.isConnected) off = Math.max(off, o.offsetTop + o.offsetHeight); });   // not the moving position: the first one may still be sliding in
             if (off > 0) el.style.top = Math.round(off + 8) + 'px';
           } catch (e) {}
           const place = () => {
