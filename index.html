@@ -347,6 +347,8 @@
         [['script','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js']].forEach(function(x){
           var l = document.createElement('link'); l.rel = 'preload'; l.as = x[0]; l.href = x[1]; document.head.appendChild(l);
         });
+        /* Festus on the sign-in page (phones): fetched before the app's own files, so he is standing there when the page opens */
+        if (window.innerWidth < 700) { var f = window.__festusWave = new Image(); f.fetchPriority = 'high'; f.src = 'festus-wave.webp'; }
       })();
     </script>
     <script src="sky-dome.js?v=20261226v1" async></script>
@@ -679,6 +681,16 @@
                 <div class="auth-login-brand" role="img" aria-label="Stittch"></div>
                 <h2 class="auth-login-title">Get Started</h2>
                 <p class="auth-login-sub"><span class="auth-wel">Welcome</span><span class="auth-wel-sub">Sign in or register here</span></p>
+                <script>
+                  /* same markup as in tutor-chat.js, which adds him later when this one is not there */
+                  (function(){
+                    var f = window.__festusWave, p = document.querySelector('#auth-panel-login .auth-login-sub'); if (!f || !p) return;
+                    var d = document.createElement('span'); d.className = 'tus-in ph'; d.setAttribute('aria-hidden', 'true');
+                    f.className = 'tus-i tus-wave'; f.alt = ''; f.draggable = false;
+                    f.onerror = function(){ window.__festusWave = null; d.remove(); if (window.TUS && !p.querySelector('.tus-in.ph')) { d.innerHTML = TUS.img('wave'); p.appendChild(d); } };
+                    d.appendChild(f); p.appendChild(d);
+                  })();
+                </script>
 
                 <div class="auth-social-ctas">
                 <button class="auth-google-cta" type="button" onclick="authContinueWithGoogle()">
@@ -1472,7 +1484,7 @@
     <script src="settings.js?v=20261228t1"></script>
     <script src="profile.js?v=20261228t1"></script>
     <script src="overlays.js?v=20261228t1"></script>
-    <script src="games.js?v=20261228u1"></script>
+    <script src="games.js?v=20261228v1"></script>
     <script src="workspace.js?v=20261228g1"></script>
     <script src="payments.js?v=20261228g1"></script>
     <script src="live.js?v=20261228f1"></script>

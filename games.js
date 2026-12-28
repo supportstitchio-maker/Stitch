@@ -3631,7 +3631,8 @@ let userPoints = 0;
             if (window.__stitchFromSite && window.__stitchCssReady && (document.readyState !== 'loading' || waited > 4000)) { dismissSplash(); return; }
             if (!splashDoneAt && (splashAnim ? splashAnim.playState === 'finished' : waited > 2600)) splashDoneAt = Date.now();
             const done = splashDoneAt && Date.now() - splashDoneAt >= 180;
-            if ((done && window.__stitchCssReady && window.__stitchBgReady) || waited > (window.__stitchCssReady ? 5500 : 30000)) dismissSplash();
+            const f = window.__festusWave, festus = f ? f.complete : window.innerWidth < 700 || document.readyState !== 'loading';   // he comes with the sign-in page, never after it
+            if ((done && festus && window.__stitchCssReady && window.__stitchBgReady) || waited > (window.__stitchCssReady ? 5500 : 30000)) dismissSplash();
             else setTimeout(liftSplash, 50);
           };
           liftSplash();
