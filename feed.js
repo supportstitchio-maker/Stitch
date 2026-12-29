@@ -720,7 +720,8 @@
             </button>`;
         }
 
-        const STORY_ITEM_DURATION_MS = 60000;
+        const STORY_ITEM_DURATION_MS = 60000;   // the most a video can take, until its real length is known
+        const GLIMPSE_STILL_MS = 20000;         // pictures and text glimpses move on after 20 seconds
         // Icons + time label used by both glimpse viewers (status-style layout)
         const GV_SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
         const GV_ICONS = {
@@ -953,7 +954,8 @@
           storyElapsedMs = 0;
           storyVideoDoneIdx = -1;
           // Default assumption until a video item's real (possibly 60s-capped) length is known
-          currentItemDurationMs = STORY_ITEM_DURATION_MS;
+          const it = storyItems(s)[currentItemIndex];
+          currentItemDurationMs = it && it.mediaType === 'video' ? STORY_ITEM_DURATION_MS : GLIMPSE_STILL_MS;
           resumeStoryTimer(s);
         }
 
@@ -2612,7 +2614,7 @@
         }
 
         // ---- Progress bar on your own glimpse (same look as the WhatsApp status bar) ----
-        const MY_GLIMPSE_IMAGE_MS = 30000;
+        const MY_GLIMPSE_IMAGE_MS = GLIMPSE_STILL_MS;
         let myGlimpseBarTimer = null;
         let myGlimpseBarId = null;
         let myGlimpseBarDurationMs = 0;
