@@ -40,6 +40,7 @@
 
   function gateVisible() {
     if (!gate || !document.body.contains(gate)) return false;
+    if (document.documentElement.classList.contains('su-on')) return false;   // the new sign-up pages (signup.js) have their own scenes
     var c = gate.classList;
     if (c.contains('auth-hidden') || c.contains('auth-gone')) return false;
     if (document.documentElement.classList.contains('installed-boot')) return false;
