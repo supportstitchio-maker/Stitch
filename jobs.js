@@ -51,7 +51,12 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
 
         function scrollActiveCareerTabIntoView(){
           const active = document.querySelector('#career-filterbar [data-tab-key="' + jobsSub + '"]');
-          if (active) active.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+          // Only the row of pills moves. scrollIntoView also dragged the whole app sideways (nav bar included) when the page was being swiped
+          const row = active && (active.closest('.overflow-x-auto') || active.parentElement);
+          if (row && row.scrollWidth > row.clientWidth) {
+            const a = active.getBoundingClientRect(), r = row.getBoundingClientRect(), by = a.left < r.left ? a.left - r.left - 12 : a.right > r.right ? a.right - r.right + 12 : 0;
+            if (by) row.scrollBy({ left: by, behavior: 'smooth' });
+          }
         }
 
         // Top right of Opportunities: Saved and Post. The three dots only stay for people with course seller options

@@ -5644,7 +5644,11 @@ function coverPickerHTML(o){
   setInterval(function(){ if (CAN && !document.hidden && !ok && !settle && window.innerWidth < 1100 && here() !== null) prepare(); }, 20000);
 
   /* ---- Moving ---- */
+  // The app itself never scrolls sideways, only the pages slide. Anything that pushes it is undone at once, or the nav bar would move too.
+  function straighten(){ var e = document.getElementById('app-shell'); for (; e; e = e.parentElement) if (e.scrollLeft) e.scrollLeft = 0; }
+  document.addEventListener('scroll', function(e){ var t = e.target; if (t && t.scrollLeft && (t.id === 'app-shell' || t.id === 'app' || t.id === 'screen' || t === document.body)) t.scrollLeft = 0; }, true);
   function grab(){
+    straighten();
     var f = document.getElementById('sx-fabs');
     movers = [scr, here() === 0 ? document.getElementById('top-bar') : null, f].filter(Boolean);
     movers.forEach(function(m){ m.style.willChange = 'translate'; });
