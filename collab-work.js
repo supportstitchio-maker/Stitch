@@ -237,7 +237,7 @@
   var pages = [];
   function page(o){
     var el = document.createElement('div'); el.className = 'cw-page'; el.setAttribute('role', 'dialog');
-    el.innerHTML = '<div class="cw-hd"><button class="cw-b" data-back aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><div class="cw-ttl">' + esc(o.title || '') + '</div><div class="cw-hr"></div></div><div class="cw-dcrumb"></div><div class="cw-bd"></div><div class="cw-ft" style="display:none"></div>';
+    el.innerHTML = '<div class="cw-hd"><button class="cw-b no-circ" data-back aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4"/></svg></button><div class="cw-ttl">' + esc(o.title || '') + '</div><div class="cw-hr"></div></div><div class="cw-dcrumb"></div><div class="cw-bd"></div><div class="cw-ft" style="display:none"></div>';
     document.body.appendChild(el);
     var api = { el: el, body: el.querySelector('.cw-bd'), right: el.querySelector('.cw-hr'), closed: false };
     api.close = function(){ if (api.closed) return; api.closed = true; el.remove(); pages = pages.filter(function(p){ return p !== api; }); if (o.onClose) o.onClose(); };

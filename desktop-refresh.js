@@ -142,7 +142,7 @@
   }
   onDesk('paymentsHTML', function(old){
     var P = window.payState; if (!P || !window.PAY_PACKS) return;
-    var t = T(headed(S.paymentsHTML(old), [['Settings', "openOverlay('profileMenu')"], ['Stittch Pro']])), c = t.content.querySelector('.mr-pg'), foot = t.content.querySelector('.mr-foot'); if (foot) foot.remove();
+    var t = T(headed(S.paymentsHTML(old), [['Settings', "openOverlay('profileMenu')"], ['Stittch Pro']], payHelpBtn())), c = t.content.querySelector('.mr-pg'), foot = t.content.querySelector('.mr-foot'); if (foot) foot.remove();
     if (P.tab === 'buy') {
       c.querySelectorAll('.mr-prost,.mr-payn').forEach(function(e){ e.remove(); });
       var l = document.createElement('div'), w = document.createElement('div'), tabs = c.querySelector('.mr-chips'), n = tabs.nextElementSibling; w.className = 'dr-pay';

@@ -293,7 +293,7 @@ html:not(#_):not(#__) body .mr-tab.mr-ti.on::after{content:'';position:absolute;
 @media (min-width:1100px){html:not(#_):not(#__) body .mr-tab.mr-ti.on::after{width:44px;margin-left:-22px}}
 /* Someone else's profile: X in line with the photo */
 html:not(#_):not(#__) body .pp-mhdr .pp-x{margin-left:-7px!important}
-html:not(#_):not(#__) body #profile-tab-content>.text-center{padding:44px 0!important}
+html:not(#_):not(#__) body :is(#profile-tab-content,#person-profile-tab-content)>.text-center{padding:44px 20px!important}
 /* Jobs: the same plus as the feed */
 html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) body #career-plus-icon,html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______) body #career-plus-icon svg{width:24.5px!important;height:24.5px!important}
 /* Names on profiles stay inside the page */
@@ -620,3 +620,24 @@ html body.dark-mode #person-profile-action-row.pp-acts>.pp-b.on:not(#_):not(#__)
 .pp-dots{flex:none;width:36px;height:46px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--mm,#64748b)}
 /* Menu rows with words only (the reasons for a report): the words use the whole row */
 html:not(#_):not(#__) body .dsk-menu button>span:only-child{width:auto!important;height:auto!important;flex:1 1 auto;text-align:left;line-height:1.35}
+/* Admin: a reported person, post, glimpse or chat */
+html body .adm-rep{padding:15px 0;border-bottom:1px solid var(--ml,#e6e9ef);text-align:left}
+html body .adm-rep b{font:600 15px/1.35 Inter,sans-serif;color:var(--mi,#0f172a)}
+html body .adm-rep small{display:block;font:400 13.5px/1.5 Inter,sans-serif;color:var(--mm,#64748b)}
+html body .adm-rep p{margin:6px 0;font:400 14.5px/1.45 Inter,sans-serif;color:var(--mi,#0f172a);overflow-wrap:anywhere}
+.adm-rep-t{display:flex;justify-content:space-between;gap:12px}.adm-rep-t small{flex:none}
+.adm-rep-a{display:flex;gap:8px;margin-top:12px;max-width:460px}
+html body .adm-rep-a button:not(#_):not(#__){flex:1;height:42px;border:0!important;border-radius:13px;background:var(--mf,#f3f4f8)!important;color:var(--mi,#0f172a)!important;font:400 14.5px var(--mg,Gendy,Montserrat,sans-serif)!important}
+html body .adm-rep-a button.on:not(#_):not(#__){background:#1e90ff!important;color:#fff!important}
+/* Stittch Pro: the ? and what it opens */
+html body .pay-q:not(#_):not(#__){margin-left:auto!important;width:34px;height:34px;display:flex;align-items:center;justify-content:flex-end;border:0;background:none;color:var(--mb,#1e90ff);flex:none}
+html body.dark-mode .pay-q:not(#_):not(#__){color:var(--mi,#f2f2f2)}
+#pay-help .ph-s{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:11000}
+#pay-help .ph-b{position:fixed;left:0;right:0;bottom:0;z-index:11001;max-height:88vh;overflow-y:auto;background:var(--mbg,#fff);border-radius:24px 24px 0 0;padding:24px 20px calc(22px + env(safe-area-inset-bottom,0px))}
+html body #pay-help h3{margin:0 0 6px;font:400 20px/1.3 var(--mg,Gendy,Montserrat,sans-serif)!important;color:var(--mi,#0f172a)}
+#pay-help .ph-b>div{padding:13px 0;border-bottom:1px solid var(--ml,#e6e9ef)}
+html body #pay-help b{font:600 15px/1.35 Inter,sans-serif!important;color:var(--mi,#0f172a)}
+html body #pay-help p{margin:3px 0 0;font:400 14px/1.5 Inter,sans-serif!important;color:var(--mm,#64748b)}
+html body #pay-help .ph-b>button:not(#_):not(#__){width:100%;height:50px;margin-top:20px;border:0!important;border-radius:14px;background:#1e90ff!important;color:#fff!important;font:400 16px var(--mg,Gendy,Montserrat,sans-serif)!important}
+html body.dark-mode #pay-help .ph-b>button:not(#_):not(#__){background:#f2f2f2!important;color:#121212!important}
+@media (min-width:1100px){#pay-help .ph-b{left:50%;right:auto;bottom:auto;top:50%;width:460px;transform:translate(-50%,-50%);border-radius:24px}}

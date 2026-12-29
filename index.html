@@ -504,13 +504,13 @@
     <script>
       (function(){
         var h = document.documentElement.classList, cover = !h.contains('no-splash') || h.contains('app-boot');
-        var files = ['styles.css?v=20261228n1', 'mobile-refresh.css?v=20261228u1', 'desktop-refresh.css?v=20261228t1', 'tutor-chat.css?v=20261228t1'], left = files.length;
+        var files = ['styles.css?v=20261228x1', 'mobile-refresh.css?v=20261229a1', 'desktop-refresh.css?v=20261229a1', 'tutor-chat.css?v=20261229a1'], left = files.length;
         window.__stitchCssOne = function(l){
           if (l.__in) return; l.__in = 1; l.media = 'all';
           if (!--left) { window.__stitchCssReady = 1; try { window.dispatchEvent(new Event('stitch-css')); } catch (e) {} }
         };
         files.forEach(function(f){
-          document.write('<link rel="stylesheet" href="' + f + '"' + (cover ? ' media="print" onload="__stitchCssOne(this)" onerror="__stitchCssOne(this)"' : '') + '>');
+          document.write('<link rel="stylesheet" href="' + f + '"' + (cover ? ' media="print" onload="__stitchCssOne(this)" onerror="__stitchCssOne(this)" fetchpriority="high"' : '') + '>');
         });
         if (!cover) window.__stitchCssReady = 1;
         if (!h.contains('app-boot')) return;
@@ -543,7 +543,7 @@
         document.addEventListener('DOMContentLoaded', function(){ js = true; go(); });
       })();
     </script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261228n1"><link rel="stylesheet" href="mobile-refresh.css?v=20261228u1"><link rel="stylesheet" href="desktop-refresh.css?v=20261228t1"><link rel="stylesheet" href="tutor-chat.css?v=20261228t1"></noscript>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261228x1"><link rel="stylesheet" href="mobile-refresh.css?v=20261229a1"><link rel="stylesheet" href="desktop-refresh.css?v=20261229a1"><link rel="stylesheet" href="tutor-chat.css?v=20261229a1"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -1406,6 +1406,49 @@
        draw -->
     <!-- Supabase client: reaches the ai-proxy Edge Function and, through Realtime broadcast,
          is the signaling layer for the WebRTC voice/video calls (see startCall/RTC_* below). -->
+    <script>
+      /* Phones, not signed in: the sign-in page opens as soon as its styles and picture are here, without waiting for the whole app.
+         A button tapped before the app is ready is remembered and pressed the moment it is. */
+      (function(){
+        var f = window.__festusWave, sp = document.getElementById('app-splash'), gate = document.getElementById('auth-gate'), t0 = Date.now(), ready = false, want = null;
+        if (!f || window.__stitchSkipSplash || window.__stitchFromSite || !sp || !gate) return;
+        gate.querySelectorAll('*').forEach(function(e){ [].forEach.call(e.attributes, function(a){
+          if (a.name.indexOf('on') === 0) (a.value.match(/[A-Za-z_$][\w$]*(?=\()/g) || []).forEach(function(n){ if (/^auth/.test(n) && !(n in window)) window[n] = function(){}; });
+        }); });
+        function hold(e){
+          if (ready) return;
+          var b = e.target.closest && e.target.closest('button,a[onclick]');
+          if (e.type === 'keydown') { if (e.key !== 'Enter' || !e.target.matches('input')) return; b = gate.querySelector('.auth-m-entry-arrow'); }
+          if (!b) return;
+          e.preventDefault(); e.stopPropagation();
+          if (e.type === 'pointerdown') return;
+          if (want) want.classList.remove('auth-wait'); want = b; b.classList.add('auth-wait');
+        }
+        ['click', 'pointerdown', 'keydown'].forEach(function(k){ gate.addEventListener(k, hold, true); });
+        gate.addEventListener('submit', function(e){ if (!ready) { e.preventDefault(); e.stopPropagation(); } }, true);
+        document.addEventListener('DOMContentLoaded', function(){ setTimeout(function(){
+          ready = true;
+          var a = document.activeElement; if (a && gate.contains(a) && a.onfocus) try { a.onfocus(); } catch (x) {}
+          if (want) { want.classList.remove('auth-wait'); want.click(); want = null; }
+        }, 0); });
+        var end = sp.querySelector('.spl-stop'), an = end && end.getAnimations ? end.getAnimations()[0] : null, at = 0;
+        (function lift(){
+          if (!sp.isConnected || window.dismissSplash || Date.now() - t0 > 20000) return;   /* the app got here first: it lifts the splash itself */
+          if (!at && (an ? an.playState === 'finished' : Date.now() - t0 > 2600)) at = Date.now();
+          if (!at || Date.now() - at < 180 || !window.__stitchCssReady || !f.complete) { setTimeout(lift, 50); return; }
+          window.__splashLifted = true;
+          sp.style.pointerEvents = 'none';
+          var logo = document.getElementById('app-splash-logo'), bg = sp.querySelector('.spl-bg'), mark = gate.querySelector('.auth-brand-mark'), b = mark && mark.getBoundingClientRect(), done = function(){ document.documentElement.classList.remove('splash-fly'); if (sp.isConnected) requestAnimationFrame(function(){ sp.remove(); }); };
+          if (!logo || !logo.animate || !b || !b.width) { done(); return; }
+          var w = Math.min(b.width, b.height * 1598 / 477), full = Math.min(innerWidth * .44, 210), from = logo.getBoundingClientRect(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          document.documentElement.classList.add('splash-fly'); sp.style.animation = 'none';
+          bg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 1 : 420, delay: calm ? 0 : 60, easing: 'ease', fill: 'both' });
+          logo.animate([{ transform: 'none' }, { transform: 'translate(' + (b.left + b.width / 2 - from.left) + 'px,' + (b.top + b.height / 2 - from.top) + 'px) scale(' + (w * .99499 / full) + ')' }], { duration: calm ? 1 : 620, easing: 'cubic-bezier(.6,0,.15,1)', fill: 'both' }).onfinish = done;
+          setTimeout(done, 1100);
+        })();
+      })();
+    </script>
+    <style>.auth-wait{animation:authWait .9s ease-in-out infinite alternate}@keyframes authWait{to{opacity:.45}}</style>
     <script src="vendor-supabase.js?v=2.121.0"></script>
     <!-- Sentry: error/performance monitoring -->
     <script src="https://browser.sentry-cdn.com/8.9.2/bundle.tracing.min.js" crossorigin="anonymous"></script>
@@ -1474,25 +1517,25 @@
     <!-- Safety net: the app's main blue, in case core.js has not loaded yet (other files use it straight away) -->
     <script>window.NAVY = window.NAVY || '#1e90ff';</script>
     <script src="core.js?v=20261226z1"></script>
-    <script src="feed.js?v=20261228t1"></script>
-    <script src="chat.js?v=20261228t1"></script>
+    <script src="feed.js?v=20261229a1"></script>
+    <script src="chat.js?v=20261229a1"></script>
     <script src="study.js?v=20261228g1"></script>
     <script src="courses.js?v=20261228t1"></script>
     <script src="quizzesAndGames.js?v=20261228t1"></script>
-    <script src="jobs.js?v=20261228t1"></script>
+    <script src="jobs.js?v=20261229a1"></script>
     <script src="creator.js?v=20261226t1"></script>
-    <script src="settings.js?v=20261228t1"></script>
+    <script src="settings.js?v=20261229a1"></script>
     <script src="profile.js?v=20261228t1"></script>
-    <script src="overlays.js?v=20261228t1"></script>
-    <script src="games.js?v=20261228v1"></script>
-    <script src="workspace.js?v=20261228g1"></script>
-    <script src="payments.js?v=20261228g1"></script>
+    <script src="overlays.js?v=20261229a1"></script>
+    <script src="games.js?v=20261229a1"></script>
+    <script src="workspace.js?v=20261228x1"></script>
+    <script src="payments.js?v=20261229a1"></script>
     <script src="live.js?v=20261228f1"></script>
-<script src="collab-work.js?v=20261228s1"></script>
+<script src="collab-work.js?v=20261228x1"></script>
 <script src="call-tools.js?v=20261226r1"></script>
-<script src="mobile-refresh.js?v=20261228t1"></script>
-<script src="desktop-refresh.js?v=20261228t1"></script>
-<script src="tutor-chat.js?v=20261228t1"></script>
+<script src="mobile-refresh.js?v=20261229a1"></script>
+<script src="desktop-refresh.js?v=20261229a1"></script>
+<script src="tutor-chat.js?v=20261228x1"></script>
     <script src="collab-home.js?v=20261228s1"></script>
 </body>
 </html>

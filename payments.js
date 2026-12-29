@@ -48,7 +48,7 @@
   function dayShort(d){ return p2(d.getDate()) + ' ' + MONTHS[d.getMonth()]; }
   function untilLabel(t){ var d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
   window.payUntil = untilLabel;
-  function planName(id){ return id === 'daily' ? 'Daily' : id === 'reward' ? 'Free days' : packById(id).name; }
+  function planName(id){ return id === 'daily' ? 'Daily' : id === 'reward' ? 'Days earned' : packById(id).name; }
   window.payPlanName = planName;
 
   // ---- Icons (thin outline, same family as Settings) ----
@@ -166,11 +166,11 @@
       if (typeof addNotif !== 'function' || S.missing || !S.rw || !S.rw.unlocked) return;
       S.tasks.filter(function(t){ return t.status === 'ready' && t.days <= S.rw.remaining; }).forEach(function(t){
         addNotif({ id: 'reward-ready-' + t.id, type: 'reward', icon: 'gift', name: 'Reward ready',
-          message: t.title + ': ' + payDays(t.days) + ' of Stittch Pro ready to claim.', route: 'payments', tab: 'rewards' });
+          message: t.title + ': ' + payDays(t.days) + ' ready to claim.', route: 'payments', tab: 'rewards' });
       });
     } catch (e) {}
   }
-  window.payDays = function(n){ return num(n) + (Number(n) === 1 ? ' free day' : ' free days'); };
+  window.payDays = function(n){ return num(n) + (Number(n) === 1 ? ' day of Pro' : ' days of Pro'); };
   window.payNotifyRewards = payNotifyRewards;
   // Check in the background so the bell lights up without opening Stittch Pro first
   function payBgCheck(){
@@ -185,14 +185,30 @@
     return '<div class="flex-1 overflow-y-auto pay-page">' + ((typeof overlayHeader === 'function') ? overlayHeader('Stittch Pro', '20px', null, null, { hideOnScroll: true, right: true }) : '') + '</div>';
   };
 
+  // The ? beside "Stittch Pro": what everything on this page means, in plain words
+  window.payHelpBtn = function(){ return '<button type="button" class="pay-q" onclick="payHelp()" aria-label="How Stittch Pro works" title="How Stittch Pro works">' + hdrIcon('help', 23) + '</button>'; };
+  window.payHelp = function(){
+    payHelpClose();
+    var d = document.createElement('div'); d.id = 'pay-help';
+    d.innerHTML = '<div class="ph-s" onclick="payHelpClose()"></div><div class="ph-b" role="dialog" aria-label="How Stittch Pro works"><h3>How Stittch Pro works</h3>' + [
+      ['What is Stittch Pro?', 'The full version of Stittch. You can ask Festus more questions, make more lessons and apply with your CV.'],
+      ['Plans', 'You pay once for a week, a month or a year. It stops by itself when the time ends. We never take money again unless you pay again.'],
+      ['Rewards', 'Finish a task and we add extra days of Pro to your plan. You do not pay for those days.'],
+      ['Codes', 'If we give you a code, type it on the Rewards page to get extra days of Pro.']
+    ].map(function(r){ return '<div><b>' + r[0] + '</b><p>' + r[1] + '</p></div>'; }).join('') + '<button type="button" onclick="payHelpClose()">Got it</button></div>';
+    document.body.appendChild(d);
+    pushModalBackHandler(payHelpClose);
+  };
+  window.payHelpClose = function(pop){ var d = document.getElementById('pay-help'); if (!d) return; d.remove(); popModalBackHandler(pop === true); };
+
   // ---- Actions ----
   window.payCodeInput = function(v){ S.codeInput = String(v || '').toUpperCase().replace(/[^A-Z0-9_-]/g, ''); };
   function rpcMsg(r){ return (r && r.data && r.data.error) || (r && r.error && r.error.message) || ''; }
   function alertBox(msg, title){ if (typeof openAppAlertModal === 'function') openAppAlertModal(msg, title); }
   window.payWhy = function(el, kind){
     var m = {
-      locked:  ['Rewards locked', 'Rewards open after your first subscription.'],
-      short:   ['Limit reached', 'You have earned the most free days you can this year.'],
+      locked:  ['Pay first', 'You can claim this after your first Stittch Pro payment.'],
+      short:   ['Limit reached', 'You have earned the most days you can this year.'],
       code:    ['Enter a code', 'Enter the code you received.'],
       badcode: ['Code not valid', 'It may have expired or been used.'],
       slow:    ['Too many tries', 'Please wait a few minutes and try again.'],
@@ -232,7 +248,7 @@
       await payLoad(true);
       S.busy = false; payRerender();
       if (S.history.some(function(h){ return h.id === r.data.historyId; })) payOpenReceipt(r.data.historyId);
-      else alertBox(payDays(r.data.days) + ' added to Stittch Pro.', 'Code redeemed');
+      else alertBox(payDays(r.data.days) + ' added.', 'Code redeemed');
     } catch (e) {
       S.busy = false;
       if (typeof stitchBusy === 'function') stitchBusy(el, null);
@@ -393,9 +409,9 @@
       var dd = num(rec.days) + (rec.days === 1 ? ' day' : ' days');
       return { no: no, status: 'Free',
         left: { big: '+' + dd, a: 'Stittch Pro', b: dateStr },
-        right: { big: rec.kind === 'code' ? 'Code' : 'Reward', a: 'Free days', b: timeStr },
+        right: { big: rec.kind === 'code' ? 'Code' : 'Reward', a: 'Days earned', b: timeStr },
         rows: compact([[rec.kind === 'code' ? 'Code' : 'Task', rec.kind === 'code' ? rec.reference : rec.title], ['Active until', until]]),
-        foot: ['Free days', dd], ref: qrCaption(rec, rec.reference || rec.id),
+        foot: ['Days earned', dd], ref: qrCaption(rec, rec.reference || rec.id),
         qr: receiptLink(rec), file: 'stittch-free-days-' + no };
     }
     return { no: no, status: 'Paid',

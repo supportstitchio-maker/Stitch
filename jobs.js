@@ -9211,6 +9211,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         let adminDashboardLoading = false;
         let adminPosterApplications = [];
         let adminOpenReports = [];
+        let adminContentReports = [];   // people, posts, glimpses and chats
         let adminHistoryItems = [];
         let adminReviewedApplications = [];
         let adminExpandedReviewedId = null;
@@ -9261,13 +9262,15 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           adminDashboardLoading = true;
           refreshAdminDashboardDom();
           try {
-            const [appsRes, reportsRes] = await Promise.all([
+            const [appsRes, reportsRes, contentRes] = await Promise.all([
               adminFetchProfiles(() => sb.from(PROFILES_TABLE).select('user_id, poster_status, poster_intent, poster_role, poster_business_name, poster_business_info, poster_business_established, poster_business_category, poster_business_website, poster_business_document_url, poster_id_document_url, poster_id_document_back_url, poster_proof_of_residence_url, poster_id_type, poster_id_country, poster_id_verification_status, poster_id_verification_result, poster_selfie_url, poster_selfie_verification_status, poster_selfie_verification_result, poster_applied_at'+ADMIN_NEW_COLS).eq('poster_status', 'pending').order('poster_applied_at', { ascending: true })),
               sb.from(OPPORTUNITY_REPORTS_TABLE).select('*').eq('status', 'open').order('created_at', { ascending: false }),
+              sb.from('content_reports').select('*').in('status', ['open', 'reviewing']).order('created_at', { ascending: false }).limit(200),
             ]);
+            const content = (contentRes && contentRes.data) || [];
             const apps = (appsRes && appsRes.data) || [];
             const reports = (reportsRes && reportsRes.data) || [];
-            const ids = Array.from(new Set([...apps.map(a => a.user_id), ...reports.map(r => r.reported_by)].filter(Boolean)));
+            const ids = Array.from(new Set([...apps.map(a => a.user_id), ...reports.map(r => r.reported_by), ...content.map(r => r.reporter_id), ...content.map(r => r.content_owner_id)].filter(Boolean)));
             let peopleById = {};
             if (ids.length) {
               const { data: people } = await sb.from(PUBLIC_PROFILES_TABLE).select('user_id, name, username, photo').in('user_id', ids);
@@ -9278,6 +9281,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               person: peopleById[r.reported_by] || null,
               job: findJob(r.opportunity_id) || null,
             }));
+            adminContentReports = content.map(r => Object.assign({}, r, { person: peopleById[r.reporter_id] || null, owner: peopleById[r.content_owner_id] || null }));
           } catch (e) { console.warn('Loading Admin Dashboard data threw an error:', e); }
           adminDashboardLoading = false;
           refreshAdminDashboardDom();
@@ -9770,7 +9774,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const declinedCount = adminReviewedApplications.filter(x => x.poster_status === 'denied').length;
           const frozenCount = adminReviewedApplications.filter(x => x.poster_status === 'frozen').length;
           const blockedCount = adminReviewedApplications.filter(x => x.poster_status === 'blocked').length;
-          const tabs = [['applications', `Pending${adminPosterApplications.length ? ` (${adminPosterApplications.length})` : ''}`], ['approved', `Approved${adminHistoryLoaded ? ` (${approvedCount})` : ''}`], ['declined', `Declined${adminHistoryLoaded ? ` (${declinedCount})` : ''}`], ['frozen', `Frozen${adminHistoryLoaded ? ` (${frozenCount})` : ''}`], ['blocked', `Blocked${adminHistoryLoaded ? ` (${blockedCount})` : ''}`], ['reports', `Reports${adminOpenReports.length ? ` (${adminOpenReports.length})` : ''}`], ['log', 'Report log'], ['verified', 'Verified users']].concat(typeof creatorAdminTabs === 'function' ? creatorAdminTabs() : []);
+          const tabs = [['applications', `Pending${adminPosterApplications.length ? ` (${adminPosterApplications.length})` : ''}`], ['approved', `Approved${adminHistoryLoaded ? ` (${approvedCount})` : ''}`], ['declined', `Declined${adminHistoryLoaded ? ` (${declinedCount})` : ''}`], ['frozen', `Frozen${adminHistoryLoaded ? ` (${frozenCount})` : ''}`], ['blocked', `Blocked${adminHistoryLoaded ? ` (${blockedCount})` : ''}`], ['reports', `Reports${adminOpenReports.length + adminContentReports.length ? ` (${adminOpenReports.length + adminContentReports.length})` : ''}`], ['log', 'Report log'], ['verified', 'Verified users']].concat(typeof creatorAdminTabs === 'function' ? creatorAdminTabs() : []);
           tabs.unshift(['mydashboard', 'My Dashboard']);
           tabs.unshift(['overview', 'Overview']);
           return tabs;
@@ -9919,6 +9923,40 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             </div>`;
         }
 
+        // A reported person, post, glimpse or chat
+        function adminContentReportHTML(r){
+          const s = r.snapshot || {}, what = { post: 'Post by ', profile: 'Person: ', glimpse: 'Glimpse by ', chat: s.group ? 'Group chat: ' : 'Chat with ' }[r.content_type] || '';
+          const name = (r.owner && r.owner.name) || s.name || s.authorName || 'Stittch member', by = r.person && (r.person.name || r.person.username) || 'a member';
+          const n = adminContentReports.filter(x => x.content_type === r.content_type && x.content_id === r.content_id).length;
+          const open = r.content_type === 'post' ? ['Open post', 'post'] : r.content_owner_id ? ['Open profile', 'person'] : null;
+          return `
+            <div class="adm-rep">
+              <div class="adm-rep-t"><b>${escapeHtml(r.reason_label)}</b><small>${r.created_at ? fmtJobDate(new Date(r.created_at).getTime()) : ''}</small></div>
+              <small>${what}${escapeHtml(name)}${n > 1 ? `, reported by ${n} people` : ''}</small>
+              ${s.caption ? `<p>${escapeHtml(String(s.caption).slice(0, 240))}</p>` : ''}
+              <small>Reported by ${escapeHtml(by)}</small>
+              <div class="adm-rep-a">
+                ${open ? `<button type="button" class="on" onclick="adminContentReportOpen('${r.id}','${open[1]}')">${open[0]}</button>` : ''}
+                <button type="button" onclick="adminContentReportClose('${r.id}','actioned',this)">Dealt with</button>
+                <button type="button" onclick="adminContentReportClose('${r.id}','dismissed',this)">Ignore</button>
+              </div>
+            </div>`;
+        }
+        function adminContentReportOpen(id, how){
+          const r = adminContentReports.find(x => x.id === id); if (!r) return;
+          if (how === 'post') { closeOverlay(); openPostById(Number(r.content_id) || r.content_id); return; }
+          openPersonProfile(r.content_owner_id, r.owner ? { name: r.owner.name, username: r.owner.username, photo: r.owner.photo } : null);
+          overlayReturnTo = 'adminDashboard';
+        }
+        async function adminContentReportClose(id, status, el){
+          const sb = getSupabaseClient(); if (!sb || !isCurrentUserAdmin()) return;
+          if (!adminContentReports.some(x => x.id === id) || el.disabled) return;
+          el.disabled = true;
+          const { data, error } = await sb.from('content_reports').update({ status, reviewed_by: await getCurrentUserId(), reviewed_at: new Date().toISOString() }).eq('id', id).select('id');
+          if (error || !data || !data.length) { el.disabled = false; openAppAlertModal("Couldn't save that. Please try again."); return; }
+          adminContentReports = adminContentReports.filter(x => x.id !== id);
+          refreshAdminDashboardDom();
+        }
         function adminReportCardHTML(report){
           const p = report.person || {};
           const job = report.job;
@@ -10067,6 +10105,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           }
           if (adminDashboardLoading) return empty('Loading…');
           if (tab === 'applications') return adminPosterApplications.length ? adminPosterApplications.map(adminReviewedRowHTML).join('') : ghostEmptyHTML('No pending poster applications.', ghostSample(() => [0, 1].map(i => adminReviewedRowHTML({ user_id: 'g' + i, person: { name: 'Sample Name', username: 'sample' }, poster_status: 'pending', poster_applied_at: new Date().toISOString(), poster_role: 'business' })).join('')));
+          if (adminContentReports.length) return adminContentReports.map(adminContentReportHTML).join('') + adminOpenReports.map(adminReportCardHTML).join('');
           return adminOpenReports.length ? adminOpenReports.map(adminReportCardHTML).join('') : ghostEmptyHTML('No open reports.', ghostSample(() => [0, 1].map(i => adminReportCardHTML({ id: 'g' + i, status: 'open', person: { name: 'Sample Name', username: 'sample' }, job: { title: 'Sample listing title' }, created_at: new Date().toISOString(), reason: 'Spam\nPlaceholder details of the report' })).join('')));
         }
 
@@ -10076,14 +10115,14 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const card = 'background:#fff;border-radius:24px;box-shadow:0 4px 16px rgba(15,23,42,.06);border:1px solid rgba(0,0,0,.04);';
           const tile = (k, v, sub) => `<div class="dash-pill" style="${card}flex:1;padding:14px;min-width:0;"><div class="text-[10px] font-bold uppercase tracking-wide text-gray-400">${k}</div><div style="font-size:22px;font-weight:800;line-height:1.2;margin-top:2px;" class="text-gray-900">${v}</div>${sub ? `<div class="text-[11px] text-gray-400" style="margin-top:2px;">${sub}</div>` : ''}</div>`;
           const pendingPosters = adminPosterApplications.length;
-          const openReports = adminOpenReports.length;
+          const openReports = adminOpenReports.length + adminContentReports.length;
           const pendingPayouts = d && d.loaded ? d.payouts.filter(p => p.status === 'pending_approval') : [];
           const spaceReports = d && d.loaded ? d.reports.filter(r => r.status === 'open' || r.status === 'reviewing').length : 0;
           const pendingCreators = (d && d.loaded && typeof adminCreatorRows === 'function') ? adminCreatorRows().filter(c => (c.status || 'pending') === 'pending').length : 0;
           const payoutTotal = pendingPayouts.reduce((n, p) => n + Number(p.amount || 0), 0);
           const queue = [
             [pendingPosters, 'Poster applications', pendingPosters ? 'Waiting for review' : 'All caught up', 'applications', '#d97706', '#fef3c7'],
-            [openReports, 'Opportunity reports', openReports ? 'Open' : 'None open', 'reports', '#dc2626', '#fee2e2'],
+            [openReports, 'Reports', openReports ? 'Open' : 'None open', 'reports', '#dc2626', '#fee2e2'],
             [pendingCreators, 'Creator applications', pendingCreators ? 'Waiting for review' : 'None waiting', 'creators', '#d97706', '#fef3c7'],
             [pendingPayouts.length, 'Payout requests', pendingPayouts.length ? dashMoney(payoutTotal) + ' total' : 'None waiting', 'payouts', '#1E90FF', '#e0efff'],
             [spaceReports, 'Space reports', spaceReports ? 'Open' : 'None open', 'classreports', '#dc2626', '#fee2e2'],

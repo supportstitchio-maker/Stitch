@@ -3131,7 +3131,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             return groups.pictures.length ? `<div class="profile-thumb-grid">${groups.pictures.map(post => profileGridItem(post, 'author-pictures:' + p.id)).join('')}</div>` : emptyState(`${name}'s pictures will show up here.`);
           }
           if (personProfileTab === 'reposts') {
-            return groups.reposts.length ? `<div class="profile-thumb-grid">${groups.reposts.map(post => profileGridItem(post, 'author-reposts:' + p.id)).join('')}</div>` : emptyState(`Posts ${name} reposts will show up here.`);
+            return groups.reposts.length ? `<div class="profile-thumb-grid">${groups.reposts.map(post => profileGridItem(post, 'author-reposts:' + p.id)).join('')}</div>` : emptyState(`Posts ${name.split(' ')[0]} reposts will show up here.`);
           }
           return groups.videos.length ? `<div class="profile-thumb-grid">${groups.videos.map(post => profileGridItem(post, 'author-videos:' + p.id)).join('')}</div>` : emptyState(`${name}'s videos will show up here.`);
         }
@@ -3577,7 +3577,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         // ---- Message and Call (or Connect, Pending) side by side. Share, Report, Remove and Block are behind the three dots
         // in the header; the small side panel has no header, so its dots sit at the end of this row --
         function personProfileDotsHTML(cls){
-          return `<button type="button" id="pp-more-btn" class="${cls}" onclick="togglePersonProfileMenu()" aria-label="More" title="More"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>`;
+          return `<button type="button" id="pp-more-btn" class="${cls}" onclick="togglePersonProfileMenu()" aria-label="More" title="More"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="12" cy="5" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="12" cy="19" r="1.35"/></svg></button>`;
         }
         function personProfileActionRowHTML(p, embed){
           const b = (label, onclick, on) => `<button type="button" onclick="${onclick}" class="pp-b${on ? ' on' : ''}">${label}</button>`;
@@ -3595,7 +3595,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function personProfileDropdownMenuHTML(p){
           const first = escapeHtml(String(p.name || 'this person').split(' ')[0]);
           const rows = [
-            { onclick: "togglePersonProfileMenu(); openOverlayFrom('personProfile','personProfileQR');", icon: 'send', label: 'Share profile' },
+            { onclick: "togglePersonProfileMenu(); openOverlayFrom('personProfile','personProfileQR');", icon: 'shareNodes', label: 'Share profile' },
             { onclick: 'personProfileReportOpen()', icon: 'flag', label: 'Report' }
           ];
           if (p.connected) rows.push({ onclick: 'togglePersonProfileMenu(); removeConnectionWithViewedProfile();', icon: 'trash', label: 'Remove from network' });
@@ -3651,7 +3651,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         function personProfileQRHTML(){
           const p = viewedProfile || {};
           const photoHTML = p.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(p.photo))}" class="w-full h-full object-cover">` : Icon('user','w-5 h-5 text-white');
-          return qrScreenHTML('person-profile-qr-code', photoHTML, p.username ? '@' + escapeHtml(p.username) : escapeHtml(p.name || 'Stittch member'), 'sharePersonProfileQR()', 'copyPersonProfileQRLink()', 'downloadPersonProfileQR()');
+          return qrScreenHTML('person-profile-qr-code', photoHTML, p.username ? '@' + escapeHtml(String(p.username).replace(/^@+/, '')) : escapeHtml(p.name || 'Stittch member'), 'sharePersonProfileQR()', 'copyPersonProfileQRLink()', 'downloadPersonProfileQR()');
         }
 
         function initPersonProfileQRCode(){
@@ -3738,7 +3738,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
                 </div>
                 <div class="flex-1">
                   <div class="font-bold text-base flex items-center gap-1.5 flex-wrap pp-name-el">${longNameHTML(p.name || 'Stittch member')}${typeof verifiedNameBadge === 'function' ? verifiedNameBadge(p.id) : ''}${p.pronouns ? ` <span class="nm-pro font-normal text-gray-400">${escapeHtml(p.pronouns)}</span>` : ''}</div>
-                  ${p.username ? `<div class="ph-username"><span class="nm-inner">${escapeHtml(p.username)}</span></div>` : '<div class="mb-2"></div>'}
+                  ${p.username ? `<div class="ph-username"><span class="nm-inner">${escapeHtml(String(p.username).replace(/^@+/, ''))}</span></div>` : '<div class="mb-2"></div>'}
                   <div class="flex items-start gap-6">
                     <div class="text-left"><div class="text-base font-bold">${theirPostsCount}</div><div class="text-[11px] text-gray-500 whitespace-nowrap">Posts</div></div>
                     <button onclick="openPersonNetwork()" class="text-left"><div class="text-base font-bold">${networkCount}</div><div class="text-[11px] text-gray-500 whitespace-nowrap">Network</div></button>
@@ -4301,6 +4301,11 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (!n) return;
           // Opening a notification means it has been seen: drop it from the bell count straight away
           if (!n.read) { n.read = true; queueSaveUserState(); refreshNotifBadge(); }
+          if ((n.type === 'content_reported' || n.type === 'opportunity_reported') && typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin()) {
+            openAdminDashboard();
+            switchAdminDashboardTab('reports');
+            return;
+          }
           if (n.type === 'call_attempt') {
             n.read = true;
             queueSaveUserState();

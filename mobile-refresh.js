@@ -634,7 +634,10 @@
     },
     ask: function(){
       var r = findCourseItem(), t = r && r.item ? 'Explain "' + r.item.title + '" from ' + r.course.title : '';
-      closeOverlay(); if (window.TC) TC.open(t);
+      if (!window.TC) return;
+      var sc = document.querySelector('#overlay .overflow-y-auto');
+      var from = r && r.item ? { course: r.course.id, item: r.item.id, tab: currentTab, trail: courseNavStack.slice(), top: sc ? sc.scrollTop : 0 } : null;
+      closeOverlay(); TC.settled(function(){ TC.open(t); window.__festusLesson = from; });
     },
     almost: function(){
       if (fcDone || fcBusy) return;
@@ -795,6 +798,7 @@
   var CED = '\u20b5';
   function nf(n){ return Number(n || 0).toLocaleString('en-US'); }
   function head(title){ return overlayHeader(title, '20px', null, null, { hideOnScroll: true, right: true }); }
+  function payHead(){ var t = T(head('Stittch Pro')), k = t.content.querySelector('.ov-sticky-head .flex.items-center') || t.content.querySelector('.ov-sticky-head>div'); if (k) k.insertAdjacentHTML('beforeend', payHelpBtn()); return t.innerHTML; }
   function whenOf(ms){ var d = new Date(ms), now = new Date(), t = new Date(); t.setDate(t.getDate() - 1); return isNaN(d) ? '' : d.toDateString() === now.toDateString() ? 'today' : d.toDateString() === t.toDateString() ? 'yesterday' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); }
   // Free and Pro side by side, with the numbers the server uses
   function limitTable(S){
@@ -820,13 +824,13 @@
     } else if (S.tab === 'rewards') {
       var locked = !!(S.rw && !S.rw.unlocked);
       body = '<div class="mr-sec">Have a code?</div><div class="mr-code"><input id="pay-code-in" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="32" placeholder="Enter code" value="' + esc(S.codeInput) + '" oninput="payCodeInput(this.value)" onkeydown="if(event.key===\'Enter\')payRedeemCode()"><button type="button" onclick="payRedeemCode(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Redeem</button></div>' +
-        '<div class="mr-sec">Tasks</div>' +
+        '<div class="mr-sec">Earn more days</div>' +
         (S.tasks.length ? S.tasks.map(function(k){
           var done = Math.min(k.progress, k.goal), pct = k.status === 'claimed' ? 100 : Math.round(done / k.goal * 100), short = S.rw && S.rw.unlocked && S.rw.remaining < k.days;
-          var act = k.status === 'claimed' ? '<em>Claimed</em>' : k.status !== 'ready' ? '' : locked || short ? '<button type="button" class="off" onclick="payWhy(this,\'' + (locked ? 'locked' : 'short') + '\')">' + (locked ? 'Locked' : 'Limit') + '</button>' : '<button type="button" onclick="payClaimTask(\'' + escapeForJsAttr(String(k.id)) + '\',this)">Claim</button>';
-          return '<div class="mr-task"><div class="h"><div><b>' + esc(k.title) + '</b><small>' + (k.status === 'claimed' ? 'Done' : k.status === 'ready' ? 'Ready to claim' : k.goal === 1 ? esc(k.detail) : nf(done) + ' of ' + nf(k.goal) + ' ' + esc(k.unit)) + '</small></div><span>' + payDays(k.days) + '</span>' + act + '</div><div class="bar"><i style="width:' + pct + '%"></i></div></div>';
+          var act = k.status === 'claimed' ? '<em>Claimed</em>' : k.status !== 'ready' ? '' : locked || short ? '<button type="button" class="off" onclick="payWhy(this,\'' + (locked ? 'locked' : 'short') + '\')">' + (locked ? 'Pay first' : 'Limit') + '</button>' : '<button type="button" onclick="payClaimTask(\'' + escapeForJsAttr(String(k.id)) + '\',this)">Claim</button>';
+          return '<div class="mr-task"><div class="h"><div><b>' + esc(k.title) + '</b><small>' + (k.status === 'claimed' ? 'Done' : k.status === 'ready' ? (locked ? 'Done. Claim it after your first payment' : 'Ready to claim') : k.goal === 1 ? esc(k.detail) : nf(done) + ' of ' + nf(k.goal) + ' ' + esc(k.unit)) + '</small></div><span>' + payDays(k.days) + '</span>' + act + '</div><div class="bar"><i style="width:' + pct + '%"></i></div></div>';
         }).join('') : S.loaded ? '<div class="mr-help">Tasks show here when there are some for you.</div>' : '') +
-        '<div class="mr-help" style="margin-top:16px">' + (locked ? 'Rewards open after your first subscription. ' : '') + 'Free days are added to the end of your plan. You can earn up to ' + (S.rw ? S.rw.cap : 30) + ' in a year' + (S.rw && S.rw.earned ? ', and you have earned ' + S.rw.earned + ' this year.' : '.') + '</div>';
+        '<div class="mr-help" style="margin-top:16px">' + (locked ? 'You can claim days after your first payment. ' : '') + 'The days you earn are added to the end of your plan. You can earn up to ' + (S.rw ? S.rw.cap : 30) + ' days in a year' + (S.rw && S.rw.earned ? ', and you have earned ' + S.rw.earned + ' this year.' : '.') + '</div>';
     } else {
       var rows = S.history.slice().sort(function(a, b){ return b.at - a.at; }), last = '';
       body = rows.map(function(r){
@@ -836,9 +840,9 @@
           h = '<div class="mr-sec">' + mk + (spent ? '<span>GH' + CED + nf(spent) + ' spent</span>' : '') + '</div>';
         }
         return h + '<button type="button" onclick="payOpenReceipt(\'' + escapeForJsAttr(String(r.id)) + '\')" class="mr-hist"><div><b>' + esc(paid ? payPlanName(r.plan) + ' plan' : r.title) + '</b><small>' + (paid ? 'Paid ' : r.kind === 'code' ? 'Code, ' : 'Reward, ') + whenOf(r.at) + '. <u>See receipt</u></small></div><span class="' + (paid ? '' : 'up') + '">' + (paid ? 'GH' + CED + nf(r.amount) : payDays(r.days)) + '</span></button>';
-      }).join('') || (S.loaded && !S.missing ? '<div class="mr-help" style="margin-top:16px">Nothing here yet. Your payments and free days will be listed by month.</div>' : '');
+      }).join('') || (S.loaded && !S.missing ? '<div class="mr-help" style="margin-top:16px">Nothing here yet. Your payments and the days you earn will be listed by month.</div>' : '');
     }
-    return '<div class="flex-1 overflow-y-auto pay-page">' + head('Stittch Pro') + '<div class="mr-pg">' + tabs + note + body + '</div></div>' + foot;
+    return '<div class="flex-1 overflow-y-auto pay-page">' + payHead() + '<div class="mr-pg">' + tabs + note + body + '</div></div>' + foot;
   });
 
   /* Wallet: what you can withdraw comes first */
@@ -959,7 +963,7 @@
     var t = T(old()), w = t.content.querySelector('.wiz-top'), l = ['The basics', 'About the course', 'Lessons', 'Check and publish'], s = newCourseStep, seg = '';
     if (!w) return; for (var i = 1; i <= 4; i++) seg += '<i' + (i <= s ? ' class="on"' : '') + '></i>';
     if (w.nextElementSibling) w.nextElementSibling.remove();
-    w.outerHTML = '<div class="mr-ph"><button type="button" onclick="overlayGoBack()" aria-label="Back">' + ic('back', 22) + '</button><b>' + (newCourseEditingId ? 'Edit course' : 'New course') + '</b></div><div class="mr-step" style="padding:0 20px;margin:4px 0 6px"><div><b>' + l[s - 1] + '</b><span>Step ' + s + ' of 4</span></div><div class="seg">' + seg + '</div></div>';
+    w.outerHTML = '<div class="mr-ph"><button type="button" onclick="overlayGoBack()" aria-label="Back">' + IconBold('back', 'w-5 h-5') + '</button><b>' + (newCourseEditingId ? 'Edit course' : 'New course') + '</b></div><div class="mr-step" style="padding:0 20px;margin:4px 0 6px"><div><b>' + l[s - 1] + '</b><span>Step ' + s + ' of 4</span></div><div class="seg">' + seg + '</div></div>';
     return t.innerHTML;
   });
   onPhone('courseDraftModuleHTML', function(old, m, mi){
@@ -998,8 +1002,8 @@
     var fees = d && d.loaded ? d.payments.filter(function(p){ return p.status === 'paid'; }).reduce(function(n, p){ return n + Number(p.stitch_fee || 0); }, 0) : null;
     var chip = function(k, l, n){ return '<button type="button" class="' + (k === 'overview' ? 'on' : '') + '" onclick="switchAdminDashboardTab(\'' + k + '\')">' + l + (n ? ' ' + n : '') + '</button>'; };
     var P1 = people && people.weeks, cell = function(v, l, s){ return '<div><b>' + v + '</b><span>' + l + '</span><small>' + (s || '') + '</small></div>'; };
-    var need = [[adminOpenReports.length, 'report', 'reports', ' to review', 'About opportunities', 'reports', 'report'], [adminPosterApplications.length, 'person wants', 'people want', ' to post', 'Documents uploaded', 'applications', 'people'], [cre, 'person wants', 'people want', ' to sell courses', 'Waiting for review', 'creators', 'people'], [pay.length, 'payout', 'payouts', ' to approve', dashMoney(pay.reduce(function(n, p){ return n + Number(p.amount || 0); }, 0)) + ' in total', 'payouts', 'money'], [rep, 'space report', 'space reports', ' to review', 'About spaces', 'classreports', 'report']].filter(function(x){ return x[0]; });
-    return '<div class="mr-adm"><div class="mr-chips mr-one">' + chip('overview', 'Overview') + chip('reports', 'Reports', adminOpenReports.length) + chip('applications', 'Posters', adminPosterApplications.length) + chip('payouts', 'Payouts', pay.length) + '</div>' +
+    var need = [[(adminOpenReports.length + adminContentReports.length), 'report', 'reports', ' to review', 'People, posts, chats and listings', 'reports', 'report'], [adminPosterApplications.length, 'person wants', 'people want', ' to post', 'Documents uploaded', 'applications', 'people'], [cre, 'person wants', 'people want', ' to sell courses', 'Waiting for review', 'creators', 'people'], [pay.length, 'payout', 'payouts', ' to approve', dashMoney(pay.reduce(function(n, p){ return n + Number(p.amount || 0); }, 0)) + ' in total', 'payouts', 'money'], [rep, 'space report', 'space reports', ' to review', 'About spaces', 'classreports', 'report']].filter(function(x){ return x[0]; });
+    return '<div class="mr-adm"><div class="mr-chips mr-one">' + chip('overview', 'Overview') + chip('reports', 'Reports', (adminOpenReports.length + adminContentReports.length)) + chip('applications', 'Posters', adminPosterApplications.length) + chip('payouts', 'Payouts', pay.length) + '</div>' +
       '<div class="mr-4">' + (P1 ? cell(nf(people.total), 'people', nf(people.weeks[5].n) + ' joined this week') : cell(nf(adminReviewedApplications.filter(function(x){ return x.poster_status === 'approved'; }).length), 'approved posters')) + cell(nf(allCourses.length), 'courses', nf(allCourses.filter(function(c){ return c.deliveryType === 'live'; }).length) + ' are live classes') + cell(nf(live.length), 'open listings', soon ? soon + ' close soon' : 'None closing soon') + cell(fees === null ? '...' : dashMoney(fees), 'fees earned', 'From paid courses') + '</div>' +
       (P1 ? '<div class="mr-sec">New people<span>Last 6 weeks</span></div>' + bars(people.weeks) : '') +
       '<div class="mr-sec">Needs you</div>' + (need.length ? need.map(function(x){ return '<button type="button" class="mr-row" onclick="switchAdminDashboardTab(\'' + x[5] + '\')">' + ic(x[6], 22) + '<div><b>' + x[0] + ' ' + (x[0] === 1 ? x[1] : x[2]) + x[3] + '</b><small>' + x[4] + '</small></div>' + ic('chev', 18) + '</button>'; }).join('') : '<div class="mr-help">Nothing right now. New reports, applications and payouts show here.</div>') + '</div>';

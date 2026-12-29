@@ -1569,9 +1569,6 @@
             // 23505 = this person already reported it (unique index): treat as success
             if (error && error.code !== '23505') throw error;
             reportedGlimpseKeys.add(key);
-            if (!error && typeof notifyAllAdminsRemote === 'function') {
-              notifyAllAdminsRemote({ type: 'content_reported', title: 'Glimpse reported', message: `A glimpse by ${s.name || 'a member'} was reported (${found[1]}). Review it on the Admin Dashboard.` });
-            }
             openAppAlertModal('Thanks for letting us know. This glimpse has been reported and our team will review it.');
           } catch (e) {
             console.warn('Glimpse report failed:', e);
@@ -6461,13 +6458,55 @@
           return reportedPosts.has(id);
         }
 
+        // ---- Reporting a post or a chat: pick a reason, then it is saved for the admins (content_reports; the database tells each of them) --
+        let contentReportCb = null, contentReportBusy = false;
+        function contentReportClose(){ const h = document.getElementById('content-report-host'); if (h) h.remove(); contentReportCb = null; }
+        function contentReportAsk(cb){
+          contentReportClose();
+          contentReportCb = cb;
+          const host = document.createElement('div');
+          host.id = 'content-report-host';
+          host.innerHTML = classMenuSheetHTML('contentReportClose', GLIMPSE_REPORT_REASONS.map(r => ({ onclick: `contentReportPick('${r[0]}')`, label: r[1] })));
+          document.body.appendChild(host);
+        }
+        function contentReportPick(reasonId){
+          const cb = contentReportCb, r = GLIMPSE_REPORT_REASONS.find(x => x[0] === reasonId);
+          contentReportClose();
+          if (cb && r) cb(r);
+        }
+        // true = the admins have it (now, or from an earlier report by the same person)
+        async function contentReportSend(type, id, ownerId, reason, snapshot){
+          if (contentReportBusy) return false;
+          contentReportBusy = true;
+          try {
+            const sb = getSupabaseClient(), uid = await getCurrentUserId();
+            if (!sb || !uid) throw new Error('signin');
+            const { error } = await sb.from('content_reports').insert({
+              content_type: type, content_id: String(id), content_owner_id: ownerId && UUID_RE.test(String(ownerId)) ? String(ownerId) : null,
+              reporter_id: uid, reason_id: reason[0], reason_label: reason[1], details: '', snapshot, status: 'open'
+            });
+            if (error && error.code !== '23505') throw error;
+            return true;
+          } catch (e) {
+            console.warn('Report failed:', e);
+            openAppAlertModal(e && e.message === 'signin' ? 'Please sign in again to send a report.' : "Couldn't send your report. Please try again.");
+            return false;
+          } finally { contentReportBusy = false; }
+        }
+
         function reportPost(id){
           if (isPostReported(id)) return;
-          reportedPosts.add(id);
-          queueSaveUserState();
+          const post = findPost(id);
           openPostMenuId = null;
           removePostMenuDom(id);
-          openAppAlertModal('Thanks for letting us know. This post has been reported and our team will review it.');
+          if (!post) return;
+          contentReportAsk(async reason => {
+            const ok = await contentReportSend('post', id, post.authorId, reason, { name: post.name || '', caption: String(post.headline || post.body || post.text || '').slice(0, 500), reportedAt: new Date().toISOString() });
+            if (!ok) return;
+            reportedPosts.add(id);
+            queueSaveUserState();
+            openAppAlertModal('Thank you. Our team will look at this post.');
+          });
         }
 
         function removeNetworkFromPost(id){

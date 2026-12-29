@@ -4644,6 +4644,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const gm = activeConvoId && convoMeta[activeConvoId];
             if (gm && gm.parentId && convoMeta[gm.parentId]) { const pid = gm.parentId; setTimeout(() => openConversation(pid), 0); if (!fromPopState) return; }
           } catch (e) {}
+          // Festus opened from a lesson: back returns to that lesson, where they were reading
+          if (window.__festusLesson && window.TC && TC.backToLesson(fromPopState)) return;
           const openedOutside = convoOpenedOutsideMessaging;
           convoOpenedOutsideMessaging = false;
           // Always land on the Messaging tab for a chat opened from outside Messaging (e.g. tapping
@@ -4655,7 +4657,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         function openConversation(id){
           try { if (typeof msgSelCleanup === 'function') msgSelCleanup(); } catch (e) {}
-          convoOpenedOutsideMessaging = currentTab !== 3;
+          convoOpenedOutsideMessaging = currentTab !== 3; window.__festusLesson = null;
           activeConvoId = id;
           if (!conversationMessages[id]) {
             conversationMessages[id] = [];
@@ -5011,7 +5013,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             bar = document.createElement('div');
             bar.id = 'convo-search-bar';
             const sv = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-            bar.innerHTML = `<button onclick="closeConvoSearch()" title="Back" aria-label="Back" class="csb-b csb-back">${sv('<path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>')}</button>
+            bar.innerHTML = `<button onclick="closeConvoSearch()" title="Back" aria-label="Back" class="csb-b csb-back no-circ">${sv('<path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4"/>')}</button>
               <input id="convo-search-input" type="text" placeholder="Search…" autocomplete="off" oninput="convoSearchRun(this.value)" onkeydown="if(event.key==='Enter'){convoSearchStep(event.shiftKey?-1:1)}else if(event.key==='Escape'){closeConvoSearch()}">
               <span id="convo-search-count" class="csb-count"></span>
               <button onclick="convoSearchStep(-1)" title="Previous" aria-label="Previous match" class="csb-b">${sv('<path d="M6 15l6-6 6 6"/>')}</button>
@@ -5578,7 +5580,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
           video:'<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
           search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
-          share:'<polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>',
+          share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
           at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
           heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
           plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
@@ -5732,16 +5734,23 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           return reportedConvos.has(id);
         }
 
+        // The admins get the name, the reason and who reported it. The messages stay private.
         function reportConvo(){
-          const meta = convoMeta[activeConvoId];
-          if (!activeConvoId || isConvoReported(activeConvoId)) return;
-          reportedConvos.add(activeConvoId);
-          queueSaveUserState();
-          openAppAlertModal(`${meta ? meta.name : 'This conversation'} has been reported. Our team will review it.`);
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = conversationHTML();
-          initConvoJumpToLatestButton();
-          syncContactPanelAfterChange();
+          const cid = activeConvoId, meta = convoMeta[cid];
+          if (!cid || isConvoReported(cid)) return;
+          const group = !!(meta && meta.icon === 'users');
+          contentReportAsk(async reason => {
+            const ok = await contentReportSend('chat', cid, group ? null : meta && meta.otherUserId, reason, { name: (meta && meta.name) || '', group, reportedAt: new Date().toISOString() });
+            if (!ok) return;
+            reportedConvos.add(cid);
+            queueSaveUserState();
+            openAppAlertModal(`Thank you. Our team will look at your report about ${meta && meta.name ? meta.name : 'this chat'}.`);
+            if (activeConvoId !== cid || currentOverlayKind !== 'conversation') return;
+            const ov = document.getElementById('overlay');
+            if (ov) ov.innerHTML = conversationHTML();
+            initConvoJumpToLatestButton();
+            syncContactPanelAfterChange();
+          });
         }
 
         // Desktop: keep the right-hand contact panel in step after report / block from the chat menu
@@ -8112,7 +8121,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             <div id="sg-top" style="position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:6px;padding:${topPad} 8px 18px;background:linear-gradient(rgba(0,0,0,.65),rgba(0,0,0,0));color:#fff;transition:opacity .2s;">
               <button type="button" onclick="closeImageGallery()" aria-label="Back" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50% !important;background:#fff !important;color:#111 !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;flex-shrink:0;">${IconBold('back','w-6 h-6')}</button>
               <div style="flex:1;min-width:0;"><div id="sg-title" style="font-size:16px;font-weight:600;line-height:1.2;"></div><div id="sg-sub" style="font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div></div>
-              <button type="button" onclick="event.stopPropagation();stitchGalleryShare()" aria-label="Share" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50% !important;background:#fff !important;color:#111 !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;flex-shrink:0;">${(typeof postLineIcon === 'function') ? postLineIcon('share') : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>'}</button>
+              <button type="button" onclick="event.stopPropagation();stitchGalleryShare()" aria-label="Share" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50% !important;background:#fff !important;color:#111 !important;box-shadow:0 4px 14px rgba(0,0,0,.35) !important;flex-shrink:0;">${(typeof postLineIcon === 'function') ? postLineIcon('share') : '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>'}</button>
             </div>
                         <div id="sg-scroller" style="flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior:contain;">
               ${items.map((it, i) => `<div data-sg-slide="${i}" style="flex:0 0 100%;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;"><img data-sg-img="${i}" src="${escapeHtml(chatMediaSrc(it.src))}" alt="${escapeHtml(it.name || 'photo')}" draggable="false" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;user-select:none;-webkit-user-select:none;"></div>`).join('')}
@@ -11803,7 +11812,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           return `
             <div class="nm-page">
               <div class="nm-head" style="padding-top:var(--top-safe-pad);">
-                <button type="button" onclick="meetingNewBack()" class="nm-back" aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+                <button type="button" onclick="meetingNewBack()" class="nm-back no-circ" aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4"/></svg></button>
                 <div class="nm-title">${scheduled ? 'Schedule meeting' : 'Live meeting'}</div>
               </div>
               <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="meetingNewBack()">${postTo ? escapeHtml(postTo.name || 'Messaging') : 'Messaging'}</button><i>|</i><b>${scheduled ? 'Schedule meeting' : 'Live meeting'}</b></div></div>
@@ -12190,7 +12199,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 <div class="share-sheet-actions flex-shrink-0 w-full border-t border-gray-100" style="background:#fafafa;">
                   <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:22px;padding:16px 20px calc(env(safe-area-inset-bottom, 12px) + 16px) 20px;overflow-x:auto;-webkit-overflow-scrolling:touch;">
                     <div id="meeting-share-action">${meetingShareActionHTML()}</div>
-                    ${shareExternalOption('send','Share', `shareMeetingNativeFromSheet()`, '#1e90ff', '#fff')}
+                    ${shareExternalOption('share','Share', `shareMeetingNativeFromSheet()`, '#1e90ff', '#fff')}
                     ${shareExternalOption('link','Copy link', `copyMeetingLinkFromSheet()`, '#eef0f4', NAVY)}
                     ${shareWhatsAppOption(`shareMeetingVia('whatsapp')`)}
                     ${shareMessagesOption(`shareMeetingVia('sms')`)}
@@ -12356,7 +12365,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 <div class="share-sheet-actions flex-shrink-0 w-full border-t border-gray-100" style="background:#fafafa;">
                   <div class="share-sheet-actions-row flex items-start no-scrollbar" style="gap:22px;padding:16px 20px calc(env(safe-area-inset-bottom, 12px) + 16px) 20px;overflow-x:auto;-webkit-overflow-scrolling:touch;">
                     <div id="call-share-action">${callShareActionHTML()}</div>
-                    ${shareExternalOption('send','Share', `callShareNative()`, '#1e90ff', '#fff')}
+                    ${shareExternalOption('share','Share', `callShareNative()`, '#1e90ff', '#fff')}
                     ${shareExternalOption('link','Copy link', `callShareCopy()`, '#eef0f4', NAVY)}
                     ${shareWhatsAppOption(`callShareVia('whatsapp')`)}
                     ${shareMessagesOption(`callShareVia('sms')`)}

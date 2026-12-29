@@ -3554,6 +3554,7 @@ let userPoints = 0;
           const el = document.getElementById('app-splash');
           if (!el) return;
           if (instant) { el.remove(); return; }
+          if (window.__splashLifted) return;   // index.html already opened the sign-in page
           if (window.__stitchFromSite) document.documentElement.classList.add('site-in');   // the page rises in as the sky cover fades
           else if (splashFlyToSignUp(el)) return;
           el.classList.add('splash-leaving');

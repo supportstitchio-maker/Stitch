@@ -823,6 +823,23 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
       openConversation(TID); 
       if (typeof ask === 'string' && ask) { var i = $('convo-input'); if (i) { i.value = ask; autoGrowConvoInput(i); } }
     },
+    /* closing a page steps the phone's history back a moment later: open the next page only after that, or the phone's back button leaves the app */
+    settled: function(fn){ var n = 0; (function w(){ if (suppressNextPopstate && n++ < 30) setTimeout(w, 16); else fn(); })(); },
+    /* back from his chat to the lesson he was asked about. true = done */
+    backToLesson: function(pop){
+      var f = window.__festusLesson; window.__festusLesson = null;
+      if (!f || activeConvoId !== TID || !allCourses.some(function(c){ return c.id === f.course; })) return false;
+      closeOverlay(pop);
+      TC.settled(function(){
+        if (currentOverlayKind || currentTab !== 3) return;   /* they already went somewhere else */
+        if (f.tab !== 3) switchTab(f.tab, true);
+        openCourseItemDetail(f.course, f.item);
+        if (currentOverlayKind !== 'courseItemDetail') return;
+        courseNavStack = f.trail;
+        requestAnimationFrame(function(){ var s = document.querySelector('#overlay .overflow-y-auto'); if (s) s.scrollTop = f.top; setTimeout(function(){ var h = document.querySelector('#overlay .cx-hdr-w.cx-hdr-hide'); if (h) h.classList.remove('cx-hdr-hide'); }, 90); });
+      });
+      return true;
+    },
     send: function(q, pics){
       q = String(q || '').trim(); pics = pics || []; if (T.busy) { toast('One moment', 'Festus is still answering.'); return; }
       if (pics.length && usedUp('photo')) return;
