@@ -1026,7 +1026,7 @@
       im.onload = function(){ // the middle square of the picture, at profile size
         var s = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement('canvas'); c.width = c.height = 512;
         c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 512, 512); URL.revokeObjectURL(u);
-        c.toBlob(function(b){ if (!b) return; pic = b; btn.querySelector('.a').innerHTML = '<img alt="" src="' + c.toDataURL('image/jpeg', .85) + '">'; btn.querySelector('b').textContent = 'Change photo'; }, 'image/jpeg', .9);
+        c.toBlob(function(b){ if (!b) return; pic = b; try { authPendingPhotoBlob = b; } catch (e) {} btn.querySelector('.a').innerHTML = '<img alt="" src="' + c.toDataURL('image/jpeg', .85) + '">'; btn.querySelector('b').textContent = 'Change photo'; }, 'image/jpeg', .9);
       };
       im.onerror = function(){ URL.revokeObjectURL(u); btn.querySelector('small').textContent = 'That file is not a picture we can open.'; };
       im.src = u;

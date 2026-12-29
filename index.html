@@ -345,18 +345,18 @@
       #app-splash .spl-cam{ animation:splWait 1.8s ease-in-out 3.4s infinite; }
       @keyframes splWait{ 50%{transform:scale(1.035)} }
     </style>
-    <!-- Sign-up pages (signup.js): Festus and the first scene are only fetched early for people who will see them, so they never
-         compete with the app itself opening. su-on hides the old sign-up pages, which stay underneath and do the work. -->
+    <!-- Welcome backdrop: start fetching it now so it is already painted when the splash fades out. -->
+    <!-- Sign-up sky: only fetched early for people who will see the sign-up page, so it never competes with the app itself opening -->
     <script>
       (function(){
-        document.documentElement.classList.add('su-on');
         try { if (localStorage.getItem('stitch-auth') || window.__stitchIdleBoot) return; } catch (e) {}
-        var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'signup-art.js?v=20261229a1'; document.head.appendChild(l);
-        /* the opening logo waits for him, so he is standing there when the page opens (signup-art.js sets complete) */
-        if (window.innerWidth < 700) window.__festusWave = { complete: false };
+        [['script','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js']].forEach(function(x){
+          var l = document.createElement('link'); l.rel = 'preload'; l.as = x[0]; l.href = x[1]; document.head.appendChild(l);
+        });
+        /* Festus on the sign-in page (phones): fetched before the app's own files, so he is standing there when the page opens */
+        if (window.innerWidth < 700) { var f = window.__festusWave = new Image(); f.fetchPriority = 'high'; f.src = 'festus-wave-3d.webp'; }
       })();
     </script>
-    <link rel="stylesheet" href="signup.css?v=20261229a1">
     <script src="sky-dome.js?v=20261229a1" async></script>
     <!-- Critical CSS: inlined so it applies immediately, before the external styles.css request
        even resolves -->
@@ -510,7 +510,7 @@
     <script>
       (function(){
         var h = document.documentElement.classList, cover = !h.contains('no-splash') || h.contains('app-boot');
-        var files = ['styles.css?v=20261229b1', 'mobile-refresh.css?v=20261229e1', 'desktop-refresh.css?v=20261229b1', 'tutor-chat.css?v=20261229b1'], left = files.length;
+        var files = ['styles.css?v=20261229b1', 'mobile-refresh.css?v=20261229h1', 'desktop-refresh.css?v=20261229b1', 'tutor-chat.css?v=20261229b1'], left = files.length;
         window.__stitchCssOne = function(l){
           if (l.__in) return; l.__in = 1; l.media = 'all';
           if (!--left) { window.__stitchCssReady = 1; try { window.dispatchEvent(new Event('stitch-css')); } catch (e) {} }
@@ -549,7 +549,7 @@
         document.addEventListener('DOMContentLoaded', function(){ js = true; go(); });
       })();
     </script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261229b1"><link rel="stylesheet" href="mobile-refresh.css?v=20261229e1"><link rel="stylesheet" href="desktop-refresh.css?v=20261229b1"><link rel="stylesheet" href="tutor-chat.css?v=20261229b1"></noscript>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261229b1"><link rel="stylesheet" href="mobile-refresh.css?v=20261229h1"><link rel="stylesheet" href="desktop-refresh.css?v=20261229b1"><link rel="stylesheet" href="tutor-chat.css?v=20261229b1"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -690,7 +690,7 @@
                 <script>
                   /* same markup as in tutor-chat.js, which adds him later when this one is not there */
                   (function(){
-                    var f = window.__festusWave, p = document.querySelector('#auth-panel-login .auth-login-sub'); if (!f || !p || !f.nodeType) return;
+                    var f = window.__festusWave, p = document.querySelector('#auth-panel-login .auth-login-sub'); if (!f || !p) return;
                     var d = document.createElement('span'); d.className = 'tus-in ph'; d.setAttribute('aria-hidden', 'true');
                     f.className = 'tus-i tus-wave'; f.alt = ''; f.draggable = false;
                     f.onerror = function(){ window.__festusWave = null; d.remove(); if (window.TUS && !p.querySelector('.tus-in.ph')) { d.innerHTML = TUS.img('wave'); p.appendChild(d); } };
@@ -852,8 +852,6 @@
 
 
     </div>
-
-    <script src="signup.js?v=20261229a1" onerror="document.documentElement.classList.remove('su-on')"></script>
 
     <!-- ================ Auth transition loading cover: shown the moment Sign Out / Delete Account
          is confirmed (see authSignOut / authDeleteAccount in games.js) -->
@@ -1426,7 +1424,7 @@
         function hold(e){
           if (ready) return;
           var b = e.target.closest && e.target.closest('button,a[onclick]');
-          if (e.type === 'keydown') { if (e.key !== 'Enter' || !e.target.matches('input')) return; b = gate.querySelector('#su [data-a="email"]') || gate.querySelector('.auth-m-entry-arrow'); }
+          if (e.type === 'keydown') { if (e.key !== 'Enter' || !e.target.matches('input')) return; b = gate.querySelector('.auth-m-entry-arrow'); }
           if (!b) return;
           e.preventDefault(); e.stopPropagation();
           if (e.type === 'pointerdown') return;
@@ -1525,25 +1523,25 @@
     <!-- Safety net: the app's main blue, in case core.js has not loaded yet (other files use it straight away) -->
     <script>window.NAVY = window.NAVY || '#1e90ff';</script>
     <script src="core.js?v=20261229g1"></script>
-    <script src="feed.js?v=20261229b1"></script>
+    <script src="feed.js?v=20261229h1"></script>
     <script src="chat.js?v=20261229b1"></script>
     <script src="study.js?v=20261228g1"></script>
     <script src="courses.js?v=20261228t1"></script>
     <script src="quizzesAndGames.js?v=20261228t1"></script>
-    <script src="jobs.js?v=20261229b1"></script>
+    <script src="jobs.js?v=20261229d1"></script>
     <script src="creator.js?v=20261226t1"></script>
     <script src="settings.js?v=20261229b1"></script>
     <script src="profile.js?v=20261228t1"></script>
     <script src="overlays.js?v=20261229b1"></script>
-    <script src="games.js?v=20261229c1"></script>
+    <script src="games.js?v=20261229d1"></script>
     <script src="workspace.js?v=20261229b1"></script>
     <script src="payments.js?v=20261229b1"></script>
     <script src="live.js?v=20261228f1"></script>
 <script src="collab-work.js?v=20261229b1"></script>
 <script src="call-tools.js?v=20261226r1"></script>
-<script src="mobile-refresh.js?v=20261229c1"></script>
+<script src="mobile-refresh.js?v=20261229h1"></script>
 <script src="desktop-refresh.js?v=20261229b1"></script>
-<script src="tutor-chat.js?v=20261229i1"></script>
+<script src="tutor-chat.js?v=20261229j1"></script>
     <script src="collab-home.js?v=20261228s1"></script>
 <!-- Back after a while: when the app was left (not closed) for 10 minutes or more, it does not just reappear with the old
      content. The skeleton covers it at once and the app opens again from the start with fresh content.

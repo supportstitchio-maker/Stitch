@@ -219,7 +219,7 @@ body.mr.mr.mr .nrow-count{font-size:0!important;min-width:9px!important;width:9p
 body.mr.mr.mr .nav-av-b{background:var(--mbg)!important;color:var(--mb)!important;border:1px solid var(--ml)!important;width:23px!important;height:23px!important;right:-4px!important;bottom:-4px!important}body.mr.mr.mr .nav-av-b svg{width:13px!important;height:13px!important}
 body.mr.mr.mr .mr-yn{display:flex;gap:8px;margin-top:8px}body.mr.mr.mr .mr-yn button{height:36px;padding:0 14px;border-radius:11px;background:var(--mf);color:var(--mi);font:400 13.5px var(--mg)}body.mr.mr.mr .mr-yn .y{background:var(--mp);color:#fff}
 /* Glimpse: the bottom menu is out of the way and the reply box, like and repost share one row */
-body.mr.mr.mr:has(#story-viewer-screen) #bottom-nav,body.mr.mr.mr:has(#my-glimpse-viewer-screen) #bottom-nav{display:none!important}
+body.mr.mr.mr:has(:is(#story-viewer-screen,#my-glimpse-viewer-screen,#glimpse-media-caption-screen,#glimpse-compose-screen)) :is(#bottom-nav,#nav-bottom-backdrop){display:none!important}
 body.mr.mr.mr .gv-root,body.mr.mr.mr .gv-root *{font-family:var(--mn)!important}
 body.mr.mr.mr .gv-root .gv-name{font-size:15.5px!important;font-weight:600!important}
 body.mr.mr.mr #story-reply-bar{padding:0 132px calc(26px + env(safe-area-inset-bottom,0px)) 16px!important}

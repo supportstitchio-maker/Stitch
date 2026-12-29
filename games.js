@@ -1767,6 +1767,21 @@ let userPoints = 0;
           try { await authMarkOnboarded(); } finally { authProfileJustCompleted = false; }
           const committedOk = (await authCheckNeedsProfileSetup()) === false;
           if (committedOk) authClearOnboardingPending();
+          // The photo picked on "Your profile" is saved once the account exists
+          const photo = committedOk ? authPendingPhotoBlob : null;
+          if (photo && typeof uploadProfilePhotoToStorage === 'function') {
+            authPendingPhotoBlob = null;
+            const job = (async () => {
+              try {
+                const url = await uploadProfilePhotoToStorage(photo) || await uploadProfilePhotoToStorage(photo); if (!url) return;
+                profileData.photo = url; profileData.photoCleared = false;
+                if (typeof saveUserStateNow === 'function') { try { await saveUserStateNow(); } catch (e) {} }
+                if (typeof syncPublicProfile === 'function') { try { await syncPublicProfile(); } catch (e) {} }
+                if (typeof updateNavProfileIcon === 'function') updateNavProfileIcon();
+              } catch (e) {}
+            })();
+            await Promise.race([job, new Promise(r => setTimeout(r, 12000))]);   // a slow network must not hold the door
+          }
           return committedOk;
         }
         // Backing out of onboarding before the end: the half-made sign-in must not turn into an

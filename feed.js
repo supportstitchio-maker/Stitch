@@ -2434,10 +2434,10 @@
         function myGlimpsesHTML(){
           return `
             <div class="flex flex-col h-full bg-white relative" data-my-glimpses-root="1">
-              <div class="flex items-center justify-start gap-4 px-5 pb-4 border-b border-gray-100 flex-shrink-0" style="padding-top:var(--top-safe-pad);background:transparent !important;">
+              ${window.innerWidth < 1100 ? overlayHeader('My glimpse', '20px', 'closeOverlay()', null, { close: true }) : `<div class="flex items-center justify-start gap-4 px-5 pb-4 border-b border-gray-100 flex-shrink-0" style="padding-top:var(--top-safe-pad);background:transparent !important;">
                 <button onclick="closeOverlay()" class="flex items-center flex-shrink-0" style="color:${NAVY};">${IconBold('close','w-5 h-5')}</button>
                 <div class="text-xl font-bold font-display text-left" style="color:${NAVY};min-width:0;">My glimpse</div>
-              </div>
+              </div>`}
               <div class="flex-1 overflow-y-auto flex flex-col">
                 ${myGlimpses.length === 0 ? '' : myGlimpses.map(myGlimpseRow).join('')}
                 <div class="${myGlimpses.length === 0 ? 'flex-1 flex flex-col items-center justify-center' : ''}" style="${myGlimpses.length === 0 ? 'padding-bottom:12vh;' : ''}">
