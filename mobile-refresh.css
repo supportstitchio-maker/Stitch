@@ -588,3 +588,48 @@ html:not(#_):not(#__):not(#___) body.mr #person-profile-tab-content>.text-center
 /* Headlines: smaller on the post page (was 26) and on the first story in the feed (was 22) */
 html:not(#_):not(#__):not(#___) body.mr .sa-root h1.sa-h{font-size:21px!important;line-height:1.28!important;letter-spacing:-.2px!important}
 html:not(#_):not(#__):not(#___) body.mr #feed-list .fn-lead .fn-lead-h{font-size:18.5px!important;line-height:1.3!important;letter-spacing:-.1px!important}
+
+/* Admin side panel: slides in from the left on phones, stands beside the page on desktop and folds to icons */
+.adp,.adp *{box-sizing:border-box}.adp{--ab:#fff;--at:#566072;--ai:#0f172a;--ao:#f3f4f6;--al:#e6e9ee;--af:'Montserrat','Inter',sans-serif;position:absolute;top:0;bottom:0;left:0;width:min(80%,300px);z-index:21;display:flex;flex-direction:column;background:var(--ab);color:var(--at);font-family:var(--af);transform:translateX(-102%);visibility:hidden;transition:transform .32s cubic-bezier(.22,.68,0,1),visibility .32s}
+body.dark-mode .adp{--ab:#121212;--at:#a6abb3;--ai:#f4f5f7;--ao:#262626;--al:#2c2c2e}
+.adp-s{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.4);opacity:0;visibility:hidden;transition:opacity .28s,visibility .28s}
+.admin-push.is-open .adp{transform:none;visibility:visible}.admin-push.is-open .adp-s{opacity:1;visibility:visible}
+.adp-h{display:flex;align-items:center;justify-content:space-between;flex:none;padding:calc(var(--top-safe-pad,20px) + 4px) 12px 6px 20px}
+.adp-h b{font:400 20px/1.35 'Gendy','Montserrat',sans-serif;color:#1e90ff}body.dark-mode .adp-h b{color:#fff}
+.adp button{border:0;background:none;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.adp .adp-x{width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--at);border-radius:11px}
+.adp-l{flex:1;min-height:0;overflow-y:auto;padding:0 10px 14px;scrollbar-width:none}.adp-l::-webkit-scrollbar{display:none}
+.adp .adp-i{display:flex;align-items:center;gap:13px;width:100%;height:42px;padding:0 11px;margin-bottom:1px;border-radius:12px;color:var(--at);font-size:14.5px;font-weight:500;text-align:left}
+.adp-i svg{flex:none}.adp-i span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.adp-i em{flex:none;font-style:normal;font-size:13px;font-weight:600}
+.adp .adp-i:active{background:var(--ao)}.adp .adp-i.on{background:var(--ao);color:var(--ai);font-weight:600}
+.adp-g{padding:14px 11px 6px;font-size:13px;font-weight:500;color:var(--at);white-space:nowrap}
+.adp-f{display:flex;align-items:center;gap:8px;flex:none;padding:8px 14px calc(14px + env(safe-area-inset-bottom,0px)) 14px}
+.adp .adp-me{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:12px;text-align:left}
+.adp-av{position:relative;width:32px;height:32px;flex:none;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px}.adp-av .dnav-av{width:100%;height:100%}
+.adp-me span{min-width:0;font-size:14px;line-height:1.3;font-weight:600;color:var(--ai);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.adp-me small{display:block;font-size:12.5px;font-weight:500;color:var(--at)}
+.adp .adp-ex{flex:none;height:36px;padding:0 15px;border:1px solid var(--al);border-radius:12px;font-size:13.5px;font-weight:600;color:var(--ai)}
+.adp button:focus-visible,.adp-open:focus-visible{outline:2px solid #1e90ff;outline-offset:-2px}
+.adp-open{flex:none;width:44px;height:44px;margin:-10px -12px -10px -10px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#1e90ff;-webkit-tap-highlight-color:transparent}body.dark-mode .adp-open{color:#fff}
+#admin-tab-body .adp-pills{margin-bottom:14px}
+#admin-tab-body .mr-adm .mr-4{margin-top:0}
+@media (min-width:1100px){
+  .admin-push{container-type:inline-size}
+  .adp{width:216px;transform:none;visibility:visible;transition:width .24s cubic-bezier(.22,.68,0,1);border-right:1px solid var(--al);z-index:3}
+  .adp-s{display:none}
+  .admin-push .admin-main{margin-left:216px;transition:margin-left .24s cubic-bezier(.22,.68,0,1)}
+  .adp-h{padding:19px 9px 12px 20px;height:77px;box-sizing:border-box}
+  .adp .adp-i{height:38px;font-size:14px}.adp .adp-i:hover,.adp .adp-me:hover,.adp .adp-ex:hover,.adp .adp-x:hover{background:var(--ao)}
+  .adp-f{padding:8px 10px 14px;gap:2px}.adp .adp-me{padding:5px 2px 5px 4px;gap:8px}.adp-me span{font-size:13px}.adp-me small{font-size:11.5px}.adp-av{width:28px;height:28px}.adp .adp-ex{height:32px;padding:0 10px;font-size:13px}
+  #admin-tab-body .mr-4>div{border-left:1px solid var(--ml);padding-left:14px;padding-right:8px;border-bottom:1px solid var(--ml)}#admin-tab-body .mr-4>div:first-child{border-left:0;padding-left:0}
+  .admin-push.is-folded .adp{width:60px}.admin-push.is-folded .admin-main{margin-left:60px}
+  .is-folded .adp-h{justify-content:center;padding-left:0;padding-right:0}.is-folded .adp-h b,.is-folded .adp-i span,.is-folded .adp-i em,.is-folded .adp-me span,.is-folded .adp-ex{display:none}
+  .is-folded .adp-i{justify-content:center;padding:0!important}.is-folded .adp-g{height:1px;padding:0;margin:9px 8px;background:var(--al);font-size:0}.is-folded .adp-f{justify-content:center;padding-left:0;padding-right:0}.is-folded .adp-me{flex:none!important}
+  @container (max-width:620px){
+    .adp{width:60px}.admin-main{margin-left:60px!important}.adp-h{visibility:hidden}.adp-i span,.adp-i em,.adp-me span,.adp-ex{display:none}.adp-i{justify-content:center;padding:0!important}.adp-g{height:1px;padding:0;margin:9px 8px;background:var(--al);font-size:0}.adp-f{justify-content:center;padding-left:0;padding-right:0}.adp .adp-me{flex:none}
+  }
+  @container (max-width:760px){.admin-main .mr-4 small{font-size:12.5px!important}}
+}
+@media (prefers-reduced-motion:reduce){.adp,.adp-s,.admin-push .admin-main{transition:none!important}}
+body.dark-mode #admin-tab-body svg text:not([fill="#fff"]):not([fill="#ffffff"]){fill:#d5d8dd!important}
+body.dark-mode #admin-tab-body .adp-pills button.on:not(#_){background:#2f2f32!important;border-color:#8b8b92!important;color:#f2f2f2!important}
+#admin-tab-body .mr-4 small{display:block;line-height:1.3!important}

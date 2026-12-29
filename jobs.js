@@ -9252,6 +9252,9 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           adminHistoryItems = [];
           adminReviewedApplications = [];
           adminExpandedReviewedId = null;
+          // The phone's back button steps through the panel and the pages before it leaves the dashboard
+          if (typeof overlayBackAction !== 'undefined') overlayBackAction.adminDashboard = adminBack;
+          if (typeof overlayBackKinds !== 'undefined' && !overlayBackKinds.includes('adminDashboard')) overlayBackKinds.push('adminDashboard');
           openOverlay('adminDashboard');
           try { dashboardLoadTab(); } catch (e) {}
           loadAdminDashboardData();
@@ -9330,7 +9333,15 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (currentOverlayKind !== 'adminDashboard') return;
           const body = document.getElementById('admin-tab-body');
           if (body) {
+            const pr = body.querySelector('.adp-pills'), px = pr ? pr.scrollLeft : 0;
             body.innerHTML = adminBodyHTML();
+            // Keep the pill row where it was, and bring the chosen pill fully into view
+            const np = body.querySelector('.adp-pills'), on = np && np.querySelector('.on');
+            if (on) {
+              np.scrollLeft = px;
+              const n = np.getBoundingClientRect(), o = on.getBoundingClientRect();
+              if (o.right + 20 > n.right) np.scrollLeft += o.right + 20 - n.right; else if (o.left - 20 < n.left) np.scrollLeft -= n.left + 20 - o.left;
+            }
             if (adminMenuOpen) renderAdminMenu();
             adminPillsRefresh(adminPillCenterNext); adminPillCenterNext = false;
             const cs = document.getElementById('admin-chart-slot');
@@ -9348,6 +9359,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           adminExpandedReviewedId = null;
           adminPillCenterNext = true;
           refreshAdminDashboardDom();
+          const sc = document.getElementById('admin-scroll'); if (sc) sc.scrollTop = 0;
           if (tab === 'mydashboard') dashboardLoadTab();
           if (tab === 'verified') adminVerifyLoad(adminVerifyQuery);
           if (tab === 'overview') { if (!adminHistoryLoaded && !adminHistoryLoading) loadAdminHistoryData(); if (typeof loadAdminCreatorData === 'function' && !adminCreatorData.loaded && !adminCreatorData.loading) loadAdminCreatorData(); }
@@ -10092,10 +10104,10 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (tab0 === 'overview') return adminOverviewHTML();
           if (tab0 === 'mydashboard') return myDashboardInlineHTML();
           if (tab0 === 'verified') return adminVerifiedShellHTML();
-          if (typeof CREATOR_ADMIN_TABS !== 'undefined' && CREATOR_ADMIN_TABS.includes(tab0)) return adminBodyCoreHTML();
+          if (typeof CREATOR_ADMIN_TABS !== 'undefined' && CREATOR_ADMIN_TABS.includes(tab0)) return adminSubPillsHTML() + adminBodyCoreHTML();
           let charts = '';
           try { charts = adminPosterChartsHTML(tab0); } catch (e) { charts = ''; }
-          return charts + adminBodyCoreHTML();
+          return adminSubPillsHTML() + charts + adminBodyCoreHTML();
         }
         function adminBodyCoreHTML(){
           const empty = msg => `<div class="text-center text-gray-400 text-sm py-8">${msg}</div>`;
@@ -10198,34 +10210,60 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           menu: '<path d="M5 6.5h14M5 12h8M5 17.5h14"/>'
         };
         const adminSvg = (name, size) => `<svg viewBox="0 0 24 24" width="${size || 20}" height="${size || 20}" fill="none" stroke="currentColor" stroke-width="${name === 'menu' ? 1.6 : 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ADMIN_NAV_ICONS[name]}</svg>`;
-        const ADMIN_NAV_GROUPS = [
-          { label: 'Overview', tabs: [['overview', 'grid'], ['mydashboard', 'user']] },
-          { label: 'Posters', tabs: [['applications', 'brief'], ['approved', 'check'], ['declined', 'x'], ['frozen', 'clock'], ['blocked', 'ban']] },
-          { label: 'Reports', tabs: [['reports', 'flag'], ['classreports', 'book'], ['log', 'log']] },
-          { label: 'Creators and money', tabs: [['creators', 'users'], ['payouts', 'wallet'], ['payments', 'card'], ['money', 'coin'], ['cancellations', 'xcircle']] },
-          { label: 'More', tabs: [['verified', 'verified'], ['audit', 'shield']] }
+        // The side panel: every admin page in one short list. Pages that belong together (the poster
+        // lists, the two kinds of reports) share one row and are picked with pills at the top of the page
+        const ADMIN_NAV = [
+          { key: 'overview', label: 'Overview', icon: 'grid', tabs: ['overview'] },
+          { key: 'applications', label: 'Posters', icon: 'brief', tabs: ['applications', 'approved', 'declined', 'frozen', 'blocked'] },
+          { key: 'reports', label: 'Reports', icon: 'flag', tabs: ['reports', 'classreports'] },
+          { key: 'creators', label: 'Creators', icon: 'users', tabs: ['creators'] },
+          { key: 'payouts', label: 'Payouts', icon: 'wallet', tabs: ['payouts'] },
+          { key: 'verified', label: 'Verified users', icon: 'verified', tabs: ['verified'] },
+          { group: 'Money' },
+          { key: 'payments', label: 'Payments', icon: 'card', tabs: ['payments'] },
+          { key: 'money', label: 'Earnings', icon: 'coin', tabs: ['money'] },
+          { key: 'cancellations', label: 'Cancellations', icon: 'xcircle', tabs: ['cancellations'] },
+          { group: 'Records' },
+          { key: 'log', label: 'Report log', icon: 'log', tabs: ['log'] },
+          { key: 'audit', label: 'Audit log', icon: 'shield', tabs: ['audit'] }
         ];
+        const ADMIN_PANEL_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.6"/><path d="M8.4 8.6v6.8"/></svg>';
 
         function adminDrawerLabelParts(label){
           const m = String(label).match(/^(.*?)\s*\((\d+)\)$/);
           return m ? { text: m[1], count: m[2] } : { text: String(label), count: '' };
         }
+        function adminNavRow(){ return ADMIN_NAV.find(r => r.tabs && r.tabs.includes(adminDashboardTab)) || ADMIN_NAV[0]; }
         function adminCurrentSectionLabel(){
-          const hit = adminDashboardTabs().find(([key]) => key === adminDashboardTab);
-          return hit ? adminDrawerLabelParts(hit[1]).text : '';
+          return adminDashboardTab === 'mydashboard' ? 'My Dashboard' : adminNavRow().label;
         }
-        // The rows inside the side panel: grouped, with an icon each and a grey count pill
+        // How many things on a page are waiting for a decision
+        function adminNavCount(key){
+          const d = (typeof adminCreatorData !== 'undefined' && adminCreatorData.loaded) ? adminCreatorData : null;
+          if (key === 'applications') return adminPosterApplications.length;
+          if (key === 'reports') return adminOpenReports.length + adminContentReports.length + adminNavCount('classreports');
+          if (key === 'classreports') return d ? d.reports.filter(r => r.status === 'open' || r.status === 'reviewing').length : 0;
+          if (key === 'creators') return (d && typeof adminCreatorRows === 'function') ? adminCreatorRows().filter(c => (c.status || 'pending') === 'pending').length : 0;
+          if (key === 'payouts') return d ? d.payouts.filter(p => p.status === 'pending_approval').length : 0;
+          if (key === 'cancellations') return d ? d.cancels.filter(c => c.status === 'new').length : 0;
+          return 0;
+        }
+        // The rows inside the side panel
         function adminPillsHTML(){
-          const byKey = {};
-          adminDashboardTabs().forEach(([k, l]) => { byKey[k] = adminDrawerLabelParts(l); });
-          return ADMIN_NAV_GROUPS.map(g => {
-            const rows = g.tabs.filter(([k]) => byKey[k]).map(([k, icon]) => {
-              const on = adminDashboardTab === k;
-              const parts = byKey[k];
-              return `<button type="button" onclick="adminMenuPick('${k}')" ${on ? 'data-drawer-active="1" aria-current="page"' : ''} class="admin-drawer-item ${on ? 'on' : ''}"><span class="admin-drawer-ic">${adminSvg(icon, 20)}</span><span class="admin-drawer-txt">${parts.text}</span>${parts.count ? `<span class="admin-drawer-count">${parts.count}</span>` : ''}</button>`;
-            }).join('');
-            return rows ? `<div class="admin-drawer-grp">${g.label}</div>${rows}` : '';
+          const here = adminDashboardTab === 'mydashboard' ? null : adminNavRow();
+          return ADMIN_NAV.map(r => {
+            if (r.group) return `<div class="adp-g">${r.group}</div>`;
+            const on = r === here, n = adminNavCount(r.key);
+            return `<button type="button" onclick="adminMenuPick('${r.key}')" title="${r.label}" aria-label="${r.label}${n ? ', ' + n + ' waiting' : ''}" ${on ? 'aria-current="page"' : ''} class="adp-i${on ? ' on' : ''}">${adminSvg(r.icon, 20)}<span>${r.label}</span>${n ? `<em>${n}</em>` : ''}</button>`;
           }).join('');
+        }
+        // Pills at the top of a page that holds more than one list (Posters, Reports)
+        function adminSubPillsHTML(){
+          const tab = adminDashboardTab, rev = s => adminHistoryLoaded ? adminReviewedApplications.filter(x => x.poster_status === s).length : 0;
+          const set = ADMIN_NAV[1].tabs.includes(tab) ? [['applications', 'Pending', adminPosterApplications.length], ['approved', 'Approved', rev('approved')], ['declined', 'Declined', rev('denied')], ['frozen', 'Frozen', rev('frozen')], ['blocked', 'Blocked', rev('blocked')]]
+            : ADMIN_NAV[2].tabs.includes(tab) ? [['reports', 'People and posts', adminOpenReports.length + adminContentReports.length], ['classreports', 'Spaces', adminNavCount('classreports')]] : null;
+          if (!set) return '';
+          return `<div class="mr-chips mr-one adp-pills">${set.map(([k, l, n]) => `<button type="button" class="${k === tab ? 'on' : ''}" onclick="switchAdminDashboardTab('${k}')">${l}${n ? ' ' + n : ''}</button>`).join('')}</div>`;
         }
         // Keeps the side panel list and the section title in the header in sync after a change
         function adminPillsRefresh(){
@@ -10235,43 +10273,65 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           ['admin-cur-section', 'admin-cur-section-m'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = label; });
         }
 
-        // Phones: back arrow, menu button (opens the side panel) and the section name only.
-        // Desktop keeps the breadcrumb header with the menu button on the right.
+        // Phones: the panel button and the section name. Desktop: the breadcrumb, with the side panel beside the page
         function adminDashboardHeaderHTML(){
-          const crumb = `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="closeOverlay()">Jobs</button><i>|</i><b id="admin-cur-section">${adminCurrentSectionLabel()}</b></div><button type="button" onclick="openAdminMenu()" aria-label="Open sections menu" class="admin-menu-btn flex items-center justify-center flex-shrink-0">${gradIcon(IconBold('dashes','w-5 h-5'))}</button></div>`;
+          const crumb = `<div class="ws-hdr ws-hdr-s ov-dcrumb-hdr"><div class="ws-crumb"><button type="button" onclick="closeOverlay()">Jobs</button><i>|</i><b id="admin-cur-section">${adminCurrentSectionLabel()}</b></div></div>`;
           return `${crumb}
             <div class="flex-shrink-0 w-full admin-mhdr" style="padding-top:20px;">
               <div class="max-w-2xl mx-auto px-5 pb-3 flex items-center gap-3">
-                <button type="button" onclick="adminBack()" aria-label="Back" class="admin-hdr-btn admin-hdr-back">${adminSvg('back', 22)}</button>
+                <button type="button" onclick="openAdminMenu()" aria-label="Open the admin menu" aria-controls="admin-drawer" class="adp-open">${ADMIN_PANEL_ICON}</button>
                 <div id="admin-cur-section-m" class="font-semibold text-lg font-display grad-text" style="flex:1;min-width:0;">${adminCurrentSectionLabel()}</div>
-                <button type="button" onclick="openAdminMenu()" aria-label="Open sections menu" class="admin-hdr-btn admin-hdr-menu">${adminSvg('menu', 24)}</button>
               </div>
             </div>`;
         }
-        // Back arrow in the header: from a section go to the admin Overview page; from Overview go to Settings
-        function adminBack(){
-          if (adminMenuOpen) { adminSetDrawer(false); return; }
-          if (adminDashboardTab !== 'overview') { switchAdminDashboardTab('overview'); return; }
-          adminExitToSettings();
+        // The phone's own back: closes the side panel, then an opened poster, then goes to Overview, then leaves
+        function adminBack(fromPop){
+          const stay = () => { if (fromPop) { try { history.pushState({ stitchOverlay: 1 }, ''); } catch (e) {} } };
+          if (adminMenuOpen) { adminSetDrawer(false); stay(); return; }
+          if (adminDetailUserId) { closeAdminPosterDetail(); stay(); return; }
+          if (adminDashboardTab !== 'overview') { switchAdminDashboardTab('overview'); stay(); return; }
+          if (fromPop) closeOverlay(true); else adminExitToSettings();
         }
-        // Back arrow inside the side panel: leave the dashboard and land on the Settings page
+        // "Exit" at the bottom of the side panel: leave the dashboard and land on the Settings page
         function adminExitToSettings(){
           adminMenuOpen = false;
           overlayReturnTo = 'profileMenu';
           overlayGoBack();
         }
+        const adminDesk = () => window.innerWidth >= 1100;
+        function adminPanelFolded(){ try { return localStorage.getItem('stitchAdminPanel') === 'folded'; } catch (e) { return false; } }
         function adminSetDrawer(open){
-          adminMenuOpen = !!open;
-          const w = document.getElementById('admin-push');
-          if (w) w.classList.toggle('is-open', adminMenuOpen);
+          const was = adminMenuOpen;
+          adminMenuOpen = !!open && !adminDesk();
+          const w = document.getElementById('admin-push'); if (!w) return;
+          w.classList.toggle('is-open', adminMenuOpen);
+          const main = w.querySelector('.admin-main'); if (main) main.inert = adminMenuOpen;
+          if (adminMenuOpen && !was) { const x = w.querySelector('.adp-x'); if (x) x.focus({ preventScroll: true }); }
+          else if (was && !adminMenuOpen) { const o = w.querySelector('.adp-open'); if (o) o.focus({ preventScroll: true }); }
         }
         function openAdminMenu(){ adminPillsRefresh(); adminSetDrawer(true); }
         function closeAdminMenu(){ adminSetDrawer(false); }
         function renderAdminMenu(){ adminSetDrawer(adminMenuOpen); }
+        // The panel button inside the panel: closes it on a phone, folds it to icons (or back) on desktop
+        function adminPanelToggle(){
+          if (!adminDesk()) { adminSetDrawer(false); return; }
+          const w = document.getElementById('admin-push'); if (!w) return;
+          const f = w.classList.toggle('is-folded');
+          try { localStorage.setItem('stitchAdminPanel', f ? 'folded' : 'open'); } catch (e) {}
+          const x = w.querySelector('.adp-x'); if (x) x.setAttribute('aria-label', f ? 'Open the admin menu' : 'Close the admin menu');
+        }
         function adminMenuPick(key){
           adminSetDrawer(false);
           if (key === 'mydashboard') { openDashboardFromAdmin(); return; }
           switchAdminDashboardTab(key);
+        }
+        // Phones: swipe the open panel to the left to close it
+        let adminSwipe = null;
+        function adminPanelTouch(e){
+          const t = e.changedTouches && e.changedTouches[0]; if (!t) return;
+          if (e.type === 'touchstart') { adminSwipe = { x: t.clientX, y: t.clientY }; return; }
+          const s = adminSwipe; adminSwipe = null;
+          if (s && s.x - t.clientX > 50 && Math.abs(t.clientY - s.y) < 40) closeAdminMenu();
         }
 
         // Live listings split (users vs admins): donut with the total in the middle, plus a bar per count
@@ -10293,7 +10353,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const userPostedCount = allJobsList.filter(j => j.createdByRole === 'user').length;
           const adminPostedCount = allJobsList.length - userPostedCount;
           return `
-            <div id="admin-push" class="admin-push flex-1 relative overflow-hidden flex flex-col ${adminMenuOpen ? 'is-open' : ''}">
+            <div id="admin-push" class="admin-push flex-1 relative overflow-hidden flex flex-col ${adminMenuOpen ? 'is-open' : ''}${adminPanelFolded() ? ' is-folded' : ''}">
               <div class="admin-main flex-1 relative overflow-hidden flex flex-col">
                 <div class="flex-shrink-0 px-5" style="position:relative;z-index:2;">
                   <div style="margin:0 -1.25rem;">${adminDashboardHeaderHTML()}</div>
@@ -10303,13 +10363,11 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
                   <div id="admin-tab-body">${adminBodyHTML()}</div>
                 </div>
               </div>
-              <div class="admin-scrim" onclick="closeAdminMenu()" aria-hidden="true"></div>
-              <aside class="admin-drawer" aria-label="Admin sections">
-                <div class="admin-drawer-head">
-                  <div class="admin-drawer-title">Admin</div>
-                  <button type="button" onclick="closeAdminMenu()" aria-label="Close menu" class="admin-hdr-btn admin-drawer-x">${adminSvg('x', 20)}</button>
-                </div>
-                <nav id="admin-drawer-list" class="admin-drawer-list no-scrollbar">${adminPillsHTML()}</nav>
+              <div class="adp-s" onclick="closeAdminMenu()" aria-hidden="true"></div>
+              <aside id="admin-drawer" class="adp" aria-label="Admin pages" ontouchstart="adminPanelTouch(event)" ontouchend="adminPanelTouch(event)">
+                <div class="adp-h"><b>Admin</b><button type="button" onclick="adminPanelToggle()" aria-label="${adminDesk() && adminPanelFolded() ? 'Open' : 'Close'} the admin menu" class="adp-x">${ADMIN_PANEL_ICON}</button></div>
+                <nav id="admin-drawer-list" class="adp-l no-scrollbar">${adminPillsHTML()}</nav>
+                <div class="adp-f"><button type="button" class="adp-me" onclick="adminMenuPick('mydashboard')" title="My Dashboard" aria-label="My Dashboard"><em class="adp-av">${dnavAvatarHTML()}</em><span>${escapeHtml(dnavDisplayName())}<small>My Dashboard</small></span></button><button type="button" class="adp-ex" onclick="adminExitToSettings()">Exit</button></div>
               </aside>
             </div>`;
         }

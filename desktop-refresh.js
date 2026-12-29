@@ -38,7 +38,7 @@
     'jobCard jobsContent careerListOrEmpty jobDetailBodyHTML oppHowToCardHTML jobApplyHTML postOpportunityHTML careerMenuTileHTML careerMenuPageHTML ' +
     'convoRowPreviewPrefix requestRow sentRequestRow inboxContent convoLogHTMLInner convoProfileHTML newMeetingHTML cuCtlInnerHTML callMoreSheetHTML meetingSheetHTML ' +
     'cqTakeHTML courseQuizResultHTML walletBalanceCardHTML helpCenterHTML contactUsHTML sendToFormspree reportIssueHTML termsOfServiceHTML privacyPolicyHTML courseDraftModuleHTML ' +
-    'editProfileHTML actChartTab adminOverviewHTML adminCurrentSectionLabel authCommitNewAccount commentSheetPanelInnerHTML storyDateLabel');
+    'editProfileHTML actChartTab adminOverviewHTML authCommitNewAccount commentSheetPanelInnerHTML storyDateLabel');
 
   /* ---------- Story: who wrote it with the date under the name, counts beside each action ---------- */
   onDesk('storyArticleHTML', function(old, post){
