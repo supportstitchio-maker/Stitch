@@ -79,6 +79,7 @@
         var tl = document.getElementById('auth-transition-loading');
         if (tl && !tl.classList.contains('hidden') && tl.classList.contains('skeleton-mode') && !tl.classList.contains('plain-mode')) return false;
         if (h.contains('installed-boot')) return false;
+        try { if (window.__stitchIdleBoot || sessionStorage.getItem('stitchIdleBoot')) return false; } catch (e) {}   // coming back after a while: the skeleton keeps the app's theme
         if (window.__stitchFreshOAuthReturn === true && h.contains('app-boot') && !window.__stitchNewAccount) return false;   // same, on the way back from Google
         if (h.contains('oauth-returning') && !h.contains('oauth-onboarding')) return false;
         var session = false;
@@ -226,6 +227,11 @@
           try {
             var __st = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
             window.__stitchInstalledBoot = !!(__st && !window.__stitchFreshOAuthReturn && localStorage.getItem('stitch-auth'));
+            // Back after 10 minutes or more away (see the "Back after a while" script at the end of this page): the page was just
+            // reloaded for fresh content, so it opens on the skeleton and stays signed in, in a browser tab too. Works once.
+            var __ib = Number(sessionStorage.getItem('stitchIdleBoot') || 0); sessionStorage.removeItem('stitchIdleBoot');
+            window.__stitchIdleBoot = !!(__ib && Date.now() - __ib < 60000 && !window.__stitchFreshOAuthReturn && (localStorage.getItem('stitch-auth') || sessionStorage.getItem('stitch-auth')));
+            if (window.__stitchIdleBoot) window.__stitchInstalledBoot = true;
             if (window.__stitchInstalledBoot) document.documentElement.classList.add('installed-boot');
           } catch (e) {}
           if (window.__stitchFreshOAuthReturn) document.documentElement.classList.add('oauth-returning');
@@ -281,7 +287,7 @@
           if (window.__stitchSkipSplash) { document.documentElement.classList.add('no-splash'); }
           // Signed in and opening the app (not a reload or a sign-in return, where the old screen just stays up): show the
           // loading skeleton at once and keep it until the real page is there.
-          window.__stitchBoot = (signedIn && !reloaded && !authReturn) || window.__stitchFreshOAuthReturn === true;
+          window.__stitchBoot = (signedIn && !reloaded && !authReturn) || window.__stitchFreshOAuthReturn === true || window.__stitchIdleBoot === true;
           if (window.__stitchBoot) document.documentElement.classList.add('app-boot');
           // Straight back from choosing an account: the skeleton is already in the theme the app will open in
           if (window.__stitchFreshOAuthReturn === true && window.stitchResolveTheme() === 'dark') {
@@ -344,7 +350,7 @@
     <script>
       (function(){
         document.documentElement.classList.add('su-on');
-        try { if (localStorage.getItem('stitch-auth')) return; } catch (e) {}
+        try { if (localStorage.getItem('stitch-auth') || window.__stitchIdleBoot) return; } catch (e) {}
         var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'signup-art.js?v=20261229a1'; document.head.appendChild(l);
         /* the opening logo waits for him, so he is standing there when the page opens (signup-art.js sets complete) */
         if (window.innerWidth < 700) window.__festusWave = { complete: false };
@@ -1529,7 +1535,7 @@
     <script src="settings.js?v=20261229b1"></script>
     <script src="profile.js?v=20261228t1"></script>
     <script src="overlays.js?v=20261229b1"></script>
-    <script src="games.js?v=20261229b1"></script>
+    <script src="games.js?v=20261229c1"></script>
     <script src="workspace.js?v=20261229b1"></script>
     <script src="payments.js?v=20261229b1"></script>
     <script src="live.js?v=20261228f1"></script>
@@ -1539,5 +1545,100 @@
 <script src="desktop-refresh.js?v=20261229b1"></script>
 <script src="tutor-chat.js?v=20261229h1"></script>
     <script src="collab-home.js?v=20261228s1"></script>
+<!-- Back after a while: when the app was left (not closed) for 10 minutes or more, it does not just reappear with the old
+     content. The skeleton covers it at once and the app opens again from the start with fresh content.
+     It stays as it is when that would lose something: a call, a recording, an upload, a quiz, or words not sent yet. -->
+<script>
+(function(){
+  var AWAY_MS = 10 * 60 * 1000, awayAt = 0, busyAtLeave = false, pickerAt = 0, tapAt = 0, running = false, typed = [];
+  function el(id){ return document.getElementById(id); }
+  function seen(e){ return !!e && e.isConnected && e.getClientRects().length > 0; }
+  function val(e){ return e.isContentEditable ? (e.textContent || '') : (e.value || ''); }
+  function overlayOpen(){ var o = el('overlay'); return !!o && !o.classList.contains('hidden') && o.innerHTML.trim() !== ''; }
+
+  // ---- What the person has typed or picked and not sent yet ----
+  document.addEventListener('input', function(ev){
+    var t = ev.target; if (!t || !t.matches) return;
+    if (!t.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),[contenteditable]')) return;
+    if (t.type === 'search' || /search|find/i.test((t.id || '') + ' ' + (t.placeholder || '') + ' ' + (t.getAttribute('aria-label') || ''))) return;
+    for (var i = 0; i < typed.length; i++) if (typed[i].e === t) { typed[i].v = val(t); return; }
+    typed.push({ e: t, id: t.id, v: val(t), over: overlayOpen() }); if (typed.length > 40) typed.shift();
+  }, true);
+  function unsent(){
+    typed = typed.filter(function(x){
+      var now = x.e.isConnected ? x.e : (x.id ? el(x.id) : null);
+      if (now) return seen(now) ? true : overlayOpen() && x.over;
+      return x.over && overlayOpen();   // an earlier step of a form that is still open
+    });
+    return typed.some(function(x){
+      var now = x.e.isConnected ? x.e : (x.id ? el(x.id) : null);
+      return (now ? val(now) : x.v).trim() !== '';
+    });
+  }
+  // Choosing a photo or file, or taking a picture, also sends the app to the background
+  document.addEventListener('click', function(ev){ var t = ev.target; if (t && t.type === 'file') pickerAt = Date.now(); }, true);
+  document.addEventListener('change', function(ev){ if (ev.target && ev.target.type === 'file') pickerAt = 0; }, true);
+
+  // ---- Is something going on that must not be cut? ----
+  var KEEP = /^(call|lectureCall|incomingCall|incomingLectureCall|addToCall|examTake|create|editMedia|newCourse|courseAddModule|courseAddItemPage|courseAddResource|postOpportunity|posterApplication|jobApply|newCollaboration|newMeeting|scheduleLecture|payments)$/;
+  function busy(){
+    try { if (callState.convoId || incomingCallInfo) return true; } catch (e) {}
+    try { if (convoRecorder && convoRecorder.state !== 'inactive') return true; } catch (e) {}
+    try { if (glimpsesUploadingNow.size) return true; } catch (e) {}
+    try { if (feedPosts.some(function(p){ return p.uploading; })) return true; } catch (e) {}
+    try { if (quizLockKind()) return true; } catch (e) {}
+    try { if (overlayOpen() && KEEP.test(currentOverlayKind || '')) return true; } catch (e) {}
+    if (['lw-root', 'ws-live', 'ws-ov', 'ws-talk'].some(function(i){ return seen(el(i)); })) return true;   // an open live file or a lesson that is being played
+    if ([].some.call(document.querySelectorAll('iframe[src*="paystack"],iframe[name*="paystack"]'), seen)) return true;
+    if ([].some.call(document.querySelectorAll('video,audio'), function(m){ return !m.paused && !m.muted && !m.ended && !(m.closest && m.closest('.feed-video-wrap')); })) return true;
+    return pickerAt > 0 || unsent();
+  }
+  function left(){ if (awayAt) return; awayAt = Date.now(); if (pickerAt && awayAt - pickerAt > 5000) pickerAt = 0; try { busyAtLeave = busy(); } catch (e) { busyAtLeave = true; } }
+
+  function cover(){
+    var c = el('app-idle'); if (c) return c;
+    c = document.createElement('div'); c.id = 'app-idle'; c.setAttribute('role', 'status'); c.setAttribute('aria-label', 'Loading');
+    c.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:' + (document.documentElement.classList.contains('dark-mode') ? '#121212' : '#fff');
+    c.innerHTML = window.stitchBS.page(); document.body.appendChild(c); return c;
+  }
+  function uncover(){ var c = el('app-idle'); running = false; if (!c) return; c.style.transition = 'opacity .22s ease'; c.style.opacity = '0'; setTimeout(function(){ c.remove(); }, 240); }
+
+  function back(){
+    if (document.hidden || running) return;
+    var gone = awayAt ? Date.now() - awayAt : 0; awayAt = 0;
+    if (gone < AWAY_MS || !window.__stitchInApp || busyAtLeave) return;
+    try { if (busy()) return; } catch (e) { return; }
+    if (Date.now() - tapAt < 4000) return;   // opened from a notification: go to what was tapped
+    running = true;
+    var start = Date.now(); cover();
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+    // Only start again when the network is really there. A phone needs a moment to reconnect after waking up.
+    (function check(){
+      pingReachable().then(function(ok){
+        if (!running) return;
+        if (!ok) { if (Date.now() - start > 6000) uncover(); else setTimeout(check, 700); return; }   // no network: leave the app as it was
+        setTimeout(function(){
+          if (!running) return;
+          try { sessionStorage.setItem('stitchIdleBoot', String(Date.now())); } catch (e) { uncover(); return; }
+          location.reload();
+        }, Math.max(0, 350 - (Date.now() - start)));   // leaves time for a tapped notification to arrive
+      }).catch(uncover);
+    })();
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(ev){
+    var d = ev.data || {}; if (!/^open-/.test(d.type || '') && d.type !== 'call-push') return;
+    tapAt = Date.now(); if (running) uncover();
+  });
+
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) left(); else back(); });
+  document.addEventListener('freeze', left);
+  document.addEventListener('resume', back);
+  window.addEventListener('pageshow', back);
+  // On a computer the window can stay in view behind another one: that counts as away too, until the mouse or keys are used in it
+  window.addEventListener('blur', function(){ var a = document.activeElement; if (!document.hidden && !(a && a.tagName === 'IFRAME')) left(); });
+  window.addEventListener('focus', back);
+  ['pointermove', 'wheel', 'touchstart'].forEach(function(n){ window.addEventListener(n, function(){ if (awayAt && !document.hidden) { if (Date.now() - awayAt < AWAY_MS) awayAt = Date.now(); else back(); } }, { capture: true, passive: true }); });
+})();
+</script>
 </body>
 </html>

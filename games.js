@@ -3452,6 +3452,7 @@ let userPoints = 0;
         async function restoreSessionIfSignedIn(){
           try { return await restoreSessionIfSignedInInner(); }
           finally {
+            if (!window.__stitchInApp) window.__stitchIdleBoot = false;
             window.__stitchRestored = true;   // the opening skeleton in index.html waits for this
             if (window.__stitchInstalledBoot) {
               // Whatever happened, the early cover and hidden pages must not stay stuck
@@ -3508,8 +3509,9 @@ let userPoints = 0;
               hideAuthTransitionLoading(true);
               return;
             }
-            if (typeof isInstalledApp === 'function' && isInstalledApp()) {
-              // Installed app: stay signed in until the person signs out or uninstalls
+            if (window.__stitchIdleBoot === true || (typeof isInstalledApp === 'function' && isInstalledApp())) {
+              // Installed app: stay signed in until the person signs out or uninstalls.
+              // __stitchIdleBoot: the app reloaded itself after 10 minutes away (index.html), so nobody is signed out by it
               let needs = null;
               try { needs = await authCheckNeedsProfileSetup(); } catch (e) {}
               if (needs === true) { authShowCompleteProfile(); return; }
