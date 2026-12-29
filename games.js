@@ -1165,7 +1165,10 @@ let userPoints = 0;
           const gate = document.getElementById('auth-gate');
           return !!(panel && panel.classList.contains('active') && gate && !gate.classList.contains('auth-hidden'));
         }
+        // A sign-in is under way: index.html does not play the opening splash when the person comes back to finish it
+        function authSigningMark(on){ try { if (on) localStorage.setItem('stitchAuthAt', String(Date.now())); else localStorage.removeItem('stitchAuthAt'); } catch (e) {} }
         function authShowVerify(email, restoring){
+          authSigningMark(true);
           if (window.__stitchInApp) return;
           authPendingEmail = email;
           authRememberPendingVerify(email);
@@ -2012,6 +2015,7 @@ let userPoints = 0;
           // Put the Home skeleton cover up FIRST, then drop the Get Started gate underneath it with no
           // fade, so the gate can never be seen dissolving or re-appearing between login and the feed
           window.__stitchInApp = true;
+          authSigningMark(false);
           try { if (typeof showAuthTransitionLoading === 'function') showAuthTransitionLoading('', '', true); } catch (e) {}
           const gate = document.getElementById('auth-gate');
           if (gate) { gate.classList.add('auth-hidden'); gate.classList.add('auth-gone'); }
@@ -3409,6 +3413,7 @@ let userPoints = 0;
         async function authContinueWithGoogle(){
           if (document.querySelector('#auth-gate .auth-google-cta.is-loading')) return;
           authSetGoogleLoading(true);
+          authSigningMark(true);
           try {
             await authAwaitPendingDiscard();
             authDarkBarsBeforeRedirect();

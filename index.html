@@ -268,7 +268,13 @@
             // before Android restarted the app, so the restart looked like a normal launch and replayed the splash.)
             localStorage.setItem('stitchSysScheme', sysNow);
           } catch (e) {}
-          seen = reloaded || (themeSwitched && !window.__stitchStart);
+          // Once per opening: the first page load of this tab (or of the installed app) may show it, every later one may not.
+          // A sign-in under way (sent to Google, or waiting for the email code: 'stitchAuthAt', set in games.js) never shows it
+          // either, even if the phone closed the app in between.
+          var again = false, signing = false;
+          try { again = sessionStorage.getItem('stitchSplashDone') === '1'; sessionStorage.setItem('stitchSplashDone', '1'); } catch (e) {}
+          try { var at = Number(localStorage.getItem('stitchAuthAt') || 0); signing = at > 0 && Date.now() - at < 15 * 60 * 1000; } catch (e) {}
+          seen = reloaded || again || signing || (themeSwitched && !window.__stitchStart);
           try {
             var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
             window.__stitchStandalone = !!isStandalone;
@@ -1533,7 +1539,7 @@
     <script src="settings.js?v=20261229b1"></script>
     <script src="profile.js?v=20261228t1"></script>
     <script src="overlays.js?v=20261229b1"></script>
-    <script src="games.js?v=20261229d1"></script>
+    <script src="games.js?v=20261229e1"></script>
     <script src="workspace.js?v=20261229b1"></script>
     <script src="payments.js?v=20261229b1"></script>
     <script src="live.js?v=20261228f1"></script>
