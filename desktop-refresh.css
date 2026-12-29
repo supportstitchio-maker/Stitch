@@ -480,3 +480,4 @@ body.dr.dr.dr #jobs-content>.mr-sec{margin-bottom:-7px!important}body.dr.dr.dr #
 /* Search: quiet section labels */
 html body.dr.dr.dr .ds-sec b{font-size:14.5px;color:var(--mm)}
 html:not(#_):not(#__):not(#___):not(#____) body.dr #overlay #chat-header-name:not(#_a){font-size:17px!important}
+html:not(#_):not(#__) body.dr .pay-l{font-size:14.5px;color:var(--mm)}

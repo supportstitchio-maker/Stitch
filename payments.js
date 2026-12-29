@@ -186,7 +186,7 @@
   };
 
   // The ? beside "Stittch Pro": what everything on this page means, in plain words
-  window.payHelpBtn = function(){ return '<button type="button" class="pay-q" onclick="payHelp()" aria-label="How Stittch Pro works" title="How Stittch Pro works">' + hdrIcon('help', 23) + '</button>'; };
+  window.payHelpBtn = function(){ return '<button type="button" class="pay-q" style="margin-left:auto" onclick="payHelp()" aria-label="How Stittch Pro works" title="How Stittch Pro works">' + hdrIcon('help', 23) + '</button>'; };
   window.payHelp = function(){
     payHelpClose();
     var d = document.createElement('div'); d.id = 'pay-help';

@@ -637,7 +637,7 @@
       if (!window.TC) return;
       var sc = document.querySelector('#overlay .overflow-y-auto');
       var from = r && r.item ? { course: r.course.id, item: r.item.id, tab: currentTab, trail: courseNavStack.slice(), top: sc ? sc.scrollTop : 0 } : null;
-      closeOverlay(); TC.settled(function(){ TC.open(t); window.__festusLesson = from; });
+      TC.under(3); TC.open(t); window.__festusLesson = from;
     },
     almost: function(){
       if (fcDone || fcBusy) return;
@@ -823,8 +823,8 @@
       foot = '<div class="mr-foot fix"><button type="button" id="pay-buy-btn" class="mr-b1" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>' + payBuyLabel() + '</button></div>';
     } else if (S.tab === 'rewards') {
       var locked = !!(S.rw && !S.rw.unlocked);
-      body = '<div class="mr-sec">Have a code?</div><div class="mr-code"><input id="pay-code-in" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="32" placeholder="Enter code" value="' + esc(S.codeInput) + '" oninput="payCodeInput(this.value)" onkeydown="if(event.key===\'Enter\')payRedeemCode()"><button type="button" onclick="payRedeemCode(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Redeem</button></div>' +
-        '<div class="mr-sec">Earn more days</div>' +
+      body = '<div class="mr-sec pay-l">Have a code?</div><div class="mr-code"><input id="pay-code-in" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="32" placeholder="Enter code" value="' + esc(S.codeInput) + '" oninput="payCodeInput(this.value)" onkeydown="if(event.key===\'Enter\')payRedeemCode()"><button type="button" onclick="payRedeemCode(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Redeem</button></div>' +
+        '<div class="mr-sec pay-l">Earn more days</div>' +
         (S.tasks.length ? S.tasks.map(function(k){
           var done = Math.min(k.progress, k.goal), pct = k.status === 'claimed' ? 100 : Math.round(done / k.goal * 100), short = S.rw && S.rw.unlocked && S.rw.remaining < k.days;
           var act = k.status === 'claimed' ? '<em>Claimed</em>' : k.status !== 'ready' ? '' : locked || short ? '<button type="button" class="off" onclick="payWhy(this,\'' + (locked ? 'locked' : 'short') + '\')">' + (locked ? 'Pay first' : 'Limit') + '</button>' : '<button type="button" onclick="payClaimTask(\'' + escapeForJsAttr(String(k.id)) + '\',this)">Claim</button>';

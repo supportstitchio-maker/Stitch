@@ -7036,7 +7036,7 @@
           return `<span class="fn-av ${photo ? '' : (post.avatarBg || 'bg-gray-100')}" style="width:${size}px;height:${size}px;" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">${inner}</span>`;
         }
         const NEWS_PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
-        const NEWS_DOTS_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.35" fill="currentColor" stroke="none"/></svg>';
+        const NEWS_DOTS_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.35" fill="currentColor" stroke="none"/></svg>';
         function newsSetDur(v){
           try {
             const box = v.closest('.fn-th, .fn-lead-img');
