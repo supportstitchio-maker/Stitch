@@ -386,7 +386,7 @@ html:not(#_):not(#__):not(#___) body.dark-mode img[src$="#tus"]{background:#000!
 @keyframes tusIn{from{opacity:0;transform:translateX(-47%) scale(.6)}to{opacity:1;transform:translateX(-47%)}}
 #auth-panel-login .auth-login-sub{position:relative}
 @media (max-width:699px) and (min-height:540px){
-  #auth-gate:not(.auth-email-mode):not(.auth-verify-mode) .tus-in.ph{display:block;height:min(290px,calc(100vh - 420px - env(safe-area-inset-top)));height:min(290px,calc(100dvh - 420px - env(safe-area-inset-top)));margin-bottom:20px}
+  #auth-gate:not(.auth-email-mode):not(.auth-verify-mode) .tus-in.ph{display:block;height:min(290px,calc(100vh - 420px - env(safe-area-inset-top)));height:min(290px,calc(100dvh - 420px - env(safe-area-inset-top)));margin-bottom:20px;translate:-14.7% 0}
 }
 @media (min-width:700px) and (min-height:620px){
   #auth-gate:has(:is(#auth-panel-login,#auth-panel-verify).active){--ts:clamp(0px,calc(440px - 50vh),56px)}
