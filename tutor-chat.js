@@ -37,7 +37,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
         '<linearGradient id="tlB" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#48a7ff"/><stop offset="1" stop-color="#1b7ff0"/></linearGradient><linearGradient id="tlA" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="370"><stop stop-color="#2f9aff"/><stop offset="1" stop-color="#0b62de"/></linearGradient>' +
         '<clipPath id="tlC"><path d="M184 186q55 12 110 0q3 60-55 60t-55-60z"/></clipPath></defs>' +
         arm('tl-a', 'M52 380Q-6 330 8 262') + arm('tl-b2', 'M424 380Q482 330 468 262') +
-        '<g class="tl-h"><g class="tl-v"><image' + (ART ? '' : ' data-fa="bust"') + ' href="' + artSrc('bust') + '" y="-40" width="475" height="420"/>' + eye(162) + eye(318) +
+        '<g class="tl-h"><g class="tl-v"><image' + (ART ? '' : ' data-fa="bust"') + ' href="' + artSrc('bust') + '" y="-40" width="475" height="420"/>' + '<path d="M186 66Q239 14 294 66L290 118H190Z" fill="#3b9dff"/>' + eye(162) + eye(318) +
         '<path class="tl-s" d="M200 190Q239 222 278 190" fill="none" stroke="#0650bd" stroke-width="8.500" stroke-linecap="round"/>' +
         '<g class="tl-m" clip-path="url(#tlC)"><rect x="180" y="180" width="118" height="70" fill="#151b41"/><rect x="219" y="190" width="40" height="11" rx="2" fill="#fff"/><ellipse cx="239" cy="245" rx="28" ry="15" fill="#ff8fa3"/></g></g>' +
         arm('tl-e', 'M440 384Q508 280 432 158') + '</g></svg>';
@@ -484,16 +484,29 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     }
     if (m.busy) return '<div class="flex items-start"><div class="cv-bub bg-gray-100 tc-wait" style="border-radius:20px 20px 20px 0"><span class="tc-dots"><i></i><i></i><i></i></span>' + (m.label ? '<small>' + E(m.label) + '</small>' : '') + '</div></div>';
     var h = '';
-    if (m.t) h += bub(false, text(m), m.at);
+    if (m.live) return '<div class="tc-turn" data-live>' + bub(false, '<p class="tc-say">' + sayHTML(m) + '</p>' + quizHTML(m), m.at) + '</div>';
+    if (m.t) h += bub(false, text(m) + quizHTML(m), m.at);
+    if (m.talk && !W.liveOn()) h += '<div class="tc-talked">' + E(m.talk) + '</div>';
     if (m.d) h += diaCard(m);
     if (m.card) h += cardBox(m.at, cardInner(m), 'k-' + m.card.k);
     if (m.say && m.t) h += '<div class="tc-vn them"><button type="button" class="tc-pl" aria-label="Play" onclick="TC.listen(' + m.at + ')">' + (listenAt === m.at ? PAUSE : PLAY) + '</button>' + wave(24, 22, listenAt === m.at ? 24 : 24, m.at % 9) + '<small>' + formatCallTime(secs(m.t)) + '</small></div>';
-    if (last && !m.streaming && !T.busy) {
+    if (last && !m.streaming && !T.busy && !W.liveOn()) {
       if (m.ask) h += pills(m.ask.map(function(x){ return pill(x[0], x[1]); }));
       else if (m.t && !m.card && !m.err) h += pills([pill('Flashcards', 'TC.fromAnswer(' + m.at + ')'), pill('Quiz me', 'TC.quiz(0,{at:' + m.at + '})')].concat(desk() && !m.d ? [pill('Diagram', 'TC.send(\'Draw that as a diagram or graph for me, whichever explains it best.\')')] : [], [pill(listenAt === m.at ? 'Stop' : 'Listen', 'TC.listen(' + m.at + ')'), pill(m.kept ? 'Saved' : 'Save', 'TC.keep(' + m.at + ')')]));
       else if (m.err) h += pills([pill('Try again', 'TC.retry()')]);
     }
     return '<div class="tc-turn">' + h + '</div>';
+  }
+  /* Talk live: the words he has said are dark, the ones still to come are pale */
+  function sayHTML(m){
+    var t = String(m.t || ''), n = Math.min(t.length, m.n || 0); if (n < t.length) { var sp = t.indexOf(' ', n); n = n ? (sp < 0 ? t.length : sp) : 0; }
+    return E(t.slice(0, n)) + (n < t.length ? '<span class="tc-later">' + E(t.slice(n)) + '</span>' : '');
+  }
+  /* A question asked in the talk: say the answer or tap it */
+  function quizHTML(m){
+    var z = m.qz; if (!z) return '';
+    return '<div class="tc-ask">' + z.o.map(function(o, i){ var d = z.pick != null; return '<button type="button"' + (d ? ' disabled' : ' onclick="lvPickOption(' + m.at + ',' + i + ')"') + ' class="' + (d && i === z.a ? 'ok' : d && i === z.pick ? 'no' : '') + '"><b>' + 'ABCD'.charAt(i) + '</b><span>' + E(o) + '</span>' + (d && i === z.a ? ic('check', 18) : '') + '</button>'; }).join('') + '</div>' +
+      (z.pick != null && z.pick !== z.a ? '<small class="tc-askn">You said ' + 'ABCD'.charAt(z.pick) + '</small>' : '');
   }
   function secs(t){ return Math.max(2, Math.round(W.plain(t).split(/\s+/).length / 2.6)); }
   var OLDNAME = /Stitt?ch (AI|Tutor)\b|\b(Tus|Logoligi)\b/g;   /* what he was called before; answers saved back then still say it */
@@ -503,8 +516,10 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     var sep = function(at){ var k = new Date(at).toDateString(); if (k === day) return ''; day = k; return '<div class="flex justify-center py-1"><div class="cv-date-pill text-gray-400 bg-gray-100">' + formatConvoDateSeparator(at) + '</div></div>'; };
     if (!ms.length && !provis) return sep(Date.now()) + bub(false, '<p>' + E(hello()) + '</p>', Date.now()) + '<div class="tc-pills col">' + pill('Add my notes', 'TC.addNotes()') + pill('Summarize my notes', 'TC.run(\'summary\')') + pill('Quiz me', 'TC.quiz()') + pill('Explain a topic', 'TC.topic()') + '</div>';
     ms.forEach(function(m, i){ if (m.at) h += sep(m.at); h += msg(m, i, i === ms.length - 1); });
-    return h + (provis ? bub(true, '<span class="tc-prov">' + E(provis) + '</span>', Date.now()) : '');
+    return h + (provis ? bub(true, provHTML(), Date.now()) : '');
   }
+  /* what is being heard: the newest words are pale until the phone is sure of them */
+  function provHTML(){ var w = provis.split(' '), k = Math.max(1, w.length - 2); return E(w.slice(0, k).join(' ')) + (w.length > k ? ' <span class="tc-later">' + E(w.slice(k).join(' ')) + '</span>' : ''); }
   var provis = '', raf = 0;
   function paint(force){
     if (!isT()) return; var l = $('convo-log'); if (!l) return;
@@ -630,17 +645,35 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   /* Phones only let Festus speak after a tap, so the tap that sends a voice note or presses Listen is used to switch the sound on */
   ['touchend', 'click'].forEach(function(ev){ document.addEventListener(ev, function(e){ if (activeConvoId === TID && e.target && e.target.closest && e.target.closest('#convo-mic-btn[data-mode="mic"], #convo-rec-panel button, #convo-log button')) W.unlock(); }, true); });
 
-  /* ----- Live talk: a bar in place of the message box ----- */
+  /* ----- Live talk: the message box turns into Festus on his wave ----- */
   var bars = 0;
+  /* one long wave that slides along for ever; its height follows the voice (--a) */
+  function wvPath(y, A, f){ var p = 'M0 1600V' + y; for (var x = 0; x <= 720; x += 12) p += 'L' + x + ' ' + (y - A * Math.sin(x / 360 * Math.PI * 2 + f) - A * .42 * Math.sin(x / 360 * Math.PI * 4 + f * 1.7)).toFixed(1); return p + 'V1600Z'; }
+  function wv(k, y, A, f, s){ return '<svg class="tk-w w' + k + '" viewBox="0 0 720 136" preserveAspectRatio="none" aria-hidden="true" style="--s:' + s + 's"><path d="' + wvPath(y, A, f) + '" style="transform-origin:0 ' + y + 'px"/></svg>'; }
   function liveBar(){
-    var w = $('convo-composer-wrap'); if (!w) return; w.classList.add('tc-live');
-    if (!$('tc-lbar')) w.insertAdjacentHTML('beforeend', '<div id="tc-lbar" data-st="' + liveSt + '">' + TUS.live() + '<div class="s" onclick="WSX.liveStop()"><span id="tc-lst" role="status">Listening</span>' + wave(window.innerWidth >= 1100 ? Math.max(15, Math.min(72, Math.floor((w.clientWidth - 330) / 6))) : 15, 24, 0) + '</div><button type="button" class="e" aria-label="End the talk" onclick="lvEnd()">' + ic('x', 24) + '</button></div>');
-    clearInterval(bars); bars = setInterval(function(){
-      var b = document.querySelectorAll('#tc-lbar .tc-wave i'); if (!b.length) { clearInterval(bars); return; }
-      var st = liveSt, lv = W.liveLevel(), t = Date.now() / 160, tl = $('tl');
-      if (tl) { tl.style.setProperty('--m', st === 'speak' ? (Math.random() < .16 ? .2 : .4 + .6 * Math.abs(Math.sin(t * 1.1) * Math.cos(t * .47)) * (.65 + Math.random() * .35)).toFixed(2) : 0); tl.style.setProperty('--v', st === 'listen' && lv > .12 ? Math.min(1, lv * 1.3).toFixed(2) : 0); }
-      b.forEach(function(e, i){ var k = st === 'speak' ? .3 + .6 * Math.abs(Math.sin(t + i * .9) * Math.cos(t * .7 + i * .4)) : st === 'think' ? .2 + .15 * Math.abs(Math.sin(t * .6 + i * .5)) : lv < 0 ? .22 + .12 * Math.abs(Math.sin(t * .5 + i)) : .16 + Math.min(.84, lv * (.5 + Math.random())); e.style.height = Math.round(24 * k) + 'px'; });
+    var w = $('convo-composer-wrap'); if (!w) return; closeAll(); w.classList.add('tc-live');
+    if (!$('tc-lbar')) w.insertAdjacentHTML('beforeend', '<div id="tc-lbar" data-st="' + liveSt + '">' + wv(1, 24, 15, .4, 11) +
+      '<button type="button" class="tk-f" onclick="WSX.liveStop()" aria-label="Stop Festus talking">' + TUS.live() + '</button>' + wv(2, 40, 10, 2.1, 8) + wv(3, 62, 8, 3.6, 13) +
+      '<span id="tc-lst" class="tk-l" role="status"></span><span class="tk-h" id="tc-lhint"></span>' +
+      '<div class="tk-c"><button type="button" class="q" aria-label="Type instead" title="Type instead" onclick="TC.liveType()">' + KB + '</button><button type="button" class="q" aria-label="Add notes" title="Add notes" onclick="TC.liveNotes()">' + CLIP + '</button><button type="button" class="q" id="tc-lmic" onclick="TC.liveMute()"></button><button type="button" class="end" onclick="lvEnd()">End</button></div></div>');
+    liveLabel(); clearInterval(bars); var amp = .3;
+    bars = setInterval(function(){
+      var d = $('tc-lbar'), tl = $('tl'); if (!d) { clearInterval(bars); return; }
+      var st = liveSt, lv = W.liveLevel(), t = Date.now() / 160, talk = st === 'speak' ? .4 + .6 * Math.abs(Math.sin(t * 1.1) * Math.cos(t * .47)) * (.65 + Math.random() * .35) : 0;
+      if (tl) { tl.style.setProperty('--m', st === 'speak' ? (Math.random() < .16 ? .2 : talk).toFixed(2) : 0); tl.style.setProperty('--v', st === 'listen' && lv > .12 ? Math.min(1, lv * 1.3).toFixed(2) : 0); }
+      var want = W.liveMuted() ? .08 : st === 'speak' ? .35 + talk * .5 : st === 'think' ? .16 : lv > .06 ? Math.min(1.25, .3 + lv * 1.2) : .26;
+      amp += (want - amp) * .35; d.style.setProperty('--a', amp.toFixed(3));
     }, 90);
+  }
+  var KB = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2.500"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>',
+    CLIP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.500l-8 8a5 5 0 01-7-7l8.500-8.500a3.300 3.300 0 014.700 4.700L9.700 17.200a1.700 1.700 0 01-2.400-2.400l7.700-7.700"/></svg>',
+    MIC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11.500" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3"/>';
+  function liveLabel(){
+    var off = W.liveMuted(), st = liveSt, e = $('tc-lst'), h = $('tc-lhint'), b = $('tc-lmic'), bar = $('tc-lbar'); if (!bar) return;
+    bar.setAttribute('data-st', off && st !== 'speak' && st !== 'think' ? 'idle' : st);
+    var l = st === 'speak' ? 'Talking' : st === 'think' ? 'Thinking' : off ? 'Mic is off' : W.liveQuiz() ? 'Say or tap' : 'Listening', t = st === 'speak' ? (desk() ? 'Click me to stop' : 'Tap me to stop') : '';
+    if (e && e.textContent !== l) e.textContent = l; if (h && h.textContent !== t) h.textContent = t;
+    if (b && b.dataset.off !== String(off)) { b.dataset.off = String(off); b.classList.toggle('off', off); b.innerHTML = MIC + (off ? '<path d="M4 4l16 16"/>' : '') + '</svg>'; b.setAttribute('aria-label', off ? 'Turn the mic on' : 'Turn the mic off'); b.title = off ? 'Turn the mic on' : 'Turn the mic off'; b.setAttribute('aria-pressed', off); }
   }
   var liveSt = 'idle';
 
@@ -945,8 +978,13 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     },
     playMine: function(at, b){ var m = byAt(at); if (!m) return; if (mine) { mine.pause(); mine = null; b.innerHTML = PLAY; return; } mine = new Audio(m.voice.src); b.innerHTML = PAUSE; mine.onended = function(){ mine = null; b.innerHTML = PLAY; }; mine.play().catch(function(){ mine = null; b.innerHTML = PLAY; }); },
 
-    talk: function(){ if (convoRecording) { toast('You are recording', 'Send or delete your voice note first.'); return; } if (T.busy) { toast('One moment', 'Festus is still answering.'); return; } if (proOnly('talk')) return; stopAll(); fresh = false; if (window.lvInline()) { liveSt = 'listen'; liveBar(); } },
-    liveState: function(st, cap){ liveSt = st; var bar = $('tc-lbar'), e = $('tc-lst'); if (bar) bar.setAttribute('data-st', st); if (e) e.textContent = st === 'speak' ? 'Talking' : st === 'think' ? 'Thinking' : 'Listening'; if (cap != null) { var was = provis; provis = st === 'speak' ? '' : cap; if (provis !== was) paint(!!provis); } },
+    talk: function(){ if (convoRecording) { toast('You are recording', 'Send or delete your voice note first.'); return; } if (T.busy) { toast('One moment', 'Festus is still answering.'); return; } if (proOnly('talk')) return; stopAll(); fresh = false; liveSt = 'listen'; if (window.lvInline()) liveBar(); },
+    liveState: function(st, cap){ liveSt = st; liveLabel(); if (cap != null) { var was = provis; provis = st === 'speak' ? '' : cap; if (provis !== was) paint(!!provis); } },
+    livePaint: function(force){ paint(!!force); liveLabel(); },
+    liveWords: function(m){ var l = $('convo-log'), p = isT() && document.querySelector('#convo-log [data-live] .tc-say'); if (!p || !l) { paint(); return; } var near = l.scrollHeight - l.scrollTop - l.clientHeight < 90; p.innerHTML = sayHTML(m); if (near) l.scrollTop = l.scrollHeight; },
+    liveMute: function(){ lvMute(); liveLabel(); },
+    liveType: function(){ lvEnd(); var i = $('convo-input'); if (i) i.focus(); },
+    liveNotes: function(){ lvHold(); TC.addNotes(); },
     liveEnd: function(){ clearInterval(bars); provis = ''; var b = $('tc-lbar'); if (b) b.remove(); var w = $('convo-composer-wrap'); if (w) w.classList.remove('tc-live'); paint(); },
 
     attach: function(){ sxMenu($('tc-clip'), [['note', 'Notes (PDF, Word, slides)', function(){ TC.addNotes(); }], ['pic', 'Photo', function(){ if (!usedUp('photo')) $('tc-pic').click(); }], ['sum', 'Paste notes', function(){ TC.paste(); }]]); },

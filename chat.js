@@ -2091,21 +2091,42 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
 
         // ---- Inbox: "@" badge when I'm tagged, and "You:" / "~ Name:" in front of a group's last message ----
-        function convoTextMentionsMe(text, meta){
-          try {
-            if (!meta || meta.icon !== 'users') return false;
-            const body = meetingChatParse(text).body || '';
-            if (body.indexOf('@') === -1) return false;
-            const names = ['all', 'everyone'];
-            (meta.members || []).forEach(m => { if (m && m.mine && m.name) names.push(String(m.name)); });
-            if (typeof profileData !== 'undefined' && profileData) {
-              if (profileData.name) names.push(String(profileData.name));
-              if (profileData.username) names.push(String(profileData.username).replace(/^@/, ''));
-            }
-            const alt = names.filter(Boolean).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-            return new RegExp('(^|[\\s(])@(' + alt + ')(?![\\w])', 'i').test(body);
-          } catch (e) { return false; }
+        // Is this group message for one of these names: tagged with @ (or @all), or a reply to something they said?
+        function convoTextMentions(text, names){
+          const p = meetingChatParse(text), body = p.body || '', list = names.map(n => String(n || '').trim().replace(/^@/, '')).filter(Boolean);
+          if (p.rname && list.some(n => n.toLowerCase() === p.rname.toLowerCase())) return 'reply';
+          if (body.indexOf('@') === -1) return '';
+          const alt = list.concat('all', 'everyone').sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+          return new RegExp('(^|[\\s(])@(' + alt + ')(?![\\w])', 'i').test(body) ? 'tag' : '';
         }
+        function convoMyNames(meta){
+          const names = (meta && meta.members || []).filter(m => m && m.mine).map(m => m.name);
+          if (typeof profileData !== 'undefined' && profileData) names.push(profileData.name, profileData.username);
+          return names;
+        }
+        function convoTextMentionsMe(text, meta){
+          try { return !!meta && meta.icon === 'users' && !!convoTextMentions(text, convoMyNames(meta)); } catch (e) { return false; }
+        }
+        // Messages in the open chat that are for me and not seen yet: the round @ above the arrow goes through them, oldest first
+        const convoForMe = {};   // convoId -> [message time]
+        function convoForMeCollect(id, count){
+          const meta = convoMeta[id]; if (!meta || meta.icon !== 'users' || !count) return;
+          const fresh = (conversationMessages[id] || []).filter(m => m && m.from !== 'me' && m.from !== 'system').slice(-count);
+          convoForMe[id] = fresh.filter(m => convoTextMentionsMe(m.text, meta)).map(m => m.time);
+        }
+        function convoForMeSync(){
+          const log = document.getElementById('convo-log'), wrap = document.getElementById('convo-log-wrap'); let btn = document.getElementById('convo-forme-btn');
+          let list = convoForMe[activeConvoId] || [];
+          if (log && list.length) {   // the ones on the screen have been seen
+            const r = log.getBoundingClientRect();
+            list = convoForMe[activeConvoId] = list.filter(t => { const el = log.querySelector('[data-cv-key="' + String(activeConvoId).replace(/"/g, '') + '|' + Number(t) + '"]'); if (!el) return false; const b = el.getBoundingClientRect(); return b.bottom < r.top + 24 || b.top > r.bottom - 24; });
+          }
+          if (!list.length || !wrap) { if (btn) btn.remove(); return; }
+          if (!btn) { wrap.insertAdjacentHTML('beforeend', '<button type="button" id="convo-forme-btn" class="convo-jump-btn" onclick="convoForMeGo()" title="Go to the message for you" aria-label="Go to the message for you">' + mentionAtSVG(18) + '<b></b></button>'); btn = document.getElementById('convo-forme-btn'); }
+          btn.querySelector('b').textContent = list.length > 1 ? list.length : '';
+        }
+        function convoForMeGo(){ const l = convoForMe[activeConvoId] || [], t = l.shift(); if (t != null) convoJumpToMessage(t); setTimeout(convoForMeSync, 450); }
+        function mentionAtSVG(size){ return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>`; }
         function convoRowPreviewPrefix(c){
           try {
             if (!c || c.icon !== 'users') return '';
@@ -2120,7 +2141,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           } catch (e) { return ''; }
         }
         function mentionAtBadge(){
-          return `<span class="flex items-center justify-center flex-shrink-0" title="You were mentioned" style="color:#1fc45a;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span>`;
+          return `<span class="mention-at flex items-center justify-center flex-shrink-0" title="Someone tagged you or replied to you">${mentionAtSVG(20)}</span>`;
         }
         // The blue tick beside a verified person's name: in the chat list, at the top of the chat and on their info page
         function chatVerifiedBadge(c){
@@ -2153,7 +2174,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 <div class="text-xs ${showUnread ? 'text-gray-800 font-medium' : 'text-gray-500'} truncate">${escapeHtml(convoRowPreviewPrefix(c))}${previewWithIconHTML(preview)}</div>
               </div>
               <div class="flex flex-col items-end gap-1 flex-shrink-0">
-                <div class="mg-time text-[11px]" style="${showUnread && c.mentioned ? 'color:#1fc45a;font-weight:600;' : ''}">${time}</div>
+                <div class="mg-time text-[11px]" style="${showUnread && c.mentioned ? 'color:#1e90ff;font-weight:600;' : ''}">${time}</div>
                 ${showUnread ? `<div class="flex items-center gap-1.5">${c.mentioned ? mentionAtBadge() : ''}${unreadCountBadge(c.unreadCount, c.mentioned)}</div>` : ''}
               </div>
             </div>`;
@@ -2162,9 +2183,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // A plain dot only ever showed "something's unread", not how much
         function unreadCountBadge(count, mentioned){
           const n = count || 1;
-          // Rows where I was tagged use the green WhatsApp-style pill and show the full count (up to 99+)
+          // Rows where I was tagged use the blue pill and show the full count (up to 99+)
           const label = mentioned ? (n > 99 ? '99+' : String(n)) : (n > 9 ? '9+' : String(n));
-          return `<div class="rounded-full ${mentioned ? '' : 'bg-blue-500'} text-white flex items-center justify-center flex-shrink-0" style="${mentioned ? 'background:#1fc45a;min-width:1.4rem;height:1.4rem;font-size:11px;' : 'min-width:1.25rem;height:1.25rem;font-size:10px;'}padding:0 0.4rem;font-weight:700;line-height:1;">${label}</div>`;
+          return `<div class="rounded-full bg-blue-500 text-white flex items-center justify-center flex-shrink-0" style="${mentioned ? 'min-width:1.4rem;height:1.4rem;font-size:11px;' : 'min-width:1.25rem;height:1.25rem;font-size:10px;'}padding:0 0.4rem;font-weight:700;line-height:1;">${label}</div>`;
         }
 
         // ---- Message requests (accept/reject) ----
@@ -3034,17 +3055,22 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const meta = convoMeta[convoId];
             if (!isSysEvent && String(convoId).indexOf('dm-') === 0 && otherUserId) { autoInviteAfterMessage(otherUserId); }
             const said = isSysEvent ? '' : meetingChatParse(text).body;   // the alert shows the answer, not the quoted line
+            // In a group, someone who is tagged or replied to is told so in the alert
+            const them = !isSysEvent && meta && meta.icon === 'users' ? (meta.members || []).find(m => m && m.otherUserId === otherUserId) : null;
+            const forThem = them ? convoTextMentions(text, [them.name, them.username]) : '';
+            const myName = (typeof profileData !== 'undefined' && profileData.name) || 'New message';
+            const pushTitle = (forThem ? myName + (forThem === 'reply' ? ' replied to you in ' : ' tagged you in ') + (meta.name || 'a group') : myName).slice(0, 100);
             sendPushTo(otherUserId, isSysEvent ? {
               title: (meta && meta.name) || 'Group update',
               body: text.slice(SYS_MSG_PREFIX.length),
               tag: 'group-event-' + convoId,
               data: { kind: 'group_event', convoId },
             } : {
-              title: (typeof profileData !== 'undefined' && profileData.name) || 'New message',
+              title: pushTitle,
               body: said ? (said.length > 120 ? said.slice(0, 117) + '...' : said)
                 : (attachments && attachments.length && (attachments[0].type === 'stitch/post' || attachments[0].type === 'stitch/challenge' || attachments[0].type === 'stitch/livefile' || attachments[0].type === 'stitch/work')) ? (typeof convoAttachmentPreviewText === 'function' ? convoAttachmentPreviewText(attachments) : 'Shared a post')
                 : (attachments && attachments.length ? 'Sent a photo' : 'Sent a voice message'),
-              tag: 'msg-' + convoId,
+              tag: forThem ? 'mention-' + (localId || Date.now()) : 'msg-' + convoId,   // an alert that is for them is not replaced by the next message
               data: { kind: 'message', convoId },
             });
             return (data && data.id) || null;
@@ -3295,6 +3321,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 c.unread = false;
                 c.read = true;
                 c.unreadCount = 0;
+                c.mentioned = false;
                 changed = true;
               }
             });
@@ -3521,6 +3548,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 : row.voice_url ? '🎤 Voice message'
                 : (Array.isArray(row.attachments) && row.attachments.length) ? convoAttachmentPreviewText(row.attachments, row.sender_id && String(row.sender_id) === String(myId), row.text)
                 : (meetingChatParse(row.text).body || 'Attachment');
+              if (!c.mentioned && convoId !== activeConvoId && data.some(r => r.convo_id === convoId && r.read === false && r.sender_id && String(r.sender_id) !== String(myId) && convoTextMentionsMe(r.text, convoMeta[convoId] || c))) { c.mentioned = true; changed = true; }
               // Already in sync (same moment or slightly newer locally, same text): nothing to do.
               if (Math.abs(rowTime - (c._lastMsgAt || 0)) < 5000 && c.preview === previewText) return;
               // The row already reflects something newer than the server's latest (a message still being
@@ -4577,6 +4605,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (activeConvoId === convoId) {
             const log = document.getElementById('convo-log');
             if (log) { log.innerHTML = convoLogHTML(); log.scrollTop = log.scrollHeight; }
+            convoForMeSync();
           }
           // A message that was sent a while ago (caught up on sign-in or after the phone was asleep) is added to
           // the chat quietly: no banner, chime or new notification. Push already told the person at the time.
@@ -4600,6 +4629,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 } catch (e) {}
               }
               if (!senderName) senderName = 'New message';
+              const forMe = isGroup && !isSysEvent ? convoTextMentions(rawText, convoMyNames(meta)) : '';
+              const groupSender = ((meta.members || []).find(m => m && m.otherUserId === row.sender_id) || {}).name || 'Someone';
               addNotif(isSysEvent ? {
                 type: 'group',
                 source: 'messages',
@@ -4616,7 +4647,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 iconBg: 'bg-emerald-50',
                 iconClass: 'text-emerald-600',
                 name: senderName,
-                message: isGroup ? `New message in "${senderName}"` : (senderName === 'New message' ? 'You have a new message' : `New message from ${senderName}`),
+                message: isGroup && forMe ? `${groupSender} ${forMe === 'reply' ? 'replied to you' : 'tagged you'} in "${senderName}"` : isGroup ? `New message in "${senderName}"` : (senderName === 'New message' ? 'You have a new message' : `New message from ${senderName}`),
                 body: previewText,
                 convoId,
                 otherUserId: meta.otherUserId || (c && c.otherUserId),
@@ -4667,6 +4698,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           // Remember how many messages were new on open so the log can show a "N unread messages" pill
           window.__convoNewAnchor = window.__convoNewAnchor || {};
           window.__convoNewAnchor[id] = (found && found.arr[found.idx].unread && !found.arr[found.idx].read) ? Math.max(1, found.arr[found.idx].unreadCount || 1) : 0;
+          const newCount = window.__convoNewAnchor[id]; delete convoForMe[id]; convoForMeCollect(id, newCount);
           if (found && found.arr[found.idx].unread) {
             found.arr[found.idx].unread = false;
             found.arr[found.idx].read = true;
@@ -4703,6 +4735,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               if (activeConvoId !== id) return;
               const log = document.getElementById('convo-log');
               if (log) { log.innerHTML = convoLogHTML(); log.scrollTop = log.scrollHeight; }
+              convoForMeCollect(id, newCount); convoForMeSync();
               loadConvoReactions(id);
             });
             if (meta.otherUserId) refreshConvoAvatarFromProfile(id);
@@ -4724,6 +4757,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const onScroll = () => {
             const distanceFromBottom = log.scrollHeight - log.scrollTop - log.clientHeight;
             btn.classList.toggle('hidden', distanceFromBottom <= NEAR_BOTTOM_PX);
+            convoForMeSync();
           };
           log.addEventListener('scroll', onScroll, { passive: true });
           onScroll();
@@ -5000,6 +5034,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (!meta || h.indexOf('@') === -1) return h;
             const names = meta.icon === 'users' ? ['all', 'everyone', 'Festus', 'Logoligi', 'Tus', 'Tutor'] : ['Festus', 'Logoligi', 'Tus'];
             (meta.members || []).forEach(m => { if (m && m.name) names.push(String(m.name)); });
+            Object.keys(convoMeta).forEach(k => { const c = convoMeta[k]; if (c && c.icon !== 'users' && c.otherUserId) names.push(c.name, c.username); });   // friends, by name or username
+            convoMyNames(null).forEach(n => names.push(n));
+            for (let i = names.length - 1; i >= 0; i--) { names[i] = String(names[i] || '').trim().replace(/^@/, ''); if (names[i].length < 2 || names[i] === 'Stittch member') names.splice(i, 1); }
             names.sort((a, b) => b.length - a.length);
             const alt = names.map(n => escapeHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
             const re = new RegExp('(^|[\\s(])@(' + alt + ')(?![\\w])', 'gi');

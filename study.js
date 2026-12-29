@@ -327,6 +327,33 @@ let studyFabMenuOpen = false;
           } finally { clearTimeout(timer); }
         }
         window.callTusVoice = callTusVoice;
+        // The same voice for Talk live: onPart gets the sound piece by piece while it is still being made.
+        // With no text it only wakes the server up, so the first sentence does not wait for it.
+        async function callTusVoiceLive(text, opts){
+          opts = opts || {};
+          const err = (m, status) => Object.assign(new Error(m), { status });
+          const accessToken = await getAuthAccessToken();
+          if (!accessToken) throw err('no session', 401);
+          const ctrl = new AbortController(), stop = () => ctrl.abort(), timer = setTimeout(stop, 15000);
+          if (opts.signal) { if (opts.signal.aborted) stop(); else opts.signal.addEventListener('abort', stop); }
+          try {
+            const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/tus-voice`, {
+              method: 'POST', signal: ctrl.signal,
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken, 'apikey': SUPABASE_ANON_KEY },
+              body: JSON.stringify(text ? { text, live: true, stream: true } : { warm: true })
+            });
+            if (!text) return;
+            if (!res.ok || !res.body) throw err('voice ' + res.status, res.status);
+            const reader = res.body.getReader(); let n = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (value && value.byteLength) { if (!n) clearTimeout(timer); n += value.byteLength; opts.onPart(value); }
+            }
+            if (n < 200) throw err('empty voice', 502);
+          } finally { clearTimeout(timer); if (opts.signal) opts.signal.removeEventListener('abort', stop); }
+        }
+        window.callTusVoiceLive = callTusVoiceLive;
 
         async function callClaude(systemPrompt, userPrompt, task, images, purpose){
           checkAiRateLimit();
