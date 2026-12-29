@@ -578,7 +578,8 @@ html:not(#_):not(#__):not(#___):not(#____) body.mr #overlay #chat-header-name[st
 
 /* Post page: the arrow and the dots as big as on the other pages */
 html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass svg{width:24px!important;height:24px!important;flex:none}
-html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass[aria-label="Share"]{translate:32px 0}
+html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass[aria-label="Share"]{translate:33px 0}
+html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass[aria-label="Share"] svg:not(#_a){width:20px!important;height:20px!important}
 /* Stittch Pro, Rewards: quiet headings */
 html:not(#_):not(#__) body.mr .pay-l{font-size:14.5px;color:var(--mm)}
 /* Someone's profile: the words under Reposts sit where the words under Posts sit */
