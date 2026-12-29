@@ -309,7 +309,7 @@ let studyFabMenuOpen = false;
         window.callTutorMedia = callTutorMedia;
 
         // Festus's own voice (Supabase function tus-voice): a sentence or two in, an MP3 blob out.
-        async function callTusVoice(text){
+        async function callTusVoice(text, live){
           const accessToken = await getAuthAccessToken();
           const err = (m, status) => Object.assign(new Error(m), { status });
           if (!accessToken) throw err('no session', 401);
@@ -318,7 +318,7 @@ let studyFabMenuOpen = false;
             const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/tus-voice`, {
               method: 'POST', signal: ctrl.signal,
               headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken, 'apikey': SUPABASE_ANON_KEY },
-              body: JSON.stringify({ text })
+              body: JSON.stringify(live ? { text, live: true } : { text })
             });
             if (!res.ok) throw err('voice ' + res.status, res.status);
             const blob = await res.blob();

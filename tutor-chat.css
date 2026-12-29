@@ -644,3 +644,91 @@ html body.dark-mode #pay-help .ph-b>button:not(#_):not(#__){background:#f2f2f2!i
 /* A post's hashtags: soft squares, not round pills */
 html:not(#_):not(#__) body .sa-tags button{border-radius:14px;corner-shape:squircle;padding:7px 13px;background:#eaf4ff}
 html:not(#_):not(#__) body.dark-mode .sa-tags button{background:#2c2c2f;color:#f2f2f2}
+
+.cv-mention,body .cv-mention.mine{text-decoration:none!important}
+
+/* Voice notes: recorder, bubble and the quote on a reply */
+.vr-panel{background:#fff;border-radius:24px 24px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -1px 0 rgba(15,23,42,.06)}
+body.dark-mode .vr-panel{background:#1e1e1e;box-shadow:none}
+#convo-composer-wrap:has(>#convo-rec-panel){padding:0!important}
+#convo-reply-bar{padding:0 12px!important;background:none}
+#convo-reply-bar .cv-quote.bar{width:100%}
+#convo-reply-bar:has(+#convo-composer-wrap>#convo-rec-panel){background:#fff;border-radius:24px 24px 0 0;padding:10px 12px 0!important;box-shadow:0 -1px 0 rgba(15,23,42,.06)}
+#convo-reply-bar[style*="flex"]:has(+#convo-composer-wrap>#convo-rec-panel)+#convo-composer-wrap .vr-panel{border-radius:0;box-shadow:none;padding-top:8px}
+body.dark-mode #convo-reply-bar:has(+#convo-composer-wrap>#convo-rec-panel){background:#1e1e1e;box-shadow:none}
+.cv-quote{position:relative;display:block;background:rgba(15,23,42,.06);border-radius:9px;padding:6px 10px 7px 13px;margin:-3px -7px 6px;font-size:12.5px;line-height:1.35;overflow:hidden;min-width:120px;text-align:left}
+.cv-quote::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:#1e90ff}
+.cv-quote b{display:block;font-weight:700;color:#1673cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-quote>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}
+.cv-quote.mine{background:var(--sent-quote)}.cv-quote.mine b{color:var(--sent-ink)}.cv-quote.mine::before{background:#5cb0ff}
+.cv-quote.bar{margin:0;padding-right:40px;background:#f1f3f6;color:#4b5563;border-radius:12px;font-size:13px}.cv-quote.bar>span{-webkit-line-clamp:1}
+.cv-quote.bar button{position:absolute;right:2px;top:0;bottom:0;width:38px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#6b7280}
+body.dark-mode .cv-quote:not(.mine){background:rgba(255,255,255,.08)}body.dark-mode .cv-quote:not(.mine) b{color:#5cb0ff}body.dark-mode .cv-quote.bar{background:#2a2a2a;color:#c8ccd2}body.dark-mode .cv-quote.mine::before{background:#1e90ff}
+.vn-bub{width:100%;padding:8px 10px 7px;border-radius:20px 20px 20px 0}.vn-bub.mine{border-radius:20px 20px 0 20px}
+.vn-bub .cv-quote{margin:0 0 8px}.vn-bub.mine .cv-quote{color:var(--sent-ink)}
+.vn-row{display:flex;align-items:center;gap:8px}
+.vn-face{position:relative;flex:none;width:42px;height:42px}.vn-pic{display:flex;width:42px;height:42px;border-radius:50%;overflow:hidden;align-items:center;justify-content:center;position:relative}
+.vn-mic{position:absolute;bottom:-3px;fill:#1e90ff;stroke:var(--vn-bg);stroke-width:3.4;paint-order:stroke;stroke-linejoin:round;overflow:visible}
+.vn-bub.mine .vn-mic{right:-6px;fill:#5cb0ff}.vn-bub.theirs .vn-mic{left:-6px}body.dark-mode .vn-bub.mine .vn-mic{fill:#1673cc}
+.vn-play{flex:none;width:34px;height:40px;display:flex;align-items:center;justify-content:center;border:0;background:none;padding:0}
+.vn-main{flex:1;min-width:0;padding-top:5px}
+.vn-wave{position:relative;height:24px;cursor:pointer}
+.vn-dot{position:absolute;top:50%;left:0;width:11px;height:11px;margin:-5.5px 0 0 -2px;border-radius:50%;background:#1e90ff}.vn-bub.mine .vn-dot{background:#5cb0ff}body.dark-mode .vn-bub.mine .vn-dot{background:#1673cc}
+.vn-foot{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;line-height:14px;margin-top:2px;white-space:nowrap}
+.vn-meta{display:inline-flex;align-items:center;gap:3px;font-size:10px}
+@media (min-width:1100px){.vr-panel,#convo-reply-bar:has(+#convo-composer-wrap>#convo-rec-panel){box-shadow:0 -1px 0 rgba(15,23,42,.08)}}
+:root{--vn-them:#f3f4f6}body.dark-mode{--vn-them:var(--c-charcoal,#2a2a2a)}
+/* Read messages: the ticks turn blue on text and voice alike (they were forced white in light mode) */
+body:not(.dark-mode) .cv-meta-mine > span[title="Read"]{color:#53c4ff!important}
+
+/* Stittch emojis: the panel (phone: in the keyboard's place, computer: a small floating panel) and the big ones in a chat */
+.emj{position:fixed;z-index:20000;display:flex;flex-direction:column;box-sizing:border-box;-webkit-user-select:none;user-select:none}
+.emj-grid{display:grid;grid-template-columns:repeat(6,1fr)}
+.emj-grid button{display:flex;align-items:center;justify-content:center;border:0;background:none;padding:0;font-family:'Stittch Emoji','Montserrat',sans-serif;font-weight:400;line-height:1;transition:transform .16s cubic-bezier(.3,1.5,.5,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.emj-grid button:active{transform:scale(.8)}
+.emj.docked{left:0;right:0;bottom:0;border-top:1px solid rgba(10,37,64,.08);padding-bottom:env(safe-area-inset-bottom,0px);animation:emjUp .26s cubic-bezier(.22,.8,.3,1) both}
+.emj.docked.still{animation:none}
+.emj.docked.out{animation:emjDown .24s cubic-bezier(.4,0,.7,.4) both}
+.emj.docked .emj-grid{flex:1;min-height:0;max-height:320px;padding:8px 10px 0;grid-template-rows:repeat(5,1fr)}
+.emj.docked .emj-grid button{font-size:29px}
+.emj-foot{flex:none;height:40px;margin-top:auto;display:flex;justify-content:flex-end;padding:0 14px}
+.emj-foot button{width:52px;height:40px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:inherit;opacity:.6;touch-action:manipulation}
+.emj.float{border-radius:20px;padding:10px;border:1px solid rgba(10,37,64,.1);box-shadow:0 6px 20px rgba(10,37,64,.1);animation:emjIn .16s ease-out both}
+body.dark-mode .emj.float{border-color:rgba(255,255,255,.1);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.emj.float.out{animation:emjOut .12s ease-in both}
+.emj.float .emj-grid{grid-template-columns:repeat(6,48px);grid-auto-rows:48px}
+.emj.float .emj-grid button{font-size:25px;border-radius:12px}
+@media (hover:hover){.emj.float .emj-grid button:hover{background:rgba(10,37,64,.06)}body.dark-mode .emj.float .emj-grid button:hover{background:rgba(255,255,255,.08)}}
+@keyframes emjUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes emjDown{from{transform:none}to{transform:translateY(100%)}}
+@keyframes emjIn{from{opacity:0;transform:scale(.94) translateY(6px)}to{opacity:1;transform:none}}
+@keyframes emjOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.97)}}
+@keyframes emjPop{0%{transform:scale(.3);opacity:0}40%{opacity:1}100%{transform:none;opacity:1}}
+.cv-bub.cv-big{background:none!important;padding:4px 2px 2px;border-radius:0}
+.cv-big-e{font-size:44px;line-height:1.36;white-space:nowrap;transform-origin:0 100%}.cv-big-e.n2{font-size:40px}.cv-big-e.n3{font-size:36px}
+.cv-big.mine .cv-big-e{text-align:right;transform-origin:100% 100%}
+.cv-bub.cv-big>span{float:none!important;display:flex!important;margin:4px 0 0!important}
+.cv-bub.cv-big.mine>span{justify-content:flex-end;color:#9ca3af!important}
+body .cv-bub.cv-big.mine>.cv-meta-mine>span:not([title="Read"]){color:#9ca3af!important}
+body .cv-bub.cv-big.mine>.cv-meta-mine>span[title="Read"]{color:#34b7f1!important}
+@media (prefers-reduced-motion:reduce){.emj,.cv-big-e{animation:none!important}}
+
+/* Stittch Pro: the plan you are on */
+body .pay-mine{border:1px solid #1e90ff;background:#eaf4ff;border-radius:18px;padding:16px 16px 12px;margin-top:10px}
+body.dark-mode .pay-mine{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16)}
+.pay-mine .t{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.pay-mine .t b{display:block;font:400 24px/1.2 var(--mg);color:var(--mi)}
+.pay-mine .t small{display:block;font:400 13.5px/1.4 var(--mn);color:var(--mm)}
+.pay-mine .t>span{font:600 13.5px/1.4 var(--mn);color:#1673cc;white-space:nowrap;padding-top:5px}
+body.dark-mode .pay-mine .t>span{color:#5cb0ff}
+.pay-mine .bar,.dr-sum .bar{height:4px;border-radius:4px;background:rgba(30,144,255,.18);margin:14px 0 8px;overflow:hidden}
+.pay-mine .bar i,.dr-sum .bar i{display:block;height:100%;border-radius:4px;background:#1e90ff}
+.pay-mine .k{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font:400 14px/1.4 var(--mn);color:var(--mm)}
+.pay-mine .k b{font-weight:600;color:var(--mi)}
+.pay-mine>button,.dr-sum .lk{display:block;border:0;background:none;padding:8px 0 4px;font:600 14px/1.4 var(--mn);color:#1673cc}
+body.dark-mode .pay-mine>button,body.dark-mode .dr-sum .lk{color:#5cb0ff}
+body.mr.mr.mr .mr-foot.pay-two{display:flex;gap:10px}
+body.mr.mr.mr .mr-foot.pay-two>button{height:46px;border-radius:15px;font:400 16px var(--mg);display:flex;align-items:center;justify-content:center}
+body.mr.mr.mr .mr-foot.pay-two>.mr-b2{flex:0 0 auto;width:auto;min-width:112px;padding:0 20px}body.mr.mr.mr .mr-foot.pay-two>.mr-b1{flex:1;width:auto}
+body.dr.dr.dr .dr-sum .two{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 10px}
+body.dr.dr.dr .dr-sum .two button:not(#_):not(#__):not(#___):not(#____){height:42px;margin:0!important;border-radius:14px;min-width:0!important;padding:0 24px!important}

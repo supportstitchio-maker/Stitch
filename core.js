@@ -4169,16 +4169,34 @@ window.addEventListener('online', () => { realOfflineCheck(); });
 
 // ===== Emoji picker for the message boxes (chats, Stittch Bot, call chat, class messages) =====
 // Smiley button at the left of the box. Opens a small panel above it, keyboard stays up.
-const EMOJI_SET = [
-  ['😀', 'Smileys', '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥳 🤩 😏 😒 😞 😔 😟 😕 🙁 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🫣 🤭 🤫 🫡 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 💀 ☠️ 🤡 👻 👽 🤖'],
-  ['👍', 'Gestures', '👍 👎 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤝 🙏 👏 🙌 🫶 👐 🤲 💪 🦾 ✍️ 🤳 💅 🫵 👀 👁️ 🧠 🫀 👂 👃 👄 🦷 👅'],
-  ['❤️', 'Hearts', '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❤️‍🔥 💕 💞 💓 💗 💖 💘 💝 💟 ❣️ 💌 💋 💯 💢 💥 💫 💦 💨 🔥 ✨ ⭐ 🌟 ⚡ 🎉 🎊 🎈 🎁'],
-  ['🐶', 'Animals and food', '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🦆 🦅 🦉 🦋 🐝 🐢 🐍 🐙 🐬 🐳 🌸 🌹 🌻 🌴 🍀 🍎 🍌 🍉 🍇 🍓 🍍 🥭 🍕 🍔 🍟 🌭 🍗 🍿 🍩 🍪 🎂 🍫 ☕ 🍵 🥤 🍺 🥂'],
-  ['⚽', 'Activities', '⚽ 🏀 🏈 🎾 🏐 🏓 🥊 🎯 🎮 🕹️ 🎲 🎵 🎶 🎤 🎧 🎸 🥁 🎬 📚 🎓 🏆 🥇 🥈 🥉 🏅 ✈️ 🚗 🚌 🏍️ 🚀 🏠 🏫 ⛪ 🕌 🌍 🌅 🌙 ☀️ 🌈 ⛅ 🌧️'],
-  ['💡', 'Objects', '📱 💻 ⌨️ 🖥️ 📷 🎥 📞 ☎️ 📺 ⏰ ⌛ 🔋 🔌 💡 🔦 📚 📖 📝 ✏️ 📌 📎 ✂️ 🔒 🔑 💰 💵 💳 🧾 📦 📅 📊 📈 📉 🧪 🔬 🩺 💊 🛒'],
-  ['🚩', 'Flags', '🏁 🚩 🎌 🏴 🏳️ 🏳️‍🌈 🏳️‍⚧️ 🏴‍☠️ ' + 'AC AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CP CR CU CV CW CX CY CZ DE DG DJ DK DM DO DZ EA EC EE EG EH ER ES ET EU FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU IC ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TA TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM UN US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ').map(c => String.fromCodePoint(...c.split('').map(ch => 127397 + ch.charCodeAt(0)))).join(' ')],
-  ['✅', 'Symbols', '✅ ❌ ❓ ❗ ‼️ ⚠️ 🚫 ✔️ ➕ ➖ ➗ ✖️ ♻️ 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ ▶️ ⏸️ ⏩ 🔁 🔀 ➡️ ⬅️ ⬆️ ⬇️ 🔝 🆗 🆕 🆒 🔔 🔕 🇬🇭']
-].map(c => ({ icon: c[0], name: c[1], list: c[2].split(' ') }));
+// Stittch's own 30. Each stands for an ordinary emoji, so older messages and phone alerts still make sense.
+const EMOJI_LIST = [
+  ['\u{1F642}', 'Smile'], ['\u{1F602}', 'Laughing'], ['\u{1F606}', 'Big grin'], ['\u{1F609}', 'Wink'], ['\u{1F60D}', 'In love'], ['\u{1F618}', 'Kiss'],
+  ['\u{1F60E}', 'Cool'], ['\u{1F60A}', 'Shy'], ['\u{1F914}', 'Thinking'], ['\u{1F62E}', 'Shocked'], ['\u{1F612}', 'Side eye'], ['\u{1F61F}', 'Sad'],
+  ['\u{1F62D}', 'Crying'], ['\u{1F620}', 'Angry'], ['\u{1F616}', 'Tired'], ['\u{1F634}', 'Sleepy'], ['\u{1F973}', 'Celebrate'], ['\u{1F92F}', 'Mind blown'],
+  ['\u{1F44D}', 'Thumbs up'], ['\u2764\uFE0F', 'Love'], ['\u{1F525}', 'Fire'], ['\u2B50', 'Star'], ['\u2705', 'Done'], ['\u{1F4D6}', 'Studying'],
+  ['\u{1F338}', 'Flower'], ['\u{1F97A}', 'Please'], ['\u{1F64F}', 'Thank you'], ['\u{1F389}', 'Party'], ['\u{1F4AF}', 'Hundred'], ['\u{1F494}', 'Broken heart']
+];
+// Their drawings are a tiny colour font added to the app's own fonts, so they look the same in chats, comments, previews and while typing.
+(function(){
+  try {
+    if (!window.FontFace || !document.fonts) return;
+    const bin = atob('d09GMgABAAAAABeAAAwAAAAAMSAAABcsAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIoVyI24GYACDMArMfLlpATYCJAOCVAuCVAAEIAWCIAcgG2YlVQaEjQOwQf9oFP9fJ3BjCPaG+pzE+l5GU/S93RSzUeMtKoT/KB110kIPC9+989lcsj6/jS3VE2frnQLCNylWOCAqxGmLOhMLJyMk6TQQN7u0wBymZCLuL6oSqNQcY38Mp/URQ9nQFQjo4e99mznnplKzWrgBRxs1jFhiAY7CFpGA7Hb9LwCGpzn9d4dUIAFSU9IyiljAkwbxu/fu3qFFNFhSYkDNYYQyrSH9g0lFJ62HAAEvBAuBii2dC/PPQ/7uzShC0khRyKaqshCvUZqYRCnhtp/Mu1+7O3z/QUiEZi1NDtEhJlvdr6KYWNZJh4W1tsXfVTGrLx6SOCTTRKQ1CI0sZv+ns2w1h2M4UFAh9kXhorqXatPUaZqvGekky37yeI4kLenswB0rDnkd8qwd0gZLKvN6qtLN8wbkQx1DFaCWi466Ln2dpoyOMYXe1YWLyGNMLQeOdrvwRKRIKSI4wKQ//s8IQB8QA4fHBpDhZeQFKrxQnRdRoYwuL2vAyxmL5C0FCrYCRUehkptQ7M1L/ITKwVElLFONytXic/WUTCMjl+ZmtLDQLM+0qnPthlKnvdDtrfWGRX9EDEbVUGxETagpNaPm1FjDQsaSWlFrGRuprdSO2ksdqCN14pypC3UVulF3oYeCJ/WiPtSb+nJ+1J8LUA5MQRPGGMUSV8cvCVlilqRk6JpaoBAMLFgcKZZmqaQrs9vSZdUZS7ZyyCVP+RRSRAHFawkySlVOGRWdvKpEiYKtqFYtVajRUF3VNBzb6u3ayS52sLveU+1nb72vOCDEIQ7bETtI7QbD0supfoORauQVGjjKq3ojvZmOcZzX6teLE5LwTBAtkHMSqkwHpwkqzIaUOSDaQLSDshCURaAsBmUuiLdAvAfeGVCWQUkwlOWQOA/KSlAATYjlAGJg4UrK/KwNGJtgwArWOzC2NY61FKWzgTU57GPuNPtxtJe5GfQx9vEW84t8xgo8XrLutM9s25BvTH/j78yvm7HZ3YxNH8xY+QTGuucx5neKsYzLrDoAjEaeTETItpqdcoA4poSsuOgiwp1IhYOGQIZSHMRwYoLqSQSw75zfAAQAOOQFIKEIngQegClSzi0rRHkxb6EqEAbqzp8O8x84FVq82CQyBsgfYY9uad7cLd9BVDlFl5AZV0fKaimkaDGHoVe0eMHQL9rc6GAAeTz1AId4RukBHvHGBYCAqUyFABBCZQMEgAgq10EPyCA+Mz0gi0hODyCHSFEAIA8EBVEBFMpK0BADACqqLT0gQaRUDyhDUjMAVKBsAMQ6InFvO5C0B6BecSUckK4Egx6gkEzQA5qQoq4HtCDFQQ9oQ0qLHtCBlG4V0FWBVUtBJowZWG7B4j1HDr5RYc6bSvLizyhNIHkUn2e7QsgSFziWXC9aJfmiWhsoKgqJXJElVDDWZMS3BFL129nYZ+uxS1HEJO+/FnCVjNynzjNli9lihg4ndZnr4btpMh+Wm+PC+m5nu93nemd9hNA3Z7lL/OYfNwO5wZTnE/j8dptY70fqdNs9bLE0SW0jL32S+NPauTcf+073v+K+7v4763V6wv8mOl9WQimRUioxxuCmfAHx8ZOK30/L/v4fptCTDPpX/UuOgJJR+hZRh3Nzm0Bt9AWfp4M5eqzDZmsUavf4Hgi5KCdP3nh3vc70kctGEqzcI0ayFsO5jC1wW3S1AwM5zB5tmpGHMo9YHqn17RmHnKoLBmdaYxiAD7L97e4O6vBL42iwC5jtVj6SYLMOZOXkXEQ7Jpx5mM1YHxAeExALAjg29VMxhxO0SKBzOVXvN5WrndP4KF38YtiP0rFxn7eXqnYQ1qSfzTEBiMyAXZ+37KjbEYOGzd6GUGa36mPOEH+THeZdDcToORUdiE3fMEsDWiIfIi/iCelgxXnsvwhMXfP+IDqtt5zxZT3KnZUwsBnm3VfjCzvhADezYCKc3Rujg/30Fv+ayc8g/ebsP/2DVJuHk4uT/RAB/j6Ou3r1EyurnEOct7jXcY3x9lqWuGyDtZvzGSWfXlTL1RuULz4bgi9f8+/XvZZ1riHrYWXWMlmeqNIOhKxhDy3eq7C2vgLAb+dnQe0EDDxdc74jSNea9MCVlHvuOutIIaf+wIXlyEDfIdPk54jU7U3vEbLGK8Log9yTWOb6G/ytDF8glsHbt3SNyrRM1AaLHWagbmRhXtzo5TgKvAHNCYQcpRq1pmunWmucqB3jjocSyQjQKckl+AK6oNhSeb/SDusmQTtJy163EO+GIJ5GyzHbKfULjqmGiLJRK58wn2DdUvVIXnSUqb/WLdzlVE+5ReCn7fKGzBHZniXezwVbStTXqep1O5NMcJWwaFJfiY+3Cw8+Csu0KyhFctd+sjN62oHx8xxyZycn5F4VjYtUXK7sq69zyzGiZWt/kT1eEWfJJ9eDzrV4P78SOERRO/AtiXOCj1cBwrw+JNaXB4J2z1egiHTTY4w0WmdlX1IZxusYgTQ/8iIkPneoZYxV6zz0xDg62yOgZDZOTt6TCAr36D5gYKyeh9InUhAfCce16YXFIY1x6ABAAqcjdz12D9iSm2N/U4SBt1DTmNLLxSNMeo8DIHr5BiXmI793OoDXp1w9AfFwcdJVpxcTpc1U+CSBwGF7OESvg4cQcAKv6TSHj32layvOzd2IwJb/ptJtiWeWlUniQJJ7AJLbsX+m6SMxk+rozKR2juhIIYHLd931cFsKI7QTbCXbxvY9OYo5r6nF9YKNYjT6HAgRJAgTPJ6O6Unvsk8rrkz32cQo9NK1jzfd9nL8MmVLcXdFfwJhSWtrb8pEQf8FgbYxxvXXABhrSbDVYY9eSYwr7ECgkGALSggFjemzQEtanObCkRaFzu4UkvtsPXON9uzQeboZNqIjxuR+ICPJ0ERSbaEJDj1rCXabAO1QxZa4PdLS+l1TP+l283sQwzKGbDWpJi00RJCRTBFaQhPbDzGNTUVKQkl0yRnMsPldIEBQGeSWZnV3t7qlBQWyHw5+G1VER/u19h3QP+n2tnZhzGGDQgmU4J4MchAn9KjvkJghQ6PZRL3MkLGmY6ToBaGuz/V5liEWrPUKv6ccP/HeMz2BEz2xoudTqQDU9/Z4RNXdllfak7iLYLp8p/HD+iYHxZ3tevbMNtU7KuwCGrc155unJncfXb2wPC6uga/U0MIXt2Rng0DuUF9OrkQycLNP5hr7vlTcomtp4DD49MeXcksrOnashfcK9qiVWgDloqsRmyGk6VmpmlATvckYYrr0HlAqFb35z5MxpKlJtc1sAo0gI54EKR9VHKsIyn6y6d+YlTFBVl4uy7u6YgevdmedCNhlzE8XBvyL1zEkCHoBCCdNsZMzcWJxPknMS56bH8bLqRUJ7NyjpftdtUupLSu2rwgOPkTyly8tiAh6nhb077Jn5YsXVyxefKw92z53RZQCUISuJsLIthmJhtCAvoQRDiYbVQlRKTdixDH6Lb2mJixJRpl5AtR61uDjbfTr/G5hdnJAQAhyk05PS5GFBDDg4IEPkSMC7buoCK+bZ967lsO2UZ7ik/uSKuTfVcW0R9w4kxlFrz/0V7dvd12U5eV1rp4BVJFOldKPEIS9WE2oydkYGiIUZSE0pBp1IwzxQIVK1S+HGOGUHuAc+Wi9a9tVUvWrQ98KOkwCgWFUEMXf3SYQPAL3u6C9e3RkJMSWQnqZe5QFkc1LpwJjvuA73Y8JNF/5fSf+FzGg+MT03kqpdHB22hk5r7DevcvXP91qXbMSQEKnKuvDmMO9ZSpVrxxxDMYGstFGHTvDQIhmPLmeNFIcmqRlQ6A2P17cuVK2aEkBD6h0l62gPcRhxw6HVnjHob2bvt0B0Id0leWdGLOsvkRF5n0wZ1IsxJKRKq3EBBmKNWfwmF4WYpgNf9XA02alKuzDVU2eMTu+8E7ySl6dIsrEextiMzMbJHh7ZqSwJDQ1hpZSfqngTdUXt/RP1ooSw0JDE8JEG3paiyxaqlQYNcx1y8PBMhR+ciOhIdRSC0I0mo1NIEs7OZwVKfpB0PzGtb7Dt60vGoWrV4kaX1hvD9NZGsNSYmI0KY2+a/lXiVatFoJQSAGVaSVr94fEJ6zB9p6eAAYIUEkJEBld/84JE4uh5O+YdHtv76MEZ8xPgjKWRq8TzisUCjXzhOuWRgdnAOpNnTKjD1XbMaaqbdTkbDyNIJJaTE1L7oEYcsOlKiXoUSAupWV2A23j0PQneyt9pYPyzdsBDEp9K/d+Yh5sz60N27tZOnRpDY6nh2JD0s17w2rNmkGzVDsQfej9RU6gWAwlX/in23l7zwqSrbrqiClI03D6CGgD0Rxsyx8jlKCyomtsYuZu3nnmI5qdskdMgD+/bHBYuSJygzByxUo/MAMuOUkutToDY/FNEdAjaa2tBaaAx87OhqsEGanbUes0mN927KqLy6NHsE9X87cXLMxbCKgAXY3EjCANZ6PmSTPSHMSobFAFKiv6OFSpd3KD2YnZGBohJJkCAYd5o3/8+OJdvvh0eHRkJDinLbD2jz9uDVu7dmxT6/q2uxdHgAYf/zgaZKDae/mGjRsXLV8hwEgIRHY/26ytrXzJxcPa7F90EhPH2t7JJQFaq6tKHdmeK8cyNyIq8bFMX5ESynQzplk4KtFqAQwQWeoE8P8w6GnSS35+WvL0aazNxo2DAeWqU9PDkIZoMCna7btFimgGxs/aqAlVugFhxPXIVUowXBK9U6g+YMp3b3ffUfey+zFFwV6uq0B152Du3JxQcOAAxnM/7rx50yA44ryhYbUCbfRYptGmKO2FGBezkKE5C6kilQUdLGZZQ7mSVBITuTQH2ehhYM3xx8Qlpyfd5IH4Kvx0ijze1CEIFIwaokkbSO7RVUdM0vexQrNYqwHDUZhm6dwJQkUoyw2YxYy+UEWqCMvgY5mIMbD35sUIQly5gzhxvDhFm7I5QVIty2N5D/zY2gLoHl2lPJWFbEeF0fLxAhrTbMwg0GojJtYrITuN+N288PsK5d1AVm4+f9t7jWJPT3M8IBvx+TWrd2855lZ3+dMbEObS/f0Dme4tJ5N693cBqkdXEz+BWIQsSad2h34Lx2AkN4ZzVDKCYea9CWF+ZqfFCDIwzgzEu6/lUBHis2eup61KjW9yVNi560NjPS0NwtfPnBVHUDnXkpeztnrjh7t2Ojg2xeTgStsoITAYnJ1N/3ujc0wGyEYBMXp/+BusU2b3opx3Zv6IcDaRTv1zzE68a1B+T5a4WbeiW4pwTkvy23P2QvVqx1/I5+yEGrWV/H5bmcP4gNrO3mGK34WpNW7K3Ia3H613uXpV4PKofV/2H7kIyCaX9Y8s50/re1QYOQ5zxvLBA+UQN79nd49QR82gojRKTT63fbtZXj4APD/6bvuOHeyS2SUlPGXfgYCD5932xmzYtAkm9rptfB0MaE5XWdKFWYbtKNoHfDp1nRXJAK1Weo/GkJ3I8v5PrKOMYTFb0gngX02Mwq6dHxnrPx0+1XNNLvdafa4oio46t9pLLr/Wc2r403rjRzt3OTg0FWJAR+uq2DGWYdmJVBWhIvXFLIvZ0o5N7GdPstJBj0i1GjAm6ZGzk8D6ineeu3uet3c+Hmg+EKWe5c9s4It1LfzSvW808JSa63nr7j0I7r++y1FizfzcNt6sE763tfCcqZyjPN2v2LGT4pjvxHc69mUBZdVVJ04wLIPMtJpQ2+hzxgbHyLuCRS00caw/doSDmyVHOD3RDHokBmfBqIlwMeyrq62F/Te4EKZRgbNBJi8oALSrrhqNMQzLTuLY4RdgJrPyrl1KVOZOYgrDoSgNEG1SwtD/LDgF5P9t5lac2Tzu1K/xa19r/yEuNRWVwbpy8vLcinO3xw9Z5/3u9tV27xSj38IBDBB/d0qn5z++cg5lX3bN3B2jm/VxwzrWEs7+B8GRNsGNd5AK48jLEQ2Lq79ppA/H3xZNUtpskWtZXDRE2kxjm6m0ie1Ps3RIUbElYj5HlrSmcBBjzA4V35vuRwWLEc7uIBtIFTXDQESbLwbWHzvCcWIFI0AydIGn1NBinGzOhOnBt3rNW7d6+9zaz+YdeOADcHY/eQNvdfYdXzz4KmB9W5uN6leNuUfDfrcXFuKCQvsb1Pl/XxUahAjBfjptJgpCBsbMkBpSjQ3MxLneK1spT289C/zfPuAa0u3m1h3i6hr8ofkKPwwGIdMDSKmc5uzB/OoBJrh9if38UAJEE2TyLWagej6w56aVShTUTpJoQITOt1+ymXO6dMmpxespy+9bubWbxRxrkD/DVERjiGP776aVqSZEFmpzuFknkUxhBAH+IVPIWySCkqnvk2xfemkK8OhX+P5cVyoGAJ84RZvP0Lp1Q9GzUCW+x5REA7QjUjaE2ZPbnJV2CNwr9cWPPX4aZCepxATEXf4eTJyPlyeAcfzJehTn6+mloDsDkcK662dPir2ys69lLKfiEHZ0iBLqVl9z4l7ik2evy1Yx8shO4hbEQkBUXYDkImRcYiapkaRIflj7iPHMmuhJhoFoJv43AkpDsKlUlg5HRjc51UYzmyESJVp+5YxscjI+nseXDepL7PYSAKh6LWTtGpnMbA1xTz/F12tzhzA78XsFSxh0VjB9PE8fNhFjYeiOT4qDng9GP27x3NHkpWpiTaNwJPowcDHz58q9LITaRpWrZ3lnxdfVxwqkUnHsEKj9RPHDP1q7rwT/+6IuA4IFFsO7P9Fn+u+sdPHTr5Ybd7U4ii9ebvf/2kuxta/31tTuIXbumlmxx5uDF2t2UNrdMBXNcHAffUnbcBltEQzZfdfJdMvb+XILAAwLuEvBSTdqAkbAiIhuXz9xxMT3HhIi6YoR+t3rdpHZAiGgzbWLYITDJFFdZ2vi0AJtRhGXEGZJ9G/CXs39KA/JEws3ciAjXGdQqAntnhpOKOIR709cTclkp0QwnVLbi0k+fkT0KF71XC7Yq0MEXX2BDKR5+sKJkMyz9iiHpUz0GQodNQQL3Bx9Y7qJzd83d988NzCG5LKu5M7Wh9xZwOXAeApKZoEapHCmo95Bp1U4ewCH6xHvSxg1PpDY2+vaQAsnQixnzN/Bs677LRcXyDhNjgGJm3r0OVjiBZLbsQE/1qcX0nrmAeh34ApRXjr4ZWzj40bNj0ceAuBOfYZ2ylKOWdc5yDxMs9iBfHRxaljfYmdsyPJK5GamJiT/5/d7dejEKb/wZ8hzQ/uakvHcK9ah3mUysk18GqHK+W9+EnM0RwwejhlcjHErXeQ2p8Uh3k1OuGfPgF42dipd+ni49xLcYnRHh8sdaLd/cQZVTrhHDRQVIAEqQAJ0A/WiG8N7w4Mw/0ixPjb3qZ+5aLEsghP8t9XtbVI8QiVecF+MU9ywhLtZosiq+KY8TxLuA4m7veaz6NUs4U48A9o6q/dj4TSM26ZPzqs6CFfraY9FIwEtTLi3JSaLbHJyacLNPSkIAAIo9h+oQCL5L8sLAAC8eFjsedu5FywnkeDtaAUQIQE587/eTNhGcugnoSoT/oZAgNJX5IsSwXqWGCGglKBSwtiiNv3vq/JPTj0LUmEeH6k0TB3np7irc7fzvNn9RJtqJNG6RoMS/nnC8PyJAtekmnpTw0Op3tb5DJu+ptxwH1hHrAdzxqFE68MJv/EzSPL/mOWIi8njnNtJ1dUTbmsycaoNpzbh2rWYaN1c4MAqU+kCMu/WWaKXn1FnNP23jRKYbCpP7IhxR5050RnEWWiGo2Tp72VX1pPCAGLQOXftrhtVzpGehGjrNOJdgB/9xp13TgtN6TKi9SedDNfwBwJgFUIRCIJDcDt9v7cIA4+o5dBKE7mFxLfyFhtSLG+x5Un5LXZWMlFmbxOrkUIrVWAU56SESgwJo44GqqkimTIqaKOWIppxwh5Hbpf6YJjgo6K7SLCDfnUlGZbldAyw3MIPGqintvaXRmPIA9WDsS1wAQAAAA=='), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const range = EMOJI_LIST.map(e => 'U+' + e[0].codePointAt(0).toString(16)).join(',');
+    const add = (family, weight) => { const f = new FontFace(family, buf, { weight: weight, unicodeRange: range }); document.fonts.add(f); f.load().catch(() => {}); };
+    add('Stittch Emoji', '400');
+    ['Montserrat', 'Inter'].forEach(n => ['400', '500', '600', '700', '800'].forEach(w => add(n, w)));
+    add('Gendy', '100 900');
+    // Type boxes use the phone's own font, so they are given the emoji font as well
+    document.addEventListener('focusin', e => {
+      const t = e.target;
+      if (!t || !(t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search)?$/.test(t.getAttribute('type') || '')))) return;
+      const f = getComputedStyle(t).fontFamily;
+      if (f.indexOf('Stittch Emoji') === -1) t.style.setProperty('font-family', "'Stittch Emoji'," + f, 'important');
+    });
+  } catch (e) {}
+})();
 
 function emojiIconSVG(size){
   size = size || 18;
@@ -4202,30 +4220,45 @@ function emojiKeyboardSVG(size){
   size = size || 20;
   return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>';
 }
-let __emojiRecentMem = null;
-function emojiRecents(){ try { const v = JSON.parse(localStorage.getItem('stitchEmojiRecent') || 'null'); if (Array.isArray(v)) return v; } catch (e) {} return __emojiRecentMem || []; }
-function emojiRememberUse(ch){
-  try {
-    const r = emojiRecents().filter(x => x !== ch); r.unshift(ch);
-    __emojiRecentMem = r.slice(0, 32);
-    localStorage.setItem('stitchEmojiRecent', JSON.stringify(__emojiRecentMem));
-  } catch (e) {}
+// The chat moves with the panel instead of jumping: the bottom edge glides and the newest message stays in view.
+let __emojiGlide = null;
+function emojiGlide(){
+  const ov = document.getElementById('overlay');
+  if (!ov || typeof currentOverlayKind === 'undefined' || currentOverlayKind !== 'conversation') return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const log = document.getElementById('convo-log');
+  const pin = !!log && log.scrollHeight - log.scrollTop - log.clientHeight < 140;
+  if (!ov.style.bottom) ov.style.bottom = '0px';
+  void ov.offsetHeight;
+  ov.style.transition = 'bottom .26s cubic-bezier(.22,.8,.3,1)';
+  const end = performance.now() + 320, my = {};
+  __emojiGlide = my;
+  (function step(){
+    if (__emojiGlide !== my) return;
+    if (pin) log.scrollTop = log.scrollHeight;
+    if (performance.now() < end) requestAnimationFrame(step); else { ov.style.transition = ''; __emojiGlide = null; }
+  })();
 }
 function closeEmojiPicker(keepKeyboardClosed){
   const el = document.getElementById('emoji-picker');
-  if (el) el.remove();
   const st = emojiPickerState;
   emojiPickerState = null;
+  if (el) {
+    el.id = 'emoji-picker-out'; el.style.pointerEvents = 'none';
+    // Back to the keyboard: the panel waits underneath until the keyboard covers it. Otherwise it slides away.
+    if (st && st.docked && !keepKeyboardClosed) setTimeout(() => el.remove(), 320);
+    else { el.classList.add('out'); setTimeout(() => el.remove(), st && st.docked ? 250 : 130); }
+  }
   if (st) {
-    if (st.stopPoll) st.stopPoll();
-    if (st.ro) { try { st.ro.disconnect(); } catch (e) {} }
     document.removeEventListener('pointerdown', st.outside, true);
-    if (st.outsideUp) document.removeEventListener('pointerup', st.outsideUp, true);
+    document.removeEventListener('pointerup', st.outsideUp, true);
+    document.removeEventListener('pointercancel', st.outsideCancel, true);
+    document.removeEventListener('keydown', st.onKey, true);
     window.removeEventListener('resize', st.reposition);
     if (window.visualViewport) window.visualViewport.removeEventListener('resize', st.reposition);
-    if (window.visualViewport && st.searchGeo) window.visualViewport.removeEventListener('resize', st.searchGeo);
     if (st.btn) { st.btn.style.color = ''; if (st.docked) st.btn.innerHTML = emojiIconSVG(20); }
     if (st.docked) {
+      emojiGlide();
       emojiDockedHeight = 0;
       const inp = document.getElementById(st.targetId);
       if (inp) {
@@ -4237,50 +4270,6 @@ function closeEmojiPicker(keepKeyboardClosed){
   }
 }
 
-const EMOJI_KEYWORDS = {
-  smile:'😀😃😄😁🙂😊😇😌', happy:'😀😃😄😁😊🥳🤩', grin:'😁😄😃', laugh:'😂🤣😆😹', funny:'😂🤣😜🤪', lol:'😂🤣', joy:'😂🤣😹',
-  cry:'😢😭🥲😿', sad:'😞😔😟🙁😢😭', tears:'😢😭🥹', angry:'😠😡🤬', mad:'😠😡🤬', love:'😍🥰😘❤️💕💖💘', heart:'❤️🧡💛💚💙💜🖤🤍🤎💔💕💞💓💗💖', kiss:'😘😗😙😚💋',
-  cool:'😎🆒', wink:'😉😜', tongue:'😛😝😜🤪', think:'🤔🧐', thinking:'🤔🧐', shock:'😱😲😮🤯', surprise:'😲😮😯🎉', scared:'😱😨😰', sleep:'😴💤😪', tired:'😫😩🥱😴',
-  sick:'🤒🤢🤮🤧', party:'🥳🎉🎊🎈', celebrate:'🎉🎊🥳🍾', birthday:'🎂🎉🎈🎁🥳', gift:'🎁', fire:'🔥', hot:'🔥🥵', cold:'🥶❄️', star:'⭐🌟✨💫', sparkle:'✨💫', money:'💰💵💳🤑', cash:'💵💰',
-  thumbs:'👍👎', yes:'👍✅✔️', no:'👎❌🚫', ok:'👌🆗👍', clap:'👏🙌', pray:'🙏', please:'🙏🥺', thanks:'🙏🤝', hand:'✋🤚🖐️👋', wave:'👋', strong:'💪🦾', muscle:'💪', peace:'✌️🕊️', victory:'✌️🏆',
-  eyes:'👀', brain:'🧠', smart:'🧠🤓🎓', nerd:'🤓', study:'📚📖📝🎓✏️', book:'📚📖', school:'🏫🎓📚', graduate:'🎓', pen:'✏️📝', write:'📝✏️', computer:'💻🖥️⌨️', phone:'📱📞☎️', camera:'📷🎥', video:'🎥📺',
-  music:'🎵🎶🎤🎧🎸🥁', song:'🎵🎶🎤', sing:'🎤🎶', game:'🎮🕹️🎲', football:'⚽', soccer:'⚽', basketball:'🏀', win:'🏆🥇🎉', trophy:'🏆', medal:'🏅🥇🥈🥉', run:'🏃', sport:'⚽🏀🏈🎾',
-  dog:'🐶🐕', cat:'🐱🐈', animal:'🐶🐱🐭🐹🐰🦊🐻🐼🦁🐯🐮🐷🐸🐵', monkey:'🐵🙈🙉🙊', bird:'🐦🐧🦅🦉🐔', fish:'🐟🐠🐬🐳', flower:'🌸🌹🌻🌷', tree:'🌴🌳🌲', sun:'☀️🌞🌅', moon:'🌙🌛', rain:'🌧️☔', 
-  food:'🍎🍔🍕🍟🍗🍜🍚🍞', eat:'🍴🍔🍕🍗', pizza:'🍕', burger:'🍔', rice:'🍚🍙', chicken:'🍗', fruit:'🍎🍌🍉🍇🍓🍊', drink:'🥤🍹🍺☕', coffee:'☕', tea:'🍵☕', water:'💧🚰', beer:'🍺🍻', cake:'🎂🍰',
-  car:'🚗🚕🚙', bus:'🚌', plane:'✈️', travel:'✈️🌍🧳', home:'🏠🏡', world:'🌍🌎🌏', earth:'🌍🌎🌏', time:'⏰⌛🕘', clock:'⏰🕘', alarm:'⏰', check:'✅✔️', done:'✅✔️', wrong:'❌', warning:'⚠️', question:'❓', idea:'💡', light:'💡🔦',
-  lock:'🔒', key:'🔑', work:'💼💻', office:'💼🏢', chart:'📊📈📉', graph:'📈📉📊', up:'⬆️📈', down:'⬇️📉', hundred:'💯', perfect:'💯👌', zero:'0️⃣', one:'1️⃣', ghost:'👻', skull:'💀☠️', devil:'😈👿', angel:'😇👼',
-  baby:'👶', man:'👨', woman:'👩', family:'👪', couple:'👫💑', hug:'🤗🫂', shy:'😊🙈', bored:'😑😐', ok_hand:'👌', rocket:'🚀', bomb:'💣', crown:'👑', diamond:'💎', ring:'💍', rose:'🌹', rainbow:'🏳️‍🌈🌈', pride:'🏳️‍🌈', flag:'🚩🏁🏴🏳️'
-};
-let __emojiIndex = null;
-function emojiSearchIndex(){
-  if (__emojiIndex) return __emojiIndex;
-  const names = {}; let dn = null;
-  try { dn = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
-  const flags = (EMOJI_SET.find(t => t.name === 'Flags') || { list: [] }).list;
-  flags.forEach(f => {
-    const cps = Array.from(f).map(ch => ch.codePointAt(0));
-    if (cps.length === 2 && cps[0] >= 127462 && cps[0] <= 127487) {
-      const code = String.fromCharCode(cps[0] - 127397, cps[1] - 127397);
-      let nm = ''; try { nm = dn ? dn.of(code) : ''; } catch (e) {}
-      names[f] = (nm + ' ' + code + ' flag').toLowerCase();
-    }
-  });
-  __emojiIndex = { names };
-  return __emojiIndex;
-}
-function emojiSearch(q){
-  q = (q || '').trim().toLowerCase();
-  if (!q) return [];
-  const out = [], seen = new Set();
-  const add = ch => { if (!seen.has(ch)) { seen.add(ch); out.push(ch); } };
-  const all = []; EMOJI_SET.forEach(t => t.list.forEach(ch => all.push(ch)));
-  if (all.indexOf(q) !== -1) add(q);                              // they typed the emoji itself
-  Object.keys(EMOJI_KEYWORDS).forEach(k => { if (k.indexOf(q) === 0 || (q.length > 2 && k.indexOf(q) !== -1)) (typeof Intl !== 'undefined' && Intl.Segmenter ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(EMOJI_KEYWORDS[k]), s => s.segment) : Array.from(EMOJI_KEYWORDS[k])).forEach(add); });
-  EMOJI_SET.forEach(t => { if (t.name.toLowerCase().indexOf(q) !== -1 && t.name !== 'Flags') t.list.forEach(add); });
-  const idx = emojiSearchIndex().names;
-  Object.keys(idx).forEach(f => { if ((' ' + idx[f]).indexOf(' ' + q) !== -1) add(f); });
-  return out.slice(0, 160);
-}
 function emojiDeleteBack(input){
   let s = input.selectionStart != null ? input.selectionStart : input.value.length;
   const e2 = input.selectionEnd != null ? input.selectionEnd : s;
@@ -4297,8 +4286,6 @@ function emojiDeleteBack(input){
   try { input.setSelectionRange(s, s); } catch (e) {}
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
-function emojiSearchSVG(size){ return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'; }
-function emojiBackSVG(size){ return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'; }
 function emojiBackspaceSVG(size){ return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10a2 2 0 012 2v10a2 2 0 01-2 2H9l-6-7 6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>'; }
 function toggleEmojiPicker(targetId, btn){
   if (emojiPickerState && emojiPickerState.targetId === targetId) { closeEmojiPicker(); return; }
@@ -4311,133 +4298,27 @@ function toggleEmojiPicker(targetId, btn){
   const dark = document.body.classList.contains('dark-mode');
   const bg = sheet || (dark ? '#1e1e1e' : '#ffffff');
   const fg = cs.getPropertyValue('--cu-fg').trim() || (dark ? '#f2f2f2' : '#1f2937');
-  const soft = dark || sheet ? 'rgba(255,255,255,0.08)' : 'rgba(10,37,64,0.06)';
-  const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-  // Desktop chat: the type box lifts and the panel opens right under it, like a phone keyboard
-  const ovEl = document.getElementById('overlay');
-  const desk = !touch && window.innerWidth >= 1100 && !!ovEl && ovEl.contains(input) && typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'conversation';
-  const docked = touch || desk;
-  const kbH = Math.max(240, Math.min(420, (typeof __kbLastReal === 'number' && __kbLastReal > 120) ? __kbLastReal : Math.round(window.innerHeight * 0.4)));
+  // Phones: the panel takes the keyboard's place. Computers: a small panel floats just above the message box.
+  const docked = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const vv = window.visualViewport, vk = navigator.virtualKeyboard;
+  const kbNow = Math.max(vv ? window.innerHeight - vv.height - vv.offsetTop : 0, vk && vk.boundingRect ? vk.boundingRect.height : 0);
+  const kbH = Math.max(300, Math.min(420, (typeof __kbLastReal === 'number' && __kbLastReal > 120) ? __kbLastReal : Math.round(window.innerHeight * 0.4)));
   const el = document.createElement('div');
   el.id = 'emoji-picker';
-  el.style.cssText = docked
-    ? 'position:fixed;z-index:20000;' + (desk ? 'left:0;width:100%;' : 'left:0;right:0;') + 'bottom:0;height:' + kbH + 'px;background:' + bg + ';color:' + fg + ';border-top:1px solid rgba(10,37,64,.08);display:flex;flex-direction:column;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:content-box;'
-    : 'position:fixed;z-index:20000;width:min(calc(100vw - 24px),372px);height:300px;border-radius:20px;background:' + bg + ';color:' + fg + ';box-shadow:0 14px 44px rgba(10,37,64,.22),0 0 0 1px rgba(10,37,64,.07);display:flex;flex-direction:column;overflow:hidden;animation:dskPop .16s ease-out both;';
-  const tabs = [{ icon: '🕘', name: 'Recent', list: emojiRecents() }].concat(EMOJI_SET);
-  // Desktop: as many columns as fit, and tall enough to show a whole group without scrolling
-  let deskCols = 8;
-  let deskLast = '';
-  function deskLayout(){
-    if (!desk) return;
-    const r = ovEl.getBoundingClientRect();
-    const cols = Math.max(8, Math.min(24, Math.floor((r.width - 24) / 44)));
-    const big = Math.max.apply(null, EMOJI_SET.filter(x => x.name !== 'Flags').map(x => x.list.length));
-    const rows = Math.ceil(big / cols);
-    const h = Math.max(250, Math.min(Math.round(window.innerHeight * 0.34), 112 + rows * 40 - 80));   // shorter tray: the chat above stays visible and the grid scrolls
-    const sig = Math.round(r.left) + '|' + Math.round(r.width) + '|' + h;
-    if (sig === deskLast) return;          // nothing moved: do not poke the layout again (avoids a resize loop)
-    deskLast = sig; deskCols = cols;
-    el.style.left = Math.round(r.left) + 'px'; el.style.width = Math.round(r.width) + 'px';
-    el.style.height = h + 'px';
-    emojiDockedHeight = h;
-    const g = el.querySelector('#emoji-grid'); if (g) g.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
-    emojiResync();
-  }
-  let cur = emojiRecents().length ? 0 : 1;
-  const strip = touch;   // phones show matches in one scrolling strip above the search field
-  let searching = false, query = '';
-  const iconBtn = 'width:38px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;opacity:.75;';
-  const cellsHTML = list => list.map(ch => '<button type="button" data-e="' + ch + '" style="height:38px;font-size:24px;line-height:1;border-radius:10px;">' + ch + '</button>').join('');
-  const GRID = 'flex:1;min-height:0;overflow-y:auto;padding:2px 8px 10px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;align-content:start;-webkit-overflow-scrolling:touch;';
-  const STRIP = 'height:48px;flex-shrink:0;overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;gap:2px;padding:6px 8px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none;';
-  function paint(){
-    const t = tabs[cur];
-    if (searching) {
-      const row =
-        '<div style="display:flex;align-items:center;gap:6px;padding:' + (strip ? '4px 8px 8px' : '14px 8px 8px') + ';flex-shrink:0;">' +
-          '<button type="button" data-act="exitsearch" aria-label="Back" style="' + iconBtn + '">' + emojiBackSVG(22) + '</button>' +
-          '<input id="emoji-search-input" type="text" value="' + query.replace(/"/g, '&quot;') + '" placeholder="Search emoji" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" style="flex:1;min-width:0;height:36px;border-radius:12px;border:0;outline:0;padding:0 12px;font-size:15px;background:' + soft + ';color:inherit;">' +
-          '<button type="button" data-act="del" aria-label="Delete" style="' + iconBtn + '">' + emojiBackspaceSVG(22) + '</button>' +
-        '</div>';
-      // Phones: one scrolling strip of matches right above the search field, like a keyboard bar.
-      el.innerHTML = strip
-        ? '<div id="emoji-results" style="' + STRIP + '"></div>' + row
-        : row + '<div id="emoji-results" style="' + GRID + (desk ? 'grid-template-columns:repeat(' + deskCols + ',1fr);' : '') + '"></div>';
-      renderResults();
-      return;
-    }
-    el.innerHTML =
-      '<div style="display:flex;align-items:center;gap:2px;padding:14px 6px 8px;flex-shrink:0;">' +
-        '<button type="button" data-act="search" aria-label="Search emoji" style="' + iconBtn + '">' + emojiSearchSVG(21) + '</button>' +
-        '<div style="flex:1;min-width:0;display:flex;gap:1px;">' +
-          tabs.map((x, i) => '<button type="button" data-tab="' + i + '" title="' + x.name + '" style="flex:1;min-width:0;height:36px;border-radius:10px;font-size:18px;line-height:1;background:' + (i === cur ? soft : 'transparent') + ';">' + x.icon + '</button>').join('') +
-        '</div>' +
-        '<button type="button" data-act="del" aria-label="Delete" style="' + iconBtn + '">' + emojiBackspaceSVG(22) + '</button>' +
-      '</div>' +
-      '<div style="padding:4px 12px 4px;font-size:12px;font-weight:700;opacity:.55;flex-shrink:0;font-family:\'Gendy\',\'Montserrat\',sans-serif;">' + t.name + '</div>' +
-      '<div id="emoji-grid" style="' + GRID + (desk ? 'grid-template-columns:repeat(' + deskCols + ',1fr);' : '') + '">' +
-        (t.list.length ? cellsHTML(t.list) : '<div style="grid-column:1/-1;padding:24px 8px;text-align:center;font-size:13px;opacity:.55;">Emojis you use will show up here</div>') +
-      '</div>';
-  }
-  function renderResults(){
-    const box = el.querySelector('#emoji-results'); if (!box) return;
-    const res = emojiSearch(query);
-    if (strip) {
-      box.innerHTML = res.length ? res.map(ch => '<button type="button" data-e="' + ch + '" style="width:42px;height:40px;flex-shrink:0;font-size:26px;line-height:1;border-radius:10px;">' + ch + '</button>').join('')
-        : '<div style="padding:0 12px;font-size:13px;opacity:.55;white-space:nowrap;">' + (query.trim() ? 'No emoji found' : 'Type a word like “love”, “food” or “Ghana”') + '</div>';
-      box.scrollLeft = 0; return;
-    }
-    box.innerHTML = res.length ? cellsHTML(res)
-      : '<div style="grid-column:1/-1;padding:28px 8px;text-align:center;font-size:13px;opacity:.55;">' + (query.trim() ? 'No emoji found' : 'Type a word like “love”, “food” or “Ghana”') + '</div>';
-  }
-  // While searching on a phone the real keyboard is up: sit the panel on top of it and lift the chat by both
-  let geoBusy = false, kbSeen = false, geoPoll = null;
-  function realKb(){
-    const vv = window.visualViewport;
-    let k = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
-    const vk = navigator.virtualKeyboard;
-    if (vk && vk.boundingRect) k = Math.max(k, Math.round(vk.boundingRect.height || 0));
-    return k > 50 ? k : 0;
-  }
-  function searchGeometry(){
-    if (!touch || geoBusy) return;
-    geoBusy = true;
-    const si = el.querySelector('#emoji-search-input');
-    const focused = !!si && document.activeElement === si;
-    let kb = 0;
-    if (searching) {
-      kb = realKb();
-      if (kb) { kbSeen = true; if (typeof __kbLastReal === 'number') __kbLastReal = Math.max(__kbLastReal, kb); }
-      else if (focused) {
-        if (kbSeen) { try { si.blur(); } catch (e) {} }
-        else kb = Math.min(420, Math.max(240, (typeof __kbLastReal === 'number' && __kbLastReal > 120) ? __kbLastReal : Math.round(window.innerHeight * 0.4)));
-      }
-    }
-    const h = searching ? 104 : kbH;
-    el.style.bottom = kb + 'px'; el.style.height = h + 'px';
-    el.style.paddingBottom = searching && kb > 0 ? '0px' : 'env(safe-area-inset-bottom,0px)';
-    emojiDockedHeight = h + kb;
-    emojiResync();
-    geoBusy = false;
-  }
-  function setSearching(on){
-    searching = on; if (!on) query = ''; kbSeen = false;
-    clearInterval(geoPoll); geoPoll = on ? setInterval(searchGeometry, 200) : null;
-    paint(); searchGeometry();
-    if (on) { const si = el.querySelector('#emoji-search-input'); if (si) { try { si.focus(); } catch (e) {} } }
-    else { try { input.focus(); } catch (e) {} }
-  }
-  let delTimer = null, delRepeat = null;
-  function stopDel(){ clearTimeout(delTimer); clearInterval(delRepeat); delTimer = delRepeat = null; }
+  el.className = docked ? 'emj docked' + (kbNow > 80 ? ' still' : '') : 'emj float';
+  el.style.background = bg; el.style.color = fg;
+  if (docked) el.style.height = kbH + 'px';
+  el.innerHTML = '<div class="emj-grid">' + EMOJI_LIST.map(x => '<button type="button" data-e="' + x[0] + '" title="' + x[1] + '" aria-label="' + x[1] + '">' + x[0] + '</button>').join('') + '</div>'
+    + (docked ? '<div class="emj-foot"><button type="button" data-act="del" aria-label="Delete">' + emojiBackspaceSVG(24) + '</button></div>' : '');
   function place(){
-    if (desk) { deskLayout(); return; }
     if (docked) return;
-    const r = anchor.getBoundingClientRect();
-    const w = el.offsetWidth || 372;
-    let left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
-    let top = r.top - el.offsetHeight - 8;
-    if (top < 8) top = Math.min(r.bottom + 8, window.innerHeight - el.offsetHeight - 8);
-    el.style.left = left + 'px'; el.style.top = Math.max(8, top) + 'px';
+    const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+    let top = r.top - h - 10;
+    const below = top < 8;
+    if (below) top = Math.min(r.bottom + 10, window.innerHeight - h - 8);
+    el.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + 'px';
+    el.style.top = Math.max(8, top) + 'px';
+    el.style.transformOrigin = below ? '24px 0' : '24px 100%';
   }
   function insert(ch){
     const s = input.selectionStart != null ? input.selectionStart : input.value.length;
@@ -4447,40 +4328,28 @@ function toggleEmojiPicker(targetId, btn){
     const pos = s + ch.length;
     try { input.setSelectionRange(pos, pos); } catch (e) {}
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    emojiRememberUse(ch);
-    tabs[0].list = emojiRecents();
-    if (cur === 0 && !searching) paint();
   }
-  // keep the keyboard up: never let the panel steal focus
-  el.addEventListener('mousedown', e => { if (e.target.id !== 'emoji-search-input') e.preventDefault(); });
+  let delTimer = null, delRepeat = null;
+  function stopDel(){ clearTimeout(delTimer); clearInterval(delRepeat); delTimer = delRepeat = null; }
+  // keep the cursor in the message box: the panel never takes the focus
+  el.addEventListener('mousedown', e => e.preventDefault());
   el.addEventListener('click', e => {
-    const ee = e.target.closest('[data-e]');
-    if (ee) { insert(ee.getAttribute('data-e')); if (window.haptic) window.haptic(4); return; }
-    const aa = e.target.closest('[data-act]');
-    if (aa) {
-      const act = aa.getAttribute('data-act');
-      if (act === 'search') setSearching(true);
-      else if (act === 'exitsearch') setSearching(false);
-      return;
-    }
-    const tt = e.target.closest('[data-tab]');
-    if (tt) { cur = parseInt(tt.getAttribute('data-tab'), 10); tabs[0].list = emojiRecents(); paint(); }
+    const b = e.target.closest('[data-e]');
+    if (b) { insert(b.getAttribute('data-e')); if (window.haptic) window.haptic(4); }
   });
-  el.addEventListener('input', e => { if (e.target.id === 'emoji-search-input') { query = e.target.value; renderResults(); } });
   // Delete button: one tap removes one emoji/character; hold to keep deleting
   el.addEventListener('pointerdown', e => {
-    const d = e.target.closest('[data-act="del"]'); if (!d) return;
+    if (!e.target.closest('[data-act="del"]')) return;
     emojiDeleteBack(input); if (window.haptic) window.haptic(4);
-    stopDel(); delTimer = setTimeout(() => { delRepeat = setInterval(() => emojiDeleteBack(input), 55); }, 380);
+    stopDel(); delTimer = setTimeout(() => { delRepeat = setInterval(() => { if (el.isConnected) emojiDeleteBack(input); else stopDel(); }, 55); }, 380);
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, stopDel));
-  paint();
   document.body.appendChild(el);
   place();
   // The whole message bar, send button included: tapping Send with the panel open sends straight away and the panel stays up
   let bar = anchor;
   while (bar.parentElement && bar.parentElement !== document.body && bar.parentElement.id !== 'overlay' && bar.parentElement.offsetHeight <= Math.max(150, input.offsetHeight + 90)) bar = bar.parentElement;
-  const outsideCore = target => { if (el.contains(target) || btn.contains(target)) return; if (docked && (anchor.contains(target) || bar.contains(target)) && target !== input) return; closeEmojiPicker(docked && target !== input); };
+  const outsideCore = target => { if (el.contains(target) || btn.contains(target)) return; if ((anchor.contains(target) || bar.contains(target)) && (!docked || target !== input)) return; closeEmojiPicker(docked && target !== input); };
   // Like the phone keyboard: swiping through the messages leaves the panel open; only a real tap outside closes it
   let downPt = null;
   const outside = e => {
@@ -4494,18 +4363,20 @@ function toggleEmojiPicker(targetId, btn){
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
     outsideCore(d.target);
   };
+  const outsideCancel = () => { downPt = null; };
+  const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeEmojiPicker(); } };
   document.addEventListener('pointerdown', outside, true);
   document.addEventListener('pointerup', outsideUp, true);
-  document.addEventListener('pointercancel', () => { downPt = null; }, true);
+  document.addEventListener('pointercancel', outsideCancel, true);
+  document.addEventListener('keydown', onKey, true);
   window.addEventListener('resize', place);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', place);
-  if (docked && window.visualViewport) window.visualViewport.addEventListener('resize', searchGeometry);
-  emojiPickerState = { targetId, btn, outside, outsideUp, reposition: place, searchGeo: searchGeometry, stopPoll: function(){ clearInterval(geoPoll); geoPoll = null; }, docked, hadInputMode: input.getAttribute('inputmode') };
+  if (vv) vv.addEventListener('resize', place);
+  emojiPickerState = { targetId, btn, outside, outsideUp, outsideCancel, onKey, reposition: place, docked, hadInputMode: input.getAttribute('inputmode') };
   btn.style.color = '#1e90ff';
-  if (desk) { deskLayout(); try { if (window.ResizeObserver) { const ro = new ResizeObserver(() => deskLayout()); ro.observe(ovEl); emojiPickerState.ro = ro; } } catch (e) {} }
   if (docked) {
     // Stands in for the keyboard: hides the system one, keeps the cursor, lifts the screen.
-    emojiDockedHeight = desk ? emojiDockedHeight : kbH + 0;
+    if (kbNow <= 80) emojiGlide();
+    emojiDockedHeight = kbH;
     btn.innerHTML = emojiKeyboardSVG(20);
     input.setAttribute('inputmode', 'none');
     try { input.blur(); input.focus(); } catch (e) {}

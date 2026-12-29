@@ -810,19 +810,30 @@
       return '<div><span>' + x.label + '</span><span>' + say(f.free == null ? x.free : f.free, f.freePer || x.per) + '</span><b>' + (x.k === 'photo' ? 'Any question' : say(f.pro == null ? x.pro : f.pro, f.proPer || x.proPer || x.per)) + '</b></div>';
     }).join('') + '<div><span>Talk live with Festus</span><span>None</span><b>Included</b></div><div><span>Matches from your CV</span><span>Best 3, weekly</span><b>All, any day</b></div><div><span>Auto apply with your CV</span><span>None</span><b>Up to 10 a day</b></div></div>';
   }
+  // The plan you are on: what it is, how long is left, and its receipt
+  function payMineHTML(m){
+    var row = function(a, b){ return '<div class="k"><span>' + a + '</span><b>' + b + '</b></div>'; };
+    return '<div class="pay-mine"><div class="t"><div><b>' + esc(m.name) + '</b><small>Stittch Pro</small></div><span>' + m.left + '</span></div><div class="bar"><i style="width:' + m.pct + '%"></i></div>' +
+      (m.from ? row('Started', payUntil(m.from)) : '') + row('Active until', payUntil(window.payState.expiresAt)) + (m.paid != null ? row('Paid', 'GH' + CED + nf(m.paid)) : '') +
+      (m.receipt ? '<button type="button" onclick="payOpenReceipt(\'' + escapeForJsAttr(String(m.receipt)) + '\')">See receipt</button>' : '') + '</div>';
+  }
   onPhone('paymentsHTML', function(old){
     var S = window.payState, P2 = window.PAY_PACKS; if (!S || !P2) return old();
     var tabs = '<div class="mr-chips" role="tablist">' + [['buy', 'Plans'], ['rewards', 'Rewards'], ['history', 'History']].map(function(x){ return '<button type="button" role="tab" aria-selected="' + (S.tab === x[0]) + '" class="pay-tab ' + (S.tab === x[0] ? 'on' : '') + '" onclick="paySetTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
     var note = !S.loaded ? '<div class="mr-help" style="margin-top:14px">Loading your plan.</div>' : S.missing ? '<div class="mr-help" style="margin-top:14px">Your plan could not load. Check your connection and open this page again.</div>' : '', body = '', foot = '';
     if (S.tab === 'buy') {
-      if (S.loaded && !S.missing) note = '<div class="mr-prost">' + (S.pro ? 'You have Stittch Pro until ' + payUntil(S.expiresAt) + '. If you pay now, the new time is added after that.' : 'You are on the free plan. One price covers all of Festus: your questions, your study tools and applying with your CV.') + '</div>';
-      body = '<div class="mr-sec">Choose a plan</div><div class="pay-packs" role="radiogroup">' + P2.map(function(p){
+      var mine = S.loaded && !S.missing ? payMine() : null, choose = !mine || S.more;
+      if (S.loaded && !S.missing && choose) note = '<div class="mr-prost">' + (mine ? 'Your plan runs until ' + payUntil(S.expiresAt) + '. The time you add starts after that.' : 'You are on the free plan. One price covers all of Festus: your questions, your study tools and applying with your CV.') + '</div>';
+      if (mine) body = !choose ? '<div class="mr-sec">Your plan</div>' + payMineHTML(mine) : '';
+      if (choose) body = '<div class="mr-sec">' + (mine ? 'Add more time' : 'Choose a plan') + '</div><div class="pay-packs" role="radiogroup">' + P2.map(function(p){
         var on = p.id === S.pack;
         return '<div class="pay-pack mr-pack' + (on ? ' on' : '') + '" onclick="paySetPack(\'' + p.id + '\')" role="radio" aria-checked="' + on + '" tabindex="0"><i></i><div><b>' + esc(p.name) + '</b><small>' + esc(p.note) + '</small></div><div class="p"><b>GH' + CED + p.price + '</b><small>' + p.len + '</small></div></div>';
-      }).join('') + '</div><div class="mr-sec">What you get</div>' + limitTable(S) +
+      }).join('') + '</div>';
+      body += '<div class="mr-sec">What you get</div>' + limitTable(S) +
         '<div class="mr-help mr-fine">Photos, voice replies, live talk, summaries, CV matches and applications Festus writes each count as a question. A very long chat can count as more than one. Audio and video lessons have their own count.</div>' +
-        '<div class="mr-help mr-payn">Pay with mobile money or card. It never renews by itself.</div>';
-      foot = '<div class="mr-foot fix"><button type="button" id="pay-buy-btn" class="mr-b1" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>' + payBuyLabel() + '</button></div>';
+        '<div class="mr-help mr-payn">' + (choose ? 'Pay with mobile money or card. It never renews by itself.' : 'Your plan never renews by itself. We remind you before it ends.') + '</div>';
+      if (!choose) foot = '<div class="mr-foot fix pay-two"><button type="button" class="mr-b2" onclick="payMore(true)">Add time</button><button type="button" class="mr-b1" onclick="overlayGoBack()">Done</button></div>';
+      else foot = '<div class="mr-foot fix' + (mine ? ' pay-two' : '') + '">' + (mine ? '<button type="button" class="mr-b2" onclick="payMore(false)">Back</button>' : '') + '<button type="button" id="pay-buy-btn" class="mr-b1" onclick="payStart(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>' + payBuyLabel() + '</button></div>';
     } else if (S.tab === 'rewards') {
       var locked = !!(S.rw && !S.rw.unlocked);
       body = '<div class="mr-sec pay-l">Have a code?</div><div class="mr-code"><input id="pay-code-in" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="32" placeholder="Enter code" value="' + esc(S.codeInput) + '" oninput="payCodeInput(this.value)" onkeydown="if(event.key===\'Enter\')payRedeemCode()"><button type="button" onclick="payRedeemCode(this)"' + (S.missing ? ' aria-disabled="true"' : '') + '>Redeem</button></div>' +

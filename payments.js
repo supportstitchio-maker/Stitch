@@ -29,7 +29,7 @@
   ];
   var CEDI = '\u20b5';
   var S = {
-    tab: 'buy', pack: 'monthly', busy: false,
+    tab: 'buy', pack: 'monthly', busy: false, more: false,   // more: someone who already has Pro is choosing extra time
     loaded: false, loading: false, missing: false,
     pro: false, plan: null, expiresAt: null, features: {},
     rw: null, tasks: [], codeInput: '', history: []
@@ -48,6 +48,16 @@
   function dayShort(d){ return p2(d.getDate()) + ' ' + MONTHS[d.getMonth()]; }
   function untilLabel(t){ var d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
   window.payUntil = untilLabel;
+  // The plan someone is on right now: which one, since when, and how much of it is left. null on the free plan.
+  window.payMine = function(){
+    if (!S.pro || !S.expiresAt) return null;
+    var now = Date.now(), bought = S.history.filter(function(h){ return h.kind === 'purchase' && (!h.endsAt || h.endsAt > now); }).sort(function(a, b){ return b.at - a.at; })[0];
+    var id = bought ? bought.plan : S.plan, days = Math.max(1, Math.ceil((S.expiresAt - now) / 864e5));
+    var from = bought ? bought.at : now, all = Math.max(1, S.expiresAt - from);
+    return { name: id ? planName(id) : 'Stittch Pro', paid: bought ? bought.amount : null, from: bought ? from : null, receipt: bought ? bought.id : null, days: days,
+      left: num(days) + (days === 1 ? ' day left' : ' days left'), pct: Math.max(3, Math.min(100, Math.round((S.expiresAt - now) / all * 100))) };
+  };
+  window.payMore = function(on){ S.more = !!on; payRerender(); var sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = 0; };
   function planName(id){ return id === 'daily' ? 'Daily' : id === 'reward' ? 'Days earned' : packById(id).name; }
   window.payPlanName = planName;
 
@@ -60,8 +70,7 @@
     print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
     share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
     receipt: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
-    close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-    down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'
+    close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
   };
   if (typeof STG_PATHS !== 'undefined') { STG_PATHS.bolt = IC.bolt; }
   function ico(name, size, sw){ return '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) + '" fill="none" stroke="currentColor" stroke-width="' + (sw || 1.8) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[name] + '</svg>'; }
@@ -129,7 +138,7 @@
   }
   window.openPayments = function(tab){
     if (tab === 'refer') tab = 'rewards';
-    S.tab = /^(buy|rewards|history)$/.test(tab || '') ? tab : 'buy';
+    S.tab = /^(buy|rewards|history)$/.test(tab || '') ? tab : 'buy'; S.more = false;
     if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'profileMenu') openOverlayFrom('profileMenu', 'payments');
     else openOverlay('payments');
   };
@@ -138,7 +147,7 @@
     if (!S.loaded) payLoad().then(payRerender);
     else if (!S.loading) payLoad(true).then(payRerender);
   };
-  window.paySetTab = function(t){ S.tab = t; payRerender(); var sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = 0; };
+  window.paySetTab = function(t){ S.tab = t; S.more = false; payRerender(); var sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = 0; };
   window.payBuyLabel = function(){ return (S.pro ? 'Add time for GH' : 'Get Pro for GH') + CEDI + packById(S.pack).price; };
   /* Picking a plan updates the cards and the button in place: no full re-render, so a click is never lost
      when the page refreshes in the background, and the cards do not flicker or jump. */
@@ -304,6 +313,7 @@
       if (!data.verified) throw new Error('Payment not confirmed. If charged, contact support with ref ' + reference + '.');
       S.busy = false;
       await payLoad(true);
+      S.tab = 'buy'; S.more = false;   // the page behind the receipt now shows the plan just bought
       payRerender();
       if (S.history.some(function(h){ return h.id === reference; })) payOpenReceipt(reference);
       else { payCloseReceipt(true); openAppAlertModal('Your ' + plan.name.toLowerCase() + ' plan is on. Thank you.', 'Payment confirmed'); }
@@ -448,7 +458,7 @@
     var el = document.createElement('div');
     el.id = 'pay-receipt-modal'; el.className = 'tk-modal'; el.__t0 = Date.now(); el.__pending = !model;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Receipt');
-    el.innerHTML = '<style>#pay-receipt-modal{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;font-family:Montserrat,system-ui,sans-serif}#pay-receipt-modal .tk-scrim{position:absolute;inset:0;background:rgba(5,8,15,.55)}#pay-receipt-modal .tk-sheet{position:relative;width:100%;max-width:440px;max-height:94vh;max-height:94dvh;display:flex;flex-direction:column;background:#e9ecf2;color:#14161b;border-radius:28px 28px 0 0;padding:0 18px calc(14px + env(safe-area-inset-bottom,0px));animation:tkUp .3s ease-out}body.dark-mode #pay-receipt-modal .tk-sheet{background:#1b1c20;color:#f2f2f2}#pay-receipt-modal .tk-grab{text-align:center;padding:10px 0 8px;touch-action:none}#pay-receipt-modal .tk-grab i{display:block;width:38px;height:4px;border-radius:3px;background:#8888;margin:0 auto 8px}#pay-receipt-modal h2{margin:0;font-size:15px;font-weight:700}#pay-receipt-modal .tk-scroll{overflow-y:auto;overflow-x:hidden;min-height:0}#pay-receipt-modal .tk-slot{height:6px;border-radius:4px;background:#000;position:relative;z-index:2;box-shadow:0 2px 5px #0006}#pay-receipt-modal .tk-wrap{margin:-3px 8px 0;padding-bottom:52px;min-height:300px;clip-path:inset(0 -30px -30px)}#pay-receipt-modal .tk{background:#fff;color:#14161b;border-radius:22px;transform:translateY(-105%);transform-origin:50% 100%}#pay-receipt-modal .tk-top,#pay-receipt-modal .tk-bot{padding:18px 22px}#pay-receipt-modal .tk-hd,#pay-receipt-modal .tk-route,#pay-receipt-modal .tk-r,#pay-receipt-modal .tk-foot{display:flex;justify-content:space-between;align-items:center;gap:12px}#pay-receipt-modal .tk-logo:not([style]){visibility:hidden}#pay-receipt-modal .tk-logo{width:100px;height:26px;background:#14161b;-webkit-mask:no-repeat left center/contain;mask:no-repeat left center/contain}#pay-receipt-modal .tk-no,#pay-receipt-modal .tk-end{display:flex;flex-direction:column;min-width:0}#pay-receipt-modal .tk-no,#pay-receipt-modal .tk-end.r{text-align:right}#pay-receipt-modal .tk i{font-style:normal;font-size:10px;color:#9aa0ad}#pay-receipt-modal .tk-route{margin-top:18px;align-items:flex-start}#pay-receipt-modal .tk-end b{font-size:21px}#pay-receipt-modal .tk-end.sm b{font-size:16px}#pay-receipt-modal .tk-end span,#pay-receipt-modal .tk-qr small{font-size:11.5px;color:#9aa0ad}#pay-receipt-modal .tk-sep{margin:0 22px;border-top:1.5px dashed #dfe2e8;position:relative}#pay-receipt-modal .tk-sep:before,#pay-receipt-modal .tk-sep:after{content:\'\';position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:#e9ecf2;left:-32px}#pay-receipt-modal .tk-sep:after{left:auto;right:-32px}body.dark-mode #pay-receipt-modal .tk-sep:before,body.dark-mode #pay-receipt-modal .tk-sep:after{background:#1b1c20}#pay-receipt-modal .tk-qr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px}#pay-receipt-modal .tk-qr svg{width:164px;height:164px}#pay-receipt-modal .tk-r{font-size:12px;padding:5px 0;color:#9aa0ad}#pay-receipt-modal .tk-r b{color:#14161b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pay-receipt-modal .tk-foot{margin-top:12px;font-size:13px}#pay-receipt-modal .tk-foot b{font-size:22px}#pay-receipt-modal .tk-row2{display:flex;gap:10px}#pay-receipt-modal .tk-b{border:0;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;font-weight:700;background:#8883;color:inherit}#pay-receipt-modal .tk-fin{width:100%;margin-top:10px;background:#1e90ff;color:#fff}#pay-receipt-modal .tk-btns{opacity:0;pointer-events:none}#pay-receipt-modal .tk-sheet.ready .tk-btns{animation:tkIn .3s 2.55s forwards}#pay-receipt-modal .tk-sheet:not(.ready) .tk-wrap:after{content:\'Preparing your receipt\';display:block;text-align:center;padding-top:110px;font-size:13px;font-weight:700}#pay-receipt-modal .tk-sheet.ready .tk{animation:tkDrop 2.9s linear forwards}#pay-receipt-modal .tk-sheet.ready .tk-stage{animation:tkThud .28s 2.2s ease-out}@keyframes tkUp{from{transform:translateY(100%)}}@keyframes tkIn{to{opacity:1;pointer-events:auto}}@keyframes tkThud{35%{transform:translateY(6px)}70%{transform:translateY(-2px)}}@keyframes tkDrop{0%{transform:translateY(-105%);animation-timing-function:cubic-bezier(.2,.7,.4,1)}18%{transform:translateY(-66%)}22%{transform:translate(-3px,-65%) rotate(-.7deg)}25%{transform:translate(3px,-66%) rotate(.7deg)}28%{transform:translate(-2px,-65%) rotate(-.5deg)}31%{transform:translate(2px,-66%) rotate(.4deg)}34%{transform:translateY(-66%)}39%{transform:translate(-4px,-62%) rotate(-1deg)}42%{transform:translate(4px,-64%) rotate(1deg)}45%{transform:translate(-3px,-58%) rotate(-.6deg)}49%{transform:translateY(-58%);animation-timing-function:cubic-bezier(.4,0,.3,1)}63%{transform:translateY(0)}67%{transform:translateY(3px) rotate(-1.4deg);animation-timing-function:cubic-bezier(.55,0,1,.45)}76%{transform:translateY(42px) rotate(.8deg) scale(1.015,.97);animation-timing-function:ease-out}82%{transform:translateY(25px) rotate(2deg);animation-timing-function:ease-in}88%{transform:translateY(42px) rotate(-1.2deg) scale(1.006,.99);animation-timing-function:ease-out}93%{transform:translateY(36px) rotate(.6deg)}100%{transform:translateY(40px)}}@media (prefers-reduced-motion:reduce){#pay-receipt-modal *{animation:none!important}#pay-receipt-modal .tk,#pay-receipt-modal .tk-sheet.ready .tk{transform:translateY(12px)}#pay-receipt-modal .tk-sheet.ready .tk-btns{opacity:1;pointer-events:auto}}</style>' +
+    el.innerHTML = '<style>#pay-receipt-modal{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;font-family:Montserrat,system-ui,sans-serif}#pay-receipt-modal .tk-scrim{position:absolute;inset:0;background:rgba(5,8,15,.55)}#pay-receipt-modal .tk-sheet{position:relative;width:100%;max-width:440px;max-height:94vh;max-height:94dvh;display:flex;flex-direction:column;background:#e9ecf2;color:#14161b;border-radius:28px 28px 0 0;padding:0 18px calc(14px + env(safe-area-inset-bottom,0px));animation:tkUp .3s ease-out}body.dark-mode #pay-receipt-modal .tk-sheet{background:#1b1c20;color:#f2f2f2}#pay-receipt-modal .tk-grab{text-align:center;padding:10px 0 8px;touch-action:none}#pay-receipt-modal .tk-grab i{display:block;width:38px;height:4px;border-radius:3px;background:#8888;margin:0 auto 8px}#pay-receipt-modal h2{margin:0;font-size:15px;font-weight:700}#pay-receipt-modal .tk-scroll{overflow-y:auto;overflow-x:hidden;min-height:0}#pay-receipt-modal .tk-slot{height:6px;border-radius:4px;background:#000;position:relative;z-index:2;box-shadow:0 2px 5px #0006}#pay-receipt-modal .tk-wrap{margin:-3px 8px 0;padding-bottom:52px;min-height:300px;clip-path:inset(0 -30px -30px)}#pay-receipt-modal .tk{background:#fff;color:#14161b;border-radius:22px;transform:translateY(-105%);transform-origin:50% 100%}#pay-receipt-modal .tk-top,#pay-receipt-modal .tk-bot{padding:18px 22px}#pay-receipt-modal .tk-hd,#pay-receipt-modal .tk-route,#pay-receipt-modal .tk-r,#pay-receipt-modal .tk-foot{display:flex;justify-content:space-between;align-items:center;gap:12px}#pay-receipt-modal .tk-logo:not([style]){visibility:hidden}#pay-receipt-modal .tk-logo{width:100px;height:26px;background:#14161b;-webkit-mask:no-repeat left center/contain;mask:no-repeat left center/contain}#pay-receipt-modal .tk-no,#pay-receipt-modal .tk-end{display:flex;flex-direction:column;min-width:0}#pay-receipt-modal .tk-no,#pay-receipt-modal .tk-end.r{text-align:right}#pay-receipt-modal .tk i{font-style:normal;font-size:10px;color:#9aa0ad}#pay-receipt-modal .tk-route{margin-top:18px;align-items:flex-start}#pay-receipt-modal .tk-end b{font-size:21px}#pay-receipt-modal .tk-end.sm b{font-size:16px}#pay-receipt-modal .tk-end span,#pay-receipt-modal .tk-qr small{font-size:11.5px;color:#9aa0ad}#pay-receipt-modal .tk-sep{margin:0 22px;border-top:1.5px dashed #dfe2e8;position:relative}#pay-receipt-modal .tk-sep:before,#pay-receipt-modal .tk-sep:after{content:\'\';position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:#e9ecf2;left:-32px}#pay-receipt-modal .tk-sep:after{left:auto;right:-32px}body.dark-mode #pay-receipt-modal .tk-sep:before,body.dark-mode #pay-receipt-modal .tk-sep:after{background:#1b1c20}#pay-receipt-modal .tk-qr{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px}#pay-receipt-modal .tk-qr svg{width:164px;height:164px}#pay-receipt-modal .tk-r{font-size:12px;padding:5px 0;color:#9aa0ad}#pay-receipt-modal .tk-r b{color:#14161b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pay-receipt-modal .tk-foot{margin-top:12px;font-size:13px}#pay-receipt-modal .tk-foot b{font-size:22px}#pay-receipt-modal .tk-b{border:0;display:flex;align-items:center;justify-content:center;gap:8px;height:46px;min-width:112px;padding:0 20px;border-radius:15px;font:400 16px/1 Gendy,Montserrat,sans-serif;background:#8883;color:inherit}#pay-receipt-modal .tk-fin{flex:1;background:#1e90ff;color:#fff}@supports (corner-shape:squircle){#pay-receipt-modal .tk-b{border-radius:21px;corner-shape:squircle}}#pay-receipt-modal .tk-btns{display:flex;gap:10px;padding:10px 8px 4px;opacity:0;pointer-events:none}#pay-receipt-modal .tk-sheet.ready .tk-btns{animation:tkIn .3s 2.55s forwards}#pay-receipt-modal .tk-sheet:not(.ready) .tk-wrap:after{content:\'Preparing your receipt\';display:block;text-align:center;padding-top:110px;font-size:13px;font-weight:700}#pay-receipt-modal .tk-sheet.ready .tk{animation:tkDrop 2.9s linear forwards}#pay-receipt-modal .tk-sheet.ready .tk-stage{animation:tkThud .28s 2.2s ease-out}@keyframes tkUp{from{transform:translateY(100%)}}@keyframes tkIn{to{opacity:1;pointer-events:auto}}@keyframes tkThud{35%{transform:translateY(6px)}70%{transform:translateY(-2px)}}@keyframes tkDrop{0%{transform:translateY(-105%);animation-timing-function:cubic-bezier(.2,.7,.4,1)}18%{transform:translateY(-66%)}22%{transform:translate(-3px,-65%) rotate(-.7deg)}25%{transform:translate(3px,-66%) rotate(.7deg)}28%{transform:translate(-2px,-65%) rotate(-.5deg)}31%{transform:translate(2px,-66%) rotate(.4deg)}34%{transform:translateY(-66%)}39%{transform:translate(-4px,-62%) rotate(-1deg)}42%{transform:translate(4px,-64%) rotate(1deg)}45%{transform:translate(-3px,-58%) rotate(-.6deg)}49%{transform:translateY(-58%);animation-timing-function:cubic-bezier(.4,0,.3,1)}63%{transform:translateY(0)}67%{transform:translateY(3px) rotate(-1.4deg);animation-timing-function:cubic-bezier(.55,0,1,.45)}76%{transform:translateY(42px) rotate(.8deg) scale(1.015,.97);animation-timing-function:ease-out}82%{transform:translateY(25px) rotate(2deg);animation-timing-function:ease-in}88%{transform:translateY(42px) rotate(-1.2deg) scale(1.006,.99);animation-timing-function:ease-out}93%{transform:translateY(36px) rotate(.6deg)}100%{transform:translateY(40px)}}@media (prefers-reduced-motion:reduce){#pay-receipt-modal *{animation:none!important}#pay-receipt-modal .tk,#pay-receipt-modal .tk-sheet.ready .tk{transform:translateY(12px)}#pay-receipt-modal .tk-sheet.ready .tk-btns{opacity:1;pointer-events:auto}}</style>' +
       '<style>#pay-receipt-modal .tk-course{display:flex;gap:12px;align-items:center;margin-top:14px;background:#f5f7fb;border-radius:16px;padding:10px}#pay-receipt-modal .tk-course img,#pay-receipt-modal .tk-cic{width:48px;height:48px;border-radius:13px;object-fit:cover;flex:none}#pay-receipt-modal .tk-cic{display:flex;align-items:center;justify-content:center;background:#eaf4ff;color:#1e90ff}#pay-receipt-modal .tk-course b{display:block;font-size:13.5px;line-height:1.3;color:#14161b}#pay-receipt-modal .tk-course span{font-size:11.5px;color:#9aa0ad}</style>' +
       '<div class="tk-scrim" onclick="payCloseReceipt()"></div>' +
       '<div class="tk-sheet" id="tk-sheet">' +
@@ -457,9 +467,8 @@
           '<div class="tk-slot"></div>' +
           '<div class="tk-wrap">' + (model ? ticketHTML(model) : '') + '</div>' +
         '</div></div>' +
-        '<div class="tk-btns"><div class="tk-row2">' +
-          '<button class="tk-b" onclick="payPrintReceipt()">' + ico('down', 17, 2) + ' Save</button>' +
-          '<button class="tk-b" onclick="payShareReceipt()">' + ico('share', 17, 2) + ' Share</button></div>' +
+        '<div class="tk-btns">' +
+          '<button class="tk-b" onclick="payShareReceipt()">' + ico('share', 16, 1.8) + ' Share</button>' +
           '<button class="tk-b tk-fin" onclick="payReceiptFinish()">' + esc(model && model.cta ? model.cta : 'Finish') + '</button></div>' +
       '</div>';
     // buzz at the moment the ticket lands (76% of the 2.9s drop)
@@ -618,19 +627,6 @@
     if (!currentModel) return;
     var blob = await receiptBlob();
     savePng(blob, currentModel.file);
-  };
-  var printing = false;
-  window.payPrintReceipt = async function(){
-    if (!currentModel || printing) return;
-    printing = true;
-    try {
-      var blob = await receiptBlob();
-      var file = new File([blob], currentModel.file + '.png', { type: 'image/png' });
-      if (isPhoneOrApp() && navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: 'Stittch receipt' }); } catch (e) { if (!e || e.name !== 'AbortError') savePng(blob, currentModel.file); }
-      } else savePng(blob, currentModel.file);
-    } catch (e) { /* ignore */ }
-    printing = false;
   };
   window.payShareReceipt = async function(){
     if (!currentModel) return;

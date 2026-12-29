@@ -137,14 +137,18 @@
   function sumRows(){
     var P = window.payState, p = PAY_PACKS.find(function(x){ return x.id === P.pack; }) || PAY_PACKS[1], r = function(a, b){ return '<div class="k"><span>' + a + '</span><b>' + b + '</b></div>'; };
     var from = P.pro && P.expiresAt ? new Date(P.expiresAt) : new Date(); if (p.id === 'yearly') from.setFullYear(from.getFullYear() + 1); else from.setDate(from.getDate() + p.days);
+    var m = !P.missing && payMine();
+    if (m && !P.more) return '<small>Your plan</small><strong>' + esc(m.name) + '</strong><small>Stittch Pro, ' + m.left + '</small><div class="bar"><i style="width:' + m.pct + '%"></i></div>' + (m.from ? r('Started', payUntil(m.from)) : '') + r('Active until', payUntil(P.expiresAt)) + (m.paid != null ? r('Paid', 'GH' + CED + m.paid) : '') + (m.receipt ? '<button type="button" class="lk" onclick="payOpenReceipt(\'' + escapeForJsAttr(String(m.receipt)) + '\')">See receipt</button>' : '') +
+      '<div class="two"><button type="button" class="dr-b2" onclick="payMore(true)">Add time</button><button type="button" class="dr-b1" onclick="overlayGoBack()">Done</button></div><small>It never renews by itself.</small>';
     return '<small>Your plan</small><strong>' + (P.pro ? 'Pro' : 'Free') + '</strong>' + (P.pro ? '<small>Until ' + payUntil(P.expiresAt) + '</small>' : '') + '<hr>' + r('Stittch Pro', esc(p.name)) + r('Active until', payUntil(from)) + r('To pay', 'GH' + CED + p.price) +
-      '<button type="button" id="pay-buy-btn" class="dr-b1" onclick="payStart(this)"' + (P.missing ? ' aria-disabled="true"' : '') + '>' + payBuyLabel() + '</button><small>Pay with mobile money or card. It never renews by itself.</small>';
+      '<button type="button" id="pay-buy-btn" class="dr-b1" onclick="payStart(this)"' + (P.missing ? ' aria-disabled="true"' : '') + '>' + payBuyLabel() + '</button>' + (m ? '<button type="button" class="lk" onclick="payMore(false)">Back to my plan</button>' : '') + '<small>Pay with mobile money or card. It never renews by itself.</small>';
   }
   onDesk('paymentsHTML', function(old){
     var P = window.payState; if (!P || !window.PAY_PACKS) return;
     var t = T(headed(S.paymentsHTML(old), [['Settings', "openOverlay('profileMenu')"], ['Stittch Pro']], payHelpBtn())), c = t.content.querySelector('.mr-pg'), foot = t.content.querySelector('.mr-foot'); if (foot) foot.remove();
     if (P.tab === 'buy') {
       c.querySelectorAll('.mr-prost,.mr-payn').forEach(function(e){ e.remove(); });
+      var mi = c.querySelector('.pay-mine'); if (mi) { var mt = mi.previousElementSibling; if (mt && mt.classList.contains('mr-sec')) mt.remove(); mi.remove(); }   // shown in the box on the right
       var l = document.createElement('div'), w = document.createElement('div'), tabs = c.querySelector('.mr-chips'), n = tabs.nextElementSibling; w.className = 'dr-pay';
       while (n) { var nx = n.nextElementSibling; l.appendChild(n); n = nx; }
       w.appendChild(l); w.insertAdjacentHTML('beforeend', '<aside class="dr-box dr-sum" id="dr-paysum">' + sumRows() + '</aside>'); c.appendChild(w);

@@ -3033,6 +3033,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const isSysEvent = text && text.startsWith(SYS_MSG_PREFIX);
             const meta = convoMeta[convoId];
             if (!isSysEvent && String(convoId).indexOf('dm-') === 0 && otherUserId) { autoInviteAfterMessage(otherUserId); }
+            const said = isSysEvent ? '' : meetingChatParse(text).body;   // the alert shows the answer, not the quoted line
             sendPushTo(otherUserId, isSysEvent ? {
               title: (meta && meta.name) || 'Group update',
               body: text.slice(SYS_MSG_PREFIX.length),
@@ -3040,7 +3041,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               data: { kind: 'group_event', convoId },
             } : {
               title: (typeof profileData !== 'undefined' && profileData.name) || 'New message',
-              body: text ? (text.length > 120 ? text.slice(0, 117) + '...' : text)
+              body: said ? (said.length > 120 ? said.slice(0, 117) + '...' : said)
                 : (attachments && attachments.length && (attachments[0].type === 'stitch/post' || attachments[0].type === 'stitch/challenge' || attachments[0].type === 'stitch/livefile' || attachments[0].type === 'stitch/work')) ? (typeof convoAttachmentPreviewText === 'function' ? convoAttachmentPreviewText(attachments) : 'Shared a post')
                 : (attachments && attachments.length ? 'Sent a photo' : 'Sent a voice message'),
               tag: 'msg-' + convoId,
@@ -6128,7 +6129,11 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         let convoRecPaused = false, convoRecElapsedMs = 0, convoRecSegStart = 0;
         let convoRecLevels = [], convoRecCtx = null, convoRecAnalyser = null, convoRecBuf = null, convoRecMeterTimer = null;
         let convoRecAudio = null, convoRecAudioUrl = null, convoRecPlayTimer = null, convoRecPlaying = false;
-        const CONVO_REC_BARS = 40;
+        // As many bars as fit between the timer and the edge, so the wave fills the whole row
+        function convoRecBarCount(){
+          const wrap = document.getElementById('convo-composer-wrap'), w = wrap ? wrap.clientWidth : 360;
+          return Math.max(24, Math.min(160, Math.floor((w - 32 - 38 - 12 - (convoRecPaused ? 50 : 0)) / 5)));
+        }
         let convoRecHold = false;          // true while the mic button is held down (press-and-hold recording)
         let convoMicSuppressClick = false; // the click that follows a hold must not start a second recording
 
@@ -6146,18 +6151,18 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             : `<span id="convo-rec-time" style="font-weight:400;font-size:15px;min-width:38px;color:${dk ? 'rgba(255,255,255,0.88)' : '#111827'};font-variant-numeric:tabular-nums;">${formatCallTime(secs)}</span>`;
           const trail = paused ? `<span id="convo-rec-time" style="font-weight:400;font-size:13px;color:${dk ? 'rgba(255,255,255,0.6)' : '#6b7280'};font-variant-numeric:tabular-nums;">${formatCallTime(secs)}</span>` : '';
           return `
-            <div id="convo-rec-panel" class="rounded-3xl convo-composer-pill" style="padding:12px 14px 12px;">
-              <div style="display:flex;align-items:center;gap:10px;height:36px;">
+            <div id="convo-rec-panel" class="vr-panel">
+              <div style="display:flex;align-items:center;gap:12px;height:36px;">
                 ${lead}
                 <div id="convo-rec-wave" style="flex:1;min-width:0;height:34px;display:flex;align-items:center;gap:2px;overflow:hidden;${paused ? '' : 'justify-content:flex-end;'}">
-                  ${Array.from({length: CONVO_REC_BARS}).map(() => '<i style="display:block;width:3px;height:3px;border-radius:2px;flex-shrink:0;background:' + (dk ? 'rgba(255,255,255,0.28)' : 'rgba(10,37,64,0.35)') + ';"></i>').join('')}
+                  ${Array.from({length: convoRecBarCount()}).map(() => '<i style="display:block;width:3px;height:3px;border-radius:2px;flex-shrink:0;background:' + (dk ? 'rgba(255,255,255,0.28)' : 'rgba(10,37,64,0.35)') + ';"></i>').join('')}
                 </div>
                 ${trail}
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;">
                 <button type="button" onclick="discardConvoRecording()" aria-label="Delete recording" style="${iconBtn}color:#ef4444;background:rgba(239,68,68,0.10);">${Icon('trash','w-5 h-5')}</button>
                 <button type="button" onclick="${paused ? 'resumeConvoRecording()' : 'pauseConvoRecording()'}" class="font-semibold" style="flex:1;height:42px;border-radius:9999px;background:${dk ? 'rgba(255,255,255,0.12)' : 'rgba(10,37,64,0.07)'};color:${dk ? '#ffffff' : NAVY};display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;">${Icon(paused ? 'mic' : 'pause','w-4 h-4')} ${paused ? 'Resume' : 'Pause'}</button>
-                <button type="button" onclick="sendConvoRecording()" aria-label="Send voice note" class="text-white" style="${iconBtn}background:rgba(30,144,255,.72);">${Icon('send','w-5 h-5')}</button>
+                <button type="button" onclick="sendConvoRecording()" aria-label="Send voice note" class="text-white vr-send" style="${iconBtn}background:#1e90ff;">${Icon('send','w-5 h-5')}</button>
               </div>
             </div>`;
         }
@@ -6182,6 +6187,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const wrap = document.getElementById('convo-composer-wrap');
           const pill = wrap && wrap.querySelector(':scope > div.wa-row');
           if (pill) pill.style.display = '';
+          // The message box is shorter than the recorder: keep the newest message fully in view
+          const log = panel && document.getElementById('convo-log');
+          if (log && log.scrollHeight - log.scrollTop - log.clientHeight < 160) [0, 160, 420].forEach(ms => setTimeout(() => { log.scrollTop = log.scrollHeight; }, ms));
         }
 
         function convoRecDraw(){
@@ -6203,7 +6211,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           } else {
             const lv = convoRecLevels.slice(-n);
             for (let i = 0; i < n; i++) {
-              const v = lv[lv.length - n + i] || 0;
+              const at = lv.length - n + i, v = lv[at] || 0;
+              bars[i].style.opacity = at < 0 ? '0' : '1';   // the wave grows in from the right as you speak
               bars[i].style.height = (3 + Math.round(v * 28)) + 'px';
               bars[i].style.background = dk ? 'rgba(255,255,255,0.8)' : 'rgba(10,37,64,0.55)';
             }
@@ -6418,7 +6427,10 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function sendConvoVoiceNote(dataUrl, durationSecs, blob){
           if (!activeConvoId) return;
           const localId = 'lm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-          const message = { from: 'me', voice: { src: dataUrl, duration: durationSecs }, time: Date.now(), read: false, localId };
+          // Answering someone: the quote goes with the voice note, and the reply bar closes
+          const quote = convoReply && convoReply.convoId === activeConvoId ? '\u2063' + convoReply.name + '\u2063' + convoReply.text + '\u2063' : '';
+          if (convoReply) convoClearReply();
+          const message = { from: 'me', text: quote, voice: { src: dataUrl, duration: durationSecs }, time: Date.now(), read: false, localId };
           conversationMessages[activeConvoId].push(message);
           const log = document.getElementById('convo-log');
           if (log) { log.innerHTML = convoLogHTML(); log.scrollTop = log.scrollHeight; }
@@ -6438,14 +6450,14 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               return;
             }
             if (meta.otherUserId) {
-              sendMessageRemote(convoIdAtSend, meta.otherUserId, '', url, durationSecs, [], localId).then(id => {
+              sendMessageRemote(convoIdAtSend, meta.otherUserId, quote, url, durationSecs, [], localId).then(id => {
                 if (id) { message.id = id; refreshConvoLogIfOpen(convoIdAtSend); }
               });
               return;
             }
             // Group/collaboration voice notes need the same per-member fan-out as text messages
             const recipients = meta.members.filter(m => !m.mine && m.otherUserId);
-            Promise.all(recipients.map(m => sendMessageRemote(convoIdAtSend, m.otherUserId, '', url, durationSecs, [], localId))).then(results => {
+            Promise.all(recipients.map(m => sendMessageRemote(convoIdAtSend, m.otherUserId, quote, url, durationSecs, [], localId))).then(results => {
               const firstId = results.find(id => id);
               if (firstId) { message.id = firstId; refreshConvoLogIfOpen(convoIdAtSend); }
               const failedCount = results.filter(id => !id).length;
@@ -6588,9 +6600,11 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const images = (m.attachments || []).filter(f => f.type && f.type.startsWith('image/') && (f.dataUrl || f.url));
             const videos = (m.attachments || []).filter(f => f.type && f.type.startsWith('video/') && (f.url || f.file));
             const files = (m.attachments || []).filter(f => !images.includes(f) && !videos.includes(f) && !sharedPosts.includes(f) && !sharedChallenges.includes(f) && !glimpseReplies.includes(f) && !liveFiles.includes(f) && !workCards.includes(f));
-            const hasBubbleContent = !!m.text || files.length > 0;
+            const hasBubbleContent = (m.voice ? !!meetingChatParse(m.text).body : !!m.text) || files.length > 0;
             const mine = m.from === 'me';
-            const voiceHTML = m.voice ? convoVoiceNoteHTML(m.voice, mine, m) : '';
+            // A voice note carries its own time and ticks inside the bubble, like a text message
+            const voiceMetaIn = !!m.voice && !m.unsent && !hasBubbleContent && !(m.attachments || []).length;
+            const voiceHTML = m.voice ? convoVoiceNoteHTML(m.voice, mine, m, voiceMetaIn ? `<span class="vn-meta${mine ? ' cv-meta-mine' : ''}">${convoMsgFlagsHTML(m)}${timeLabel}${mine ? convoReadTicksHTML(m) : ''}</span>` : '', hasBubbleContent ? '' : convoQuoteHTML(m.text, mine)) : '';
             // Time (and read ticks on your own messages) sit inside the bubble, bottom right, when the
             // message is just a bubble; messages with photos, videos, voice or shared items keep the line below
             const timeInBubble = hasBubbleContent && !glimpseReplies.length && !m.voice && !m.unsent
@@ -6598,7 +6612,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const inMeta = timeInBubble
               ? `<span class="${mine ? 'cv-meta-mine' : ''}" style="float:right;display:inline-flex;align-items:center;gap:3px;margin:7px 0 -3px 12px;font-size:10px;line-height:1;white-space:nowrap;${mine ? 'color:var(--sent-sub);' : 'color:#9ca3af;'}">${convoMsgFlagsHTML(m)}${timeLabel}${mine ? convoReadTicksHTML(m) : ''}</span>`
               : '';
-            const bubbleHTML = glimpseReplies.length ? convoGlimpseBubbleHTML(glimpseReplies, m, mine, convoFileAttachmentsHTML(files, mine)) : hasBubbleContent ? (
+            const bigEmoji = timeInBubble ? convoBigEmoji(m) : 0;
+            const bubbleHTML = bigEmoji ? `<div class="cv-bub cv-big${mine ? ' mine' : ''}"><div class="cv-big-e n${bigEmoji}" style="${convoPopStyle(m)}">${escapeHtml(String(m.text).trim())}</div>${inMeta}</div>` : glimpseReplies.length ? convoGlimpseBubbleHTML(glimpseReplies, m, mine, convoFileAttachmentsHTML(files, mine)) : hasBubbleContent ? (
               mine
                 ? `<div class="cv-bub text-white text-sm" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
                 : `<div class="cv-bub bg-gray-100 text-sm text-gray-700" style="border-radius:20px 20px 20px 0;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
@@ -6606,7 +6621,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const sharedPostsHTML = convoSharedPostAttachmentsHTML(sharedPosts, mine) + convoSharedChallengeAttachmentsHTML(sharedChallenges, mine) + ((liveFiles.length && window.LW && LW.chatCardHTML) ? LW.chatCardHTML(liveFiles, mine) : '') + ((workCards.length && window.CW && CW.chatCardHTML) ? CW.chatCardHTML(workCards, mine, m) : '');
             const imagesHTML = convoImageAttachmentsHTML(images);
             const videosHTML = convoVideoAttachmentsHTML(videos);
-            const footer = timeInBubble ? '' : mine
+            const footer = timeInBubble || voiceMetaIn ? '' : mine
               ? `<div class="flex items-center gap-1 mt-1 px-1">
                    <span class="text-[10px] text-gray-400 inline-flex items-center gap-1">${convoMsgFlagsHTML(m)}${timeLabel}</span>
                    ${m.unsent ? `<button type="button" onclick="retryUnsentMessage('${escapeForJsAttr(String(activeConvoId))}','${escapeForJsAttr(String(m.localId || ''))}')" class="text-[10px] font-semibold" style="color:#ef4444;">Not delivered · Tap to retry</button>` : convoReadTicksHTML(m)}
@@ -6614,7 +6629,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               : `<div class="text-[10px] text-gray-400 mt-1 px-1 inline-flex items-center gap-1">${convoMsgFlagsHTML(m)}${timeLabel}</div>`;
             // Voice notes need an actual (not shrink-wrapped) width to expand into, or width:100% on
             // the bubble has nothing to fill against
-            const contentWidthStyle = m.voice ? 'width:75%;max-width:264px;' : 'max-width:75%;';
+            const contentWidthStyle = m.voice ? 'width:80%;max-width:290px;' : 'max-width:75%;';
             const pressKey = `${activeConvoId}|${ts}`;
             // Desktop: a small down arrow in the top-right corner of the message, shown only on hover
             const arrowOnMedia = !!(sharedPostsHTML || imagesHTML || videosHTML || voiceHTML);
@@ -7451,7 +7466,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (e.key === 'Escape' && msgSel) { if (document.getElementById('msg-select-dialog')) closeMsgSelDialog(); else msgSelExit(); }
         });
         function msgSelCopy(){
-          const text = msgSelSelected().filter(m => m.text && m.from !== 'system').map(m => m.text).join('\n');
+          const text = msgSelSelected().filter(m => m.text && m.from !== 'system').map(m => meetingChatParse(m.text).body).filter(Boolean).join('\n');
           if (!text) return;
           const done = () => { if (typeof pushInAppNotification === 'function') pushInAppNotification('Copied', 'Messages copied to your clipboard.'); };
           const fallback = () => { try { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); } catch (e) {} };
@@ -7607,7 +7622,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           conversationMessages[targetConvoId].push(newMessage);
           queueSaveUserState();
           refreshConvoLogIfOpen(targetConvoId);
-          const plainPreview = text ? text : (voice ? '🎤 Voice message' : (attachments.length ? (attachments[0].type === 'stitch/livefile' && window.LW ? LW.previewText(attachments[0]) : attachments[0].type && attachments[0].type.startsWith('image/') ? '📷 Photo' : `📎 ${attachments[0].name || 'Attachment'}`) : 'Message'));
+          const plainPreview = meetingChatParse(text).body ? text : (voice ? '🎤 Voice message' : (attachments.length ? (attachments[0].type === 'stitch/livefile' && window.LW ? LW.previewText(attachments[0]) : attachments[0].type && attachments[0].type.startsWith('image/') ? '📷 Photo' : `📎 ${attachments[0].name || 'Attachment'}`) : 'Message'));
           updateConvoPreview(targetConvoId, plainPreview);
           renderInboxTab();
 
@@ -7653,10 +7668,10 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           return bars;
         }
 
-        function convoVoiceNoteHTML(voice, mine, m){
+        function convoVoiceNoteHTML(voice, mine, m, metaHTML, quoteHTML){
           const uid = 'voice-' + Math.random().toString(36).slice(2, 9);
           // Sent notes echo the outgoing text-bubble treatment
-          const bubbleBg = mine ? 'var(--sent-bubble)' : '#f3f4f6';
+          const bubbleBg = mine ? 'var(--sent-bubble)' : 'var(--vn-them)';
           const subColor = mine ? 'var(--sent-sub)' : '#6b7280';
           const waveBg = mine ? 'var(--sent-wave)' : '#d1d5db';
           const waveFg = mine ? 'var(--sent-ink)' : NAVY;
@@ -7665,7 +7680,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const markPlayedCall = (!mine && m && m.id != null) ? `markVoiceMessageAsPlayed('${activeConvoId}','${m.id}');` : '';
 
           const barCount = 34;
-          const seed = voiceNoteSeed(voice.src || uid);
+          const seed = voiceNoteSeed(String((m && (m.localId || m.time)) || voice.src || uid));
           const bgBars = voiceWaveBarsHTML(seed, barCount, waveBg);
           const fgBars = voiceWaveBarsHTML(seed, barCount, waveFg);
 
@@ -7673,15 +7688,25 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const pressKey = (m && m.time != null) ? `${activeConvoId}|${m.time}` : '';
           const optionsBtn = pressKey ? `<button type="button" onclick="event.stopPropagation(); messageLongPress('${pressKey}')" class="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style="color:${subColor};" aria-label="Message options">${Icon('dots','w-3.5 h-3.5')}</button>` : '';
 
-          // width:100%
+          // Who spoke: their picture with a small mic, on the outer side of the bubble
+          const who = convoVoiceWho(m, mine);
+          const face = `<span class="vn-face"><span class="vn-pic ${who.bg}">${avatarMediaHTML(who.photo, 'user', 'w-5 h-5', who.name)}</span><svg class="vn-mic" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M18 11a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.92V19H9.5a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H13v-2.08A6 6 0 0 0 18 11Z"/></svg></span>`;
           return `
-            <div class="flex items-center gap-2 rounded-2xl px-3 py-2" id="voicewrap-${uid}" style="background:${bubbleBg};width:100%;">
-              <button type="button" onclick="event.stopPropagation(); toggleVoiceNotePlayback('${uid}')" id="playbtn-${uid}" class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style="background:${playBtnBg};color:${playBtnColor};" aria-label="Play voice note">${Icon('play','w-3.5 h-3.5 ml-0.5')}</button>
-              <div class="relative flex-1 min-w-0" style="height:20px;cursor:pointer;" onclick="event.stopPropagation(); seekVoiceNote(event, '${uid}')">
-                <div class="absolute inset-0 flex items-center" style="justify-content:space-between;">${bgBars}</div>
-                <div id="wavefg-${uid}" class="absolute inset-0 flex items-center" style="justify-content:space-between;clip-path:inset(0 100% 0 0);">${fgBars}</div>
+            <div class="vn-bub ${mine ? 'mine' : 'theirs'}" id="voicewrap-${uid}" style="background:${bubbleBg};--vn-bg:${bubbleBg};">
+              ${quoteHTML || ''}
+              <div class="vn-row">
+                ${mine ? face : ''}
+                <button type="button" onclick="event.stopPropagation(); toggleVoiceNotePlayback('${uid}')" id="playbtn-${uid}" class="vn-play" style="color:${playBtnColor};" aria-label="Play voice note">${Icon('play','w-6 h-6')}</button>
+                <div class="vn-main">
+                  <div class="vn-wave" onclick="event.stopPropagation(); seekVoiceNote(event, '${uid}')">
+                    <div class="absolute inset-0 flex items-center" style="justify-content:space-between;">${bgBars}</div>
+                    <div id="wavefg-${uid}" class="absolute inset-0 flex items-center" style="justify-content:space-between;clip-path:inset(0 100% 0 0);">${fgBars}</div>
+                    <i id="wavedot-${uid}" class="vn-dot"></i>
+                  </div>
+                  <div class="vn-foot" style="color:${subColor};"><span id="dur-${uid}">${formatCallTime(voice.duration)}</span>${metaHTML || ''}</div>
+                </div>
+                ${mine ? '' : face}
               </div>
-              <span id="dur-${uid}" class="text-[11px] flex-shrink-0" style="color:${subColor};">${formatCallTime(voice.duration)}</span>
               <audio id="${uid}" class="convo-voice-audio" preload="none" src="${escapeHtml(voice.src)}" style="display:none;"
                 onplay="onVoiceNotePlay('${uid}'); ${markPlayedCall}"
                 onpause="onVoiceNotePause('${uid}')"
@@ -7690,6 +7715,13 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 onerror="voiceNoteLoadError('${uid}')"
               ></audio>
             </div>`;
+        }
+
+        function convoVoiceWho(m, mine){
+          const meta = convoMeta[activeConvoId] || {};
+          if (mine) { const p = (typeof profileData !== 'undefined' && profileData) || {}; return { photo: typeof photoIsReady !== 'function' || photoIsReady(p.photo) ? p.photo : null, name: avMe() || 'Me', bg: 'bg-blue-50' }; }
+          const mem = meta.icon === 'users' && m ? (meta.members || []).find(x => x.otherUserId && x.otherUserId === m.fromUser) : null;
+          return { photo: (mem || (meta.icon === 'users' ? {} : meta)).photo || null, name: (mem || meta).name || 'Member', bg: (mem || meta).avatarBg || 'bg-blue-50' };
         }
 
         function toggleVoiceNotePlayback(uid){
@@ -7705,18 +7737,20 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         function onVoiceNotePlay(uid){
           const btn = document.getElementById('playbtn-' + uid);
-          if (btn) btn.innerHTML = Icon('pause', 'w-3.5 h-3.5');
+          if (btn) btn.innerHTML = Icon('pause', 'w-6 h-6');
+          const wrap = document.getElementById('voicewrap-' + uid); if (wrap) wrap.classList.add('on');
         }
 
         function onVoiceNotePause(uid){
           const btn = document.getElementById('playbtn-' + uid);
-          if (btn) btn.innerHTML = Icon('play', 'w-3.5 h-3.5 ml-0.5');
+          if (btn) btn.innerHTML = Icon('play', 'w-6 h-6');
         }
 
         function onVoiceNoteEnded(uid){
           onVoiceNotePause(uid);
           const fg = document.getElementById('wavefg-' + uid);
           if (fg) fg.style.clipPath = 'inset(0 100% 0 0)';
+          const dot = document.getElementById('wavedot-' + uid); if (dot) dot.style.left = '0%';
           const audio = document.getElementById(uid);
           const durEl = document.getElementById('dur-' + uid);
           if (durEl) durEl.textContent = formatCallTime(audio && isFinite(audio.duration) ? audio.duration : 0);
@@ -7730,6 +7764,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (fg && dur > 0) {
             const pct = Math.min(100, (audio.currentTime / dur) * 100);
             fg.style.clipPath = `inset(0 ${100 - pct}% 0 0)`; // reveal the played bars from the left, whatever width the wave column happens to be
+            const dot = document.getElementById('wavedot-' + uid); if (dot) dot.style.left = pct + '%';
           }
           const durEl = document.getElementById('dur-' + uid);
           if (durEl) durEl.textContent = formatCallTime(Math.max(0, dur - audio.currentTime)); // formatCallTime floors internally, so this always reads whole seconds
@@ -12928,7 +12963,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (!bar) return;
           if (!meetingChatReply) { bar.style.display = 'none'; bar.innerHTML = ''; meetingChatPlacePage(); return; }
           bar.style.display = 'flex';
-          bar.innerHTML = `<div style="min-width:0;flex:1;padding-left:4px;"><div style="font-size:12.5px;font-weight:700;color:#1e90ff;" class="truncate">${escapeHtml(meetingChatReply.name)}</div><div style="font-size:13px;color:var(--cu-sub);" class="truncate">${escapeHtml(meetingChatReply.text)}</div></div><button onclick="meetingChatSetReply(null)" aria-label="Cancel reply" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--cu-sub);flex-shrink:0;font-size:18px;line-height:1;">&times;</button>`;
+          bar.innerHTML = `<div class="cv-quote bar"><b>${escapeHtml(convoQuoteName(convoReply.name, true))}</b><span>${previewWithIconHTML(convoReply.text)}</span><button type="button" onclick="convoClearReply()" aria-label="Cancel reply"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
           meetingChatPlacePage();
         }
         function meetingChatSetReply(i){
@@ -13035,10 +13070,37 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           } catch (e) { return true; }
         }
 
+        // Who a quote belongs to, seen from this side: my own words say "You"
+        function convoQuoteName(n, mine){
+          const me = avMe(), meta = convoMeta[activeConvoId] || {};
+          if (n === 'You') return mine ? 'You' : (meta.icon === 'users' ? 'You' : (meta.name || n));   // older messages saved "You" from the sender's side
+          return me && n === me ? 'You' : n;
+        }
+        // The message being answered, shown on top of the answer
+        function convoQuoteHTML(text, mine){
+          const p = meetingChatParse(text);
+          if (!p.rname) return '';
+          return `<div class="cv-quote${mine ? ' mine' : ''}"><b>${escapeHtml(convoQuoteName(p.rname, mine))}</b><span>${previewWithIconHTML(p.rquote)}</span></div>`;
+        }
+        // One to three emojis and nothing else: shown big, without a bubble. Returns how many (0 = an ordinary message).
+        function convoBigEmoji(m){
+          const t = String((m && m.text) || '').replace(/\s+/g, '');
+          if (!t || t.length > 40 || m.unsent || m.voice || (m.attachments || []).length || !/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(t)) return 0;
+          if (!/^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200d|\ufe0f)+$/u.test(t)) return 0;
+          const n = window.Intl && Intl.Segmenter ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(t)).length : Array.from(t.replace(/\ufe0f/g, '')).length;
+          return n <= 3 ? n : 0;
+        }
+        // A new one pops in once. The chat is redrawn while that happens, so the pop carries on from where it was.
+        const convoPopSeen = {};
+        function convoPopStyle(m){
+          const k = m.localId || m.id || m.time, now = Date.now();
+          if (!convoPopSeen[k]) { if (Math.abs(now - Number(m.time || 0)) > 4000) return ''; convoPopSeen[k] = now; }
+          const gone = now - convoPopSeen[k];
+          return gone < 420 ? `animation:emjPop .42s cubic-bezier(.3,1.5,.5,1) both;animation-delay:-${gone}ms;` : '';
+        }
         function convoTextHTML(text, mine){
           const p = meetingChatParse(text);
-          if (!p.rname) return convoMentionize(linkifyChatText(p.body), mine);
-          const q = `<div style="background:${mine ? 'var(--sent-quote)' : 'rgba(30,144,255,.10)'};border-radius:8px;padding:5px 9px;margin:-2px 0 6px;font-size:12.5px;line-height:1.3;"><div style="font-weight:700;opacity:.95;">${escapeHtml(p.rname)}</div><div style="opacity:.85;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${previewWithIconHTML(p.rquote)}</div></div>`;
+          const q = convoQuoteHTML(text, mine);
           return q + convoMentionize(linkifyChatText(p.body), mine);
         }
         function convoShowReply(){
@@ -13057,11 +13119,13 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const isCallEntry = m.from === 'system';
           if (isCallEntry && !/(voice|video) call/i.test(String(m.text || ''))) return;
           const body = isCallEntry ? ((/video/i.test(m.text) ? '\ud83d\udcf9 Video call' : '\ud83d\udcde Voice call') + (/missed/i.test(m.text) ? ', missed' : '')) : meetingChatParse(m.text).body;
-          const label = body || (m.voice ? '\ud83c\udfa4 Voice message' : ((m.attachments || []).some(a => a.type && a.type.indexOf('image/') === 0) ? '\ud83d\udcf7 Photo' : 'Attachment'));
+          const label = body || (m.voice ? '\ud83c\udfa4 Voice message' + (m.voice.duration ? ' (' + formatCallTime(m.voice.duration) + ')' : '') : ((m.attachments || []).some(a => a.type && a.type.indexOf('image/') === 0) ? '\ud83d\udcf7 Photo' : 'Attachment'));
           const meta = convoMeta[convoId] || {};
-          convoReply = { convoId, name: (m.from === 'me' || (isCallEntry && m.callDir === 'out')) ? 'You' : (meta.name || 'Them'), text: label.slice(0, 80) };
+          const mem = meta.icon === 'users' && m.fromUser ? (meta.members || []).find(x => x.otherUserId === m.fromUser) : null;
+          convoReply = { convoId, name: (m.from === 'me' || (isCallEntry && m.callDir === 'out')) ? (avMe() || 'You') : ((mem && mem.name) || meta.name || 'Them'), text: label.slice(0, 80) };
           convoShowReply();
-          const inp = document.getElementById('convo-input'); if (inp) inp.focus();
+          // While a voice note is being recorded the keyboard stays down: the quote joins the recording
+          const inp = document.getElementById('convo-input'); if (inp && !convoRecording) inp.focus();
         }
 
         function meetingChatMsgHTML(m){
