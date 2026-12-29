@@ -3135,6 +3135,7 @@
 
         let currentOverlayKind = null;
         function updateUtilityNavActive(){
+          if (!currentOverlayKind && window.__tabPanesRefresh) window.__tabPanesRefresh();
           try {
             // Notifications is a pull-up sheet on phones: the tab underneath stays selected, and the sheet gets its dim layer
             const sheetOn = currentOverlayKind === 'notifications' && window.innerWidth < 1100;
@@ -3421,7 +3422,7 @@
           if (n === 1) setTimeout(() => morphPlusIcon('career-plus-icon'), 60);   // Jobs: its plus spins in like the feed's
           for (let i = 0; i < 5; i++) {
             const el = document.getElementById('nav-' + i);
-            if (el) el.className = navClass(i === n);
+            if (el && el.className.replace(' nav-bounce', '') !== navClass(i === n)) el.className = navClass(i === n);
             const dEl = document.getElementById('dnav-' + i);
             if (dEl) dEl.className = `dnav-item ${i === n ? 'dnav-active' : ''} ${i === 3 ? 'relative' : ''} ${i === 4 ? 'dnav-pill' : ''}`;
           }
@@ -3498,8 +3499,9 @@
           // Safety net: if a render got skipped or threw, the old tab's screen can stay on
           // (e.g. Home highlighted but the inbox showing). Fix the screen to match the tab.
           ensureScreenMatchesTab(n);
-          try { if (prevTab !== null && prevTab !== n) tabSlideAnim(prevTab, n); } catch (e) {}
+          try { if (prevTab !== null && prevTab !== n && !window.__swipeSwitch) tabSlideAnim(prevTab, n); } catch (e) {}   // a swipe has already slid the page in
           if (typeof tabHistorySync === 'function') tabHistorySync(n, fromPopState);
+          if (window.__tabPanesRefresh) window.__tabPanesRefresh();   // draw the pages on both sides, ready for a swipe
         }
 
         // Phones: the new page slides in from the side it sits on in the bottom nav
@@ -5478,13 +5480,17 @@ function coverPickerHTML(o){
 
 
 /* ---- Swipe left / right on a main page to move to the next / previous tab (phones) ----
-   The page follows the finger one-to-one, then (like Instagram / WhatsApp) the old page keeps
-   gliding out while the next one slides in right behind it. A short flick is enough. */
+   The next page is already drawn and sits right beside this one, so both move together under the finger
+   (like Instagram). The slow part, really switching the tab, waits until the slide has finished, underneath
+   the picture of the new page, so nothing can make the movement stutter. */
 (function(){
   var SEQ = [0, 1, 3, 4];              // Same order as the bar: Feed, Jobs, Chats, Profile. Workspace is on its own pill and is tap-only
-  var EASE = 'cubic-bezier(0.22, 0.85, 0.28, 1)';   // fast start, long soft landing
-  var sx = 0, sy = 0, ok = false, lock = null, drag = false, busy = false;
+  var CAN = !!(window.CSS && CSS.supports && CSS.supports('translate', '1px') && Element.prototype.animate);
+  var sx = 0, sy = 0, ok = false, lock = null, drag = false;
   var ox = 0, lt = 0, vx = 0, W = 0, scr = null, curX = 0, pts = [];
+  var movers = [], pane = null, paneTab = null, paneSide = 0;   // what moves with the finger, and the page beside it
+  var settle = null, cover = null;                              // slide still running / picture lying over the page just opened
+  var made = {}, buildT = 0;
   function blocked(t){
     for (var el = t; el && el !== document.body; el = el.parentElement) {
       var tag = el.tagName;
@@ -5507,11 +5513,7 @@ function coverPickerHTML(o){
   function here(){
     if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind) return null;
     if (typeof currentTab === 'undefined') return null;
-    // Workspace has swipes of its own: you can swipe INTO it from Chats, but not out of it with this gesture
-    return (currentTab === 0 || currentTab === 1 || currentTab === 3 || currentTab === 4) ? currentTab : null;
-  }
-  function surface(){
-    return document.getElementById('screen');
+    return SEQ.indexOf(currentTab) > -1 ? currentTab : null;
   }
   function allowed(){
     if (window.innerWidth >= 1100) return false;
@@ -5530,104 +5532,214 @@ function coverPickerHTML(o){
     i += dir;
     return (i < 0 || i >= SEQ.length) ? null : SEQ[i];
   }
-  // The Notifications page is centred with its own transform, so moving it has to keep that
-  function tx(x, el){ return (el && el.id === 'overlay') ? 'translate3d(calc(-50% + ' + x + 'px),0,0)' : 'translate3d(' + x + 'px,0,0)'; }
-  function setX(el, x){ curX = x; el.style.transform = x ? tx(x, el) : ''; }
-  function goTo(t){ switchTab(t); }
-  function clipX(on){
-    var h = document.documentElement, b = document.body;
-    h.style.overflowX = on ? 'hidden' : ''; b.style.overflowX = on ? 'hidden' : '';
+
+  /* ---- The page beside this one ---- */
+  var PAD = 'padding-top:var(--top-safe-pad);';
+  // What a tab looks like when it opens: the real page if it was opened before, otherwise the same builders the page itself uses
+  function pageNodes(t){
+    var box = document.createElement('div'), src = null;
+    if (t === 0 && typeof cachedHomeFeedNode !== 'undefined') src = cachedHomeFeedNode;
+    if (t === 4 && typeof cachedProfileScreenNode !== 'undefined') src = cachedProfileScreenNode;
+    if (src) {
+      var copy = src.cloneNode(true), ov = src.querySelectorAll('video'), cv = copy.querySelectorAll('video');
+      // A copied video would be an empty box: show the frame the real one stopped on
+      Array.prototype.forEach.call(cv, function(v, i){
+        try {
+          var o = ov[i]; if (!o || o.readyState < 2 || !o.videoWidth) return;
+          var c = document.createElement('canvas'); c.width = o.videoWidth; c.height = o.videoHeight;
+          c.className = v.className; c.style.cssText = v.style.cssText; if (!c.style.objectFit) c.style.objectFit = 'cover';
+          c.getContext('2d').drawImage(o, 0, 0); v.replaceWith(c);
+        } catch (err) {}
+      });
+      box.appendChild(copy);
+    } else if (t === 0) {
+      box.innerHTML = (typeof remotePostsLoaded !== 'undefined' && remotePostsLoaded)
+        ? '<div class="px-5 pb-5" style="' + PAD + '"><div class="-mx-5 mb-4 border-b border-gray-100"><div class="flex gap-4 overflow-x-auto no-scrollbar px-5 pb-4" id="story-strip">' + stories.map(storyBubble).join('') + '</div></div><div class="fn-feed" id="feed-list">' + feedNewsBodyHTML(feedVisiblePosts()) + '</div></div>'
+        : feedSkeletonHTML();
+    } else if (t === 1) {
+      box.innerHTML = '<div id="career-titlebar" class="sticky top-0 z-20 px-5 pb-3 border-b border-gray-100" style="' + PAD + 'background:#f9fafb;"><div class="relative flex items-center justify-between"><h1 class="text-base font-bold font-display grad-text whitespace-nowrap">Jobs</h1><div id="career-icons">' + careerIconsHTML() + '</div></div></div>' +
+        '<div id="career-searchbar" class="sticky z-10 bg-gray-50 px-5 pt-4" style="padding-bottom:8px;">' + careerSearchBarHTML() + '</div>' +
+        '<div id="career-filterbar" class="sticky z-10 bg-gray-50 px-5 pb-3 border-b border-gray-100">' + careerFilterPillsHTML() + '</div>' +
+        '<div class="p-5" id="jobs-content">' + jobsContent() + '</div>';
+    } else if (t === 3) {
+      box.innerHTML = '<div id="inbox-titlebar" class="sticky top-0 z-20 px-5 pb-3 border-b border-gray-100" style="' + PAD + 'background:#f9fafb;">' + inboxTitlebarRowHTML() + '</div>' +
+        '<div id="inbox-searchbar" class="sticky z-10 bg-gray-50 px-5 pt-4" style="padding-bottom:8px;"><button class="mg-search text-left">' + Icon('search', 'w-4 h-4') + '<span>Search people and collaborations</span></button></div>' +
+        '<div id="inbox-filterbar" class="sticky z-10 bg-gray-50 px-5 pb-3 border-b border-gray-100"><div class="mg-pills pill-bleed flex gap-2 overflow-x-auto no-scrollbar pb-1" id="inbox-filterbar-row">' + inboxFilterBarRowHTML() + '</div></div>' +
+        '<div class="mg-list" id="inbox-list">' + inboxContent() + '</div>';
+    } else {
+      box.innerHTML = profileScreenHTML();
+    }
+    return box;
   }
-  function reset(){
-    if (scr) { scr.style.transform = ''; scr.style.transition = ''; scr.style.willChange = ''; }
-    clipX(false); busy = false; drag = false; curX = 0;
+  // The copy sits in a shell of its own with the same ids and classes, so every style (dark mode, headers) matches the real page.
+  // The real app comes first in the document, so looking something up by id still finds the real one.
+  function makePane(t){
+    var real = document.getElementById('app-shell'), rs = document.getElementById('screen');
+    if (!real || !rs || !rs.parentNode) return null;
+    var p = document.createElement('div');
+    p.className = 'tab-pane'; p.setAttribute('aria-hidden', 'true');
+    p.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:' + real.offsetHeight + 'px;overflow:hidden;pointer-events:none;z-index:25;contain:layout paint style;will-change:translate;';
+    var sh = real.cloneNode(false);
+    sh.classList.toggle('home-active', t === 0); sh.classList.toggle('msg-active', t === 3);
+    sh.style.paddingTop = t === 0 ? 'var(--top-safe-pad)' : '0'; sh.style.height = '100%';
+    if (t === 0) {
+      var tb = document.getElementById('top-bar');
+      if (tb) { tb = tb.cloneNode(true); tb.style.display = ''; tb.style.transform = 'none'; tb.style.translate = ''; tb.style.opacity = '1'; tb.style.marginTop = '0px'; sh.appendChild(tb); }
+    }
+    var s = rs.cloneNode(false), box = pageNodes(t);
+    s.style.transform = ''; s.style.translate = ''; s.style.willChange = ''; s.style.position = ''; s.style.overflow = 'hidden';
+    s.classList.remove('tab-slide-from-right', 'tab-slide-from-left');
+    while (box.firstChild) s.appendChild(box.firstChild);
+    sh.appendChild(s); p.appendChild(sh);
+    if (t === 3 && made.fabs) {
+      var fc = made.fabs.cloneNode(true);
+      fc.style.translate = ''; fc.style.willChange = '';
+      fc.remove = function(){};        // the code that hides these buttons off Chats must not take the copy away mid-slide
+      p.appendChild(fc);
+    }
+    Array.prototype.forEach.call(p.querySelectorAll('video,audio'), function(m){ m.removeAttribute('autoplay'); m.preload = 'none'; m.muted = true; });
+    // Lay it out once out of sight and drop what is below the screen, so showing it later costs next to nothing
+    p.style.translate = '200vw 0';
+    host().appendChild(p);
+    try { trim(s, p.offsetHeight * 1.1); } catch (err) {}
+    p.remove();
+    Array.prototype.forEach.call(p.querySelectorAll('img'), function(im){ im.loading = 'eager'; im.decoding = 'sync'; if (im.decode) im.decode().catch(function(){}); });
+    p.__at = Date.now();
+    return p;
   }
-  // A picture of the page being left, so it can slide away while the new one slides in
-  function makeGhost(rect){
-    var g = document.createElement('div');
-    var bg = getComputedStyle(scr).backgroundColor;
-    if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') bg = getComputedStyle(document.body).backgroundColor;
-    g.setAttribute('aria-hidden', 'true');
-    g.className = 'tab-ghost';
-    g.style.cssText = 'position:fixed;pointer-events:none;overflow:hidden;z-index:5;will-change:transform;' +
-      'left:' + rect.left + 'px;top:' + rect.top + 'px;width:' + rect.width + 'px;height:' + rect.height + 'px;background:' + bg + ';';
-    var inner = document.createElement('div');
-    inner.style.cssText = 'width:100%;height:' + rect.height + 'px;transform:translateY(' + (-scr.scrollTop) + 'px);';
-    for (var n = scr.firstChild; n; n = n.nextSibling) inner.appendChild(n.cloneNode(true));
-    // Keep the ids on the copy: much of the dark-mode styling (headers, title bars) is matched by id, so a copy
-    // without ids drew light headers. The real page comes first in the document, so lookups still find it.
-    // No second set of playing videos:
-    Array.prototype.forEach.call(inner.querySelectorAll('video,audio'), function(m){
-      m.removeAttribute('autoplay'); m.preload = 'none'; m.muted = true; try { m.pause(); } catch (err) {}
-    });
-    g.appendChild(inner);
-    // Next to #screen (not on <body>) so the dark-mode rules that are scoped to the app shell also style this copy
-    (scr.parentNode || document.body).appendChild(g);
-    try {
-      var gr = g.getBoundingClientRect();
-      if (Math.abs(gr.left - rect.left) > 1 || Math.abs(gr.top - rect.top) > 1) {
-        g.style.left = (rect.left - (gr.left - rect.left)) + 'px';
-        g.style.top = (rect.top - (gr.top - rect.top)) + 'px';
+  function host(){ return document.getElementById('app-shell').parentNode || document.body; }
+  function trim(root, limit){
+    var kill = [];
+    (function walk(el){
+      for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+        var r = c.getBoundingClientRect();
+        if (r.top > limit) kill.push(c);
+        else if (r.bottom > limit && c.childElementCount && c.tagName !== 'svg') walk(c);
       }
+    })(root);
+    kill.forEach(function(k){ k.remove(); });
+  }
+  function getPane(t){
+    if (!made[t]) { try { made[t] = makePane(t); } catch (err) { console.warn('Drawing the next page early failed:', err); made[t] = null; } }
+    return made[t];
+  }
+  // Draw the pages on both sides while nothing else is going on
+  function prepare(){
+    clearTimeout(buildT);
+    buildT = setTimeout(function(){
+      var jobs = [neighbour(-1), neighbour(1)].filter(function(t){ return t !== null; });
+      (function next(){
+        if (!jobs.length) return;
+        var idle = window.requestIdleCallback || function(f){ return setTimeout(f, 60); };
+        idle(function(){
+          if (document.hidden) return;
+          if (ok || settle || cover || !CAN || !allowed()) { prepare(); return; }
+          var fb = document.getElementById('sx-fabs'); if (fb && here() === 3) made.fabs = fb.cloneNode(true);
+          var t = jobs.shift(); made[t] = null; getPane(t); next();
+        }, { timeout: 1500 });
+      })();
+    }, 700);
+  }
+  window.__tabPanesRefresh = function(){ if (CAN && window.innerWidth < 1100) prepare(); };
+  setInterval(function(){ if (CAN && !document.hidden && !ok && !settle && window.innerWidth < 1100 && here() !== null) prepare(); }, 20000);
+
+  /* ---- Moving ---- */
+  function grab(){
+    var f = document.getElementById('sx-fabs');
+    movers = [scr, here() === 0 ? document.getElementById('top-bar') : null, f].filter(Boolean);
+    movers.forEach(function(m){ m.style.willChange = 'translate'; });
+  }
+  function setX(x){
+    curX = x;
+    var side = x < 0 ? 1 : -1, t = x ? neighbour(side) : null;
+    if (x && t !== paneTab) {
+      if (pane) pane.remove();
+      paneTab = t; paneSide = side; pane = t === null ? null : getPane(t);
+      if (pane) host().appendChild(pane);
+    }
+    movers.forEach(function(m){ m.style.translate = x + 'px 0'; });
+    if (pane) pane.style.translate = (x + paneSide * W) + 'px 0';
+  }
+  function letGo(){
+    movers.forEach(function(m){ m.style.translate = ''; m.style.willChange = ''; });
+    movers = []; curX = 0;
+  }
+  // Slide everything to its resting place, leaving at the speed the finger had
+  function slide(to, done){
+    var from = curX, left = Math.abs(to - from), v = Math.max(0, vx * (to < from ? -1 : 1));
+    var ms = Math.max(200, Math.min(340, 170 + left * 0.55));
+    if (left && v * ms / left > 3.8) ms = Math.max(140, 3.8 * left / v);
+    var s = left ? Math.max(0.9, Math.min(3.8, v * ms / left)) : 1;
+    var o = { duration: ms, easing: 'cubic-bezier(0.25,' + (s * 0.25).toFixed(3) + ',0.3,1)', fill: 'forwards' };
+    var anims = movers.map(function(m){ return m.animate([{ translate: from + 'px 0' }, { translate: to + 'px 0' }], o); });
+    if (pane) anims.push(pane.animate([{ translate: (from + paneSide * W) + 'px 0' }, { translate: (to + paneSide * W) + 'px 0' }], o));
+    var over = false;
+    var end = function(){
+      if (over) return; over = true; settle = null;
+      try { done(); } catch (err) { console.warn('Finishing the swipe failed:', err); }
+      anims.forEach(function(a){ a.cancel(); });
+    };
+    settle = end;
+    if (anims.length) anims[0].onfinish = end;
+    setTimeout(end, ms + 300);         // safety net if the browser never reports the end
+  }
+  function snapBack(){
+    slide(0, function(){ if (pane) pane.remove(); pane = null; paneTab = null; letGo(); });
+  }
+  function uncover(){ if (cover) { var c = cover; cover = null; c.remove(); prepare(); } }
+  function commit(target){
+    try { if (window.haptic) window.haptic('light'); } catch (err) {}
+    // The bar answers at once; the page itself is switched after the slide
+    try {
+      for (var i = 0; i < 5; i++) { var n = document.getElementById('nav-' + i); if (n) n.className = navClass(i === target); }
+      resetBottomNav();
+      if (window.__navBounceTab) window.__navBounceTab(target);
     } catch (err) {}
-    return g;
-  }
-  function run(anims, ms, after){
-    var finished = false;
-    function fin(){ if (finished) return; finished = true; try { after(); } catch (err) {} }
-    anims.forEach(function(a, i){ if (i === 0) a.onfinish = fin; });
-    setTimeout(fin, ms + 450);   // safety net if the browser never reports the end
-  }
-  // Smooth return to the start (the page itself never bounces; the tab in the bar does)
-  function snapBack(d){
-    busy = true;
-    if (typeof scr.animate !== 'function') { reset(); return; }
-    scr.style.transform = '';
-    var a = scr.animate([{ transform: tx(d, scr), easing: EASE }, { transform: tx(0, scr) }], { duration: 260 });
-    run([a], 260, reset);
+    slide(-paneSide * W, function(){
+      var p = pane; pane = null; paneTab = null;
+      if (p) p.remove();               // out of the document while the page is drawn, so nothing mistakes the copy for the real page
+      window.__swipeSwitch = true;
+      try { switchTab(target); } finally { window.__swipeSwitch = false; }
+      letGo(); made[target] = null;
+      if (!p) { prepare(); return; }
+      p.style.translate = '0 0'; host().appendChild(p); cover = p;
+      // Lift the copy once the real page is painted with its pictures
+      var t0 = Date.now();
+      (function wait(){
+        if (cover !== p) return;
+        var H = window.innerHeight, s = document.getElementById('screen');
+        var late = s && Array.prototype.some.call(s.querySelectorAll('img'), function(im){ if (im.complete) return false; var r = im.getBoundingClientRect(); return r.width && r.top < H && r.bottom > 0; });
+        if (late && Date.now() - t0 < 500) { setTimeout(wait, 40); return; }
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){ if (cover === p) uncover(); }); });
+      })();
+    });
   }
   // Pulling past the first or last page: the page stretches a little and gets harder to pull (rubber band)
   function rubber(d){ var r = Math.abs(d), w = W || window.innerWidth; return (d < 0 ? -1 : 1) * (r * 0.38) / (1 + r / w); }
-  function commit(target, d){
-    busy = true;
-    var sgn = d < 0 ? -1 : 1;
-    scr.style.transform = ''; scr.style.willChange = '';
-    var rect = scr.getBoundingClientRect();
-    try { if (window.haptic) window.haptic('light'); } catch (err) {}
-    if (typeof scr.animate !== 'function') { reset(); goTo(target); return; }
-    var ghost = makeGhost(rect);
-    ghost.style.transform = tx(d);
-    try { goTo(target); } catch (err) { ghost.remove(); reset(); return; }
-    var ns = document.getElementById('screen') || scr;
-    var w = rect.width || W || window.innerWidth;
-    var remaining = Math.max(w - Math.abs(d), 40);
-    var dur = Math.round(Math.max(210, Math.min(380, remaining / Math.max(Math.abs(vx), 1.0))));
-    // The pages glide straight across and stop; the new tab in the bar gives the bounce
-    var total = dur;
-    var aOld = ghost.animate([{ transform: tx(d), easing: EASE }, { transform: tx(sgn * w) }], { duration: total, fill: 'forwards' });
-    var aNew = ns.animate([{ transform: tx(d - sgn * w, ns), easing: EASE }, { transform: tx(0, ns) }], { duration: total });
-    try { if (window.__navBounceTab) window.__navBounceTab(target); } catch (err) {}
-    run([aNew, aOld], total, function(){ if (ghost.parentNode) ghost.parentNode.removeChild(ghost); scr = ns; reset(); });
-  }
+
   document.addEventListener('touchstart', function(e){
-    ok = false; drag = false; lock = null;
-    if (busy || e.touches.length !== 1) return;
-    scr = surface();
-    if (!scr || !scr.contains(e.target)) return;
-    if (!allowed() || blocked(e.target)) return;
-    var t = e.touches[0];
+    ok = false; lock = null;
+    if (drag) return;
+    var t = e.touches[0], hit = e.target;
+    // A new touch never waits for the last slide: finish it now and carry on from there
+    if (settle) { settle(); hit = document.elementFromPoint(t.clientX, t.clientY) || hit; }
+    uncover();
+    if (e.touches.length !== 1) return;
+    scr = document.getElementById('screen');
+    if (!scr || !scr.contains(hit)) return;
+    if (!allowed() || blocked(hit)) return;
     sx = t.clientX; sy = t.clientY; lt = e.timeStamp; vx = 0; ox = 0; ok = true; pts = [{ t: e.timeStamp, x: t.clientX }];
-    W = scr.clientWidth || window.innerWidth;
+    W = window.innerWidth;
   }, { passive: true });
   document.addEventListener('touchmove', function(e){
     if (!ok) return;
-    if (e.touches.length !== 1) { if (drag) { ok = false; snapBack(curX); } else ok = false; return; }
+    if (e.touches.length !== 1) { ok = false; if (drag) { drag = false; vx = 0; snapBack(); } return; }
     var t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (lock === null) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (Math.abs(dx) > Math.abs(dy) * 1.2) {
         lock = 'x'; drag = true; ox = dx;          // start from zero so the page doesn't jump
-        scr.style.willChange = 'transform'; clipX(true);
+        grab();
       } else { lock = 'y'; ok = false; return; }   // it's a scroll, leave it alone
     }
     if (e.cancelable) e.preventDefault();
@@ -5637,7 +5749,8 @@ function coverPickerHTML(o){
     var span = lt - pts[0].t; vx = span > 0 ? (t.clientX - pts[0].x) / span : 0;
     var d = dx - ox;
     if (neighbour(d < 0 ? 1 : -1) === null) d = rubber(d);   // nothing that way (Feed's left, Profile's right): it stretches and springs back
-    setX(scr, d);
+    else d = Math.max(-W, Math.min(W, d));
+    if (CAN) setX(d); else curX = d;
   }, { passive: false });
   function onEnd(e){
     if (!ok) return; ok = false;
@@ -5645,11 +5758,12 @@ function coverPickerHTML(o){
     drag = false;
     var d = curX;
     if (e.timeStamp - lt > 90) vx = 0;             // finger rested before lifting: no fling
-    var target = neighbour(d < 0 ? 1 : -1);
-    var far = Math.abs(d) > W * 0.25;
-    var flick = Math.abs(vx) > 0.35 && Math.abs(d) > 16 && ((vx < 0) === (d < 0));
-    if (e.type !== 'touchcancel' && target !== null && (far || flick) && allowed()) commit(target, d);
-    else snapBack(d);
+    var target = d ? neighbour(d < 0 ? 1 : -1) : null;
+    var far = Math.abs(d) > W * 0.4 && !(Math.abs(vx) > 0.3 && (vx < 0) !== (d < 0));
+    var flick = Math.abs(vx) > 0.3 && Math.abs(d) > 12 && ((vx < 0) === (d < 0));
+    var go = e.type !== 'touchcancel' && target !== null && (far || flick) && allowed();
+    if (!CAN) { letGo(); if (go) switchTab(target); return; }
+    if (go) commit(target); else snapBack();
   }
   document.addEventListener('touchend', onEnd, { passive: true });
   document.addEventListener('touchcancel', onEnd, { passive: true });
