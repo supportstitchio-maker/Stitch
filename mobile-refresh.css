@@ -583,3 +583,7 @@ html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass[aria-label="S
 html:not(#_):not(#__) body.mr .pay-l{font-size:14.5px;color:var(--mm)}
 /* Someone's profile: the words under Reposts sit where the words under Posts sit */
 html:not(#_):not(#__):not(#___) body.mr #person-profile-tab-content>.text-center{padding:44px 20px!important;color:var(--mm)!important;font:400 14.5px var(--mn)!important}
+
+/* Headlines: smaller on the post page (was 26) and on the first story in the feed (was 22) */
+html:not(#_):not(#__):not(#___) body.mr .sa-root h1.sa-h{font-size:21px!important;line-height:1.28!important;letter-spacing:-.2px!important}
+html:not(#_):not(#__):not(#___) body.mr #feed-list .fn-lead .fn-lead-h{font-size:18.5px!important;line-height:1.3!important;letter-spacing:-.1px!important}
