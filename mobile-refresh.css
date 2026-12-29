@@ -578,12 +578,7 @@ html:not(#_):not(#__):not(#___):not(#____) body.mr #overlay #chat-header-name[st
 
 /* Post page: the arrow and the dots as big as on the other pages */
 html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass svg{width:24px!important;height:24px!important;flex:none}
-html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass[aria-label="Back"]{margin-left:-3px!important}
-html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass:not([aria-label="Back"]){width:36px!important;min-width:0!important}
-html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass[aria-label="Share"]{margin:0 0 0 auto!important}
-html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top{gap:4px!important}
-html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass[aria-label="Post menu"]{margin-left:0!important}
-html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass[aria-label="Post menu"]{margin-right:-8px!important}
+html:not(#_):not(#__):not(#___) body.mr .sa-root .sa-top .sa-glass[aria-label="Share"]{translate:32px 0}
 /* Stittch Pro, Rewards: quiet headings */
 html:not(#_):not(#__) body.mr .pay-l{font-size:14.5px;color:var(--mm)}
 /* Someone's profile: the words under Reposts sit where the words under Posts sit */

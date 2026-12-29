@@ -55,14 +55,16 @@
   Object.assign(window.MR, { M: M, ic: ic, onPhone: onPhone });
 
   /* ---------- Feed ---------- */
-  // The search box became an icon beside + and the bell
+  // The search box became an icon between + and the bell
   function topSearch(){
     var box = document.getElementById('topbar-icons');
     if (!M() || !box || document.getElementById('mr-top-search')) return;
     var b = document.createElement('button');
     b.id = 'mr-top-search'; b.type = 'button'; b.setAttribute('aria-label', 'Search'); b.innerHTML = ic('search', 24, 1.6);
     b.onclick = function(){ openOverlay('discover'); };
-    box.insertBefore(b, box.firstChild);
+    var plus = document.getElementById('topbar-create-icon');   // plus, search, bell
+    plus = plus && plus.closest('button');
+    if (plus && plus.parentNode === box) plus.after(b); else box.insertBefore(b, box.firstChild);
   }
   onPhone('storyBubble', function(old, s){ return old(s.mine ? Object.assign({}, s, { name: 'You' }) : Object.assign({}, s, { name: String(s.name || '').split(' ')[0] })); });
 
