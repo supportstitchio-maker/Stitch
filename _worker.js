@@ -2,8 +2,10 @@
 //   /p/<id>         shared post       /u/<username>   shared profile
 //   /o/<id>         shared opportunity
 //   /icon/<name>    home screen icons
-//   /               the landing page for new visitors and for Google; the app for anyone who already uses it here
+//   /               the app (or, when LANDING below is true, the landing page for new visitors and for Google)
 // _routes.json makes sure only these addresses come here. Everything else is served straight from the files.
+// The landing page is hidden for now. To bring it back: write true here, and write true for LANDING at the top of index.html.
+const LANDING = false;
 const SUPABASE_URL = 'https://ljhitfxfnbvxovdkboyw.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7';
 
@@ -281,13 +283,16 @@ export default {
 
     if (url.pathname === '/') {
       const uses = /(?:^|;\s*)stittch_app=1/.test(request.headers.get('cookie') || '');
-      const res = await (uses || url.search ? env.ASSETS.fetch(request) : file('/welcome'));
+      const res = await (!LANDING || uses || url.search ? env.ASSETS.fetch(request) : file('/welcome'));
       const out = new Response(res.body, res);
       out.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
       out.headers.set('Vary', 'Cookie');
       if (url.hostname.endsWith('.pages.dev')) out.headers.set('X-Robots-Tag', 'noindex'); // only stittch.com belongs on Google
       return out;
     }
+
+    // The landing page's own addresses open the app while it is hidden
+    if (/^\/(?:welcome(?:\.html)?|study|chat|classes|courses|jobs)\/?$/.test(url.pathname)) return LANDING ? env.ASSETS.fetch(request) : new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store' } });
 
     let m;
     const part = (s) => { try { return decodeURIComponent(s); } catch (e) { return ''; } };

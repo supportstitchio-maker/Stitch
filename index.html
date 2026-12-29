@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content">
-    <!-- stittch.com shows the landing page (welcome.html) to new visitors; _worker.js decides that. This remembers that
+    <!-- When the landing page is on, stittch.com shows it (welcome.html) to new visitors; _worker.js decides that. This remembers that
          this person is in the middle of using the app, so a refresh keeps them in it. -->
     <script>
       // Keep the address clean: stittch.com, never stittch.com/#
@@ -27,7 +27,8 @@
           // Someone who only opened the address (or a shared link with tracking added) and is not signed in sees the landing page.
           // Refreshing or going back while signing up stays here, and so does the return from Google.
           var plain = l.pathname === '/' && l.hash.length < 2 && !l.search.replace(/^\?/, '').split('&').filter(function (p) { return p && !/^(utm_\w+|fbclid|gclid|igshid?|mc_\w+|v)=/.test(p); }).length;
-          if (plain && !start && !installed && !session && nav.type !== 'reload' && nav.type !== 'back_forward') {
+          var LANDING = false;   // the landing page is hidden for now (see also _worker.js)
+          if (LANDING && plain && !start && !installed && !session && nav.type !== 'reload' && nav.type !== 'back_forward') {
             document.cookie = 'stittch_app=; path=/; max-age=0';
             document.documentElement.style.display = 'none'; l.replace('/welcome'); return;
           }
@@ -516,7 +517,7 @@
     <script>
       (function(){
         var h = document.documentElement.classList, cover = !h.contains('no-splash') || h.contains('app-boot');
-        var files = ['styles.css?v=20261229w1', 'mobile-refresh.css?v=20261229w1', 'desktop-refresh.css?v=20261229b1', 'tutor-chat.css?v=20261229x1'], left = files.length;
+        var files = ['styles.css?v=20261229w1', 'mobile-refresh.css?v=20261229w1', 'desktop-refresh.css?v=20261229b1', 'tutor-chat.css?v=20261229z2'], left = files.length;
         window.__stitchCssOne = function(l){
           if (l.__in) return; l.__in = 1; l.media = 'all';
           if (!--left) { window.__stitchCssReady = 1; try { window.dispatchEvent(new Event('stitch-css')); } catch (e) {} }
@@ -555,7 +556,7 @@
         document.addEventListener('DOMContentLoaded', function(){ js = true; go(); });
       })();
     </script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261229w1"><link rel="stylesheet" href="mobile-refresh.css?v=20261229w1"><link rel="stylesheet" href="desktop-refresh.css?v=20261229b1"><link rel="stylesheet" href="tutor-chat.css?v=20261229x1"></noscript>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261229w1"><link rel="stylesheet" href="mobile-refresh.css?v=20261229w1"><link rel="stylesheet" href="desktop-refresh.css?v=20261229b1"><link rel="stylesheet" href="tutor-chat.css?v=20261229z2"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -709,80 +710,15 @@
                   <svg viewBox="0 0 48 48" width="18" height="18"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6.5 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 16 19 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 6.5 29.6 4 24 4c-7.7 0-14.3 4.4-17.7 10.7z"/><path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.9 14.2-5.1l-6.6-5.4C29.6 35.4 27 36 24 36c-5.3 0-9.6-3.1-11.3-7.6l-6.5 5C9.6 39.4 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.3 5.5l6.6 5.4C40.9 36.6 44 31 44 24c0-1.3-.1-2.7-.4-3.5z"/></svg>
                   <span class="auth-google-label"><span class="auth-lbl-m">Continue with </span>Google</span>
                 </button>
-                <button class="auth-m-email-cta" type="button" onclick="authOpenEmailInline()">
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>
-                  Continue with email
-                </button>
-                <!-- Phone: replaces the Continue with email button after the keyboard was put away, so the email can still be typed here -->
-                <div class="auth-m-email-pill" id="auth-m-email-pill">
-                  <input id="auth-m-pill-email" type="email" placeholder="Email" aria-label="Email" readonly inputmode="none" autocomplete="off" onpointerdown="authPillOpen(event)" onclick="authPillOpen(event)">
-                  <button type="button" class="auth-ve-send auth-m-pill-send" onclick="authPillSend()">Send code</button>
                 </div>
-                <div class="auth-error" id="auth-m-pill-error">Enter a valid email address.</div>
-                <!-- Phone: "Continue with email" turns this same page into an email box + Continue pill (no extra page) -->
-                <div class="auth-m-entry" id="auth-m-entry">
-                  <div class="auth-m-entry-hint"><b>Enter your email</b><span>We'll send you a 6-digit code to sign in or create your account.</span></div>
-                  <div class="auth-m-entry-field">
-                    <input id="auth-m-entry-email" type="email" placeholder="Enter your email" aria-label="Email" autocomplete="email" inputmode="email" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" onfocus="authQuickFocus()" onblur="authQuickBlur()" onkeydown="if(event.key==='Enter'){event.preventDefault();authEntryContinue();}">
-                    <button type="button" class="auth-m-entry-arrow" aria-label="Continue" onpointerdown="window.__authQuickGo=true" onclick="authEntryContinue()">
-                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                    </button>
-                  </div>
-                  <div class="auth-error" id="auth-m-entry-error">Enter a valid email address.</div>
-                </div>
-                </div>
-
-                <div class="auth-divider auth-divider-mid"><span class="auth-or-full">Or continue with</span><span class="auth-or-m">OR</span></div>
-
-                <form onsubmit="authSubmitLogin(event); return false;" novalidate>
-                  <div class="auth-field auth-field-icon">
-                    <svg class="auth-field-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>
-                    <input id="auth-li-email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" name="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false">
-                  </div>
-                  <div class="auth-error" id="auth-login-error">Enter your email to continue.</div>
-                  <button class="auth-cta" type="submit" id="auth-li-submit-btn">Continue</button>
-                </form>
 
                 <div class="auth-terms">By continuing you agree to our <a href="#" onclick="authShowTerms(true); return false;">terms of service</a> and <a href="#" onclick="openFooterInfo('privacy', true); return false;">privacy policy</a>.</div>
                 <!-- Phone only: small links under the buttons -->
                 <div class="auth-m-legal">By continuing you agree to our <a href="#" onclick="authShowTerms(true); return false;">Terms of service</a> and <a href="#" onclick="openFooterInfo('privacy', true); return false;">Privacy policy</a>.</div>
               </div></div>
 
-              <!-- VERIFY EMAIL CODE PANEL -->
-              <!-- Shown after every Get Started / Log In -->
-              <div class="auth-panel" id="auth-panel-verify"><div>
-                <!-- Phone: same "Welcome" heading as the first page, so the page just transforms in place -->
-                <p class="auth-ve-welcome"><span class="auth-wel">Welcome</span><span class="auth-wel-sub">Sign in or register here</span></p>
-                <form onsubmit="authSubmitVerify(event); return false;">
-                  <!-- Shown only when the page was opened with "Continue with email": email + code on one page -->
-                  <div class="auth-ve-row">
-                    <div class="auth-field auth-field-icon">
-                      <svg class="auth-field-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>
-                      <input id="auth-ve-email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();authVerifySendCode();}">
-                      <button type="button" class="auth-ve-send" id="auth-ve-send" onclick="authVerifySendCode()">Send code</button>
-                    </div>
-                    <div class="auth-error" id="auth-ve-error">Enter a valid email address.</div>
-                  </div>
-                  <div class="auth-info-banner">Enter the 6-digit code we sent to <span id="auth-verify-email-label">you</span>.</div>
-
-                  <div class="auth-otp-row">
-                    <input id="auth-otp" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" name="one-time-code" aria-label="6-digit code" enterkeyhint="go" autocapitalize="none" autocorrect="off" spellcheck="false" onfocus="authOtpFocus()" onclick="authOtpFocus()" onblur="authOtpPaint()" oninput="authOtpInput(event)" onkeydown="authOtpKeydown(event)" onpaste="authOtpPaste(event)">
-                    <div class="ob" id="auth-otp-0" aria-hidden="true"></div>
-                    <div class="ob" id="auth-otp-1" aria-hidden="true"></div>
-                    <div class="ob" id="auth-otp-2" aria-hidden="true"></div>
-                    <div class="ob" id="auth-otp-3" aria-hidden="true"></div>
-                    <div class="ob" id="auth-otp-4" aria-hidden="true"></div>
-                    <div class="ob" id="auth-otp-5" aria-hidden="true"></div>
-                  </div>
-                  <div class="auth-kp-sug" id="auth-kp-sug"><button type="button" id="auth-paste-btn" onclick="authPasteCode()" aria-label="Paste code"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/></svg><span></span></button></div>
-                  <div class="auth-error" id="auth-verify-error">That code doesn't match. Check it and try again.</div>
-                  <div class="auth-resend"><span class="rs-a">Didn't get a code? Check your spam folder</span><span class="rs-or">, or </span><button type="button" id="auth-resend-btn" onclick="authResendCode()">Resend code</button><span id="auth-resend-countdown" class="hidden"></span></div>
-                  <button class="auth-cta" type="submit">Verify &amp; Continue</button>
-                </form>
-              </div></div>
-
               <!-- COMPLETE PROFILE PANEL -->
-              <!-- Shown once, right after the email code is verified, only when this email has no existing
+              <!-- Shown once, right after Google sign-in, only when this person has no
                  Stittch account yet (see authCheckNeedsProfileSetup in games.js) -->
               <div class="auth-panel" id="auth-panel-complete-profile"><div class="auth-onboarding-layout">
                 <!-- Desktop only: the card has no header banner, so the title sits inside it -->
@@ -1536,16 +1472,16 @@
     <script src="quizzesAndGames.js?v=20261228t1"></script>
     <script src="jobs.js?v=20261229k1"></script>
     <script src="creator.js?v=20261226t1"></script>
-    <script src="settings.js?v=20261229f1"></script>
+    <script src="settings.js?v=20261229z2"></script>
     <script src="profile.js?v=20261228t1"></script>
     <script src="overlays.js?v=20261229b1"></script>
-    <script src="games.js?v=20261229e1"></script>
+    <script src="games.js?v=20261229z2"></script>
     <script src="workspace.js?v=20261229z1"></script>
     <script src="payments.js?v=20261229r1"></script>
     <script src="live.js?v=20261228f1"></script>
 <script src="collab-work.js?v=20261229b1"></script>
 <script src="call-tools.js?v=20261226r1"></script>
-<script src="mobile-refresh.js?v=20261229q1"></script>
+<script src="mobile-refresh.js?v=20261229z2"></script>
 <script src="desktop-refresh.js?v=20261229q1"></script>
 <script src="tutor-chat.js?v=20261229u1"></script>
     <script src="collab-home.js?v=20261228s1"></script>

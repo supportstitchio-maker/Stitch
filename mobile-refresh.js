@@ -1021,11 +1021,10 @@
       '<div class="mr-sec">Needs you</div>' + (need.length ? need.map(function(x){ return '<button type="button" class="mr-row" onclick="switchAdminDashboardTab(\'' + x[5] + '\')">' + ic(x[6], 22) + '<div><b>' + x[0] + ' ' + (x[0] === 1 ? x[1] : x[2]) + x[3] + '</b><small>' + x[4] + '</small></div>' + ic('chev', 18) + '</button>'; }).join('') : '<div class="mr-help">Nothing right now. New reports, applications and payouts show here.</div>') + '</div>';
   });
 
-  /* ---------- Sign up: code page and your profile ---------- */
+  /* ---------- Sign up: your profile ---------- */
   var pic = null;
   (function(){
-    var v = document.querySelector('#auth-panel-verify .auth-info-banner'), f = document.querySelector('#auth-panel-complete-profile .auth-cp-form'); if (!v || !f) return;
-    v.insertAdjacentHTML('beforebegin', '<h2 class="mr-ve">Check your email</h2>');
+    var f = document.querySelector('#auth-panel-complete-profile .auth-cp-form'); if (!f) return;
     f.insertAdjacentHTML('afterbegin', '<h2 class="mr-cph">Your profile</h2><button type="button" class="mr-cpp" id="mr-cpp"><span class="a">' + avatarMediaHTML(null, 'user', 'w-8 h-8') + '</span><i>' + ic('camera', 15) + '</i><span class="t"><b>Add a photo</b><small>Helps people identify you</small></span></button><input type="file" id="mr-cpi" accept="image/*" hidden>');
     var inp = document.getElementById('mr-cpi'), btn = document.getElementById('mr-cpp');
     btn.onclick = function(){ inp.click(); };

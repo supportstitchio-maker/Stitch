@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/", "/p/*", "/o/*", "/u/*", "/r/*", "/icon/*", "/offline.html"],
+  "include": ["/", "/welcome", "/welcome.html", "/study", "/chat", "/classes", "/courses", "/jobs", "/p/*", "/o/*", "/u/*", "/r/*", "/icon/*", "/offline.html"],
   "exclude": []
 }

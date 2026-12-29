@@ -788,29 +788,6 @@ let userPoints = 0;
           }, 50);
         });
 
-        let authPendingEmail = '';   
-
-        const NEVER_EXPIRE_OTP_TRUST_EMAILS = ['dailytheraklick@gmail.com'];
-        const AUTH_OTP_TRUST_DAYS = 7;
-        // ---- Auth: login/OTP/complete-profile screens ----
-        function authOtpTrustKey(email){
-          return 'stitch_otp_trust_' + String(email || '').trim().toLowerCase();
-        }
-        function authIsDeviceTrusted(email){
-          const normalized = String(email || '').trim().toLowerCase();
-          if (NEVER_EXPIRE_OTP_TRUST_EMAILS.includes(normalized)) return true;
-          try {
-            const raw = localStorage.getItem(authOtpTrustKey(email));
-            if (!raw) return false;
-            const verifiedAt = parseInt(raw, 10);
-            if (!verifiedAt) return false;
-            return (Date.now() - verifiedAt) < AUTH_OTP_TRUST_DAYS * 24 * 60 * 60 * 1000;
-          } catch (e) { return false; }
-        }
-        function authMarkDeviceTrusted(email){
-          try { localStorage.setItem(authOtpTrustKey(email), String(Date.now())); } catch (e) {  }
-        }
-
         function landingGoToAuth(mode){
           const landing = document.getElementById('landing-page');
           if (landing) landing.classList.add('landing-hidden');
@@ -1044,119 +1021,7 @@ let userPoints = 0;
           if (eyebrow) eyebrow.textContent = 'YOUR WORKSPACE AWAITS';
           setAuthProgress(null);
         }
-        // Some mobile browsers (in-app / custom tabs especially) don't shrink the page when the
-        // keyboard opens, so the Verify button ends up hidden behind it
-        function authFitVerifyToKeyboard(){
-          const gate = document.getElementById('auth-gate');
-          if (!gate) return;
-          const vv = window.visualViewport;
-          const verifyActive = gate.classList.contains('auth-verify-mode') && !gate.classList.contains('auth-hidden');
-          if (!vv || !verifyActive) { gate.style.removeProperty('height'); return; }
-          const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-          if (covered > 80) {
-            gate.style.height = vv.height + 'px';
-            const cta = document.querySelector('#auth-panel-verify .auth-cta');
-            if (cta) setTimeout(() => cta.scrollIntoView({ block: 'end', behavior: 'smooth' }), 60);
-          } else {
-            gate.style.removeProperty('height');
-          }
-        }
-        if (window.visualViewport && !window.__authVvBound) {
-          window.__authVvBound = true;
-          window.visualViewport.addEventListener('resize', authFitVerifyToKeyboard);
-          if (navigator.virtualKeyboard) navigator.virtualKeyboard.addEventListener('geometrychange', authFitVerifyToKeyboard);
-        }
-        // The verify-your-email step is remembered for this tab (sessionStorage) so that if the
-        // page gets reloaded while the person is off checking their inbox
-        // "Continue with email" (phone): opens the code page with an email field on top, so the email and
-        // the code are done on the same page. Nothing is remembered or sent until "Send code".
-        function authOpenEmailEntry(){
-          if (window.__stitchInApp) return;
-          authForgetPendingVerify();
-          authPendingEmail = '';
-          authHideAllPanels();
-          document.getElementById('auth-panel-verify').classList.add('active');
-          document.getElementById('authHeadTitle').textContent = 'Verify your email';
-          document.getElementById('authHeadSub').textContent = 'Enter your email to get a code';
-          setAuthProgress(null);
-          document.getElementById('authBackBtn').style.display = 'flex';
-          document.getElementById('authBackToLandingBtn').style.display = 'none';
-          const gate = document.getElementById('auth-gate');
-          gate.classList.add('auth-compact-mode'); gate.classList.remove('auth-photo-stage');
-          gate.classList.add('auth-verify-mode'); gate.classList.add('auth-verify-entry');
-          const eyebrow = document.getElementById('authEyebrow');
-          if (eyebrow) eyebrow.textContent = 'ONE MORE STEP';
-          const banner = document.querySelector('#auth-panel-verify .auth-info-banner');
-          if (banner) banner.textContent = 'Enter your email and we will send you a 6-digit code.';
-          const ve = document.getElementById('auth-ve-error'); if (ve) ve.classList.remove('show');
-          const verr = document.getElementById('auth-verify-error'); if (verr) verr.classList.remove('show');
-          authOtpSet('');
-          authStopResendCountdown();
-          // carry over an email already typed on the first screen (desktop-style field), if any
-          const prev = document.getElementById('auth-li-email');
-          const inp = document.getElementById('auth-ve-email');
-          if (inp && prev && prev.value && !inp.value) inp.value = prev.value;
-          setTimeout(() => { if (inp) inp.focus(); }, 60);
-        }
-        function authVerifySendCode(){
-          const inp = document.getElementById('auth-ve-email');
-          const err = document.getElementById('auth-ve-error');
-          const email = inp ? inp.value.trim() : '';
-          if (!email) { if (err) err.classList.remove('show'); if (inp) inp.focus(); return; }
-          if (!isValidEmail(email)) { if (err) { err.textContent = 'Enter a valid email address (e.g. name@example.com).'; err.classList.add('show'); } return; }
-          if (!getSupabaseClient()) { if (err) { err.textContent = 'Sign-in backend is not configured yet.'; err.classList.add('show'); } return; }
-          if (err) err.classList.remove('show');
-          if (inp) inp.blur();
-          // same path as before: remembers the email, sends the code, starts the resend timer
-          authShowVerify(email);
-        }
-        // Phone "Continue with email" page: when the keyboard is put away (the email box loses focus) the page
-        // goes back to the first screen with Continue with Google / Continue with email. Whatever was typed
-        // is kept. Tapping Send code (or pressing Enter) does not count as putting the keyboard away.
-        document.addEventListener('pointerdown', function(e){
-          if (e.target && e.target.closest && e.target.closest('#auth-ve-send')) { window.__authVeSending = true; setTimeout(function(){ window.__authVeSending = false; }, 1200); }
-        }, true);
-        document.addEventListener('focusout', function(e){
-          if (!e.target || e.target.id !== 'auth-ve-email') return;
-          setTimeout(function(){
-            const gate = document.getElementById('auth-gate');
-            const inp = document.getElementById('auth-ve-email');
-            if (!gate || !inp || window.__authVeSending) return;
-            if (gate.classList.contains('auth-hidden') || !gate.classList.contains('auth-verify-entry')) return;
-            if (document.activeElement === inp) return;
-            const prev = document.getElementById('auth-li-email');
-            if (prev && inp.value) prev.value = inp.value;
-            authShowLogin();
-            // the Continue with email button turns into the email box + Send code
-            gate.classList.add('auth-email-back');
-            const pi = document.getElementById('auth-m-pill-email'); if (pi) pi.value = inp.value || '';
-          }, 250);
-        });
-        // Tapping the email box on the first screen opens the email page (second page) and the typing happens there,
-        // so the first screen never shifts up for the keyboard
-        function authPillOpen(e){
-          if (e && e.preventDefault) e.preventDefault();
-          const gate = document.getElementById('auth-gate');
-          if (!gate || gate.classList.contains('auth-verify-entry')) return;
-          const pi = document.getElementById('auth-m-pill-email');
-          const li = document.getElementById('auth-li-email');
-          if (li && pi && pi.value) li.value = pi.value;
-          authOpenEmailEntry();
-          const ve = document.getElementById('auth-ve-email');
-          if (ve) { ve.focus(); try { const n = ve.value.length; ve.setSelectionRange(n, n); } catch (x) {} }
-        }
-        function authPillSend(){
-          const inp = document.getElementById('auth-m-pill-email');
-          const email = inp ? inp.value.trim() : '';
-          if (!email) { authPillOpen(); return; }
-          if (!isValidEmail(email)) { authPillOpen(); return; }
-          if (!getSupabaseClient()) { authPillOpen(); return; }
-          authShowVerify(email);
-        }
         const AUTH_PENDING_VERIFY_KEY = 'stitch_pending_verify_email';
-        function authRememberPendingVerify(email){
-          try { sessionStorage.setItem(AUTH_PENDING_VERIFY_KEY, String(email || '')); } catch (e) {}
-        }
         function authForgetPendingVerify(){
           try { sessionStorage.removeItem(AUTH_PENDING_VERIFY_KEY); } catch (e) {}
         }
@@ -1167,37 +1032,6 @@ let userPoints = 0;
         }
         // A sign-in is under way: index.html does not play the opening splash when the person comes back to finish it
         function authSigningMark(on){ try { if (on) localStorage.setItem('stitchAuthAt', String(Date.now())); else localStorage.removeItem('stitchAuthAt'); } catch (e) {} }
-        function authShowVerify(email, restoring){
-          authSigningMark(true);
-          if (window.__stitchInApp) return;
-          authPendingEmail = email;
-          authRememberPendingVerify(email);
-          authHideAllPanels();
-          document.getElementById('auth-panel-verify').classList.add('active');
-          document.getElementById('authHeadTitle').textContent = 'Verify your email';
-          document.getElementById('authHeadSub').textContent = 'Enter the code we sent to ' + email;
-          setTimeout(authSugRefresh, 300);
-          setAuthProgress(null);
-          document.getElementById('authBackBtn').style.display = 'flex';
-          document.getElementById('authBackToLandingBtn').style.display = 'none';
-          document.getElementById('auth-gate').classList.add('auth-compact-mode'); document.getElementById('auth-gate').classList.remove('auth-photo-stage');
-          // Simple, un-decorated verify screen: no big brand logo, no gradient hero title, and (see
-          // auth-verify-mode CSS) pinned near the top of the viewport instead of vertically
-          document.getElementById('auth-gate').classList.add('auth-verify-mode');
-          document.getElementById('auth-gate').classList.remove('auth-verify-entry');
-          const infoBanner = document.querySelector('#auth-panel-verify .auth-info-banner');
-          if (infoBanner) infoBanner.innerHTML = 'Enter the 6-digit code we sent to <span id="auth-verify-email-label">you</span>.';
-          const eyebrow = document.getElementById('authEyebrow');
-          if (eyebrow) eyebrow.textContent = 'ONE MORE STEP';
-          document.getElementById('auth-verify-error').classList.remove('show');
-          const emailLabel = document.getElementById('auth-verify-email-label');
-          if (emailLabel) emailLabel.textContent = email;
-          authOtpSet('');
-          // When restoring after a reload the code was already sent -- don't email another one.
-          if (!restoring) { authSendOtp(); authStartResendCountdown(); }
-          else { authStopResendCountdown(); authOtpRestore(email); }
-          setTimeout(() => { const first = document.getElementById('auth-otp'); if (first) first.focus(); }, 50);
-        }
         // Desktop: "Almost there" sits in the same centred card as Get Started / Verify code
         // (verify-mode look); phones keep the full-screen page.
         function authApplyProfileCard(){
@@ -1210,7 +1044,7 @@ let userPoints = 0;
           if (panel.classList.contains('active')) gate.classList.toggle('auth-verify-mode', on);
         }
         window.addEventListener('resize', authApplyProfileCard);
-        // Shown once, right after the email code is verified, only when this email has no existing
+        // Shown once, right after Google sign-in, only when this person has no existing
         // Stittch account yet (see authCheckNeedsProfileSetup)
         function authShowCompleteProfile(){
           if (window.__stitchInApp) return;
@@ -1862,63 +1696,13 @@ let userPoints = 0;
           await authEnterApp();
           hideAuthTransitionLoading(true);
         }
-        // One dispatcher for the fixed top-left arrow (#authBackBtn). It EXITS onboarding from any page.
-        // The "Back" pill at the bottom (authFlowBack) is what goes one page back.
-        // Phone "Continue with email": the first page itself turns into an email box + Continue pill (no extra page)
-        function authOpenEmailInline(prefill){
-          if (window.__stitchInApp) return;
-          const gate = document.getElementById('auth-gate'); if (!gate) return;
-          gate.classList.add('auth-email-mode');
-          const back = document.getElementById('authBackBtn'); if (back) back.style.display = 'flex';
-          const inp = document.getElementById('auth-m-entry-email');
-          const li = document.getElementById('auth-li-email');
-          if (inp) inp.value = prefill || inp.value || (li && li.value) || '';
-          const err = document.getElementById('auth-m-entry-error'); if (err) err.classList.remove('show');
-          setTimeout(() => { if (inp) inp.focus(); }, 60);
-        }
-        // Phone first page: the email box is always there. Tapping it (keyboard opens) hides Google and OR and
-        // lifts the box up; putting the keyboard away brings them back. The arrow sends the code.
-        function authQuickFocus(){
-          if (window.__stitchInApp) return;
-          const gate = document.getElementById('auth-gate'); if (!gate) return;
-          gate.classList.add('auth-email-mode');
-          const err = document.getElementById('auth-m-entry-error'); if (err) err.classList.remove('show');
-        }
-        function authQuickBlur(){
-          const hold = window.__authQuickGo;
-          setTimeout(function(){
-            window.__authQuickGo = false;
-            if (hold) return;
-            const inp = document.getElementById('auth-m-entry-email');
-            if (inp && document.activeElement === inp) return;
-            const gate = document.getElementById('auth-gate'); if (!gate) return;
-            gate.classList.remove('auth-email-mode');
-          }, 120);
-        }
-        function authEntryContinue(){
-          window.__authQuickGo = true;
-          const inp = document.getElementById('auth-m-entry-email');
-          const err = document.getElementById('auth-m-entry-error');
-          const email = inp ? inp.value.trim() : '';
-          const fail = (m) => { if (err) { err.textContent = m; err.classList.add('show'); } if (inp) inp.focus(); };
-          if (!email) { fail('Enter your email to continue.'); return; }
-          if (!isValidEmail(email)) { fail('Enter a valid email address (e.g. name@example.com).'); return; }
-          if (!getSupabaseClient()) { fail('Sign-in backend is not configured yet.'); return; }
-          if (err) err.classList.remove('show');
-          if (inp) inp.blur();
-          const li = document.getElementById('auth-li-email'); if (li) li.value = email;
-          authShowVerify(email);
-        }
         function authGoBack(){
-          const wasCode = authIsVerifyScreenActive();
           authForgetPendingVerify();
           const posterPanel = document.getElementById('auth-panel-poster-app');
           const profilePanel = document.getElementById('auth-panel-complete-profile');
           const inOnboarding = !!((posterPanel && posterPanel.classList.contains('active')) || (profilePanel && profilePanel.classList.contains('active')));
           if (inOnboarding) { authExitOnboarding(); return; }
           authShowLogin();
-          // phone: back from the code page returns to the email box (email kept); back from the email box goes to the first buttons
-          if (wasCode && window.matchMedia('(max-width:699px)').matches && (typeof authPendingEmail !== 'undefined' && authPendingEmail)) authOpenEmailInline(authPendingEmail);
         }
         // ---- An unfinished sign-up must never turn into an account ----
         // While onboarding is on screen the account is only "pending". If the page closes before the
@@ -2203,250 +1987,6 @@ let userPoints = 0;
             .catch(e => console.error(e));
         }
 
-        // ---- One tap, one code ----
-        // Every tap that asks for a code makes the codes before it useless. Supabase drops the old code as soon as it
-        // sends a new one, but it refuses to send twice within its waiting time, and then the old code would still
-        // work. So the app keeps the rule itself: while the newest tap has no code of its own yet, nothing entered is
-        // accepted, and the new code goes out by itself the moment Supabase allows it.
-        const AUTH_OTP_DUE_KEY = 'stitch_otp_due';
-        let authOtpTap = 0;                 // the newest tap
-        let authOtpReady = true;            // false until the newest tap has its own code
-        let authOtpSending = null;          // the send that is running now
-        let authOtpDueAt = 0, authOtpDueTimer = null, authOtpSentOnce = false;
-        function authOtpNote(text, color){
-          const err = document.getElementById('auth-verify-error'); if (!err) return;
-          err.textContent = text || ''; err.style.color = color || ''; err.classList.toggle('show', !!text);
-        }
-        function authOtpStopWait(){
-          if (authOtpDueTimer) { clearInterval(authOtpDueTimer); authOtpDueTimer = null; }
-          authOtpDueAt = 0; try { sessionStorage.removeItem(AUTH_OTP_DUE_KEY); } catch (e) {}
-        }
-        function authOtpWaitText(){
-          const n = Math.max(1, Math.ceil((authOtpDueAt - Date.now()) / 1000));
-          return 'The earlier code no longer works. Your new code goes out in ' + n + (n === 1 ? ' second.' : ' seconds.');
-        }
-        function authOtpWait(at){
-          authOtpStopWait(); authStopResendCountdown();
-          authOtpReady = false; authOtpDueAt = at;
-          try { sessionStorage.setItem(AUTH_OTP_DUE_KEY, JSON.stringify({ email: authPendingEmail, at: at })); } catch (e) {}
-          const btn = document.getElementById('auth-resend-btn'), cd = document.getElementById('auth-resend-countdown'), tap = authOtpTap;
-          const tick = () => {
-            if (tap !== authOtpTap || !authIsVerifyScreenActive()) { authOtpStopWait(); return; }   // they left, or tapped again: that tap asks for its own code
-            if (Date.now() >= at) { authOtpStopWait(); authSendOtp(); return; }
-            if (btn) btn.classList.add('hidden');
-            if (cd) { cd.classList.remove('hidden'); cd.textContent = ' Resend in 0:' + String(Math.min(59, Math.ceil((at - Date.now()) / 1000))).padStart(2, '0'); }
-            authOtpNote(authOtpWaitText(), '#b45309');
-          };
-          tick(); authOtpDueTimer = setInterval(tick, 1000);
-        }
-        // After a refresh the code page comes back by itself: keep waiting if the newest tap was still waiting
-        function authOtpRestore(email){
-          authOtpReady = true;
-          try { const d = JSON.parse(sessionStorage.getItem(AUTH_OTP_DUE_KEY) || 'null'); if (d && d.email === email && d.at) authOtpWait(Math.min(d.at, Date.now() + 60000)); } catch (e) {}
-        }
-        async function authSendOtp(){
-          const tap = ++authOtpTap;
-          authOtpReady = false; authOtpStopWait();
-          // A send from an earlier tap may still be running: let it finish, so that this one is always the last
-          while (authOtpSending) { try { await authOtpSending; } catch (e) {} if (tap !== authOtpTap) return; }
-          const run = authSendOtpNow(tap); authOtpSending = run;
-          try { await run; } finally { if (authOtpSending === run) authOtpSending = null; }
-        }
-        async function authSendOtpNow(tap){
-          await authAwaitPendingDiscard();
-          if (tap !== authOtpTap) return;
-          const sb = getSupabaseClient();
-          if (!sb) { authOtpNote('Sign-in backend is not configured yet.'); return; }
-          const again = authOtpSentOnce;
-          try {
-            // This single Get Started panel is now the only entry point, so shouldCreateUser is always
-            // true
-            const { error } = await sb.auth.signInWithOtp({
-              email: authPendingEmail,
-              options: { shouldCreateUser: true }
-            });
-            if (!error) authOtpSentOnce = true;
-            if (tap !== authOtpTap) return;
-            if (!error) {
-              authOtpReady = true;
-              if (again) { authOtpNote('New code sent. Use the one in the newest email.', '#15803d'); authStartResendCountdown(); }
-              else authOtpNote('');
-              return;
-            }
-            console.error('OTP send error:', error);
-            const wait = /after (\d+) second/i.exec(error.message || '');
-            if (wait) { authOtpWait(Date.now() + (Number(wait[1]) + 1) * 1000); return; }
-            authStopResendCountdown();
-            if (/rate limit|only request this after|security purposes/i.test(error.message || '') || error.status === 429) authOtpNote('Too many codes were asked for. Wait a few minutes, then tap Resend code.', '#b45309');
-            else authOtpNote((error.message && error.message !== '{}') ? error.message : 'Could not send the code. Tap Resend code to try again.');
-          } catch (e) {
-            if (tap === authOtpTap) { authStopResendCountdown(); authOtpNote('Could not send the code. Check your connection, then tap Resend code.'); }
-          }
-        }
-        // ---- OTP resend countdown + input handling ----
-        function authResendCode(){
-          authOtpSet('');
-          document.getElementById('auth-verify-error').classList.remove('show');
-          const first = document.getElementById('auth-otp');
-          if (first) first.focus();
-          authSendOtp();
-          authStartResendCountdown();
-        }
-        let authResendTimer = null;
-        let authResendSecondsLeft = 0;
-        const AUTH_RESEND_WAIT_SECONDS = 60; 
-        function authStartResendCountdown(){
-          authStopResendCountdown();
-          authResendSecondsLeft = AUTH_RESEND_WAIT_SECONDS;
-          authRenderResendCountdown();
-          authResendTimer = setInterval(() => {
-            authResendSecondsLeft -= 1;
-            if (authResendSecondsLeft <= 0) { authStopResendCountdown(); return; }
-            authRenderResendCountdown();
-          }, 1000);
-        }
-        function authStopResendCountdown(){
-          if (authResendTimer) { clearInterval(authResendTimer); authResendTimer = null; }
-          authResendSecondsLeft = 0;
-          const btn = document.getElementById('auth-resend-btn');
-          const countdown = document.getElementById('auth-resend-countdown');
-          if (btn) btn.classList.remove('hidden');
-          if (countdown) countdown.classList.add('hidden');
-        }
-        function authRenderResendCountdown(){
-          const btn = document.getElementById('auth-resend-btn');
-          const countdown = document.getElementById('auth-resend-countdown');
-          if (btn) btn.classList.add('hidden');
-          if (countdown) {
-            countdown.classList.remove('hidden');
-            countdown.textContent = ' Resend in 0:' + String(Math.min(59, authResendSecondsLeft)).padStart(2, '0');
-          }
-        }
-        // All six digits are in: same as pressing Verify & Continue
-        function authKeypadDone(){
-          if (typeof authSubmittingVerify !== 'undefined' && authSubmittingVerify) return;
-          const f = document.querySelector('#auth-panel-verify form');
-          if (f && f.requestSubmit) f.requestSubmit(); else if (f) authSubmitVerify({ preventDefault(){} });
-        }
-        // Wrong code: the boxes shake, then clear so the next try can start right away
-        function authOtpShake(){
-          const row = document.querySelector('#auth-panel-verify .auth-otp-row');
-          if (!row) return;
-          row.classList.remove('auth-otp-shake'); void row.offsetWidth; row.classList.add('auth-otp-shake');
-          try { if (navigator.vibrate) navigator.vibrate([40, 30, 40]); } catch (e) {}
-          setTimeout(() => {
-            row.classList.remove('auth-otp-shake');
-            authOtpSet('');
-            const first = document.getElementById('auth-otp'); if (first) first.focus();
-          }, 520);
-        }
-        // One real box holds the whole code and lies over six drawn ones. Six separate boxes stop phones and browsers from
-        // offering the code; a single "one-time-code" box is what they look for.
-        function authOtpClean(v){ return String(v || '').replace(/[^0-9]/g, '').slice(0, 6); }
-        function authOtpPaint(){
-          const el = document.getElementById('auth-otp'); if (!el) return;
-          const v = authOtpClean(el.value), at = document.activeElement === el ? Math.min(v.length, 5) : -1;
-          for (let i = 0; i < 6; i++) { const b = document.getElementById('auth-otp-' + i); if (b) { b.textContent = v[i] || ''; b.classList.toggle('on', i === at); } }
-        }
-        function authOtpSet(v){ const el = document.getElementById('auth-otp'); if (el) el.value = authOtpClean(v); authOtpPaint(); }
-        function authOtpFocus(){
-          const el = document.getElementById('auth-otp'); if (!el) return;
-          try { el.setSelectionRange(el.value.length, el.value.length); } catch (x) {}
-          authOtpPaint();
-        }
-
-        // Fills the six boxes from a string of digits (autofill from the phone, or paste). A full 6-digit
-        // code is submitted straight away.
-        function authOtpFill(raw){
-          const digits = String(raw || '').replace(/[^0-9]/g, '').slice(0, 6);
-          if (!digits) return false;
-          authOtpSet(digits);
-          const target = document.getElementById('auth-otp');
-          if (target) target.focus();
-          const err = document.getElementById('auth-verify-error');
-          if (err) err.classList.remove('show');
-          if (digits.length === 6) setTimeout(authKeypadDone, 150);
-          return true;
-        }
-        // "Paste code from clipboard": copy the code from the email, come back and tap this
-        async function authPasteCode(){
-          if (authSugCode) { const c = authSugCode; authSugShow(''); authOtpFill(c); return; }
-          const btn = document.getElementById('auth-paste-btn');
-          const lbl = btn && btn.querySelector('span');
-          const say = (t) => { if (!lbl) return; const old = lbl.dataset.l || (lbl.dataset.l = lbl.textContent); lbl.textContent = t; setTimeout(() => { lbl.textContent = old; }, 2200); };
-          try {
-            const txt = await navigator.clipboard.readText();
-            if (!authOtpFill(txt)) say('No 6-digit code copied yet');
-          } catch (e) {
-            say('Copy the code from your email first');
-          }
-        }
-        // Code suggestion under the boxes, like a phone keyboard's suggestion bar: once the phone has allowed this app
-        // to read what you copy, the code you copied from the email shows there ("482913") and one tap fills the boxes.
-        // Until then it says "Paste code" (the first tap asks the phone once).
-        let authSugCode = '';
-        let authSugBack = false;   // came back from another app (the email) while the code page was open
-        function authSugShow(code){
-          authSugCode = code || '';
-          const btn = document.getElementById('auth-paste-btn'); if (!btn) return;
-          const lbl = btn.querySelector('span');
-          btn.classList.toggle('has-code', !!authSugCode);
-          const show = !!authSugCode || authSugBack;
-          const bar = document.getElementById('auth-kp-sug'); if (bar) bar.classList.toggle('on', show);
-          if (lbl) { delete lbl.dataset.l; lbl.innerHTML = authSugCode ? '<b>' + authSugCode + '</b>' : show ? 'Paste code' : ''; }
-        }
-        async function authSugRefresh(tries){
-          const panel = document.getElementById('auth-panel-verify'), gate = document.getElementById('auth-gate');
-          if (!panel || !panel.classList.contains('active') || (gate && gate.classList.contains('auth-verify-entry'))) return;
-          try {
-            if (!navigator.clipboard || !navigator.clipboard.readText) return;
-            const st = navigator.permissions ? await navigator.permissions.query({ name: 'clipboard-read' }) : null;
-            if (!st || st.state !== 'granted') { authSugShow(''); return; }
-            const m = String(await navigator.clipboard.readText() || '').match(/\b\d{6}\b/);
-            authSugShow(m ? m[0] : '');
-          } catch (e) {
-            // Right after coming back the phone may not allow reading yet: try again a moment later
-            if ((tries || 0) < 3) setTimeout(() => authSugRefresh((tries || 0) + 1), 350); else authSugShow('');
-          }
-        }
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { authSugBack = true; authSugRefresh(); } });
-        // The suggestion only shows once there is a code to show. The phone has to allow reading what you copy first, and it
-        // can only ask after a tap, so the first tap on the code page (a box, anywhere) asks once.
-        let authSugAsked = false;
-        document.addEventListener('pointerdown', async (e) => {
-          if (authSugAsked) return;
-          const panel = document.getElementById('auth-panel-verify');
-          if (!panel || !panel.classList.contains('active')) return;
-          if (!e.target.closest('#auth-panel-verify')) return;
-          authSugAsked = true;
-          try {
-            if (navigator.permissions) { const st = await navigator.permissions.query({ name: 'clipboard-read' }); if (st.state !== 'prompt') { authSugRefresh(); return; } }
-            const txt = await navigator.clipboard.readText();
-            const m = String(txt || '').match(/\b\d{6}\b/);
-            authSugShow(m ? m[0] : '');
-          } catch (err) {}
-        }, true);
-        window.addEventListener('focus', () => authSugRefresh());
-        function authOtpInput(e){
-          const was = e.target.value, v = authOtpClean(was);
-          if (was !== v) e.target.value = v;
-          authOtpPaint();
-          const err = document.getElementById('auth-verify-error'); if (err && v) err.classList.remove('show');
-          if (v.length === 6) setTimeout(authKeypadDone, 150);
-        }
-        function authOtpKeydown(e){
-          if (e.key === 'Enter' || e.key === 'Go') {
-            e.preventDefault();
-            const form = e.target.closest('form');
-            if (form) { if (form.requestSubmit) form.requestSubmit(); else authSubmitVerify(e); }
-          }
-        }
-        function authOtpPaste(e){
-          const raw = (e.clipboardData || window.clipboardData).getData('text');
-          if (!/[0-9]/.test(raw)) return;
-          e.preventDefault();
-          authOtpFill(raw);
-        }
         let appConfirmModalAction = null; 
         function openAppConfirmModal(title, message, confirmLabel, action, iconType, cancelLabel){
           appConfirmModalAction = typeof action === 'function' ? action : null;
@@ -2915,85 +2455,6 @@ let userPoints = 0;
           closeDeleteAccountSheet();
           authDeleteAccountNow();
         }
-        // closeDeleteAccountSheet lives in profile.js (the pull-up sheet). An older copy here used to replace it, so the
-        // sheet could never close: dragging it down left it stuck at the bottom of the screen.
-        async function authSubmitLogin(e){
-          if (e) e.preventDefault();
-          const email = document.getElementById('auth-li-email').value.trim();
-          const err = document.getElementById('auth-login-error');
-
-          if (!email) { err.textContent = 'Enter your email to continue.'; err.classList.add('show'); stitchShake(document.getElementById('auth-li-email')); return; }
-          if (!isValidEmail(email)) { err.textContent = 'Enter a valid email address (e.g. name@example.com).'; err.classList.add('show'); stitchShake(document.getElementById('auth-li-email')); return; }
-
-          const sb = getSupabaseClient();
-          if (!sb) { err.textContent = 'Sign-in backend is not configured yet.'; err.classList.add('show'); return; }
-          err.classList.remove('show');
-          // No password: authShowVerify (below) sends the one-time email code itself (see
-          // authSendOtp), and the code is the entire authentication
-          authShowVerify(email);
-        }
-        let authSubmittingVerify = false;
-        async function authSubmitVerify(e){
-          if (e) e.preventDefault();
-          const gateV = document.getElementById('auth-gate');
-          if (gateV && gateV.classList.contains('auth-verify-entry')) { authVerifySendCode(); return; }
-          if (authSubmittingVerify) return;
-          const entered = authOtpClean((document.getElementById('auth-otp') || {}).value);
-          const err = document.getElementById('auth-verify-error');
-          if (entered.length < 6) {
-            err.textContent = 'Enter the full 6-digit code.';
-            err.classList.add('show');
-            return;
-          }
-          const sb = getSupabaseClient();
-          if (!sb) { err.textContent = 'Sign-in backend is not configured yet.'; err.classList.add('show'); return; }
-          // Only the code of the newest tap may verify
-          if (authOtpSending) { try { await authOtpSending; } catch (e) {} if (authSubmittingVerify) return; }
-          if (!authOtpReady) {
-            authOtpSet('');
-            authOtpNote(authOtpDueAt ? authOtpWaitText() : 'That code no longer works. Tap Resend code to get a new one.', '#b45309');
-            authOtpShake(); const first = document.getElementById('auth-otp'); if (first) first.focus();
-            return;
-          }
-          err.classList.remove('show'); err.style.color = '';
-          authSubmittingVerify = true;
-          // No full-screen "Verifying" cover here anymore. Stay on the same panel with the code
-          // boxes disabled and an inline "Verifying..." on the button.
-          { const el = document.getElementById('auth-otp'); if (el) el.disabled = true; }
-          const verifyBtn = document.querySelector('#auth-panel-verify .auth-cta');
-          const verifyBtnOriginalText = verifyBtn ? verifyBtn.textContent : '';
-          if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.style.opacity = '0.6'; verifyBtn.textContent = 'Verifying...'; }
-          try {
-            let error;
-            ({ error } = await sb.auth.verifyOtp({
-              email: authPendingEmail,
-              token: entered,
-              type: 'email'
-            }));
-            if (error) {
-              console.error('OTP verify error:', error);
-              err.textContent = /expired|invalid/i.test(error.message || '') ? 'That code is wrong or no longer works. Use the one in the newest email.' : (error.message && error.message !== '{}') ? error.message : 'That code is incorrect or expired.';
-              err.classList.add('show');
-              authOtpShake();
-              return;
-            }
-            authMarkDeviceTrusted(authPendingEmail);
-            try { showAuthTransitionLoading('', '', true); } catch (e) {}   // code accepted: the skeleton from here on
-            // A code was just accepted for this email -- check whether it already has a Stittch profile
-            let needsProfileSetup = await authCheckNeedsProfileSetup();
-            if (needsProfileSetup === null) {
-              await authAbortUnverifiedSignIn();
-            } else if (needsProfileSetup) {
-              authShowCompleteProfile();
-            } else {
-              await authEnterApp();
-            }
-          } finally {
-            authSubmittingVerify = false;
-            { const el = document.getElementById('auth-otp'); if (el) el.disabled = false; }
-            if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.style.opacity = ''; verifyBtn.textContent = verifyBtnOriginalText || 'Verify & Continue'; }
-          }
-        }
         // Decides whether the signed-in account still has to go through sign-up/onboarding
         async function authCheckNeedsProfileSetup(){
           const sb = getSupabaseClient();
@@ -3410,8 +2871,26 @@ let userPoints = 0;
             return true;
           } catch (e) { return false; }
         }
+        // Google refuses to sign anyone in inside another app's built-in browser (Instagram, TikTok, Facebook and so on).
+        // On Android the page is opened again in Chrome by itself; on iPhone the person is told how to do it.
+        function authInsideOtherApp(){
+          const ua = navigator.userAgent || '';
+          return /FBAN|FBAV|FB_IAB|Instagram|musical_ly|BytedanceWebview|TikTok|Snapchat|LinkedInApp|Twitter|Pinterest|MicroMessenger|Line\/|; wv\)/i.test(ua) ||
+            (/iPhone|iPad|iPod/.test(ua) && /AppleWebKit/.test(ua) && !/Safari\//.test(ua) && !(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)));
+        }
+        function authLeaveOtherApp(){
+          const url = location.origin + location.pathname + location.search;
+          if (/Android/i.test(navigator.userAgent)) {
+            window.location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.android.chrome;end';
+          }
+          setTimeout(() => {
+            if (document.hidden) return;
+            openAppAlertModal('Google does not allow sign-in inside this app. Tap the three dots at the top and choose "Open in browser", or type stittch.com in Chrome or Safari.', 'Open Stittch in your browser');
+          }, 1200);
+        }
         async function authContinueWithGoogle(){
           if (document.querySelector('#auth-gate .auth-google-cta.is-loading')) return;
+          if (authInsideOtherApp()) { authLeaveOtherApp(); return; }
           authSetGoogleLoading(true);
           authSigningMark(true);
           try {
@@ -3665,14 +3144,7 @@ let userPoints = 0;
           // A sign-up that was left before its last step never becomes an account
           if (window.__stitchFreshOAuthReturn !== true) { try { await authDiscardStalePendingOnboarding(); } catch (e) {} }
           try { await restoreSessionIfSignedIn(); } catch(e) { console.error(e); }
-          // Page was reloaded while sitting on the verify-your-email screen: put them back there.
-          try {
-            const pendingVerifyEmail = sessionStorage.getItem(AUTH_PENDING_VERIFY_KEY);
-            const gateEl = document.getElementById('auth-gate');
-            if (pendingVerifyEmail && gateEl && !gateEl.classList.contains('auth-hidden') && !authIsVerifyScreenActive()) {
-              authShowVerify(pendingVerifyEmail, true);
-            }
-          } catch (e) {}
+          authForgetPendingVerify();   // left over from when Stittch had email codes
           await Promise.all([
             loadProgress().catch(e => console.error(e)),
             loadUserNotes().catch(e => console.error(e)),
@@ -3689,83 +3161,6 @@ let userPoints = 0;
 
 /* Login (phone): when the on-screen keyboard opens on the email step, slide the title, email box and Continue
    up just enough to stay visible. The back arrow is position:fixed and follows the visible top, so it stays put. */
-(function authKeyboardLift(){
-  const vv = window.visualViewport;
-  const gate = document.getElementById('auth-gate');
-  if (!gate) return;
-  let shift = 0;
-  // The app turns on navigator.virtualKeyboard.overlaysContent, so the page does not resize when the keyboard
-  // opens. Use whichever of the two reports the keyboard.
-  function kbHeight(){
-    let h = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-    const k = navigator.virtualKeyboard;
-    if (k && k.boundingRect) h = Math.max(h, Math.round(k.boundingRect.height || 0));
-    return h;
-  }
-  function emailBoxFocused(){
-    const a = document.activeElement;
-    return !!(a && (a.id === 'auth-m-entry-email' || a.id === 'auth-ve-email'));
-  }
-  function apply(){
-    const card = gate.querySelector('.auth-card');
-    if (!card) return;
-    document.documentElement.style.setProperty('--auth-vv-top', Math.max(0, vv ? vv.offsetTop : 0) + 'px');
-    const kb = kbHeight();
-    const eligible = window.innerWidth < 700 && emailBoxFocused() && kb > 120 &&
-      (gate.classList.contains('auth-email-mode') || gate.classList.contains('auth-verify-entry')) &&
-      !gate.classList.contains('auth-hidden');
-    let next = 0;
-    if (eligible) {
-      const cta = gate.querySelector('.auth-m-entry-go') || gate.querySelector('.auth-ve-send');
-      const top = gate.querySelector('.auth-m-entry-hint') || gate.querySelector('.auth-ve-welcome');
-      const back = gate.querySelector('.auth-back');
-      if (cta && top && cta.offsetParent !== null) {
-        const visTop = vv ? vv.offsetTop : 0;
-        const visH = window.innerHeight - kb - visTop;
-        const bottom = cta.getBoundingClientRect().bottom + shift;
-        const need = Math.max(0, bottom - (visTop + visH - 16));   // Continue pill fully above the keyboard
-        // title line sits level with the back arrow
-        const line = top.querySelector('b') || top;
-        const lr = line.getBoundingClientRect(), br = back ? back.getBoundingClientRect() : null;
-        const level = br ? Math.max(0, (lr.top + lr.height / 2 + shift) - (br.top + br.height / 2)) : 0;
-        next = Math.round(Math.max(need, level));
-      }
-    }
-    if (next !== shift) {
-      shift = next;
-      card.style.transform = shift ? 'translateY(' + (-shift) + 'px)' : '';
-    }
-  }
-  // Keyboard gone (hide button, back gesture, tap away): drop straight back to the normal place, no easing
-  function dropNow(){
-    const card = gate.querySelector('.auth-card');
-    shift = 0;
-    if (!card) return;
-    card.style.transition = 'none';
-    card.style.transform = '';
-    gate.scrollTop = 0;
-    try { window.scrollTo(0, 0); } catch (e) {}
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ card.style.transition = ''; }); });
-  }
-  let wasOpen = false;
-  function watch(){
-    const kb = kbHeight();
-    if (kb > 120) { wasOpen = true; apply(); return; }
-    if (wasOpen && kb < 60) {
-      wasOpen = false;
-      const a = document.activeElement;
-      if (emailBoxFocused()) { try { a.blur(); } catch (e) {} }
-      dropNow();
-    }
-  }
-  if (vv) { vv.addEventListener('resize', function(){ apply(); watch(); }); vv.addEventListener('scroll', apply); }
-  if (navigator.virtualKeyboard) navigator.virtualKeyboard.addEventListener('geometrychange', function(){ apply(); watch(); });
-  gate.addEventListener('focusin', function(){ [60, 200, 400, 650].forEach(function(ms){ setTimeout(apply, ms); }); });
-  gate.addEventListener('focusout', function(){ setTimeout(function(){ if (!emailBoxFocused()) { wasOpen = false; dropNow(); } }, 30); });
-  // some phones report nothing when the keyboard is hidden with its own button: poll while the box is focused
-  setInterval(function(){ if (emailBoxFocused() || shift) { watch(); if (shift && !emailBoxFocused()) dropNow(); } }, 100);
-  new MutationObserver(apply).observe(gate, { attributes: true, attributeFilter: ['class'] });
-})();
 
 /* Email page (phone): the page cannot be swiped or scrolled by hand, it only moves up/down by itself with the keyboard */
 (function authEmailNoSwipe(){
