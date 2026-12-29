@@ -1191,6 +1191,7 @@
           const input = document.getElementById('story-reply-input');
           if (!input) return;
           const active = document.activeElement === input || input.value.trim().length > 0 || (typeof storyVoiceListening !== 'undefined' && storyVoiceListening);
+          const bar = document.getElementById('story-reply-bar'); if (bar) bar.classList.toggle('typing', !!active);   // the box takes the room of the hidden buttons
           const set = (id, v) => { const e = document.getElementById(id); if (e) e.style.display = v; };
           set('story-rail', active ? 'none' : 'flex');
           set('story-send-btn', 'flex');
@@ -4135,44 +4136,72 @@
         const FEED_AUTO_REFRESH_AFTER_MS = 10 * 60 * 1000;
         let feedLastActiveAt = Date.now();
         let feedAutoRefreshing = false;
+        // A phone needs a moment to reconnect after waking up: wait for the network, but not for ever
+        async function backOnline(maxMs){
+          const until = Date.now() + maxMs;
+          while (true) {
+            try { if (await pingReachable()) return true; } catch (e) {}
+            if (Date.now() > until) return false;
+            await new Promise(r => setTimeout(r, 700));
+          }
+        }
         async function feedAutoRefreshIfStale(){
           if (feedAutoRefreshing || homeFeedRefreshing) return;
-          if (!document.getElementById('screen')) return;   // the app isn't open yet (sign-in screens): nothing to refresh
+          const shell = document.getElementById('app-shell');
+          if (!document.getElementById('screen') || !window.__stitchInApp || (shell && shell.classList.contains('boot-locked'))) return;   // the app isn't open yet: nothing to refresh
           feedAutoRefreshing = true;
+          const tab = currentTab;
           try {
             const ov = document.getElementById('overlay');
             const pageOpen = ov && !ov.classList.contains('hidden') && ov.innerHTML.trim() !== '';
-            const onFeed = typeof currentTab !== 'undefined' && currentTab === 0 && !pageOpen;
-            if (onFeed) {
+            if (tab === 0 && !pageOpen) {
               scrollPageToTop();
-              await startHomeFeedRefresh();
-              setTimeout(() => {
-                try { const sc = document.getElementById('screen'); if (sc && currentTab === 0) sc.scrollTop = 0; } catch (e) {}
-              }, 220);
+              setFeedPull(true);
+              if (await backOnline(6000)) {
+                loadRemoteGlimpses().catch(() => {});
+                await startHomeFeedRefresh();
+                setTimeout(() => {
+                  try { const sc = document.getElementById('screen'); if (sc && currentTab === 0) sc.scrollTop = 0; } catch (e) {}
+                }, 220);
+              } else setFeedPull(false);   // no network: what was there stays
             } else {
-              // Somewhere else (another tab, or a page on top of the feed): don't disturb it, just have fresh posts ready for when the feed is shown
-              resetFeedShuffle();
-              await loadRemotePosts();
-              await loadPostInteractions();
+              // Another tab, or a page on top: it is not disturbed, fresh posts are just ready for when the feed is shown
+              if (await backOnline(6000)) {
+                resetFeedShuffle();
+                await Promise.all([loadRemotePosts(), loadRemoteGlimpses()]);
+                await loadPostInteractions();
+              }
             }
-          } catch (e) {  }
+          } catch (e) { setFeedPull(false); }
           feedAutoRefreshing = false;
         }
+        // Back after a while, wherever the person was: they land on the feed and it pulls to refresh there.
+        // index.html calls this, and only when nothing would be lost (no call, upload, quiz or unsent words).
+        async function stitchBackToFeed(){
+          for (let i = 0; feedAutoRefreshing && i < 100; i++) await new Promise(r => setTimeout(r, 100));
+          const ov = document.getElementById('overlay');
+          const pageOpen = ov && !ov.classList.contains('hidden') && ov.innerHTML.trim() !== '';
+          if (currentTab === 0 && !pageOpen) return;   // already there: it has refreshed by itself
+          switchTab(0);
+          if (currentTab === 0) await feedAutoRefreshIfStale();
+        }
         // Called whenever the person is back (app shown again) or touches the screen
-        function feedCheckStale(){
+        function feedCheckStale(ev){
           if (document.hidden) return;
           if (Date.now() - feedLastActiveAt < FEED_AUTO_REFRESH_AFTER_MS) return;
+          const ov = document.getElementById('overlay'), away = ev && ev.type !== 'touch';
           feedLastActiveAt = Date.now();
+          if (away && (currentTab !== 0 || (ov && !ov.classList.contains('hidden') && ov.innerHTML.trim() !== ''))) return;   // stitchBackToFeed does it
           feedAutoRefreshIfStale();
         }
         (function(){
           let lastMark = 0;
           const mark = () => { const n = Date.now(); if (n - lastMark > 1000) { lastMark = n; feedLastActiveAt = n; } };
           // A touch after a long gap triggers the refresh first, then counts as activity
-          ['touchstart', 'pointerdown', 'keydown', 'wheel'].forEach(ev => document.addEventListener(ev, () => { feedCheckStale(); mark(); }, { capture: true, passive: true }));
+          ['touchstart', 'pointerdown', 'keydown', 'wheel'].forEach(ev => document.addEventListener(ev, () => { feedCheckStale({ type: 'touch' }); mark(); }, { capture: true, passive: true }));
           document.addEventListener('scroll', mark, { capture: true, passive: true });
           // Installed apps can wake up without a visibilitychange, so listen to every "I'm back" signal
-          document.addEventListener('visibilitychange', () => { if (!document.hidden) feedCheckStale(); });
+          document.addEventListener('visibilitychange', () => { if (!document.hidden) feedCheckStale({ type: 'back' }); });
           window.addEventListener('pageshow', feedCheckStale);
           window.addEventListener('focus', feedCheckStale);
           document.addEventListener('resume', feedCheckStale);

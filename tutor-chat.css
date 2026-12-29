@@ -767,3 +767,7 @@ body.dark-mode .cv-mention.mine{color:#0f6fd1!important}
 #convo-forme-btn{position:absolute;right:16px;bottom:60px;z-index:5;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#1e90ff;border:0;padding:0}
 #convo-forme-btn b{position:absolute;top:-5px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#1e90ff;color:#fff;font:600 10.5px/17px Inter,sans-serif;text-align:center}#convo-forme-btn b:empty{display:none}
 html body.dark-mode #convo-forme-btn{color:#5cb0ff}
+
+/* Header icons are all drawn about the same size: the share icon and the settings gear were bigger than the rest */
+html body .opp-top button[aria-label="Share"] svg{width:20px!important;height:20px!important}
+html body .ph-gear-panel svg{width:20px!important;height:20px!important}

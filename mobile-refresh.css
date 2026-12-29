@@ -223,6 +223,8 @@ body.mr.mr.mr:has(:is(#story-viewer-screen,#my-glimpse-viewer-screen,#glimpse-me
 body.mr.mr.mr .gv-root,body.mr.mr.mr .gv-root *{font-family:var(--mn)!important}
 body.mr.mr.mr .gv-root .gv-name{font-size:15.5px!important;font-weight:600!important}
 body.mr.mr.mr #story-reply-bar{padding:0 132px calc(26px + env(safe-area-inset-bottom,0px)) 16px!important}
+body.mr.mr.mr #story-reply-bar.typing{padding-right:60px!important}
+body.mr.mr.mr:has(#story-reply-bar.typing) #story-rail{display:none!important}
 body.mr.mr.mr #story-reply-bar .gv-reply{background:rgba(0,0,0,.18)!important;border:1.3px solid rgba(255,255,255,.7)!important;border-radius:16px!important;min-height:50px}
 body.mr.mr.mr #story-reply-bar .gv-reply textarea{color:#fff!important}body.mr.mr.mr #story-reply-bar .gv-reply textarea::placeholder{color:rgba(255,255,255,.9)!important}
 body.mr.mr.mr #story-reply-bar .gv-sendcirc{position:absolute!important;right:10px;bottom:calc(29px + env(safe-area-inset-bottom,0px));width:40px!important;height:44px!important;background:none!important;color:#fff!important;box-shadow:none!important}

@@ -516,7 +516,7 @@
     <script>
       (function(){
         var h = document.documentElement.classList, cover = !h.contains('no-splash') || h.contains('app-boot');
-        var files = ['styles.css?v=20261229b1', 'mobile-refresh.css?v=20261229k1', 'desktop-refresh.css?v=20261229b1', 'tutor-chat.css?v=20261229t1'], left = files.length;
+        var files = ['styles.css?v=20261229w1', 'mobile-refresh.css?v=20261229w1', 'desktop-refresh.css?v=20261229b1', 'tutor-chat.css?v=20261229x1'], left = files.length;
         window.__stitchCssOne = function(l){
           if (l.__in) return; l.__in = 1; l.media = 'all';
           if (!--left) { window.__stitchCssReady = 1; try { window.dispatchEvent(new Event('stitch-css')); } catch (e) {} }
@@ -555,7 +555,7 @@
         document.addEventListener('DOMContentLoaded', function(){ js = true; go(); });
       })();
     </script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261229b1"><link rel="stylesheet" href="mobile-refresh.css?v=20261229k1"><link rel="stylesheet" href="desktop-refresh.css?v=20261229b1"><link rel="stylesheet" href="tutor-chat.css?v=20261229t1"></noscript>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261229w1"><link rel="stylesheet" href="mobile-refresh.css?v=20261229w1"><link rel="stylesheet" href="desktop-refresh.css?v=20261229b1"><link rel="stylesheet" href="tutor-chat.css?v=20261229x1"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -1528,9 +1528,9 @@
     <script src="analytics.js?v=20261228k1"></script>
     <!-- Safety net: the app's main blue, in case core.js has not loaded yet (other files use it straight away) -->
     <script>window.NAVY = window.NAVY || '#1e90ff';</script>
-    <script src="core.js?v=20261229r1"></script>
-    <script src="feed.js?v=20261229h1"></script>
-    <script src="chat.js?v=20261229t1"></script>
+    <script src="core.js?v=20261229x1"></script>
+    <script src="feed.js?v=20261229w1"></script>
+    <script src="chat.js?v=20261229x1"></script>
     <script src="study.js?v=20261229s1"></script>
     <script src="courses.js?v=20261228t1"></script>
     <script src="quizzesAndGames.js?v=20261228t1"></script>
@@ -1549,12 +1549,13 @@
 <script src="desktop-refresh.js?v=20261229q1"></script>
 <script src="tutor-chat.js?v=20261229u1"></script>
     <script src="collab-home.js?v=20261228s1"></script>
-<!-- Back after a while: when the app was left (not closed) for 10 minutes or more, it does not just reappear with the old
-     content. The skeleton covers it at once and the app opens again from the start with fresh content.
+<!-- Back after a while: when the app was left (not closed) for 10 minutes or more, they land on the feed, which pulls down with a
+     ring while fresh content loads (stitchBackToFeed in feed.js). Only when a newer version of Stittch was found on an earlier
+     return does the app open again from the start, with the skeleton, so nobody stays on old files.
      It stays as it is when that would lose something: a call, a recording, an upload, a quiz, or words not sent yet. -->
 <script>
 (function(){
-  var AWAY_MS = 10 * 60 * 1000, awayAt = 0, busyAtLeave = false, pickerAt = 0, tapAt = 0, running = false, typed = [];
+  var AWAY_MS = 10 * 60 * 1000, awayAt = 0, busyAtLeave = false, pickerAt = 0, tapAt = 0, running = false, typed = [], newer = false;
   function el(id){ return document.getElementById(id); }
   function seen(e){ return !!e && e.isConnected && e.getClientRects().length > 0; }
   function val(e){ return e.isContentEditable ? (e.textContent || '') : (e.value || ''); }
@@ -1607,11 +1608,28 @@
   }
   function uncover(){ var c = el('app-idle'); running = false; if (!c) return; c.style.transition = 'opacity .22s ease'; c.style.opacity = '0'; setTimeout(function(){ c.remove(); }, 240); }
 
+  // Has a newer version been put online? Compares the file versions of this page with the ones online
+  function vers(html){ return (html.match(/[\w-]+\.(?:js|css)\?v=\w+/g) || []).filter(function(x, i, l){ return l.indexOf(x) === i; }).sort().join(); }
+  var mine = [].map.call(document.querySelectorAll('script[src],link[href]'), function(e){ return e.getAttribute('src') || e.getAttribute('href'); }).join(' ');
+  function lookForNewer(){
+    fetch('/?fresh=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+      var now = vers(t); if (!now) return;
+      newer = now.split(',').some(function(f){ return mine.indexOf(f) === -1 && mine.indexOf(f.split('?')[0]) !== -1; });
+    }).catch(function(){});
+  }
+
   function back(){
     if (document.hidden || running) return;
     var gone = awayAt ? Date.now() - awayAt : 0; awayAt = 0;
-    if (gone < AWAY_MS || !window.__stitchInApp || busyAtLeave) return;
+    if (gone < AWAY_MS || !window.__stitchInApp) return;
+    if (!newer) setTimeout(lookForNewer, 5000);
+    if (busyAtLeave) return;
     try { if (busy()) return; } catch (e) { return; }
+    if (!newer) {
+      // A tapped notification needs a moment to arrive, and it wins: then the person goes to what was tapped
+      setTimeout(function(){ if (Date.now() - tapAt < 4000 || document.hidden) return; try { if (!busy()) stitchBackToFeed(); } catch (e) {} }, 350);
+      return;
+    }
     if (Date.now() - tapAt < 4000) return;   // opened from a notification: go to what was tapped
     running = true;
     var start = Date.now(); cover();
