@@ -11596,6 +11596,12 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           .cvm-note{background:#eaf4fe;color:#0f3c70;font-size:13.5px;line-height:1.5;padding:12px 14px;margin:14px 0 18px}.cvm-note.bad{background:#fdecef;color:#8f1d36}
           .cvm .op-prow b,.cvm .op-prow small{white-space:normal}.cvm .op-prow svg{color:#1e90ff;flex:none}.cvm .mb-4 .auth-intent-row{padding:6px 0 0}
           body.dark-mode .cvm-why,body.dark-mode .cvm-file{color:#e6e6e6}body.dark-mode .cvm-need{color:#f0c36b}
+          .cvm-web{font-size:13px;color:#5b6b80;margin-top:8px}.cvm-only{font-size:13px;line-height:1.5;color:#5b6b80;margin:-6px auto 18px;text-wrap:balance}body.dark-mode :is(.cvm-web,.cvm-only){color:#a9afb8}
+          .cvm-first{font-size:13px;line-height:1.45;color:#5b6b80;margin-bottom:5px}.cvm-first b{color:#1e90ff;font-weight:600;margin-right:3px}body.dark-mode .cvm-first{color:#a9afb8}body.dark-mode .cvm-first b{color:#fff}
+          .cvm-pro{max-width:360px;margin:26px auto 8px;text-align:center}.cvm-pro h3{font:400 19px/1.35 Gendy,Montserrat,sans-serif;color:#0f172a;margin:12px 0 0}.cvm-pro ul{list-style:none;padding:0;margin:12px auto 20px;display:inline-block;text-align:left}.cvm-pro li{display:flex;gap:9px;font-size:14px;line-height:1.5;color:#334155;padding:4px 0}.cvm-pro li svg{flex:none;width:18px;height:18px;margin-top:2px;color:#1e90ff}.cvm-pro .op-sub{font-size:13px;margin-top:10px}
+          html body #overlay .cvm-pro .who .tus-i.tus-i{display:block;height:132px!important;width:auto!important;max-width:none!important;margin:0 auto;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+          body.dark-mode .cvm-pro h3{color:#fff}body.dark-mode .cvm-pro li{color:#d5d8dd}body.dark-mode .cvm-pro li svg{color:#fff}
+          @media(min-width:1100px){body #overlay .cvm-pro .op-btn:not(#_):not(#__):not(#___){width:100%!important}}
           @media(prefers-reduced-motion:reduce){.cvm-ln{animation:none}}
           /* What people type: light and even in every box, never bold or pure black */
           html body #overlay .cvm :is(input:not([type=file]),textarea):not(#_):not(#__){font:400 15px/1.5 Inter,system-ui,sans-serif!important;color:#475467!important;-webkit-text-fill-color:#475467;padding:13px 15px!important;-webkit-font-smoothing:antialiased}
@@ -11645,10 +11651,10 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           eye: '<path d="M2.800 12S6 5.800 12 5.800 21.200 12 21.200 12 18 18.200 12 18.200 2.800 12 2.800 12z"/><circle cx="12" cy="12" r="2.800"/>', bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10.300 10.800v5M13.700 10.800v5"/>',
           save: '<path d="m18 20-6-3.600L6 20V5.500A1.500 1.500 0 0 1 7.500 4h9A1.500 1.500 0 0 1 18 5.500z"/>', sent: '<path fill="currentColor" stroke-width="1.300" stroke-linejoin="round" stroke-linecap="round" d="M2.900 20.600V14.200L14.400 12 2.900 9.800V3.400L21.200 12z"/>' };
         const CVM_HELP = {
-          start: ['How it works', 'Add your CV and answer a few questions. Festus finds the posts that fit you, then applies for you or gets each one ready for you to approve.'],
+          start: ['How it works', 'Add your CV and say what you want. Festus shows you the 3 posts that fit you best, free. With Stittch Pro he shows you all of them, says which one to go for first, and applies for you to posts that take applications inside Stittch.'],
           want: ['What you want', 'Festus only looks at the kinds of posts you choose here.'], about: ['About you', 'These go on your applications so the poster can reach you. Only posters you apply to see them.'],
           study: ['Studies and experience', 'Posts on Stittch ask these same questions. Answer once and you will not type them again.'], docs: ['Your documents', 'If a post asks for something you have not added, Festus leaves it and tells you what is missing.'],
-          auto: ['Auto apply', 'You can turn this off or change it at any time from your matches.'] };
+          auto: ['Auto apply', 'Festus only applies to posts that take applications inside Stittch. He never applies on other websites. You can follow each application under Applied, and turn this off or change it at any time from your matches.'] };
         function cvmHelp(k){ openAppAlertModal(CVM_HELP[k][1], CVM_HELP[k][0]); }
         function cvmIcons(){
           const on = currentOverlayKind === 'careerMatches';
@@ -11698,7 +11704,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         const cvmFileIn = '<input id="cvm-in" type="file" accept=".pdf,.docx" class="hidden" onchange="cvmPick(event)">';
         // state: '' (add), read, find
         function cvmTopHTML(state){
-          const T = { '': ['Let your CV find the job', cvmPro() ? 'Festus reads it, finds what fits you and can apply for you. You choose if it asks you first.' : 'Festus reads it and shows you the posts that fit you best.'], read: ['Reading your CV', 'This takes a few seconds.'], find: ['Finding what fits you', 'Checking every open post against your CV.'] }[state];
+          const T = { '': ['Let your CV find the job', cvmPro() ? 'Festus reads it, finds what fits you and can apply for you to posts that take applications in Stittch.' : 'Festus reads it and shows you the ' + CVM_FREE_MATCHES + ' posts that fit you best.'], read: ['Reading your CV', 'This takes a few seconds.'], find: ['Finding what fits you', 'Checking every open post against your CV.'] }[state];
           const btn = state ? '' : `<button class="op-btn" onclick="document.getElementById('cvm-in').click()">Add your CV</button>`, small = state ? '<div class="op-sub"></div>' : '<div class="op-sub">PDF or Word. You can delete it any time.</div>';
           const h = `<h2 class="pa-h2">${T[0]}</h2><div class="op-body">${T[1]}</div>`;
           if (state) { setTimeout(cvmReadGo, 0); return `<div class="cvm-top sH" role="status">${h}<div class="cvm-rd">${cvmReadSVG(state)}</div></div>`; }
@@ -11818,9 +11824,33 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         async function cvmDocAdd(ev, id){ const pr = handleCareerBotDoc(ev, id); setTimeout(() => cvmView === 'docs' && currentOverlayKind === 'careerStart' && cvmShow('docs', false), 0); await pr; if (currentOverlayKind === 'careerStart' && cvmView === 'docs') cvmShow('docs', false); else if (currentOverlayKind === 'careerMatches') { rerenderCareerMatches(true); } }
         function cvmDocDel(id, i){ removeCareerBotDoc(id, i); cvmShow('docs', false); }
         const cvmPref = (k) => careerBotPrefs()[k];
+        // The plans page, coming back to the matches afterwards
+        function cvmPlans(){ openPayments('buy'); if (cvmP() && cvmP().cvmDone) overlayReturnTo = 'careerMatches'; }
+        const cvmDaysLeft = (j) => { const d = Date.parse(j.deadlineDate); return isNaN(d) ? null : Math.max(0, Math.ceil((d - Date.now()) / 864e5)); };
+        // Pro: the one to go for first. How well it fits counts most, then how soon it closes. Nothing that is already sent, and nothing weak.
+        function cvmFirst(ms){
+          let best = null, top = 0;
+          ms.forEach(m => { if (isJobApplied(m.job) || m.score < 60) return; const d = cvmDaysLeft(m.job), v = m.score + (d === null ? 0 : d <= 3 ? 12 : d <= 7 ? 8 : d <= 14 ? 4 : 0); if (v > top) { top = v; best = m; } });
+          return best;
+        }
+        function cvmFirstWhy(m, ms){
+          const d = cvmDaysLeft(m.job), most = ms.every(x => x === m || isJobApplied(x.job) || x.score <= m.score), soon = d === null || d > 14 ? '' : d === 0 ? 'closes today' : 'closes in ' + d + (d === 1 ? ' day' : ' days');
+          return (most ? 'It fits you best' + (soon ? ' and ' + soon : '') : 'It fits you well' + (soon ? ' and ' + soon : '')) + '.';
+        }
+        // Auto apply only sends applications inside Stittch. A post that opens another website is always applied to by the person, there.
+        const cvmHere = (j) => !(j.applyMethod === 'website' && j.website);
+        // Free: what Pro adds, under the free matches
+        function cvmProHTML(more, n){
+          const here = cvmMs().filter(m => cvmHere(m.job) && !isJobApplied(m.job)).length;
+          const li = (t) => `<li>${cvmTick}<span>${t}</span></li>`;
+          return `<div class="cvm-pro"><div class="who">${TUS.img('front')}</div><h3>Let me do the rest</h3>
+            <ul>${li(more > 0 ? `See the other ${more} ${more === 1 ? 'post that fits' : 'posts that fit'} you` : 'See every new post that fits you')}${li(n > 1 || more > 0 ? 'I tell you which one to go for first, and why' : 'I tell you which one to go for first')}${li('I apply for you to posts that take applications in Stittch')}</ul>
+            <div class="cvm-only">${here ? `${here === 1 ? '1 of your matches takes' : here + ' of your matches take'} applications in Stittch right now. For the others you apply on their website.` : 'Right now all your matches take applications on their own websites, so you apply to those yourself. I can apply for you when a business posts in Stittch directly.'}</div>
+            <button type="button" class="op-btn" onclick="cvmPlans()">Upgrade to Pro</button><div class="op-sub">From GH₵${PRO_PLANS.weekly.price} a week. Applying yourself stays free.</div></div>`;
+        }
         function cvmPrefSet(k, v){ careerBotPrefs(); cvmP().botPrefs[k] = v; cvmSave(); cvmShow(cvmView, false); }
         function cvmAutoToggle(){
-          if (!cvmPro()) { openAppConfirmModal('Get auto apply with Stittch Pro?', 'Festus gets each application ready for you, or sends it for you. Seeing your matches and applying yourself stays free.', 'See plans', () => openPayments('buy')); return; }
+          if (!cvmPro()) { openAppConfirmModal('Get auto apply with Stittch Pro?', 'Festus shows you every post that fits, tells you which one to go for first, and applies for you. Auto apply is only for posts that take applications inside Stittch, not other websites. Your ' + CVM_FREE_MATCHES + ' best matches and applying yourself stay free.', 'See plans', cvmPlans); return; }
           const p = cvmP();
           if (!p.autoApply && (Object.keys(cvmCheck('about')).length || Object.keys(cvmCheck('study')).length)) {   // new to Pro: it needs these first
             p.autoApply = true; cvmEditing = false; if (cvmView !== 'auto' || currentOverlayKind === 'careerMatches') { p.cvmDone = false; cvmStep('about'); return; }
@@ -11831,7 +11861,8 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         const cvmPills = (label, k, opts) => `<div class="mb-4">${cvmLab(label)}<div class="auth-intent-row">${opts.map(o => `<button type="button" aria-pressed="${cvmPref(k) === o[0]}" onclick="cvmPrefSet('${k}',${typeof o[0] === 'number' ? o[0] : `'${o[0]}'`})" class="filter-pill ${cvmPref(k) === o[0] ? 'on' : ''}"><span>${o[1]}</span></button>`).join('')}</div></div>`;
         function cvmAutoHTML(){
           const on = cvmOn(), m = cvmPref('mode'), rad = (v, b, s) => `<button type="button" role="radio" aria-checked="${m === v}" class="op-prow" onclick="cvmPrefSet('mode','${v}')"><span class="tx"><b>${b}</b><small>${s}</small></span><span class="cvm-rad${m === v ? ' on' : ''}"></span></button>`;
-          return `<div class="op-prow" style="padding-top:18px"><span class="tx"><b>Let Festus apply for me</b><small>${on ? 'On. You can turn it off any time.' : cvmPro() ? 'Off. You will see your matches and apply yourself.' : 'Part of Stittch Pro. Seeing your matches and applying yourself is free.'}</small></span>${careerSwitchHTML(on, 'cvmAutoToggle()')}</div>
+          return `<div class="op-prow" style="padding-top:18px"><span class="tx"><b>Let Festus apply for me</b><small>${on ? 'On. You can turn it off any time.' : cvmPro() ? 'Off. You will see your matches and apply yourself.' : 'Part of Stittch Pro. Your ' + CVM_FREE_MATCHES + ' best matches and applying yourself are free.'}</small></span>${careerSwitchHTML(on, 'cvmAutoToggle()')}</div>
+            <div class="cvm-note">Festus only applies to posts that take applications inside Stittch, and you can follow each one under Applied. If a post opens another website, you apply there yourself.</div>
             ${on ? `<div role="radiogroup" aria-label="How it applies">${rad('review', 'I approve each one', 'It gets the application ready. Nothing is sent until you say so.')}${rad('auto', 'Apply on its own', 'It sends when a post meets your choices below, then tells you.')}</div><div style="height:18px"></div>
               ${m === 'auto' ? cvmPills('Which matches?', 'minScore', [[75, 'Strong fits only'], [0, 'Every match']]) + cvmPills('Most in one day', 'dailyLimit', [[3, '3'], [5, '5'], [10, '10']]) : ''}
               ${cvmPills('How should it sound?', 'tone', [['professional', 'Professional'], ['friendly', 'Friendly'], ['concise', 'Short and direct']])}
@@ -12010,27 +12041,28 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         function cvmOpen(id){ const sc = document.querySelector('#overlay .overflow-y-auto'); cvmTop = sc ? sc.scrollTop : 0; overlayReturnTo = 'careerMatches'; openJobOrClassroom(id); }
         function cvmTabTo(t){ cvmTab = t; rerenderCareerMatches(); }
         const cvmDay = (t) => { const d = new Date(t), n = new Date(), y = new Date(n - 864e5); return d.toDateString() === n.toDateString() ? 'today' : d.toDateString() === y.toDateString() ? 'yesterday' : 'on ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); };
-        function cvmRowHTML(m){
-          const j = m.job, p = cvmP(), days = Math.max(0, Math.ceil((Date.parse(j.deadlineDate) - Date.now()) / 864e5)), app = isJobApplied(j), miss = app ? [] : careerBotMissingFor(j), rec = (p.botApplied || {})[j.id], wait = cvmWaiting().some(x => x.job.id === j.id);
+        function cvmRowHTML(m, first){
+          const j = m.job, p = cvmP(), days = Math.max(0, Math.ceil((Date.parse(j.deadlineDate) - Date.now()) / 864e5)), app = isJobApplied(j), miss = app || !cvmHere(j) ? [] : careerBotMissingFor(j), rec = (p.botApplied || {})[j.id], wait = cvmWaiting().some(x => x.job.id === j.id);
           const left = isNaN(days) ? '' : days ? days + (days === 1 ? ' day left' : ' days left') : 'Closes today';
           let act = '';
           if (app) act = `<span class="op-st grn">${escapeHtml((JOB_STATUS_META[(jobApplication(j) || {}).status] || {}).label || 'Applied')}</span>`;
           else if (miss.length && cvmOn()) { const raw = (j.requiredDocs || []).find(id => id !== 'resume' && !careerBotDocFor(id)), slot = String(raw).startsWith('custom:') ? (/recommend|refer/i.test(raw) ? 'reference' : /certif/i.test(raw) ? 'certificate' : 'otherDocument') : /Letter$/.test(raw) ? 'openLetter' : raw; act = `<input type="file" id="cvm-m-${j.id}" accept=".pdf,.doc,.docx" class="hidden" onchange="cvmDocAdd(event,'${slot}')"><button class="filter-pill" onclick="document.getElementById('cvm-m-${j.id}').click()">Add it</button>`; }
           else act = wait ? `<button class="filter-pill on" onclick="cvmOpenCheck('${j.id}')">Check and approve</button>` : `<button class="filter-pill" onclick="cvmOpen('${j.id}')">View and apply</button>`;
-          return `<div class="mr-job" data-job="${j.id}"><div class="tx"><div class="t"><button type="button" style="all:unset;cursor:pointer" onclick="cvmOpen('${j.id}')">${escapeHtml(j.title)}</button></div><div class="s">${escapeHtml([j.org || j.sub, String(j.location || '').replace(', Ghana', '')].filter(Boolean).join(', '))}</div>
-            ${m.reason ? `<div class="cvm-why">${cvmTick}<span>${m.score >= 75 ? '<b style="font-weight:600">Strong fit.</b> ' : ''}${escapeHtml(m.reason)}</span></div>` : ''}${miss.length && cvmOn() ? `<div class="cvm-need">Festus needs your ${escapeHtml(miss.join(' and ').toLowerCase())} to apply.</div>` : ''}
-            <div class="cvm-act"><div class="d${days < 7 && !app ? ' soon' : ''}">${app ? (rec ? (rec.by === 'auto' ? 'Festus applied ' : 'You approved it ') + cvmDay(rec.ts) + ', ' + rec.sent.length + (rec.sent.length > 1 ? ' documents' : ' document') : '') : left}</div>${act}</div></div>
+          return `<div class="mr-job" data-job="${j.id}"><div class="tx">${typeof first === 'string' ? `<div class="cvm-first"><b>Go for this first</b> ${escapeHtml(first)}</div>` : ''}<div class="t"><button type="button" style="all:unset;cursor:pointer" onclick="cvmOpen('${j.id}')">${escapeHtml(j.title)}</button></div><div class="s">${escapeHtml([j.org || j.sub, String(j.location || '').replace(', Ghana', '')].filter(Boolean).join(', '))}</div>
+            ${m.reason ? `<div class="cvm-why">${cvmTick}<span>${m.score >= 75 && cvmPro() ? '<b style="font-weight:600">Strong fit.</b> ' : ''}${escapeHtml(m.reason)}</span></div>` : ''}${miss.length && cvmOn() ? `<div class="cvm-need">Festus needs your ${escapeHtml(miss.join(' and ').toLowerCase())} to apply.</div>` : ''}
+            ${cvmHere(j) ? '' : '<div class="cvm-web">You apply on their website</div>'}<div class="cvm-act"><div class="d${days < 7 && !app ? ' soon' : ''}">${app ? (rec ? (rec.by === 'auto' ? 'Festus applied ' : 'You approved it ') + cvmDay(rec.ts) + ', ' + rec.sent.length + (rec.sent.length > 1 ? ' documents' : ' document') : '') : left}</div>${act}</div></div>
             <button type="button" onclick="toggleSaveJob('${j.id}')" data-save-job="${j.id}" aria-label="Save" class="like-tap save-tap opp-card-save${j.saved ? ' is-saved' : ''}">${Icon(j.saved ? 'bookmark' : 'bookmarkOutline', 'w-5 h-5')}</button></div>`;
         }
         function careerMatchesHTML(){
           setTimeout(cvDock, 0);
           const p = cvmP(), all = cvmMs(), ms = cvmPro() ? all : all.slice(0, CVM_FREE_MATCHES), more = all.length - ms.length, wt = cvmWaiting(), ap = cvmApplied(ms), list = cvmTab === 'wait' ? wt : cvmTab === 'done' ? ap : ms, on = cvmOn(), m = cvmPref('mode');
+          const one = cvmPro() && cvmTab === 'all' && ms.length > 1 ? cvmFirst(ms) : null, rows = one ? [one].concat(list.filter(x => x !== one)) : list;
           if (cvmTop) { const y = cvmTop; cvmTop = 0; requestAnimationFrame(() => { const sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = y; }); }
           const tab = (k, t, n) => `<button class="filter-pill career-tab-pill flex-shrink-0 ${cvmTab === k ? 'on' : ''}" aria-pressed="${cvmTab === k}" onclick="cvmTabTo('${k}')">${t}${n ? ' ' + n : ''}</button>`;
           const none = { all: 'No open post matches your CV right now. Look again when new ones are posted, or change what you want.', wait: on ? 'Nothing is waiting for you.' : 'Auto apply is off, so nothing is waiting.', done: 'You have not applied to a match yet.' }[cvmTab];
-          return cvmPage(`<div class="op-prow"><span class="tx"><b>Auto apply</b><small>${!on ? (cvmPro() ? 'Off. You apply yourself.' : 'Part of Stittch Pro. You apply yourself for free.') : m === 'auto' ? `Applies on its own, ${cvmPref('minScore') >= 75 ? 'strong fits only' : 'every match'}, up to ${cvmPref('dailyLimit')} a day` : 'On. You approve each one.'}</small></span>${careerSwitchHTML(on, 'cvmAutoToggle()')}</div>
+          return cvmPage(`<div class="op-prow"><span class="tx"><b>Auto apply</b><small>${!on ? (cvmPro() ? 'Off. You apply yourself.' : 'Part of Stittch Pro. Only for posts you can apply to in Stittch.') : m === 'auto' ? `Applies on its own, ${cvmPref('minScore') >= 75 ? 'strong fits only' : 'every match'}, up to ${cvmPref('dailyLimit')} a day` : 'On. You approve each one'}${on ? (all.some(x => cvmHere(x.job)) ? '. Only for posts you can apply to in Stittch.' : '. Your matches all apply on other websites right now, so there is nothing to send yet.') : ''}</small></span>${careerSwitchHTML(on, 'cvmAutoToggle()')}</div>
             ${cvmMsg ? `<div class="cvm-note" role="status">${cvmMsg}</div>` : ''}<div class="cvm-tabs">${tab('all', 'Matches', ms.length)}${tab('wait', 'Waiting for you', wt.length)}${tab('done', 'Applied', ap.length)}</div>
-            ${list.length ? list.map(cvmRowHTML).join('') : `<div class="op-empty">${none}</div>`}${cvmTab === 'all' && more > 0 ? `<div class="cvm-act" style="margin:16px 0 0"><div class="d" style="font-size:14px;color:#5b6b80">${more} more ${more === 1 ? 'post fits' : 'posts fit'} you</div><button class="filter-pill" onclick="openPayments('buy')">See all with Pro</button></div>` : ''}`);
+            ${rows.length ? rows.map(x => cvmRowHTML(x, x === one ? cvmFirstWhy(x, ms) : null)).join('') : `<div class="op-empty">${none}</div>`}${cvmTab === 'all' && !cvmPro() ? cvmProHTML(more, ms.length) : ''}`);
         }
         function cvmGo(v){ cvmEditing = true; cvmErr = {}; cvmShow(v); }
         function cvmHubHTML(){
