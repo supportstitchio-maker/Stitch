@@ -5599,7 +5599,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
 
         // Match with CV is switched off for now (kept in the code for when there are many opportunities). Set to true to bring it back.
-        const CAREER_MATCH_ENABLED = true;
+        const CAREER_MATCH_ENABLED = MATCH_ON;   // the switch is in study.js
         // ---- Intro pages + subscription plans for "Match with CV/Resume" ----
         const CAREER_PLANS = {
           daily:   { id: 'daily',   label: 'Daily',   price: 20,  unit: 'day',   months: 0, days: 1 },
@@ -11630,7 +11630,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         const cvmFindIc = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.500 9.200V5A1.500 1.500 0 0 0 17 3.500H6A1.500 1.500 0 0 0 4.500 5v14A1.500 1.500 0 0 0 6 20.500h4.600M8 7.800h7M8 11.300h3.200"/><circle cx="15" cy="15.300" r="3.700"/><path d="m17.800 18.100 2.700 2.700"/></svg>';
         function careerIconsHTML(){
           const on = jobsSub === 'saved';
-          return `<button type="button" id="career-cv-btn" onclick="openCareerStartForm()" aria-label="Match with CV" title="Match with CV">${cvmFindIc}</button>
+          return `${CAREER_MATCH_ENABLED ? `<button type="button" id="career-cv-btn" onclick="openCareerStartForm()" aria-label="Match with CV" title="Match with CV">${cvmFindIc}</button>` : ''}
             <button type="button" id="career-saved-btn" onclick="careerSavedTap()" aria-label="Saved" title="Saved" aria-pressed="${on}">${careerIc('<path d="m18 20-6-3.6L6 20V5.500a1.500 1.500 0 0 1 1.500-1.500h9a1.500 1.500 0 0 1 1.500 1.500z"/>', on)}</button>
             <button type="button" id="career-post-btn" onclick="morphPlusIcon('career-plus-icon');careerPostTap()" aria-label="Post an opportunity" title="Post an opportunity"><span id="career-plus-icon" class="plus-morph-icon is-plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></span></button>
             ${careerWalletOnly() ? `<button type="button" id="career-dashes-btn" data-wallet="1" onclick="openCreatorWallet()" aria-label="Creator wallet" title="Creator wallet">${hdrIcon('wallet', 24)}</button>` : careerMenuPaidItemHTML().trim() ? `<button type="button" id="career-dashes-btn" onclick="toggleCareerMenu()" aria-label="More" title="More">${careerIc('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>')}</button>` : ''}`;
@@ -11745,13 +11745,15 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         const cvmArea = (label, id, ph, hint, opt, rows) => `<div class="mb-4" data-f="${id}">${label ? cvmLab(label, opt) : ''}<textarea rows="${rows || 4}" oninput="cvmPut('${id}',this.value)" onchange="cvmSave()" placeholder="${escapeHtml(ph || '')}" class="w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm" style="outline:none;resize:none;">${escapeHtml(cvmGet(id))}</textarea>${cvmE(id)}${hint ? `<div class="pa-hint">${hint}</div>` : ''}</div>`;
 
         // ---- Opening, going back ----
+        const cvmHidden = () => { if (CAREER_MATCH_ENABLED) return false; pushInAppNotification('Not here now', 'Open any post in Jobs to apply yourself.'); return true; };   // an old notice can still lead here
         function openCareerStartForm(){
+          if (cvmHidden()) return;
           const p = cvmP(); cvmErr = {}; cvmMsg = cvmBad = ''; cvmEditing = false;
           if (!(window.payState && window.payState.loaded)) cvmLoadPro().then(() => { if (currentOverlayKind === 'careerMatches') rerenderCareerMatches(true); else if (currentOverlayKind === 'careerStart' && cvmView === 'auto') cvmShow('auto', false); });
           if (p && p.cvmDone) { openCareerMatchesPage(); return; }
           cvmView = p && p.resumeFileName ? (cvmSteps().includes(p.cvmStep) ? p.cvmStep : 'want') : 'start'; openOverlay('careerStart');
         }
-        function openCareerMatchesPage(){ if (!cvmP() || !cvmP().cvmDone) { openCareerStartForm(); return; } cvmTop = 0; openOverlay('careerMatches'); }
+        function openCareerMatchesPage(){ if (cvmHidden()) return; if (!cvmP() || !cvmP().cvmDone) { openCareerStartForm(); return; } cvmTop = 0; openOverlay('careerMatches'); }
         function careerStartBack(fromPopState){
           cvmRun++; cvmErr = {}; cvmMsg = cvmBad = '';
           if (cvmView === 'read') { cvmShow(cvmP() ? 'want' : 'start'); return; }
@@ -12038,6 +12040,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
         let cvmAutoBusy = false;
         async function cvmAutoRun(){
+          if (!CAREER_MATCH_ENABLED) return;
           if (cvmAutoBusy || !cvmOn() || navigator.onLine === false) return; cvmAutoBusy = true;
           try {
             const p = cvmP(), min = cvmPref('minScore'), since = Date.now() - 864e5, used = Object.values(p.botApplied || {}).filter(x => x.by === 'auto' && x.ts > since).length;
@@ -12051,6 +12054,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         // While the app is open: look for new posts every few hours, then apply, or say there is something to check
         let cvmBgBusy = false;
         async function cvmBackground(){
+          if (!CAREER_MATCH_ENABLED) return;   // hidden: no matching, no applying and no AI cost
           const p = cvmP(), at = p && p.matchesUpdatedAt || 0;
           if (cvmBgBusy || !p || !p.cvmDone || document.hidden || navigator.onLine === false || /^(careerStart|careerMatches|jobApply)$/.test(currentOverlayKind || '') || Date.now() - at < 6 * 36e5 || !cvmPool(p).length) return;
           cvmBgBusy = true;

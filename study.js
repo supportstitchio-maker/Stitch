@@ -1508,6 +1508,11 @@ let studyFabMenuOpen = false;
         // Festus's audio overview, video lesson and Talk live: hidden everywhere for now. true brings all three back.
         // The voice note, Listen, and presentation practice inside a project do not depend on this.
         const LESSONS_ON = false; window.LESSONS_ON = LESSONS_ON;
+        // Match with CV and auto apply: hidden everywhere for now, and nothing runs in the background. true brings them back, with their Terms and Privacy text.
+        const MATCH_ON = false; window.MATCH_ON = MATCH_ON;
+        // Project Pass: one payment for one project. false = every project tool is free, and the Terms say so.
+        // info.html holds a copy of these switches and prices for the public Terms and Privacy pages: change both together.
+        const PASS_ON = false, PASS_PRICE = 30; window.PASS_ON = PASS_ON; window.PASS_PRICE = PASS_PRICE;
         const PRO_PLANS = {
           weekly:  { id: 'weekly',  label: 'Weekly',  price: 15,  unit: 'week'  },
           monthly: { id: 'monthly', label: 'Monthly', price: 40,  unit: 'month' },
