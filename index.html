@@ -367,7 +367,7 @@
           var l = document.createElement('link'); l.rel = 'preload'; l.as = x[0]; l.href = x[1]; document.head.appendChild(l);
         });
         /* Festus on the sign-in page (phones): fetched before the app's own files, so he is standing there when the page opens */
-        if (!known || window.innerWidth < 700) { var f = window.__festusWave = new Image(); f.fetchPriority = 'high'; f.src = 'festus-wave-3d.webp'; }
+        { var f = window.__festusWave = new Image(); f.fetchPriority = 'high'; f.src = 'festus-wave-3d.webp'; }
       })();
     </script>
     <!-- Critical CSS: inlined so it applies immediately, before the external styles.css request
@@ -802,7 +802,7 @@
     </div>
 
     <!-- The first screens, sign-in, Almost there and the birthday page, drawn over the old gate above -->
-    <script src="onboard.js?v=20261230d1"></script>
+    <script src="onboard.js?v=20261230h8"></script>
 
     <!-- ================ Auth transition loading cover: shown the moment Sign Out / Delete Account
          is confirmed (see authSignOut / authDeleteAccount in games.js) -->

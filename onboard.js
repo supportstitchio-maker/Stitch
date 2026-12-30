@@ -1,4 +1,4 @@
-/* Stittch first screens (phone and computer): what the app does, Join Stittch / Welcome back, Almost there, and the birthday page.
+/* Stittch first screens (phone and computer): what the app does, Welcome to Stittch (one sign-in page for everyone), Almost there, and the birthday page.
    This file only draws the pages. The real work (Google, usernames, creating the account) stays in games.js: what is typed here is
    handed to the old form underneath and its answers are shown here. If this file cannot start, the old pages are simply shown. */
 (function(){
@@ -12,7 +12,7 @@
   var root = document.createElement('div'); root.id = 'ob';
   var st = document.createElement('style');
   st.textContent = CSS + ['y', 'b', 'w'].map(function(k){ return '#ob .ob-n.' + k + '>span{background-image:url(data:image/webp;base64,' + PAPER[k] + ')!important}'; }).join('') +
-    'html.ob-on #auth-gate#auth-gate>*:not(#ob):not(script){display:none!important}@keyframes obSpin{to{transform:rotate(360deg)}}@keyframes obFade{from{opacity:0}}@keyframes obUp{from{transform:translateY(60%)}}@keyframes obBr{50%{transform:scale(1.012,.988)}}@media(prefers-reduced-motion:reduce){#ob *{animation:none!important;transition:none!important}}';
+    '@supports (corner-shape:squircle){html:not(#_):not(#__):not(#___):not(#____) body #ob :is(.ob-b,.ob-w>b,.ob-pn,.ob-lf,.ob-fi input,.ob-sh>div){corner-shape:squircle}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-pn,html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-pn::after{corner-shape:squircle;border-radius:46px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-b,html:not(#_):not(#__):not(#___):not(#____) body #ob.w .ob-b{border-radius:27px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-fi input{border-radius:22px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-w>b{border-radius:20px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-lf{border-radius:36px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-sh>div{border-radius:44px 44px 0 0}}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2{display:flex;gap:10px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2 .ob-b{flex:1;min-width:0;width:auto}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2 .ob-b.bk{flex:0 0 34%;background:#fff;color:#111827}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2 .ob-b.bk:disabled{opacity:.5}html:not(#_):not(#__):not(#___):not(#____) body #ob :is(.ob-a,.ob-it,h2){-webkit-user-select:none;user-select:none}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-sk{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:3;min-width:60px;min-height:44px;padding:0 14px;color:#0b57a8;font:400 17px/44px Gendy,Montserrat,sans-serif}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-sk[hidden]{display:none}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .ob-sk{top:20px;right:22px}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .ob-tx.mid :is(h2,.ob-p,.ob-t,.ob-q,.ob-e){text-align:center}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .mid .ob-l{margin:0 auto;text-align:center;padding-left:10px;padding-right:10px}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .mid .ob-d{justify-content:center;margin-left:0}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .mid .ob-pr{margin-left:auto;margin-right:auto;width:fit-content}html.ob-on #auth-gate#auth-gate>*:not(#ob):not(script){display:none!important}@keyframes obSpin{to{transform:rotate(360deg)}}@keyframes obFade{from{opacity:0}}@keyframes obUp{from{transform:translateY(60%)}}@keyframes obBr{50%{transform:scale(1.012,.988)}}@media(prefers-reduced-motion:reduce){#ob *{animation:none!important;transition:none!important}}';
   document.head.appendChild(st); H.classList.add('ob-on'); gate.appendChild(root);
 
   /* ---------- pictures ---------- */
@@ -38,21 +38,21 @@
       phone(1, 664, 'left:122px;top:30px') + note('b', 154, 130, -6, 34, 160, 'Quiz 1, Scarcity', '5 out of 5,<br>well done!', 'Next is demand') + fest('sit', 330, 'right:2px;bottom:0')],
     ['Hear it from campus first', 'News and articles, written by students.', phone(2, 548, 'left:14px;top:12px') + note('y', 124, 104, -6, 8, 112, 'News, Ama Owusu', 'Library open all night for exams', 'From Monday') + fest('lift', 206, 'right:8px;top:352px'), '']
   ];
+  /* centred by his face and body, not by the whole picture: a raised arm would push him to one side */
   var ART = {
-    join: [note('w', 128, 102, 2, 116, 12, 'ECON 151, Lesson 3', 'Why scarce goods cost more', 'Reading, 5 min') + note('y', 126, 104, -6, 22, 110, 'Market study', 'Your part is the results', 'Due Wednesday') + note('b', 126, 104, 6, 212, 112, 'News, Efua Mensah', 'SRC week starts on Monday', 'Games and free food') + fest('wave', 272, 'left:50%;margin-left:-118px;top:220px'), 496,
-      fest('wave', 600, 'left:50%;margin-left:-259px;bottom:-62px')],
-    back: [note('y', 158, 118, -4, 101, 20, 'From Festus', 'Your groups are right where you left them', 'Come in, let us carry on.', 1) + fest('sit', 246, 'left:50%;margin-left:-95px;top:178px'), 430, fest('lift', 600, 'left:50%;margin-left:-252px;bottom:-62px')],
-    about: [fest('party', 232, 'left:50%;margin-left:-118px;top:14px'), 254, fest('wave', 600, 'left:50%;margin-left:-259px;bottom:-62px')],
+    join: [note('w', 128, 102, 2, 116, 12, 'ECON 151, Lesson 3', 'Why scarce goods cost more', 'Reading, 5 min') + note('y', 126, 104, -6, 22, 110, 'Market study', 'Your part is the results', 'Due Wednesday') + note('b', 126, 104, 6, 212, 112, 'News, Efua Mensah', 'SRC week starts on Monday', 'Games and free food') + fest('wave', 272, 'left:50%;margin-left:-139px;top:220px'), 496,
+      fest('wave', 545, 'left:50%;margin-left:-279px;bottom:-56px')],
+    about: [fest('party', 232, 'left:50%;margin-left:-100px;top:14px'), 254, fest('wave', 545, 'left:50%;margin-left:-279px;bottom:-56px')],
     dob: [fest('lift', 290, 'left:50%;margin-left:-120px;top:-58px'), 240, fest('sit', 520, 'left:50%;margin-left:-202px;bottom:-8px')]
   };
 
   /* ---------- where we are ---------- */
   var S = { fn: '', ln: '', un: '', d: 0, m: 0, y: 0, pic: '', free: null, unFor: '', touched: {} };
-  var at = 0, slot3 = 'join', slot4 = '', wide = null, on = false, sending = false, dobDone = null, pushed = false, timer = 0;
+  var at = 0, slot4 = '', wide = null, on = false, sending = false, dobDone = null, pushed = false, from = 0;
   function shown(){ return !gate.classList.contains('auth-hidden') && !gate.classList.contains('auth-gone') && !gate.classList.contains('hidden'); }
   function profileUp(){ var p = $('auth-panel-complete-profile'); return !!(p && p.classList.contains('active')); }
   function isWide(){ return window.innerWidth >= 1000 && window.innerWidth > window.innerHeight; }
-  /* someone has already used Stittch on this phone or computer: they start at "Welcome back" */
+  /* someone has already used Stittch on this phone or computer: they start at the sign-in page */
   function knows(){ try { for (var i = 0; i < localStorage.length; i++) if (/^stitchOnboarded:/.test(localStorage.key(i))) return true; } catch (e) {} return false; }
   function intros(){ return wide ? 2 : 3; }
 
@@ -61,11 +61,10 @@
   var link = function(a, t){ return '<button type="button" class="ob-l" data-a="' + a + '">' + t + '</button>'; };
   var ERR = '<div class="ob-e" role="alert"></div>', FILE = '<input type="file" id="ob-file" accept="image/*" hidden style="display:none">';
   function dots(i){ var h = ''; for (var n = 0; n < intros(); n++) h += '<button type="button" data-a="dot" data-n="' + n + '" aria-label="Screen ' + (n + 1) + ' of ' + intros() + '"' + (n === i ? ' class="on" aria-current="true"' : '') + '><i></i></button>'; return '<div class="ob-d">' + h + '</div>'; }
-  function introT(i){ var t = '<h2>' + IN[i][0] + '</h2><p class="ob-p">' + IN[i][1] + '</p>' + btn('start', 'Get started') + link('have', 'I already have an account'); return wide ? t + dots(i) : dots(i) + t; }
-  function signT(k){
-    var g = btn('google', GG + '<span>Continue with Google</span>', 'g');
-    return k === 'join' ? '<h2>Join Stittch</h2><p class="ob-p">It is free. All you need is Google.</p>' + g + '<p class="ob-t">By continuing you agree to our' + (wide ? ' ' : '<br>') + '<button type="button" data-a="terms">Terms of service</button> and <button type="button" data-a="privacy">Privacy policy</button>.</p>' + link('have', 'I already have an account')
-      : '<h2>Welcome back</h2><p class="ob-p">Use the same Google account as before.</p>' + g + link('new', 'I am new here');
+  function introT(i){ var t = '<h2>' + IN[i][0] + '</h2><p class="ob-p">' + IN[i][1] + '</p>' + '<div class="ob-2">' + btn('prev', 'Back', 'bk', i ? '' : ' disabled') + (i < intros() - 1 ? btn('next', 'Next') : btn('start', 'Get started')) + '</div>'; return wide ? t + dots(i) : dots(i) + t; }
+  /* one page for everyone: Google finds the account, or starts a new one */
+  function signT(){
+    return '<h2>Welcome to Stittch</h2>' + btn('google', GG + '<span>Continue with Google</span>', 'g') + '<p class="ob-t">By continuing you agree to our' + (wide ? ' ' : '<br>') + '<button type="button" data-a="terms">Terms of service</button> and <button type="button" data-a="privacy">Privacy policy</button>.</p>';
   }
   var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var p2 = function(n){ return (n < 10 ? '0' : '') + n; };
@@ -98,22 +97,21 @@
     askArt();
     root.className = wide ? 'w' : '';
     if (wide) {
-      root.innerHTML = '<div class="ob-pn"><div class="ob-lf"></div><div class="ob-rt"></div></div>';
+      root.innerHTML = '<div class="ob-pn"><div class="ob-lf"></div><div class="ob-rt"></div>' + SKIP + '</div>';
       paintWide();
     } else {
-      root.innerHTML = '<div class="ob-line"></div><div class="ob-tr">' + [0, 1, 2].map(function(i){ return slot(i, 'ob-it', IN[i][2], 566, introT(i)); }).join('') + slot(3, 'ob-si', ART[slot3][0], ART[slot3][1], signT(slot3)) + (slot4 ? slot(4, slot4 === 'about' ? 'ob-ab' : '', ART[slot4][0], ART[slot4][1], slot4 === 'about' ? aboutT() : dobT()) : slot(4, '', '', 1, '')) + '</div>';
+      root.innerHTML = '<div class="ob-line"></div><div class="ob-tr">' + [0, 1, 2].map(function(i){ return slot(i, 'ob-it', IN[i][2], 566, introT(i)); }).join('') + slot(3, 'ob-si', ART.join[0], ART.join[1], signT()) + (slot4 ? slot(4, slot4 === 'about' ? 'ob-ab' : '', ART[slot4][0], ART[slot4][1], slot4 === 'about' ? aboutT() : dobT()) : slot(4, '', '', 1, '')) + '</div>' + SKIP;
       place(false); wheels();
     }
     obArt(true); fit(); busyGoogle(); if (slot4 === 'about') { fill(); uname(); }
   }
   function paintWide(){
     var l = root.querySelector('.ob-lf'), r = root.querySelector('.ob-rt'); if (!l) return;
-    var a = at < 3 ? IN[Math.min(at, 1)][3] : at === 3 ? ART[slot3][2] : ART[slot4 || 'about'][2], t = at < 3 ? introT(Math.min(at, 1)) : at === 3 ? signT(slot3) : slot4 === 'dob' ? dobT() : aboutT();
-    l.innerHTML = '<div class="ob-lt" style="position:absolute;inset:0"><div class="ob-a">' + a + '</div></div>'; r.innerHTML = '<div class="ob-tx">' + t + '</div>'; r.scrollTop = 0; obArt(true); auto();
+    var a = at < 3 ? IN[Math.min(at, 1)][3] : at === 3 ? ART.join[2] : ART[slot4 || 'about'][2], t = at < 3 ? introT(Math.min(at, 1)) : at === 3 ? signT() : slot4 === 'dob' ? dobT() : aboutT();
+    l.innerHTML = '<div class="ob-lt" style="position:absolute;inset:0"><div class="ob-a">' + a + '</div></div>'; r.innerHTML = '<div class="ob-tx mid">' + t + '</div>'; r.scrollTop = 0; obArt(true);
   }
-  function sign(k){   /* change the join / welcome back page in place */
-    slot3 = k; if (wide) return; var s = root.querySelector('[data-s="3"]'); if (s) { s.outerHTML = slot(3, 'ob-si', ART[k][0], ART[k][1], signT(k)); obArt(true); busyGoogle(); }
-  }
+  var SKIP = '<button type="button" class="ob-sk" data-a="skip">Skip</button>';
+  function skip(){ var k = root.querySelector('.ob-sk'); if (k) k.hidden = at >= intros() - 1; }
   function place(anim, dx){
     var t = root.querySelector('.ob-tr'), l = root.querySelector('.ob-line'); if (!t) return;
     [t, l].forEach(function(x){ x.classList.toggle('ob-mv', !!anim); x.style.transform = 'translate3d(' + (dx ? 'calc(' + (-at * 20) + '% + ' + dx + 'px)' : (-at * 20) + '%') + ',0,0)'; });
@@ -123,20 +121,16 @@
     if (n === at && on) { if (wide) paintWide(); else place(true); return; }
     at = n; if (wide) { paintWide(); fit(); busyGoogle(); } else { place(anim !== false); fit(); }
   }
-  function toSign(k){
-    if (at < 3 && !pushed) { try { history.pushState({ obSign: 1 }, ''); pushed = true; } catch (e) {} }
-    if (slot3 !== k) sign(k); go(3);
+  function step(){ if (pushed) return; try { history.pushState({ obSign: 1 }, ''); pushed = true; } catch (e) {} }
+  function toSign(){
+    if (at < 3) { from = at; step(); }
+    go(3);
   }
-  function auto(){   /* computer: the two first pages change by themselves until something is touched */
-    clearTimeout(timer); if (!wide || at > 1 || auto.off || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-    timer = setTimeout(function(){ if (on && wide && at < 2 && !document.hidden) go(at ? 0 : 1); else auto(); }, 7000);
-  }
-
   /* follow the sign-in state kept by games.js */
   function sync(){
-    if (!shown() || (window.__stitchInApp && !dobDone)) { if (on) { on = false; clearTimeout(timer); root.innerHTML = ''; slot4 = ''; S = { fn: '', ln: '', un: '', d: 0, m: 0, y: 0, pic: '', free: null, unFor: '', touched: {} }; } return; }
+    if (!shown() || (window.__stitchInApp && !dobDone)) { if (on) { on = false; root.innerHTML = ''; slot4 = ''; S = { fn: '', ln: '', un: '', d: 0, m: 0, y: 0, pic: '', free: null, unFor: '', touched: {} }; } return; }
     var w = isWide(), four = dobDone ? 'dob' : profileUp() ? 'about' : '', first = !on;
-    if (first) { on = true; pushed = false; slot3 = knows() ? 'back' : 'join'; at = four ? 4 : knows() ? 3 : 0; slot4 = four; wide = w; if (wide && at === 2) at = 1; draw(); return; }
+    if (first) { on = true; pushed = false; at = four ? 4 : knows() ? 3 : 0; slot4 = four; wide = w; if (wide && at === 2) at = 1; draw(); return; }
     if (w !== wide) { keep(); wide = w; if (wide && at === 2) at = 1; slot4 = four; draw(); return; }
     if (four !== slot4) { slot4 = four; at = four ? 4 : 3; draw(); }
   }
@@ -144,7 +138,7 @@
   /* ---------- fitting the screen and the keyboard ---------- */
   function kb(){ var v = window.visualViewport, h = v ? Math.max(0, window.innerHeight - v.height - v.offsetTop) : 0, k = navigator.virtualKeyboard; if (k && k.boundingRect) h = Math.max(h, k.boundingRect.height || 0); return h < 80 ? 0 : h; }
   function fit(){
-    if (!on) return; var K = kb(), vw = window.innerWidth, vh = window.innerHeight - K, v = window.visualViewport;
+    if (!on) return; skip(); var K = kb(), vw = window.innerWidth, vh = window.innerHeight - K, v = window.visualViewport;
     root.style.height = vh + 'px'; root.style.top = (K && v ? Math.max(0, v.offsetTop) : 0) + 'px'; root.classList.toggle('kb', !wide && K > 0);
     if (wide) { var l = root.querySelector('.ob-lf'), a = l && l.querySelector('.ob-a'); if (a) a.style.transform = 'scale(' + Math.min(l.clientWidth / 560, l.clientHeight / 692) + ')'; return; }
     root.querySelectorAll('.ob-s').forEach(function(s){
@@ -160,28 +154,12 @@
   window.addEventListener('load', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   root.addEventListener('scroll', function(e){ if (e.target === root) { root.scrollLeft = 0; root.scrollTop = 0; } }, true);
 
-  /* ---------- swiping between the first screens: the page and the blue line move as one long picture ---------- */
-  var sw = null;
-  root.addEventListener('pointerdown', function(e){ auto.off = 1; clearTimeout(timer); if (wide || at > 3 || e.button > 0 || root.querySelector('.ob-sh')) return; sw = { x: e.clientX, y: e.clientY, t: Date.now(), go: false, id: e.pointerId }; });
-  root.addEventListener('pointermove', function(e){
-    if (!sw || e.pointerId !== sw.id) return; var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
-    if (!sw.go) { if (Math.abs(dx) < 9) return; if (Math.abs(dy) > Math.abs(dx)) { sw = null; return; } sw.go = true; try { root.setPointerCapture(e.pointerId); } catch (x) {} }
-    sw.d = dx; if ((at === 0 && dx > 0) || (at === 3 && dx < 0)) dx *= .22; place(false, dx);
-  });
-  function drop(e){
-    if (!sw || e.pointerId !== sw.id) return; var s = sw; sw = null; if (!s.go) return; drop.t = Date.now();
-    var d = s.d || 0, far = Math.abs(d) > window.innerWidth * .22 || (Math.abs(d) > 28 && Date.now() - s.t < 260), n = at + (far && e.type !== 'pointercancel' ? (d < 0 ? 1 : -1) : 0);
-    if (n < 0 || n > 3 || n === at) return place(true);
-    if (n === 3) toSign(slot3); else if (at === 3) leaveSign(); else go(n);
-  }
-  root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop);
-  function leaveSign(){ if (pushed) { pushed = false; leaveSign.own = Date.now(); try { history.back(); } catch (e) {} } go(intros() - 1); }
-  /* the phone's own back button: from Join / Welcome back to the first screens */
+  /* the phone's own back button: one page back, and from the sign-in page to the page they left */
   window.addEventListener('popstate', function(e){
-    if (leaveSign.own && Date.now() - leaveSign.own < 900) { leaveSign.own = 0; e.stopImmediatePropagation(); return; }
-    var sh = root.querySelector('.ob-sh'), info = document.querySelector('#auth-terms-modal:not(.hidden) .ipg-b,#footer-info-modal:not(.hidden) .ipg-b'); if (!on || !pushed || at !== 3) return;
+    var sh = root.querySelector('.ob-sh'), info = document.querySelector('#auth-terms-modal:not(.hidden) .ipg-b,#footer-info-modal:not(.hidden) .ipg-b'); if (!on || !pushed || at > 3) return;
     if (info) { e.stopImmediatePropagation(); info.click(); try { history.pushState({ obSign: 1 }, ''); } catch (x) {} return; }
-    pushed = false; e.stopImmediatePropagation(); if (sh) sh.remove(); go(intros() - 1);
+    pushed = false; if (at === 0) { try { history.back(); } catch (x) {} return; }
+    e.stopImmediatePropagation(); if (sh) sh.remove(); var to = Math.min(at === 3 ? from : at - 1, intros() - 1); if (to > 0) step(); go(to);
   }, true);
 
   /* ---------- the birthday wheel ---------- */
@@ -305,18 +283,18 @@
   }
   async function other(){   /* picked the wrong Google account */
     if (sending) return; window.__stitchPickAccount = true; window.__obPhoto = null;
-    if (dobDone) { dobDone = null; H.classList.remove('ob-dob'); try { await getSupabaseClient().auth.signOut({ scope: 'local' }); } catch (e) {} try { resetCachedAuthUser(); } catch (e) {} slot3 = 'back'; authShowLogin(); }
-    else { slot3 = 'join'; authExitOnboarding(); }
+    if (dobDone) { dobDone = null; H.classList.remove('ob-dob'); try { await getSupabaseClient().auth.signOut({ scope: 'local' }); } catch (e) {} try { resetCachedAuthUser(); } catch (e) {} authShowLogin(); }
+    else { authExitOnboarding(); }
     S = { fn: '', ln: '', un: '', d: 0, m: 0, y: 0, pic: '', free: null, unFor: '', touched: {} }; sync(); authContinueWithGoogle();
   }
 
   /* ---------- taps and typing ---------- */
   root.addEventListener('click', function(e){
-    if (drop.t && Date.now() - drop.t < 350) { e.preventDefault(); e.stopPropagation(); return; }
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return; var a = b.dataset.a;
-    if (a === 'start' || a === 'new') return at === 3 && !wide ? swap('join') : toSign('join');
-    if (a === 'have') return at === 3 && !wide ? swap('back') : toSign('back');
-    if (a === 'dot') return go(+b.dataset.n);
+    if (a === 'start' || a === 'skip') return toSign();
+    if (a === 'prev') return go(Math.max(0, at - 1));
+    if (a === 'next') { step(); return go(at + 1); }
+    if (a === 'dot') { if (+b.dataset.n > 0) step(); return go(+b.dataset.n); }
     if (a === 'google') return authContinueWithGoogle();
     if (a === 'terms') return authShowTerms(true);
     if (a === 'privacy') return openFooterInfo('privacy', true);
@@ -327,7 +305,6 @@
     if (a === 'dobok') return saveDob();
     if (a === 'other') return other();
   });
-  function swap(k){ sign(k); var s = root.querySelector('[data-s="3"]'); if (s) { s.style.animation = 'obFade .3s'; } place(false); fit(); }
   root.addEventListener('change', function(e){ if (e.target.id !== 'ob-file') return; picked(e.target.files && e.target.files[0]); e.target.value = ''; });
   root.addEventListener('input', function(e){
     var t = e.target, id = t.id.slice(3);
@@ -341,7 +318,7 @@
     var t = e.target; if (t.tagName !== 'INPUT' || e.key !== 'Enter') return; e.preventDefault(); var id = t.id.slice(3);
     if (id === 'fn') return $('ob-ln').focus(); if (id === 'ln') return $('ob-un').focus(); if (id === 'dd') return $('ob-mm').focus(); if (id === 'mm') return $('ob-yy').focus(); if (id === 'yy') return saveDob(); if (id === 'un' && !wide) return t.blur(); finish();
   });
-  document.addEventListener('keydown', function(e){ if (!on || !wide || at > 1 || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return; auto.off = 1; go(e.key === 'ArrowRight' ? 1 : 0); });
+  document.addEventListener('keydown', function(e){ if (!on || !wide || at > 1 || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return; go(e.key === 'ArrowRight' ? 1 : 0); });
 
   /* ---------- start ---------- */
   var tick = 0;
