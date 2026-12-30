@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261230n2';
+  var V = '20261231a1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -137,9 +137,20 @@
   LW.uid8 = uid8;
   var isDesk = LW.isDesk = function(){ return window.matchMedia('(min-width:1100px)').matches; };
 
+  /* Short messages come down from the top in the app's own notification card, like every other notice */
   function toast(msg){
+    msg = String(msg == null ? '' : msg).trim(); if (!msg) return;
+    if (typeof window.pushInAppNotification === 'function') {
+      document.querySelectorAll('.app-toast[data-lw]').forEach(function(o){ o.remove(); });
+      var had = Array.prototype.slice.call(document.querySelectorAll('.app-toast'));
+      var m = /^(.{3,88}?[.?!])\s+(\S[\s\S]*)$/.exec(msg);
+      window.pushInAppNotification(m ? m[1].replace(/\.$/, '') : (msg.length < 90 ? msg.replace(/\.$/, '') : msg), m ? m[2] : '');
+      var el = Array.prototype.filter.call(document.querySelectorAll('.app-toast'), function(o){ return had.indexOf(o) < 0; })[0];
+      if (el) { el.setAttribute('data-lw', '1'); setTimeout(function(){ el.style.transition = 'opacity .25s'; el.style.opacity = '0'; setTimeout(function(){ el.remove(); }, 260); }, Math.min(6500, 2600 + msg.length * 32)); }
+      return;
+    }
     var t = document.createElement('div'); t.className = 'lw-toast'; t.textContent = msg;
-    document.body.appendChild(t); setTimeout(function(){ t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(function(){ t.remove(); }, 320); }, 2600);
+    document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 2900);
   }
   LW.toast = toast;
 

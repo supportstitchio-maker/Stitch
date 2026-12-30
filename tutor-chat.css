@@ -788,3 +788,17 @@ html body .cv-wa-head .cv-wa-acts:not(.tc-hacts)>.cv-act:nth-child(2):not(:last-
 .cmp-row .cmp-all{background:#e9ebee}.cmp-row .cmp-all span{color:#5f6875!important}
 body.dark-mode .cmp-row .cmp-all{background:#3a3a3d}body.dark-mode .cmp-row .cmp-all span{color:#d5d8dd!important}
 html body .cmp-row>:first-child{width:40px!important;height:40px!important;flex:none}
+
+/* Tapping a quote (or the pinned message) lights up the whole row of the message it came from, then fades */
+.cv-flash{animation:cvFlash 2.1s ease-out both;clip-path:inset(-5px -100vmax)}
+@keyframes cvFlash{0%{background:rgba(30,144,255,0);box-shadow:0 0 0 100vmax rgba(30,144,255,0)}9%,62%{background:rgba(30,144,255,.2);box-shadow:0 0 0 100vmax rgba(30,144,255,.2)}100%{background:rgba(30,144,255,0);box-shadow:0 0 0 100vmax rgba(30,144,255,0)}}
+.cv-quote[role=button]{-webkit-tap-highlight-color:transparent;transition:filter .15s}.cv-quote[role=button]:active{filter:brightness(.82)}
+
+/* Deleting a message: one small box with plain choices on the right */
+#msg-select-dialog .msg-del{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:81;width:min(340px,82vw);box-sizing:border-box;background:#fff;border-radius:28px;padding:22px 12px 14px 24px;display:flex;flex-direction:column;align-items:flex-end;font-family:'Inter',system-ui,sans-serif;box-shadow:0 12px 36px rgba(15,23,42,.18)}
+#msg-select-dialog .msg-del-t{align-self:stretch;font-size:16px;line-height:1.4;color:#5b6472;margin-bottom:16px}
+#msg-select-dialog .msg-del button{border:0;background:transparent;color:#1e90ff;font:500 15.5px/1.3 'Inter',system-ui,sans-serif;padding:0 14px;min-height:46px;border-radius:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#msg-select-dialog .msg-del button:active{background:rgba(30,144,255,.12)}
+@media (hover:hover){#msg-select-dialog .msg-del button:hover{background:rgba(30,144,255,.08)}}
+html body.dark-mode #msg-select-dialog .msg-del{background:#232326;box-shadow:none}html body.dark-mode #msg-select-dialog .msg-del-t{color:#fff}html body.dark-mode #msg-select-dialog .msg-del button{color:#fff}html body.dark-mode #msg-select-dialog .msg-del button:active{background:rgba(255,255,255,.12)}
+.cv-gone{display:inline-flex;align-items:center;gap:7px;font-style:italic;opacity:.78}.cv-gone svg{flex:none}

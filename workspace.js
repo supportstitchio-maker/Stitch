@@ -4453,7 +4453,6 @@ b.innerHTML = LV.hist.map(function(m){ return m.r === 'u' ? '<div class="ws-bub"
     deleteNotif: 'notification', notifDeleteGroup: 'these notifications',
     deleteNotebookNote: 'note', notebookDeleteSelected: 'the selected notes', deleteJobPlanNote: 'note',
     deleteCourseAnnouncement: 'announcement', deleteClassEntry: 'entry', deleteReminder: 'reminder',
-    msgSelDelete: 'the selected messages', deleteActionMessageForMe: 'message', deleteActionMessageForEveryone: 'message',
     removeUploadedResource: 'resource',
     wsDelD: 'illustration', wsDelSaved: 'summary', wsDelSavedDiag: 'illustration'
   };

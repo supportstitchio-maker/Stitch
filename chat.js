@@ -3193,7 +3193,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const prevLocalMsgs = conversationMessages[convoId] || [];
             const serverLocalIds = new Set(data.map(r => r.local_id).filter(Boolean));
             const fresh = data
-              .filter(r => !deletedForMeMessageIds.has(r.id))
+              .filter(r => !deletedForMeMessageIds.has(r.id) && !(r.local_id && deletedForMeMessageIds.has(r.local_id)))
               .map(r => {
                 const raw = r.text || '';
                 const isSys = raw.startsWith(SYS_MSG_PREFIX);
@@ -3428,8 +3428,35 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         // The inbox row keeps its own copy of the last-message preview/time (c.preview / c.time)
+        // A message its sender deleted for everyone stays in its place as a short grey line, on both sides.
+        // The first character is an invisible mark, so nobody's real message is ever mistaken for one.
+        const MSG_GONE_TEXT = '\u2064This message was deleted';
+        function isMsgGone(m){ return !!m && m.from !== 'system' && typeof m.text === 'string' && m.text.charAt(0) === '\u2064'; }
+        function msgGoneLabel(mine){ return mine ? 'You deleted this message' : 'This message was deleted'; }
+        function msgMakeGone(m){
+          m.text = MSG_GONE_TEXT; m.attachments = [];
+          delete m.voice; delete m.unsent; delete m.starred;
+        }
+        function msgGoneHTML(mine){
+          return `<span class="cv-gone"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></svg><span>${msgGoneLabel(mine)}</span></span>`;
+        }
+        // The chat list shows the real last message again after one is deleted
+        function convoPreviewAfterDelete(convoId, time){
+          try {
+            const found = (typeof findConvoAndArray === 'function') ? findConvoAndArray(convoId) : null;
+            const c = found && found.arr[found.idx];
+            const msgs = (conversationMessages[convoId] || []).filter(m => m && (m.text || m.voice || (m.attachments || []).length));
+            const last = msgs[msgs.length - 1];
+            if (!c || (last && last.time > time)) return;
+            c.preview = last ? convoMessagePreviewText(last) : '';
+            if (last) c.time = formatRequestTime(last.time);
+            if (convoMeta[convoId]) convoMeta[convoId].preview = c.preview;
+            if (typeof currentTab !== 'undefined' && currentTab === 3) renderInboxTab();
+          } catch (e) {}
+        }
         function convoMessagePreviewText(m){
           if (!m) return '';
+          if (isMsgGone(m)) return msgGoneLabel(m.from === 'me');
           if (m.from === 'system') return m.text || '';
           if (m.voice) return '🎤 Voice message';
           if (Array.isArray(m.attachments) && m.attachments.length) return convoAttachmentPreviewText(m.attachments, m.from === 'me', m.text);
@@ -3609,6 +3636,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               if (!rowTime) return;
               const isSysEvent = (row.text || '').startsWith(SYS_MSG_PREFIX);
               const previewText = isSysEvent ? row.text.slice(SYS_MSG_PREFIX.length)
+                : (row.text || '').charAt(0) === '\u2064' ? msgGoneLabel(!!row.sender_id && String(row.sender_id) === String(myId))
                 : row.voice_url ? '🎤 Voice message'
                 : (Array.isArray(row.attachments) && row.attachments.length) ? convoAttachmentPreviewText(row.attachments, row.sender_id && String(row.sender_id) === String(myId), row.text)
                 : (meetingChatParse(row.text).body || 'Attachment');
@@ -3772,8 +3800,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const msgs = conversationMessages[convoId];
             const idx = msgs.findIndex(m => (row.local_id && m.localId === row.local_id) || (row.id != null && m.id === row.id));
             if (idx !== -1) {
-              msgs.splice(idx, 1);
-              refreshConvoLogIfOpen(convoId);
+              const [out] = msgs.splice(idx, 1);
+              convoRerenderKeepScroll(convoId);
+              convoPreviewAfterDelete(convoId, out.time);
               queueSaveUserState();
               return;
             }
@@ -3785,8 +3814,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const msgs = conversationMessages[cid];
             const idx = msgs.findIndex(m => m.id === row.id);
             if (idx !== -1) {
-              msgs.splice(idx, 1);
-              refreshConvoLogIfOpen(cid);
+              const [out] = msgs.splice(idx, 1);
+              convoRerenderKeepScroll(cid);
+              convoPreviewAfterDelete(cid, out.time);
               queueSaveUserState();
               return;
             }
@@ -3804,6 +3834,14 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (!m || m.edited === editedAt) return;
           const raw = row.text || '';
           if (raw.startsWith(SYS_MSG_PREFIX)) return;
+          if (raw.charAt(0) === '\u2064') {
+            msgMakeGone(m); m.edited = editedAt;
+            queueSaveUserState();
+            convoPreviewAfterDelete(convoId, m.time);
+            convoRerenderKeepScroll(convoId);
+            if (convoId === activeConvoId) refreshConvoPinnedBar();
+            return;
+          }
           m.text = raw;
           m.edited = editedAt;
           queueSaveUserState();
@@ -6747,11 +6785,12 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const inMeta = timeInBubble
               ? `<span class="${mine ? 'cv-meta-mine' : ''}" style="float:right;display:inline-flex;align-items:center;gap:3px;margin:7px 0 -3px 12px;font-size:10px;line-height:1;white-space:nowrap;${mine ? 'color:var(--sent-sub);' : 'color:#9ca3af;'}">${convoMsgFlagsHTML(m)}${timeLabel}${mine ? convoReadTicksHTML(m) : ''}</span>`
               : '';
-            const bigEmoji = timeInBubble ? convoBigEmoji(m) : 0;
+            const gone = isMsgGone(m);
+            const bigEmoji = timeInBubble && !gone ? convoBigEmoji(m) : 0;
             const bubbleHTML = bigEmoji ? `<div class="cv-bub cv-big${mine ? ' mine' : ''}"><div class="cv-big-e n${bigEmoji}" style="${convoPopStyle(m)}">${escapeHtml(String(m.text).trim())}</div>${inMeta}</div>` : glimpseReplies.length ? convoGlimpseBubbleHTML(glimpseReplies, m, mine, convoFileAttachmentsHTML(files, mine)) : hasBubbleContent ? (
               mine
-                ? `<div class="cv-bub text-white text-sm" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
-                : `<div class="cv-bub bg-gray-100 text-sm text-gray-700" style="border-radius:20px 20px 20px 0;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
+                ? `<div class="cv-bub text-white text-sm" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${gone ? msgGoneHTML(mine) : convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
+                : `<div class="cv-bub bg-gray-100 text-sm text-gray-700" style="border-radius:20px 20px 20px 0;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${gone ? msgGoneHTML(mine) : convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
             ) : '';
             const sharedPostsHTML = convoSharedPostAttachmentsHTML(sharedPosts, mine) + convoSharedChallengeAttachmentsHTML(sharedChallenges, mine) + ((liveFiles.length && window.LW && LW.chatCardHTML) ? LW.chatCardHTML(liveFiles, mine) : '') + ((workCards.length && window.CW && CW.chatCardHTML) ? CW.chatCardHTML(workCards, mine, m) : '');
             const imagesHTML = convoImageAttachmentsHTML(images);
@@ -6921,7 +6960,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         // ---- Edited / starred markers shown next to the time ----
         function convoMsgFlagsHTML(m){
-          if (!m) return '';
+          if (!m || isMsgGone(m)) return '';
           let out = '';
           if (m.starred) out += `<span style="display:inline-flex;margin-right:1px;">${msgExtraIcon('star', 10, true)}</span>`;
           if (m.edited) out += '<span style="margin-right:3px;">Edited</span>';
@@ -6953,6 +6992,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
         function messageMenuRows(msg){
           if (!msg) return [];
+          if (isMsgGone(msg)) return [{ label: 'Select', fn: 'msgSelStartFromMenu()', icon: 'select' }, { label: 'Delete', fn: 'msgMenuAskDelete()', danger: true, icon: 'trash' }];
           const rows = [];
           const isCall = msg.from === 'system';
           if (!isCall || /(voice|video) call/i.test(String(msg.text || ''))) rows.push({ label: 'Reply', fn: 'msgMenuReply()', icon: 'reply' });
@@ -6973,8 +7013,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             rows.push({ label: 'Message info', fn: 'openMessageInfo()', icon: 'info' });
           }
           rows.push({ label: 'Select', fn: 'msgSelStartFromMenu()', icon: 'select' });
-          rows.push({ label: 'Delete for me', fn: 'deleteActionMessageForMe()', danger: true, icon: 'trash' });
-          if (canDeleteMessageForEveryone(msg)) rows.push({ label: 'Delete for everyone', fn: 'deleteActionMessageForEveryone()', danger: true, icon: 'trash' });
+          rows.push({ label: 'Delete', fn: 'msgMenuAskDelete()', danger: true, icon: 'trash' });
           return rows;
         }
 
@@ -7049,7 +7088,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const p = meta && meta.pinnedMsg;
           if (!p) return '';
           const m = (conversationMessages[activeConvoId] || []).find(x => x.time === p.time);
-          if (!m) { delete meta.pinnedMsg; queueSaveUserState(); return ''; }
+          if (!m || isMsgGone(m)) { delete meta.pinnedMsg; queueSaveUserState(); return ''; }
           return `
             <div class="cv-pinbar" onclick="convoJumpToMessage(${Number(p.time)})">
               <span class="cv-pinbar-ic">${msgExtraIcon('pin', 16)}</span>
@@ -7071,9 +7110,11 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function convoJumpToMessage(time){
           const el = document.querySelector('[data-cv-key="' + String(activeConvoId).replace(/"/g, '') + '|' + Number(time) + '"]');
           if (!el) return;
-          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          el.classList.add('cv-flash');
-          setTimeout(() => el.classList.remove('cv-flash'), 1600);
+          // Already in view: the chat stays where it is and only the row lights up
+          const log = document.getElementById('convo-log'), r = el.getBoundingClientRect(), b = log ? log.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+          if (r.top < b.top + 8 || r.bottom > b.bottom - 8) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          clearTimeout(el._flash); el.classList.remove('cv-flash'); void el.offsetWidth; el.classList.add('cv-flash');
+          el._flash = setTimeout(() => el.classList.remove('cv-flash'), 2100);
         }
 
         // ---- Message info ----
@@ -7133,7 +7174,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // ---- Edit a message ----
         let editMsgTarget = null;
         function canEditMessage(m){
-          if (!m || m.from !== 'me' || m.voice || m.unsent || m.id == null || !m.text) return false;
+          if (!m || m.from !== 'me' || m.voice || m.unsent || m.id == null || !m.text || isMsgGone(m)) return false;
           if ((m.attachments || []).length) return false;
           if (!meetingChatParse(m.text).body.trim()) return false;
           return (Date.now() - Number(m.time || 0)) <= MESSAGE_EDIT_WINDOW_MS;
@@ -7340,6 +7381,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           }
         }
         function convoReactionChipsHTML(convoId, m){
+          if (isMsgGone(m)) return '';
           const map = reactionsFor(convoId, m);
           if (!map) return '';
           const counts = {};
@@ -7354,7 +7396,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // sent within the last 2 days
         const DELETE_FOR_EVERYONE_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
         function canDeleteMessageForEveryone(msg){
-          if (!msg || msg.from !== 'me') return false;
+          if (!msg || msg.from !== 'me' || isMsgGone(msg)) return false;
           const sentAt = Number(msg.time);
           if (!sentAt) return true;
           return (Date.now() - sentAt) <= DELETE_FOR_EVERYONE_WINDOW_MS;
@@ -7390,8 +7432,11 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const idx = msgs.findIndex(m => m.time === time);
           if (idx === -1) return;
           if (msgs[idx].id != null) deletedForMeMessageIds.add(msgs[idx].id);
+          if (msgs[idx].localId) deletedForMeMessageIds.add(msgs[idx].localId);   // a group message is one row per member
           msgs.splice(idx, 1);
-          refreshConvoLogIfOpen(convoId);
+          convoRerenderKeepScroll(convoId);
+          convoPreviewAfterDelete(convoId, time);
+          if (convoId === activeConvoId) refreshConvoPinnedBar();
           queueSaveUserState();
         }
 
@@ -7405,29 +7450,40 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (idx === -1) return;
           // Only the sender of a message is allowed to delete it for everyone
           if (!canDeleteMessageForEveryone(msgs[idx])) return;
-          const [removed] = msgs.splice(idx, 1);
-          refreshConvoLogIfOpen(convoId);
-          queueSaveUserState();
-          if (removed) {
-            const sb = getSupabaseClient();
-            if (sb) {
-              const query = removed.localId
-                ? sb.from(MESSAGES_TABLE).delete().eq('convo_id', convoId).eq('local_id', removed.localId)
-                : (removed.id != null ? sb.from(MESSAGES_TABLE).delete().eq('id', removed.id) : null);
-              if (query) {
-                query.then(({ error, count }) => {
-                  if (error) {
-                    console.warn('Deleting message for everyone failed:', error);
-                    // The remote delete didn't go through (RLS rejection, network error, etc.)
-                    msgs.splice(idx, 0, removed);
-                    refreshConvoLogIfOpen(convoId);
-                    queueSaveUserState();
-                    if (typeof openAppAlertModal === 'function') openAppAlertModal("Couldn't delete this message for everyone. Please try again.");
-                  }
-                });
-              }
-            }
-          }
+          const m = msgs[idx], was = { ...m };
+          const redraw = () => {
+            convoRerenderKeepScroll(convoId);
+            convoPreviewAfterDelete(convoId, time);
+            if (convoId === activeConvoId) refreshConvoPinnedBar();
+            queueSaveUserState();
+          };
+          const takeOut = () => { const at = msgs.indexOf(m); if (at !== -1) msgs.splice(at, 1); redraw(); };
+          // Never reached anyone: nothing to leave a mark for
+          if (m.unsent) { takeOut(); return; }
+          msgMakeGone(m);
+          redraw();
+          msgGoneRemote(convoId, was).then(res => {
+            if (res === 'gone') return;
+            if (res === 'removed') { takeOut(); return; }
+            Object.assign(m, was);
+            redraw();
+            if (typeof openAppAlertModal === 'function') openAppAlertModal("Couldn't delete this message for everyone. Please try again.");
+          });
+        }
+        // 'gone': both sides now see that it was deleted. 'removed': taken out completely. 'failed': still there.
+        async function msgGoneRemote(convoId, m){
+          const sb = getSupabaseClient();
+          if (!sb || (m.id == null && !m.localId)) return 'gone';
+          try {
+            const { data, error } = await sb.rpc('delete_message_for_everyone', { p_convo: convoId, p_local: m.localId || null, p_id: m.localId ? null : m.id });
+            if (!error) return (data > 0 || m.id == null) ? 'gone' : 'failed';
+            if (!/PGRST202|42883/.test(String(error.code)) && !/could not find the function/i.test(String(error.message))) { console.warn('Deleting message for everyone failed:', error); return 'failed'; }
+            // The server does not know the new way yet: remove the message completely, as before
+            const q = sb.from(MESSAGES_TABLE).delete().eq('convo_id', convoId);
+            const del = await (m.localId ? q.eq('local_id', m.localId) : q.eq('id', m.id));
+            if (del.error) { console.warn('Deleting message for everyone failed:', del.error); return 'failed'; }
+            return 'removed';
+          } catch (e) { console.warn('Deleting message for everyone threw an error:', e); return 'failed'; }
         }
 
         // ---- Desktop multi-select delete (WhatsApp style) ----
@@ -7483,8 +7539,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (!bar || !msgSel) return;
           const sel = msgSelSelected();
           const n = sel.length;
-          const hasText = sel.some(m => m.text && m.from !== 'system');
-          const canFwd = n === 1 && sel[0].from !== 'system';
+          const hasText = sel.some(m => m.text && m.from !== 'system' && !isMsgGone(m));
+          const canFwd = n === 1 && sel[0].from !== 'system' && !isMsgGone(sel[0]);
           if (msgSelPhone()) {
             if (!n) { msgSelExit(); return; }
             const ic = (fn, icon, label, on) => on ? `<button type="button" class="msg-sel-ic" onclick="${fn}" title="${label}" aria-label="${label}">${icon}</button>` : '';
@@ -7494,6 +7550,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               <span class="msg-sel-count" aria-label="${n} selected">${n}</span>
               <span style="flex:1"></span>
               ${ic('msgSelReply()', MSG_SEL_ICONS.reply, 'Reply', n === 1 && msgSelCanReply(sel[0]))}
+              ${ic('msgSelEdit()', MSG_SEL_ICONS.edit, 'Edit', n === 1 && canEditMessage(sel[0]))}
               ${ic('msgSelAskDelete()', MSG_SEL_ICONS.trash, 'Delete', true)}
               ${ic('msgSelForward()', MSG_SEL_ICONS.fwd, 'Forward', canFwd)}
               ${ic('msgSelMore(this)', '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>', 'More', rows.length > 0)}`;
@@ -7512,16 +7569,16 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // ---- Phones: the selection bar sits over the chat header, like WhatsApp. The most used actions are icons,
         // the rest (copy, edit, pin, info...) are in its three-dots drop menu. ----
         function msgSelPhone(){ return window.innerWidth < 1100; }
-        function msgSelCanReply(m){ return m.from !== 'system' || /(voice|video) call/i.test(String(m.text || '')); }
+        function msgSelCanReply(m){ return !isMsgGone(m) && (m.from !== 'system' || /(voice|video) call/i.test(String(m.text || ''))); }
         // Point the single-message actions at the selected message while fn runs
         function msgSelWith(m, fn){ messageActionConvoId = msgSel.convoId; messageActionTime = m.time; return fn(); }
         function msgSelRows(){
           const sel = msgSelSelected();
           if (!sel.length) return [];
-          if (sel.length > 1) return sel.some(m => m.text && m.from !== 'system') ? [{ label: 'Copy', icon: 'copy', many: true }] : [];
+          if (sel.length > 1) return sel.some(m => m.text && m.from !== 'system' && !isMsgGone(m)) ? [{ label: 'Copy', icon: 'copy', many: true }] : [];
           const rows = msgSelWith(sel[0], () => messageMenuRows(sel[0]));
           messageActionConvoId = null; messageActionTime = null;
-          return rows.filter(r => !/^(reply|forward|select|trash)$/.test(r.icon) || r.fn === 'msgMenuReplyPrivately()');
+          return rows.filter(r => !/^(reply|forward|select|trash|edit)$/.test(r.icon) || r.fn === 'msgMenuReplyPrivately()');
         }
         function msgSelMore(btn){
           if (sxMenuClose()) return;
@@ -7601,7 +7658,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (e.key === 'Escape' && msgSel) { if (document.getElementById('msg-select-dialog')) closeMsgSelDialog(); else msgSelExit(); }
         });
         function msgSelCopy(){
-          const text = msgSelSelected().filter(m => m.text && m.from !== 'system').map(m => meetingChatParse(m.text).body).filter(Boolean).join('\n');
+          const text = msgSelSelected().filter(m => m.text && m.from !== 'system' && !isMsgGone(m)).map(m => meetingChatParse(m.text).body).filter(Boolean).join('\n');
           if (!text) return;
           const done = () => { if (typeof pushInAppNotification === 'function') pushInAppNotification('Copied', 'Messages copied to your clipboard.'); };
           const fallback = () => { try { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); } catch (e) {} };
@@ -7615,40 +7672,50 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           msgSelExit();
           openForwardMessagePicker();
         }
+        // ---- Deleting: one small box, one tap, done (like WhatsApp) ----
+        let msgDelTarget = null; // { convoId, times }
         function closeMsgSelDialog(){
+          msgDelTarget = null;
           const d = document.getElementById('msg-select-dialog');
           if (d) d.remove();
         }
         function msgSelAskDelete(){
           const sel = msgSelSelected();
-          if (!sel.length) return;
-          const everyone = sel.every(m => canDeleteMessageForEveryone(m));
+          if (sel.length) msgAskDelete(msgSel.convoId, sel);
+        }
+        function msgMenuAskDelete(){
+          const { convoId, msg } = msgActionTarget();
+          const everyone = !!msg && canDeleteMessageForEveryone(msg);
+          closeMessageActionSheet();
+          if (convoId && msg) msgAskDelete(convoId, [msg], everyone);
+        }
+        function msgAskDelete(convoId, sel, canAll){
+          const everyone = canAll === undefined ? sel.every(m => canDeleteMessageForEveryone(m)) : canAll;
+          const only = convoId === 'stittch-tutor';   // nobody else is in the chat with Festus
           const n = sel.length;
           closeMsgSelDialog();
+          msgDelTarget = { convoId, times: sel.map(m => m.time) };
           const d = document.createElement('div');
           d.id = 'msg-select-dialog';
           d.innerHTML = `
             <div class="msg-sel-scrim" onclick="closeMsgSelDialog()"></div>
-            <div class="msg-sel-dlg" role="dialog" aria-modal="true">
-              <div class="msg-sel-dlg-title">Delete ${n} message${n === 1 ? '' : 's'}?</div>
-              <div class="msg-sel-dlg-sub">${everyone ? 'You can remove them for everyone in this chat, or only from your side.' : 'They will be removed from your side only.'}</div>
-              ${everyone ? `<button type="button" class="msg-sel-dlg-btn danger" onclick="msgSelDelete(true)">Delete for everyone</button>` : ''}
-              <button type="button" class="msg-sel-dlg-btn soft" onclick="msgSelDelete(false)">Delete for me</button>
-              <button type="button" class="msg-sel-dlg-btn plain" onclick="closeMsgSelDialog()">Cancel</button>
+            <div class="msg-del" role="dialog" aria-modal="true" aria-labelledby="msg-del-t">
+              <div class="msg-del-t" id="msg-del-t">${n === 1 ? 'Delete message?' : `Delete ${n} messages?`}</div>
+              ${everyone && !only ? `<button type="button" onclick="msgSelDelete(true)">Delete for everyone</button>` : ''}
+              <button type="button" onclick="msgSelDelete(false)">${only ? 'Delete' : 'Delete for me'}</button>
+              <button type="button" onclick="closeMsgSelDialog()">Cancel</button>
             </div>`;
           document.body.appendChild(d);
         }
         function msgSelDelete(forEveryone){
-          if (!msgSel) { closeMsgSelDialog(); return; }
-          const convoId = msgSel.convoId;
-          const times = Array.from(msgSel.times);
+          const t = msgDelTarget;
           closeMsgSelDialog();
+          if (!t) return;
           msgSelExit();
-          if (forEveryone) {
-            times.forEach(t => { messageActionConvoId = convoId; messageActionTime = t; deleteActionMessageForEveryone(); });
-          } else {
-            times.forEach(t => { messageActionConvoId = convoId; messageActionTime = t; deleteActionMessageForMe(); });
-          }
+          t.times.forEach(time => {
+            messageActionConvoId = t.convoId; messageActionTime = time;
+            if (forEveryone) deleteActionMessageForEveryone(); else deleteActionMessageForMe();
+          });
         }
 
         // ---- Forward message to another contact/collaboration ----
@@ -9227,6 +9294,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         function convoReadTicksHTML(m){
+          if (isMsgGone(m)) return '';
           if (!m.id) return `<span class="flex-shrink-0" style="color:#9ca3af;">${Icon('checkSingle','w-3.5 h-3.5')}</span>`;
           const color = m.read ? '#34b7f1' : '#9ca3af';
           return `<span class="flex-shrink-0" style="color:${color};" title="${m.read ? 'Read' : 'Delivered'}">${Icon('checkDouble','w-3.5 h-3.5')}</span>`;
@@ -13283,7 +13351,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const sep = key.lastIndexOf('|');
           const convoId = key.slice(0, sep), ts = Number(key.slice(sep + 1));
           const m = (conversationMessages[convoId] || []).find(x => (x.time || 0) === ts);
-          if (!m) return;
+          if (!m || isMsgGone(m)) return;
           const isCallEntry = m.from === 'system';
           if (isCallEntry && !/(voice|video) call/i.test(String(m.text || ''))) return;
           const body = isCallEntry ? ((/video/i.test(m.text) ? '\ud83d\udcf9 Video call' : '\ud83d\udcde Voice call') + (/missed/i.test(m.text) ? ', missed' : '')) : meetingChatParse(m.text).body;
