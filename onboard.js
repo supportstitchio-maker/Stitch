@@ -12,7 +12,7 @@
   var root = document.createElement('div'); root.id = 'ob';
   var st = document.createElement('style');
   st.textContent = CSS + ['y', 'b', 'w'].map(function(k){ return '#ob .ob-n.' + k + '>span{background-image:url(data:image/webp;base64,' + PAPER[k] + ')!important}'; }).join('') +
-    '@supports (corner-shape:squircle){html:not(#_):not(#__):not(#___):not(#____) body #ob :is(.ob-b,.ob-w>b,.ob-pn,.ob-lf,.ob-fi input,.ob-sh>div){corner-shape:squircle}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-pn,html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-pn::after{corner-shape:squircle;border-radius:46px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-b,html:not(#_):not(#__):not(#___):not(#____) body #ob.w .ob-b{border-radius:27px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-fi input{border-radius:22px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-w>b{border-radius:20px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-lf{border-radius:36px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-sh>div{border-radius:44px 44px 0 0}}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2{display:flex;gap:10px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2 .ob-b{flex:1;min-width:0;width:auto}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2 .ob-b.bk{flex:0 0 34%;background:#fff;color:#111827}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2 .ob-b.bk:disabled{opacity:.5}html:not(#_):not(#__):not(#___):not(#____) body #ob :is(.ob-a,.ob-it,h2){-webkit-user-select:none;user-select:none}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-sk{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:3;min-width:60px;min-height:44px;padding:0 14px;color:#0b57a8;font:400 17px/44px Gendy,Montserrat,sans-serif}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-sk[hidden]{display:none}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .ob-sk{top:20px;right:22px}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .ob-tx.mid :is(h2,.ob-p,.ob-t,.ob-q,.ob-e){text-align:center}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .mid .ob-l{margin:0 auto;text-align:center;padding-left:10px;padding-right:10px}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .mid .ob-d{justify-content:center;margin-left:0}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .mid .ob-pr{margin-left:auto;margin-right:auto;width:fit-content}html.ob-on #auth-gate#auth-gate>*:not(#ob):not(script){display:none!important}@keyframes obSpin{to{transform:rotate(360deg)}}@keyframes obFade{from{opacity:0}}@keyframes obUp{from{transform:translateY(60%)}}@keyframes obBr{50%{transform:scale(1.012,.988)}}@media(prefers-reduced-motion:reduce){#ob *{animation:none!important;transition:none!important}}';
+    '@supports (corner-shape:squircle){html:not(#_):not(#__):not(#___):not(#____) body #ob :is(.ob-b,.ob-w>b,.ob-pn,.ob-lf,.ob-fi input,.ob-sh>div){corner-shape:squircle}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-pn,html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-pn::after{corner-shape:squircle;border-radius:46px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-b,html:not(#_):not(#__):not(#___):not(#____) body #ob.w .ob-b{border-radius:27px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-fi input{border-radius:22px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-w>b{border-radius:20px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-lf{border-radius:36px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-sh>div{border-radius:44px 44px 0 0}}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2{display:flex;gap:10px}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2 .ob-b{flex:1;min-width:0;width:auto}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2 .ob-b.bk{flex:0 0 34%;background:#fff;color:#111827}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-2 .ob-b.bk:disabled{opacity:.5}html:not(#_):not(#__):not(#___):not(#____) body #ob :is(.ob-a,.ob-it,h2){-webkit-user-select:none;user-select:none}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-sk{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:3;min-width:60px;min-height:44px;padding:0 14px;color:#0b57a8;font:400 17px/44px Gendy,Montserrat,sans-serif}html:not(#_):not(#__):not(#___):not(#____) body #ob .ob-sk[hidden]{display:none}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .ob-sk{top:20px;right:22px}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .ob-tx.mid :is(h2,.ob-p,.ob-t,.ob-q,.ob-e){text-align:center}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .mid .ob-l{margin:0 auto;text-align:center;padding-left:10px;padding-right:10px}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .ob-2{margin-top:30px}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .mid:has(.ob-2){padding-top:30px}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .mid .ob-d{justify-content:center;margin-left:0}html:not(#_):not(#__):not(#___):not(#____) body #ob.w .mid .ob-pr{margin-left:auto;margin-right:auto;width:fit-content}html.ob-on #auth-gate#auth-gate>*:not(#ob):not(script){display:none!important}@keyframes obSpin{to{transform:rotate(360deg)}}@keyframes obFade{from{opacity:0}}@keyframes obUp{from{transform:translateY(60%)}}@keyframes obBr{50%{transform:scale(1.012,.988)}}@media(prefers-reduced-motion:reduce){#ob *{animation:none!important;transition:none!important}}';
   document.head.appendChild(st); H.classList.add('ob-on'); gate.appendChild(root);
 
   /* ---------- pictures ---------- */
@@ -61,7 +61,7 @@
   var link = function(a, t){ return '<button type="button" class="ob-l" data-a="' + a + '">' + t + '</button>'; };
   var ERR = '<div class="ob-e" role="alert"></div>', FILE = '<input type="file" id="ob-file" accept="image/*" hidden style="display:none">';
   function dots(i){ var h = ''; for (var n = 0; n < intros(); n++) h += '<button type="button" data-a="dot" data-n="' + n + '" aria-label="Screen ' + (n + 1) + ' of ' + intros() + '"' + (n === i ? ' class="on" aria-current="true"' : '') + '><i></i></button>'; return '<div class="ob-d">' + h + '</div>'; }
-  function introT(i){ var t = '<h2>' + IN[i][0] + '</h2><p class="ob-p">' + IN[i][1] + '</p>' + '<div class="ob-2">' + btn('prev', 'Back', 'bk', i ? '' : ' disabled') + (i < intros() - 1 ? btn('next', 'Next') : btn('start', 'Get started')) + '</div>'; return wide ? t + dots(i) : dots(i) + t; }
+  function introT(i){ var t = '<h2>' + IN[i][0] + '</h2><p class="ob-p">' + IN[i][1] + '</p>' + '<div class="ob-2">' + (wide ? btn('prev', 'Back', 'bk', i ? '' : ' disabled') + (i < intros() - 1 ? btn('next', 'Next') : btn('start', 'Get started')) : btn('start', 'Get started')) + '</div>'; return wide ? t + dots(i) : dots(i) + t; }
   /* one page for everyone: Google finds the account, or starts a new one */
   function signT(){
     return '<h2>Welcome to Stittch</h2>' + btn('google', GG + '<span>Continue with Google</span>', 'g') + '<p class="ob-t">By continuing you agree to our' + (wide ? ' ' : '<br>') + '<button type="button" data-a="terms">Terms of service</button> and <button type="button" data-a="privacy">Privacy policy</button>.</p>';
@@ -112,14 +112,42 @@
   }
   var SKIP = '<button type="button" class="ob-sk" data-a="skip">Skip</button>';
   function skip(){ var k = root.querySelector('.ob-sk'); if (k) k.hidden = at >= intros() - 1; }
-  function place(anim, dx){
-    var t = root.querySelector('.ob-tr'), l = root.querySelector('.ob-line'); if (!t) return;
-    [t, l].forEach(function(x){ x.classList.toggle('ob-mv', !!anim); x.style.transform = 'translate3d(' + (dx ? 'calc(' + (-at * 20) + '% + ' + dx + 'px)' : (-at * 20) + '%') + ',0,0)'; });
+  /* Phones: where the pages are. 0 is the first screen, 1 the second; 0.5 is half way between them.
+     The pages follow the finger, and the notes, Festus and the words each move by a different amount, so the swipe has depth. */
+  var pos = 0, spin = 0, calm = window.matchMedia ? matchMedia('(prefers-reduced-motion:reduce)') : { matches: false };
+  function lay(x){
+    pos = x; var t = root.querySelector('.ob-tr'), l = root.querySelector('.ob-line'); if (!t) return;
+    t.style.transform = l.style.transform = 'translate3d(' + (-x * 20) + '%,0,0)';
+    var vw = window.innerWidth, held = Math.max(0, Math.min(2, x)), near = Math.round(held);
+    root.querySelectorAll('.ob-it').forEach(function(s){
+      var i = +s.dataset.s, p = calm.matches ? 0 : Math.max(-1, Math.min(1, i - x));
+      if (Math.abs(i - x) > 1.3 && s._far) return; s._far = Math.abs(i - x) > 1.3;
+      s.querySelectorAll('.ob-n').forEach(function(n, k){ n.style.translate = p * (k ? 150 : 90) + 'px ' + Math.abs(p) * (k ? -26 : 20) + 'px'; });
+      var m = s.querySelector('.ob-m'); if (m) m.style.translate = p * 190 + 'px 0';
+      s.querySelectorAll('h2,.ob-p').forEach(function(e, k){ e.style.translate = p * (k ? 70 : 34) + 'px 0'; });
+      /* the dots and the button stay where they are while the pages pass behind them */
+      s.querySelectorAll('.ob-d,.ob-2').forEach(function(e){ e.style.translate = (held - i) * vw + 'px 0'; e.style.visibility = i === near ? '' : 'hidden'; });
+      s.querySelectorAll('.ob-d button').forEach(function(d, n){ var on = Math.max(0, 1 - Math.abs(n - held)); d.className = on > .5 ? 'on' : ''; d.firstChild.style.width = 7 + 13 * on + 'px'; d.firstChild.style.transition = 'background .2s'; });
+    });
+  }
+  /* lets go like a spring, carrying the speed of the finger */
+  function glide(to, v){
+    cancelAnimationFrame(spin); if (calm.matches || document.hidden) return lay(to);
+    var x = pos, last = 0; v = v || 0;
+    spin = requestAnimationFrame(function f(now){
+      var left = last ? Math.min(.064, (now - last) / 1000) : .016; last = now; if (!on || wide) return;
+      for (; left > 0; left -= .004) { v += ((to - x) * 210 - v * 25) * .004; x += v * .004; }
+      if (Math.abs(to - x) < .0008 && Math.abs(v) < .01) return lay(to);
+      lay(x); spin = requestAnimationFrame(f);
+    });
+  }
+  function place(anim, v){
+    if (!root.querySelector('.ob-tr')) return; if (anim) glide(at, v); else { cancelAnimationFrame(spin); lay(at); }
     root.querySelectorAll('.ob-s').forEach(function(s){ s.inert = +s.dataset.s !== at; });
   }
-  function go(n, anim){
-    if (n === at && on) { if (wide) paintWide(); else place(true); return; }
-    at = n; if (wide) { paintWide(); fit(); busyGoogle(); } else { place(anim !== false); fit(); }
+  function go(n, anim, v){
+    if (n === at && on) { if (wide) paintWide(); else place(true, v); return; }
+    at = n; if (wide) { paintWide(); fit(); busyGoogle(); } else { place(anim !== false, v); fit(); }
   }
   function step(){ if (pushed) return; try { history.pushState({ obSign: 1 }, ''); pushed = true; } catch (e) {} }
   function toSign(){
@@ -130,7 +158,7 @@
   function sync(){
     if (!shown() || (window.__stitchInApp && !dobDone)) { if (on) { on = false; root.innerHTML = ''; slot4 = ''; S = { fn: '', ln: '', un: '', d: 0, m: 0, y: 0, pic: '', free: null, unFor: '', touched: {} }; } return; }
     var w = isWide(), four = dobDone ? 'dob' : profileUp() ? 'about' : '', first = !on;
-    if (first) { on = true; pushed = false; at = four ? 4 : knows() ? 3 : 0; slot4 = four; wide = w; if (wide && at === 2) at = 1; draw(); return; }
+    if (first) { on = true; pushed = false; at = four ? 4 : knows() ? 3 : 0; slot4 = four; wide = w; if (wide && at === 2) at = 1; draw(); if (at === 0) hint(); return; }
     if (w !== wide) { keep(); wide = w; if (wide && at === 2) at = 1; slot4 = four; draw(); return; }
     if (four !== slot4) { slot4 = four; at = four ? 4 : 3; draw(); }
   }
@@ -288,8 +316,38 @@
     S = { fn: '', ln: '', un: '', d: 0, m: 0, y: 0, pic: '', free: null, unFor: '', touched: {} }; sync(); authContinueWithGoogle();
   }
 
+  /* ---------- swiping the first screens on a phone ---------- */
+  var sw = null, swiped = 0, hinted = 0;
+  /* one small nudge on the first screen, so people see that it moves */
+  function hint(){ if (hinted || wide || calm.matches) return; hinted = 1; setTimeout(function(){ if (on && !wide && at === 0 && !sw && !swiped && pos === 0) glide(0, 1.5); }, 1700); }
+  root.addEventListener('pointerdown', function(e){
+    if (!on || wide || sw || !e.isPrimary || e.button > 0 || slot4 || at > 3 || (at === 3 && !pushed)) return;
+    hinted = 1; sw = { id: e.pointerId, x: e.clientX, y: e.clientY, from: pos, at: at, go: false, pts: [] };
+  });
+  root.addEventListener('pointermove', function(e){
+    if (!sw || e.pointerId !== sw.id) return; var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (!sw.go) {
+      if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return; if (Math.abs(dy) > Math.abs(dx)) { sw = null; return; }
+      sw.go = true; sw.x = e.clientX; dx = 0; sw.from = pos; cancelAnimationFrame(spin); try { root.setPointerCapture(e.pointerId); } catch (x) {}
+    }
+    var x = sw.from - dx / window.innerWidth; x = Math.max(sw.at - 1, Math.min(sw.at + 1, x));
+    if (x < 0) x = x * .32; else if (x > 3) x = 3 + (x - 3) * .32;   /* nothing further that way: it pulls back */
+    sw.pts.push([e.timeStamp, x]); if (sw.pts.length > 6) sw.pts.shift(); lay(x);
+  });
+  function drop(e){
+    if (!sw || e.pointerId !== sw.id) return; var s = sw; sw = null; if (!s.go) return; swiped = Date.now();
+    var a = s.pts[0], b = s.pts[s.pts.length - 1], v = a && b && b[0] > a[0] && e.timeStamp - b[0] < 90 ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0, d = pos - s.at, to = s.at;
+    if (e.type === 'pointerup') { if (d > .02 && (d > .3 || v > .7) && v > -.4) to++; else if (d < -.02 && (d < -.3 || v < -.7) && v < .4) to--; }
+    to = Math.max(0, Math.min(3, to)); v = Math.max(-9, Math.min(9, v));
+    if (to !== at) { try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {} if (to === 3) from = at; if (to > at) step(); }
+    go(to, true, v);
+  }
+  root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop);
+  root.addEventListener('dragstart', function(e){ e.preventDefault(); });
+
   /* ---------- taps and typing ---------- */
   root.addEventListener('click', function(e){
+    if (Date.now() - swiped < 350) return;   /* the end of a swipe is not a tap */
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return; var a = b.dataset.a;
     if (a === 'start' || a === 'skip') return toSign();
     if (a === 'prev') return go(Math.max(0, at - 1));

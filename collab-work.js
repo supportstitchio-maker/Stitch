@@ -99,6 +99,10 @@
       '.cw-page.cw-ovh{position:fixed}.cw-page.cw-ovh .cw-hd{position:absolute;left:0;right:0;top:0;transition:transform .26s cubic-bezier(.2,.8,.2,1)}',
       '.cw-page.cw-ovh.hd-hide .cw-hd{transform:translateY(calc(-100% + var(--top-safe-pad,0px)))}.cw-page.cw-ovh .cw-hd > *{transition:opacity .15s}.cw-page.cw-ovh.hd-hide .cw-hd > *{opacity:0}',
       '.cw-pills{touch-action:pan-x}',
+      /* Class work: the same side menu as the admin page (.adp in mobile-refresh.css). Slides in on phones, stays beside the page on computers */
+      '.cwm.is-open .adp{transform:none;visibility:visible}.cwm.is-open .adp-s{opacity:1;visibility:visible}.cwm .adp-me{cursor:default}.cwm .adp-i svg{width:20px!important;height:20px!important}.cwm .adp-av{color:#fff;font-weight:600}.cwm .adp-av img{width:100%;height:100%;object-fit:cover}',
+      '@media(min-width:1100px){.cw-page.cwm{width:736px;padding-left:216px;transition:width .24s cubic-bezier(.22,.68,0,1),padding-left .24s cubic-bezier(.22,.68,0,1)}.cw-page.cwm.is-folded{width:580px;padding-left:60px}.cwm.is-folded .adp{width:60px}.cw-page.cw-in{box-shadow:none;animation:none}}',
+      '@media(prefers-reduced-motion:reduce){.cw-page.cwm{transition:none}}',
       '.cw-imp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:2px 0 14px;border:1px dashed var(--c-line2,#cfd5dd);border-radius:16px;corner-shape:squircle;background:none;color:var(--c-txt)}.cw-imp-ic{color:#1e90ff;flex-shrink:0;display:flex}body.dark-mode .cw-imp{border-color:#3a3a3d}body.dark-mode .cw-imp-ic{color:#f2f2f2}.cw-imp b{display:block;font-size:14.5px;font-weight:600}.cw-imp small{display:block;font-size:12.5px;color:var(--c-sub);margin-top:2px;line-height:1.35}',
       '.cw-f input,.cw-f select,.cw-f textarea{width:100%;min-width:0;max-width:100%}.cw-f input[type=datetime-local],.cw-f input[type=date]{-webkit-appearance:none;appearance:none;display:block}',
       '.cw-ft{flex-shrink:0;padding:10px 18px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:10px}',
@@ -234,13 +238,13 @@
   })();
 
   /* ---------------- pages ---------------- */
-  var pages = [];
+  var pages = [], work = null;   // work: the Class work page while it is open, with its side menu
   function page(o){
     var el = document.createElement('div'); el.className = 'cw-page'; el.setAttribute('role', 'dialog');
     el.innerHTML = '<div class="cw-hd"><button class="cw-b no-circ" data-back aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.5L3.8 12l7.2 7.5M4.8 12h15.4"/></svg></button><div class="cw-ttl">' + esc(o.title || '') + '</div><div class="cw-hr"></div></div><div class="cw-dcrumb"></div><div class="cw-bd"></div><div class="cw-ft" style="display:none"></div>';
     document.body.appendChild(el);
     var api = { el: el, body: el.querySelector('.cw-bd'), right: el.querySelector('.cw-hr'), closed: false };
-    api.close = function(){ if (api.closed) return; api.closed = true; el.remove(); pages = pages.filter(function(p){ return p !== api; }); if (o.onClose) o.onClose(); };
+    api.close = function(){ if (api.closed) return; api.closed = true; el.remove(); pages = pages.filter(function(p){ return p !== api; }); if (o.onClose) o.onClose(); if (work) work.sync(); };
     api.title = function(t){ el.querySelector('.cw-ttl').textContent = t; };
     api.foot = function(btns){
       var ft = el.querySelector('.cw-ft');
@@ -273,7 +277,7 @@
       function hide(){ if (!el.classList.contains('hd-hide')) el.classList.add('hd-hide'); }
       function show(){ if (el.classList.contains('hd-hide')) el.classList.remove('hd-hide'); }
     })();
-    pages.push(api);
+    pages.push(api); if (work) requestAnimationFrame(function(){ if (work) work.sync(); });
     // Desktop: the same breadcrumb header as every other desktop page (Parent | Page, thin line under it)
     api.crumbs = (function(){
       var root = o.root;
@@ -536,7 +540,7 @@
     }
     setTimeout(function(){ countGroups(cid); }, 60);
     return '<div class="mg-sec"><span>Class</span></div><div class="flat-list cp-list mg-rows">' +
-      infoRow(ic('check'), 'Quizzes and assignments', '', "CW.openList('" + cid + "')") +
+      infoRow(ic('check'), 'Class work', '', "CW.openList('" + cid + "')") +
       (window.CH ? infoRow(CH.icon, 'Who is doing what', CH.countHTML(cid), "CH.openParts('" + cid + "')") : '') +
       infoRow(people(22), 'Groups', { id: 'cw-gcount', text: '' }, "CW.openGroups('" + cid + "')") +
       infoRow(ic('files'), 'Live files', '', "CW.openLiveFiles('" + cid + "')") +
@@ -766,13 +770,30 @@
   };
 
   /* =====================================================================
-     Quizzes and assignments: the list
+     Class work: assignments, quizzes, exams and practice, with a side menu
      ===================================================================== */
+  var PANEL = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.6"/><path d="M8.4 8.6v6.8"/></svg>';
+  var GRID = '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>';
+  /* [key, name, icon, what to say when the list is empty] */
+  var LISTS = [['all', 'All work', 'grid'], ['assignment', 'Assignments', 'doc', 'assignments'], ['quiz', 'Quizzes', 'check', 'quizzes'], ['exam', 'Exams', 'exam', 'exams'], ['practice', 'Practice', 'practice', 'practice sets']];
+  /* pages of the same group that open from the menu; the name is also the title of the page it opens */
+  function menuPages(cid){
+    return [['groups', 'Groups', people(20), function(){ CW.openGroups(cid); }],
+      window.CH && CH.openParts ? ['parts', 'Who is doing what', CH.icon, function(){ CH.openParts(cid); }] : null,
+      ['files', 'Live files', ic('files', 20), function(){ CW.openLiveFiles(cid); }],
+      ['calls', 'Scheduled calls', ic('cal', 20), function(){ CW.openCalls(cid); }],
+      ['report', 'Class report', ic('chart', 20), function(){ CW.openReport(cid); }]].filter(Boolean);
+  }
   CW.openList = async function(cid, tab){
     var m = meta(cid); if (!m) return;
-    var admin = CW.isAdmin(cid);
-    var p = page({ title: 'Quizzes and assignments', foot: CW.allows(cid, 'work') ? [{ label: 'Set new work', run: function(){ CW.openNew(cid, function(){ load(); }); } }] : null });
-    tab = tab || 'all';
+    if (work) work.p.close();
+    var admin = CW.isAdmin(cid), can = CW.allows(cid, 'work'), more = menuPages(cid), open = false, backOn = false, sub = '';
+    tab = LISTS.some(function(t){ return t[0] === tab; }) ? tab : 'all';
+    var row = function(){ return LISTS.find(function(t){ return t[0] === tab; }); };
+    var p = page({ title: row()[1], root: m.name || 'Messages', onClose: function(){
+      work = null; document.removeEventListener('keydown', esc_, true);
+      if (backOn) { backOn = false; popModalBackHandler(false); }
+    } });
     var works = [], subs = [];
     async function load(){
       loading(p);
@@ -802,22 +823,88 @@
       var best = mine.reduce(function(a, b){ return (b.score || 0) > (a.score || 0) ? b : a; });
       return (w.kind === 'practice' ? 'Best ' : 'Score ') + fmtN(best.score) + '/' + fmtN(best.max_score);
     }
+    /* ---- the side menu ---- */
+    var el = p.el; el.classList.add('cwm');
+    try { if (localStorage.getItem('stitchWorkPanel') === 'folded') el.classList.add('is-folded'); } catch (e) {}
+    var shade = document.createElement('div'); shade.className = 'adp-s'; shade.setAttribute('aria-hidden', 'true'); shade.onclick = function(){ drawer(false); };
+    var side = document.createElement('aside'); side.className = 'adp'; side.setAttribute('aria-label', 'Class work pages');
+    side.innerHTML = '<div class="adp-h"><b>Class work</b><button type="button" class="adp-x">' + PANEL + '</button></div><nav class="adp-l"></nav>' +
+      '<div class="adp-f"><div class="adp-me"><em class="adp-av"></em><span>' + esc(m.name || 'Group') + '</span></div><button type="button" class="adp-ex">Exit</button></div>';
+    el.appendChild(shade); el.appendChild(side);
+    (function(){
+      var av = side.querySelector('.adp-av'), n = m.name || 'Group';
+      if (/^https:\/\//.test(m.photo || '')) { var i = document.createElement('img'); i.alt = ''; i.onerror = function(){ i.remove(); ini(); }; i.src = m.photo; av.appendChild(i); } else ini();
+      function ini(){ av.style.background = typeof avColor === 'function' ? avColor(n) : '#0f766e'; av.appendChild(document.createTextNode(typeof avLetters === 'function' ? avLetters(n) : n[0].toUpperCase())); }
+    })();
+    var nav = side.querySelector('.adp-l'), knob = side.querySelector('.adp-x'), opener = el.querySelector('[data-back]');
+    opener.innerHTML = PANEL; opener.setAttribute('aria-label', 'Open the class work menu'); opener.onclick = function(){ drawer(true); };
+    function knobName(){ knob.setAttribute('aria-label', isDesk() && el.classList.contains('is-folded') ? 'Open the class work menu' : 'Close the class work menu'); }
+    knob.onclick = function(){
+      if (!isDesk()) return drawer(false);
+      var f = el.classList.toggle('is-folded'); try { localStorage.setItem('stitchWorkPanel', f ? 'folded' : 'open'); } catch (e) {} knobName();
+    };
+    side.querySelector('.adp-ex').onclick = function(){ leave(); };
+    function leave(){ above().reverse().forEach(function(x){ x.close(); }); p.close(); }
+    function above(){ var i = pages.indexOf(p); return i < 0 ? [] : pages.slice(i + 1); }
+    function drawer(o){
+      o = !!o && !isDesk(); if (o === open) return; open = o; el.classList.toggle('is-open', o);
+      [p.body, el.querySelector('.cw-hd'), el.querySelector('.cw-ft')].forEach(function(x){ x.inert = o; });
+      (o ? knob : opener).focus({ preventScroll: true });
+    }
+    var sx = null;
+    side.addEventListener('touchstart', function(e){ var t = e.changedTouches[0]; sx = { x: t.clientX, y: t.clientY }; }, { passive: true });
+    side.addEventListener('touchend', function(e){ var t = e.changedTouches[0], s = sx; sx = null; if (s && !isDesk() && s.x - t.clientX > 50 && Math.abs(t.clientY - s.y) < 40) drawer(false); }, { passive: true });
+    function esc_(e){ if (e.key === 'Escape' && open) { e.stopPropagation(); drawer(false); } }
+    document.addEventListener('keydown', esc_, true);
+    function menu(){
+      var n = {}; works.forEach(function(w){ n[w.kind] = (n[w.kind] || 0) + 1; }); n.all = works.length;
+      var btn = function(k, name, icon, on, c){ return '<button type="button" class="adp-i' + (on ? ' on' : '') + '" data-m="' + k + '" title="' + esc(name) + '" aria-label="' + esc(name) + (c ? ', ' + c : '') + '"' + (on ? ' aria-current="page"' : '') + '>' + icon + '<span>' + esc(name) + '</span>' + (c ? '<em>' + c + '</em>' : '') + '</button>'; };
+      var keep = nav.scrollTop;
+      nav.innerHTML = LISTS.map(function(t){ return btn(t[0], t[1], t[2] === 'grid' ? ic('check', 20).replace(/>.*<\/svg>/, '>' + GRID + '</svg>') : ic(t[2], 20), !sub && tab === t[0], n[t[0]]); }).join('') +
+        '<div class="adp-g">In this group</div>' + more.map(function(t){ return btn(t[0], t[1], t[2], sub === t[0]); }).join('');
+      nav.scrollTop = keep;
+      nav.querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(){ pick(b.dataset.m); }; });
+    }
+    function pick(k){
+      drawer(false); above().reverse().forEach(function(x){ x.close(); });
+      var o = more.find(function(t){ return t[0] === k; });
+      if (o) return o[3]();
+      if (tab !== k) { tab = k; p.body.scrollTop = 0; if (ready) draw(); else { p.title(row()[1]); foot(); menu(); } }
+    }
+    /* keeps the menu on the page that is showing; on a computer that page sits beside the menu */
+    work = { p: p, sync: function(){
+      if (p.closed) return; var up = above(), t = up[0] && up[0].el.querySelector('.cw-ttl').textContent, hit = more.find(function(x){ return x[1] === t; });
+      up.forEach(function(x){ if (!x.el.classList.contains('pj')) x.el.classList.add('cw-in'); });
+      var k = hit ? hit[0] : ''; if (k !== sub) { sub = k; menu(); }
+    } };
+    /* the phone's own back: a sheet, then the menu, then the page on top, then All work, then back to the group */
+    if (!isDesk() && typeof pushModalBackHandler === 'function') {
+      backOn = true;
+      pushModalBackHandler(function(){
+        var stay = true, sc = document.querySelectorAll('.lw-scrim'), up = above();
+        if (sc.length) sc[sc.length - 1].click(); else if (open) drawer(false); else if (up.length) up[up.length - 1].close(); else if (tab !== 'all') pick('all'); else stay = false;
+        if (stay) { try { history.pushState({ stitchModal: 1 }, ''); } catch (e) {} return; }
+        backOn = false; popModalBackHandler(true); p.close();
+      });
+    }
+    function foot(){ if (can) p.foot([{ label: 'Set new ' + (tab === 'all' ? 'work' : KIND[tab].noun), run: function(){ CW.openNew(cid, function(){ load(); }, tab === 'all' ? null : tab); } }]); }
+    var ready = false;
     function draw(){
-      var tabs = [['all', 'All'], ['assignment', 'Assignments'], ['quiz', 'Quizzes'], ['exam', 'Exams'], ['practice', 'Practice']];
+      if (p.closed) return; ready = true; p.title(row()[1]); foot(); menu();
       var list = works.filter(function(w){ return tab === 'all' || w.kind === tab; });
-      p.body.innerHTML = '<div class="cw-pills">' + tabs.map(function(t){ return '<button class="cw-pill' + (tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-        (list.length ? list.map(function(w){ return rowHTML({ id: w.id, icon: w.mode === 'groups' ? people(22) : ic(w.kind === 'assignment' ? 'doc' : 'check'), label: w.title, sub: KIND[w.kind].label + ', ' + status(w) }); }).join('')
-          : '<div class="cw-empty">' + (CW.allows(cid, 'work') ? 'Nothing set yet. Set an assignment, quiz, exam or practice set and it posts in the chat.' : 'Nothing has been set yet.') + '</div>');
-      p.body.querySelectorAll('[data-t]').forEach(function(b){ b.onclick = function(){ tab = b.dataset.t; draw(); }; });
+      p.body.innerHTML = list.length ? list.map(function(w){ return rowHTML({ id: w.id, icon: w.mode === 'groups' ? people(22) : ic(w.kind === 'assignment' ? 'doc' : w.kind === 'quiz' ? 'check' : w.kind, 22), label: w.title, sub: (tab === 'all' ? KIND[w.kind].label + ', ' + status(w) : status(w).replace(/^./, function(c){ return c.toUpperCase(); })) }); }).join('')
+        : '<div class="cw-empty">' + (tab !== 'all' ? 'No ' + row()[3] + ' yet.' : can ? 'Nothing set yet. Set an assignment, quiz, exam or practice set and it posts in the chat.' : 'Nothing has been set yet.') + '</div>';
       var map = {}; works.forEach(function(w){ map[w.id] = function(){ CW.openWork(w.id, load); }; }); bind(p.body, map);
     }
+    foot(); menu(); knobName();
     load();
   };
   function fmtN(n){ if (n == null || n === '') return '-'; n = Number(n); return Math.round(n * 10) / 10 + ''; }
 
   /* ---------------- setting new work ---------------- */
-  CW.openNew = function(cid, done){
+  CW.openNew = function(cid, done, kind){
     if (!CW.guard(cid, 'work')) return;
+    if (kind) return kind === 'assignment' ? assignmentForm(cid, done) : quizForm(cid, kind, done);
     var types = [
       ['assignment', 'Assignment', 'Members submit a live document or a file', 'doc'],
       ['quiz', 'Quiz', 'Marked for them as soon as they finish', 'check'],
