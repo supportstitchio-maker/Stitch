@@ -2159,7 +2159,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const msgs = conversationMessages[c.id] || [];
             const last = msgs[msgs.length - 1];
             if (!last || last.from === 'system') return '';
-            if ((last.attachments || []).some(a => a && a.type === 'stitch/tutor')) return 'Festus: ';
+            if ((last.attachments || []).some(a => a && a.type === 'stitch/tutor')) return 'Festus_ai: ';
             if (last.from === 'me') return 'You: ';
             const meta = convoMeta[c.id] || c;
             const mem = last.fromUser ? (meta.members || []).find(m => m && m.otherUserId === last.fromUser) : null;
@@ -3085,7 +3085,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const them = !isSysEvent && meta && meta.icon === 'users' ? (meta.members || []).find(m => m && m.otherUserId === otherUserId) : null;
             const forThem = them ? convoTextMentions(text, [them.name, them.username]) : '';
             const myName = (typeof profileData !== 'undefined' && profileData.name) || 'New message';
-            const pushTitle = (forThem ? myName + (forThem === 'reply' ? ' replied to you in ' : ' tagged you in ') + (meta.name || 'a group') : myName).slice(0, 100);
+            const byFestus = (attachments || []).some(x => x && x.type === 'stitch/tutor');   // his answer goes out from the phone of the person who asked, but it is his
+            const pushTitle = (byFestus ? 'Festus_ai' + (meta && meta.icon === 'users' && meta.name ? ' in ' + meta.name : '') : forThem ? myName + (forThem === 'reply' ? ' replied to you in ' : ' tagged you in ') + (meta.name || 'a group') : myName).slice(0, 100);
             sendPushTo(otherUserId, isSysEvent ? {
               title: (meta && meta.name) || 'Group update',
               body: text.slice(SYS_MSG_PREFIX.length),
@@ -5051,7 +5052,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const m = /(^|\s)@([^\s@]*)$/.exec(el.value.slice(0, caret));
             if (!m) { closeConvoMentionPop(); return; }
             const q = m[2].toLowerCase();
-            const items = [{ label: 'Festus', sub: 'Ask me anything', tus: true }];
+            const items = [{ label: 'Festus_ai', sub: 'Ask me anything', tus: true }];
             if (meta.icon === 'users') items.push({ label: 'all', sub: 'Notify everyone in this group', all: true });
             if (meta.icon === 'users') (meta.members || []).forEach(mem => { if (mem && !mem.mine && mem.name) items.push({ label: mem.name, mem }); });
             convoMentionItems = items.filter(it => !q || it.label.toLowerCase().indexOf(q) !== -1);
@@ -5094,7 +5095,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const meta = convoMeta[activeConvoId];
             const h = String(html == null ? '' : html);
             if (!meta || h.indexOf('@') === -1) return h;
-            const names = meta.icon === 'users' ? ['all', 'everyone', 'Festus', 'Logoligi', 'Tus', 'Tutor'] : ['Festus', 'Logoligi', 'Tus'];
+            const names = meta.icon === 'users' ? ['all', 'everyone', 'Festus_ai', 'Festus', 'Logoligi', 'Tus', 'Tutor'] : ['Festus_ai', 'Festus', 'Logoligi', 'Tus'];
             (meta.members || []).forEach(m => { if (m && m.name) names.push(String(m.name)); });
             Object.keys(convoMeta).forEach(k => { const c = convoMeta[k]; if (c && c.icon !== 'users' && c.otherUserId) names.push(c.name, c.username); });   // friends, by name or username
             convoMyNames(null).forEach(n => names.push(n));
