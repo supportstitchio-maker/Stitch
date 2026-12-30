@@ -406,7 +406,7 @@ let appPrefs = {
           ]},
           { category: 'Festus', items: [
             { id: 'sb-help', q: 'What can Festus help me with?', a: "Festus can explain concepts, generate notes and flashcards from your uploaded documents, quiz you on a topic, and answer questions about your course material in plain language." },
-            { id: 'sb-tutor', q: 'What is Festus?', a: "Festus is your groupmate. In a group he helps you share out and finish the work. In your own chat, add your own sources, then ask him questions, make summaries, flashcards and practice quizzes, and ask him to draw diagrams from your material." },
+            { id: 'sb-tutor', q: 'What is Festus?', a: "Festus is your study mate in your own chat, and your groupmate in a group. In a group he helps you share out and finish the work. In your own chat, add your own sources, then ask him questions, make summaries, flashcards and practice quizzes, and ask him to draw diagrams from your material." },
             { id: 'sb-diagrams', q: 'How do I make a diagram?', a: "Open Festus, tap Studio, then Diagrams, and describe what you want, for example \"the water cycle\" or \"types of rock\". You can also ask for one in the chat. It draws trees, cycles and comparisons, saves them under Saved, and lets you download them as a picture (PNG), PDF or SVG. Diagrams can contain mistakes, so check them against your notes." },
             { id: 'sb-docs', q: 'Can Festus use my uploaded documents?', a: "Yes. Once you upload a PDF or Word file, Festus can read its content and use it to generate summaries, flashcards, and practice questions, or to answer your questions directly from that document." },
           ]},
