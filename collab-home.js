@@ -51,7 +51,7 @@
       var out = await Promise.all([
         rowsOf(c.from('collab_work').select('id,collab_id,kind,title,due_at,closed,mode,opens_at,settings').in('collab_id', ids).eq('closed', false).gte('due_at', now).order('due_at', { ascending: true }).limit(60)),
         rowsOf(c.from('live_files').select('id,convo_id,kind,title,due_at,tasks_done,tasks_total,updated_at,updated_by_name,trashed').in('convo_id', ids).eq('trashed', false).order('updated_at', { ascending: false }).limit(120)),
-        rowsOf(c.from('collab_parts').select('id,collab_id,title,user_id,status,created_at').in('collab_id', ids).order('created_at', { ascending: true }).limit(600)),
+        rowsOf(c.from('collab_parts').select('id,collab_id,title,user_id,status,created_at,project_id,due_at').in('collab_id', ids).order('created_at', { ascending: true }).limit(600)).then(function(r){ return r || rowsOf(c.from('collab_parts').select('id,collab_id,title,user_id,status,created_at').in('collab_id', ids).order('created_at', { ascending: true }).limit(600)); }),
         loadCalls(ids).catch(function(){ return data.calls; })
       ]);
       var works = out[0] ? out[0].filter(function(w){ return w.due_at && Date.parse(w.due_at) > Date.now() && !w.closed && !(w.settings && w.settings.general) && !(w.opens_at && Date.parse(w.opens_at) > Date.now()) && !(window.CW && CW.isAdmin(w.collab_id)); }) : null;
@@ -203,6 +203,7 @@
   var SAY = { todo: 'Not started', doing: 'Working on it', done: 'Done' };
   function canEdit(cid){ var m = meta(cid) || {}; return !!(window.CW && CW.isAdmin(cid)) || !!(m.parentId && (m.members || []).some(function(x){ return x.mine; })); }
   function partsOf(cid){ return data.parts.filter(function(p){ return p.collab_id === cid; }); }
+  CH.partsOf = partsOf;
   function partsHTML(cid){
     var ed = canEdit(cid), m = meta(cid) || {}, my = myId(), list = partsOf(cid);
     return (list.length ? list.map(function(p){
@@ -213,7 +214,7 @@
   }
   function bindParts(box, cid){
     box.querySelectorAll('button[data-p]').forEach(function(b){ b.onclick = function(){ partMenu(cid, b); }; });
-    var a = box.querySelector('[data-add]'); if (a) a.onclick = function(){ partForm(cid); };
+    var a = box.querySelector('[data-add]'); if (a) a.onclick = function(){ if (window.PJ && partsOf(cid).some(function(p){ return p.project_id; })) PJ.open(cid); else partForm(cid); };
   }
   async function change(run){
     var r = null; try { r = await run(); } catch (e) {}
@@ -222,6 +223,7 @@
   }
   function partMenu(cid, b){
     var p = data.parts.find(function(x){ return x.id === b.dataset.p; }); if (!p) return;
+    if (p.project_id && window.PJ) { PJ.openPart(cid, p.project_id, p.id); return; }   // a part of a project has its own page
     var c = sb(), items = ['todo', 'doing', 'done'].filter(function(s){ return s !== p.status; }).map(function(s){ return { label: s === 'done' ? 'Mark as done' : s === 'doing' ? 'Working on it' : 'Not started', icon: s === 'done' ? 'check' : 'edit', run: function(){ change(function(){ return c.from('collab_parts').update({ status: s }).eq('id', p.id); }); } }; });
     if (canEdit(cid)) items.push({ label: 'Change this part', icon: 'users', run: function(){ partForm(cid, p); } }, { label: 'Remove', icon: 'x', danger: true, run: async function(){ if (await LW.confirm('Remove this part?', p.title, 'Remove', true)) change(function(){ return c.from('collab_parts').delete().eq('id', p.id); }); } });
     b.title = p.title; LW.menu(b, items); b.removeAttribute('title');
@@ -262,7 +264,8 @@
   function ovHTML(cid){
     var m = meta(cid) || {}, up = upcoming(cid), f = data.files.find(function(x){ return x.convo_id === cid; });
     var call = data.calls.filter(function(x){ return x.cid === cid; }).sort(function(a, b){ return Date.parse(a.m.starts_at) - Date.parse(b.m.starts_at); })[0], w = call && whenOf(call.m.starts_at), plan = window.CW && CW.allows(cid, 'schedule');
-    return (up.length ? '<div class="ch-sec">Due next</div>' + up.slice(0, 3).map(function(x, i){ return nextRow(x, i === 0); }).join('') : '') +
+    var pj = ((window.PJ && PJ.listOf[cid] && PJ.listOf[cid].l) || []).filter(function(x){ return !x.submitted_at; })[0];
+    return (pj ? '<div class="ch-sec">Project</div><div class="ch-nx"><i>' + svg(DOC, 26) + '</i><span class="tx"><b>' + E(pj.title) + '</b><small>' + E(countText(cid) || 'Not shared out yet') + '</small></span><button type="button" class="ch-l" onclick="PJ.open(\'' + J(cid) + '\',\'' + J(pj.id) + '\')">Open</button></div>' : '') + (up.length ? '<div class="ch-sec">Due next</div>' + up.slice(0, 3).map(function(x, i){ return nextRow(x, i === 0); }).join('') : '') +
       '<div class="ch-sec">Who is doing what</div><div data-parts>' + partsHTML(cid) + '</div>' +
       '<div class="ch-sec">' + (f && f.kind === 'doc' ? 'The report' : 'Shared file') + '</div>' + (f ? '<div class="ch-nx"><i>' + svg(DOC, 26) + '</i><span class="tx"><b>' + E(f.title) + '</b><small>' + E((f.updated_by_name ? f.updated_by_name.split(' ')[0] + ' changed it ' : 'Changed ') + (window.LW && LW.ago ? LW.ago(Date.parse(f.updated_at)) : '')) + '</small></span><button type="button" class="ch-l" onclick="LW.openFile(\'' + J(f.id) + '\')">Open</button></div>' : '<p class="ch-no">No shared file yet.</p>' + (window.CW && CW.allows(cid, 'livefiles') ? '<button type="button" class="ch-l add" onclick="LW.openWorkSheet(\'' + J(cid) + '\')">Start one</button>' : '')) +
       '<div class="ch-sec">Next call</div>' + (call ? '<div class="ch-nx"><span class="w' + (w.today ? ' hot' : '') + '">' + (call.m.state === 'live' ? 'Live<br>now' : E(w.day) + '<br>' + E(w.time)) + '</span><span class="tx"><b>' + E(call.m.title || 'Group call') + '</b><small>' + E(m.name || '') + '</small></span><button type="button" class="ch-l" onclick="openMeetingByCode(\'' + J(call.m.code) + '\')">' + (call.m.state === 'live' ? 'Join' : 'Open') + '</button></div>' : '<p class="ch-no">No call planned.</p>' + (plan ? '<button type="button" class="ch-l add" onclick="groupScheduleCall()">Plan a call</button>' : ''));

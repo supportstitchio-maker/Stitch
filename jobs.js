@@ -2107,7 +2107,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             jobId: row.job_id || null,
             meetingCode: (row.metadata && row.metadata.code) || null,
             ...(/^livefile_/.test(row.type || '') ? { source: 'app', liveFileId: (row.metadata && row.metadata.fileId) || null, commentId: (row.metadata && row.metadata.commentId) || null } : {}),
-            ...(/^cw_/.test(row.type || '') ? { source: 'app', collabId: (row.metadata && row.metadata.collabId) || null, workId: (row.metadata && row.metadata.workId) || null } : {}),
+            ...(/^cw_/.test(row.type || '') ? { source: 'app', collabId: (row.metadata && row.metadata.collabId) || null, workId: (row.metadata && row.metadata.workId) || null, projectId: (row.metadata && row.metadata.projectId) || null, partId: (row.metadata && row.metadata.partId) || null } : {}),
             ...(row.type === 'pro_ending' ? { source: 'app', route: 'payments', tab: 'buy' } : {}),
             ...(row.type === 'class_join_approved' ? { type: 'classroom', source: 'classroom', classId: (row.metadata && row.metadata.classId) || null } : {}),
           });
@@ -11678,7 +11678,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         let cvmView = 'start', cvmErr = {}, cvmMsg = '', cvmBad = '', cvmRun = 0, cvmTop = 0, cvmTab = 'all', cvmEditing = false, cvmJob = '', cvmDraft = null, cvmBusy = false;
         const CVM_STEPS = ['want', 'about', 'study', 'docs', 'auto'], CVM_NAMES = { want: 'What you want', about: 'About you', study: 'Studies and experience', docs: 'Your documents', auto: 'Auto apply' };
         const cvmP = () => careerStartProfile, cvmWait = (ms) => new Promise(r => setTimeout(r, ms));
-        const cvmPro = () => !!(window.payState && window.payState.pro) || careerSubscriptionActive() || (typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin());
+        const cvmPro = () => PRO_ON && (!!(window.payState && window.payState.pro) || careerSubscriptionActive() || (typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin()));   // auto apply comes back with PRO_ON in study.js
         const cvmOn = () => !!(cvmP() && cvmP().autoApply && cvmPro());
         // Free: say what you want, see the 3 best matches. Pro: all matches, plus the steps auto apply needs
         const CVM_FREE_MATCHES = 3, cvmSteps = () => cvmPro() ? CVM_STEPS : ['want'];
@@ -11714,14 +11714,14 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           eye: '<path d="M2.800 12S6 5.800 12 5.800 21.200 12 21.200 12 18 18.200 12 18.200 2.800 12 2.800 12z"/><circle cx="12" cy="12" r="2.800"/>', bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.8 12.500h9.400L17.500 7M10.300 10.800v5M13.700 10.800v5"/>',
           save: '<path d="m18 20-6-3.600L6 20V5.500A1.500 1.500 0 0 1 7.500 4h9A1.500 1.500 0 0 1 18 5.500z"/>', sent: '<path fill="currentColor" stroke-width="1.300" stroke-linejoin="round" stroke-linecap="round" d="M2.900 20.600V14.200L14.400 12 2.900 9.800V3.400L21.200 12z"/>' };
         const CVM_HELP = {
-          start: ['How it works', 'Add your CV and say what you want. Festus shows you the 3 posts that fit you best, free. With Stittch Pro he shows you all of them, says which one to go for first, and applies for you to posts that take applications inside Stittch.'],
+          start: ['How it works', 'Add your CV and say what you want. Festus shows you the 3 posts that fit you best, free.' + (PRO_ON ? ' With Stittch Pro he shows you all of them, says which one to go for first, and applies for you to posts that take applications inside Stittch.' : ' Then you apply yourself.')],
           want: ['What you want', 'Festus only looks at the kinds of posts you choose here.'], about: ['About you', 'These go on your applications so the poster can reach you. Only posters you apply to see them.'],
           study: ['Studies and experience', 'Posts on Stittch ask these same questions. Answer once and you will not type them again.'], docs: ['Your documents', 'If a post asks for something you have not added, Festus leaves it and tells you what is missing.'],
           auto: ['Auto apply', 'Festus only applies to posts that take applications inside Stittch. He never applies on other websites. You can follow each application under Applied, and turn this off or change it at any time from your matches.'] };
         function cvmHelp(k){ openAppAlertModal(CVM_HELP[k][1], CVM_HELP[k][0]); }
         function cvmIcons(){
           const on = currentOverlayKind === 'careerMatches';
-          if (on) return [['Look again', 'again', "cvmFind()"], ['Your CV and answers', '', "cvmShow('hub')"], ['Auto apply settings', 'set', cvmPro() ? "cvmGo('auto')" : 'cvmAutoToggle()']];
+          if (on) return [['Look again', 'again', "cvmFind()"], ['Your CV and answers', '', "cvmShow('hub')"], ...(PRO_ON ? [['Auto apply settings', 'set', cvmPro() ? "cvmGo('auto')" : 'cvmAutoToggle()']] : [])];
           if (cvmView === 'start') return [['How it works', 'help', "cvmHelp('start')"]];
           if (cvmView === 'read' || cvmView === 'find') return [];
           if (cvmView === 'check') return [['See the post', 'eye', `overlayReturnTo='careerStart';openJobOrClassroom('${cvmJob}')`]];
@@ -12123,14 +12123,14 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (cvmTop) { const y = cvmTop; cvmTop = 0; requestAnimationFrame(() => { const sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = y; }); }
           const tab = (k, t, n) => `<button class="filter-pill career-tab-pill flex-shrink-0 ${cvmTab === k ? 'on' : ''}" aria-pressed="${cvmTab === k}" onclick="cvmTabTo('${k}')">${t}${n ? ' ' + n : ''}</button>`;
           const none = { all: 'No open post matches your CV right now. Look again when new ones are posted, or change what you want.', wait: on ? 'Nothing is waiting for you.' : 'Auto apply is off, so nothing is waiting.', done: 'You have not applied to a match yet.' }[cvmTab];
-          return cvmPage(`<div class="op-prow"><span class="tx"><b>Auto apply</b><small>${!on ? (cvmPro() ? 'Off. You apply yourself.' : 'Part of Stittch Pro. Only for posts you can apply to in Stittch.') : m === 'auto' ? `Applies on its own, ${cvmPref('minScore') >= 75 ? 'strong fits only' : 'every match'}, up to ${cvmPref('dailyLimit')} a day` : 'On. You approve each one'}${on ? (all.some(x => cvmHere(x.job)) ? '. Only for posts you can apply to in Stittch.' : '. Your matches all apply on other websites right now, so there is nothing to send yet.') : ''}</small></span>${careerSwitchHTML(on, 'cvmAutoToggle()')}</div>
-            ${cvmMsg ? `<div class="cvm-note" role="status">${cvmMsg}</div>` : ''}<div class="cvm-tabs">${tab('all', 'Matches', ms.length)}${tab('wait', 'Waiting for you', wt.length)}${tab('done', 'Applied', ap.length)}</div>
-            ${rows.length ? rows.map(x => cvmRowHTML(x, x === one ? cvmFirstWhy(x, ms) : null)).join('') : `<div class="op-empty">${none}</div>`}${cvmTab === 'all' && !cvmPro() ? cvmProHTML(more, ms.length) : ''}`);
+          return cvmPage(`${!PRO_ON ? '' : `<div class="op-prow"><span class="tx"><b>Auto apply</b><small>${!on ? (cvmPro() ? 'Off. You apply yourself.' : 'Part of Stittch Pro. Only for posts you can apply to in Stittch.') : m === 'auto' ? `Applies on its own, ${cvmPref('minScore') >= 75 ? 'strong fits only' : 'every match'}, up to ${cvmPref('dailyLimit')} a day` : 'On. You approve each one'}${on ? (all.some(x => cvmHere(x.job)) ? '. Only for posts you can apply to in Stittch.' : '. Your matches all apply on other websites right now, so there is nothing to send yet.') : ''}</small></span>${careerSwitchHTML(on, 'cvmAutoToggle()')}</div>`}
+            ${cvmMsg ? `<div class="cvm-note" role="status">${cvmMsg}</div>` : ''}<div class="cvm-tabs">${tab('all', 'Matches', ms.length)}${PRO_ON ? tab('wait', 'Waiting for you', wt.length) : ''}${tab('done', 'Applied', ap.length)}</div>
+            ${rows.length ? rows.map(x => cvmRowHTML(x, x === one ? cvmFirstWhy(x, ms) : null)).join('') : `<div class="op-empty">${none}</div>`}${cvmTab === 'all' && PRO_ON && !cvmPro() ? cvmProHTML(more, ms.length) : ''}`);
         }
         function cvmGo(v){ cvmEditing = true; cvmErr = {}; cvmShow(v); }
         function cvmHubHTML(){
           const p = cvmP(), n = CAREER_BOT_DOC_SLOTS.reduce((a, s) => a + careerBotDocList(s.id).length, 0), row = (t, s, fn) => `<button type="button" class="op-prow" onclick="${fn}"><span class="tx"><b>${t}</b><small>${escapeHtml(s)}</small></span><span class="op-chev">${opIcon('chev')}</span></button>`;
-          return cvmPage(`${row('CV', p.resumeFileName, "cvmEditing=true;document.getElementById('cvm-in').click()")}${cvmFileIn}${cvmBad ? `<div class="cvm-note bad" role="alert">${cvmBad}</div>` : ''}${row('What you want', careerInterestOptions.filter(o => p.interests.includes(o.id)).map(o => o.label).join(', '), "cvmGo('want')")}${!cvmPro() ? '' : row('About you', [p.fullName, p.city].filter(Boolean).join(', '), "cvmGo('about')") + row('Studies and experience', (p.cvmA || {}).school || (p.cvmA || {}).recentRole || 'Your answers', "cvmGo('study')") + row('Documents', n + (n === 1 ? ' document' : ' documents') + ' and your CV', "cvmGo('docs')")}${row('Auto apply', !cvmOn() ? 'Off' : cvmPref('mode') === 'auto' ? 'Applies on its own' : 'You approve each one', cvmPro() ? "cvmGo('auto')" : 'cvmAutoToggle()')}`, '', 'Your CV and answers');
+          return cvmPage(`${row('CV', p.resumeFileName, "cvmEditing=true;document.getElementById('cvm-in').click()")}${cvmFileIn}${cvmBad ? `<div class="cvm-note bad" role="alert">${cvmBad}</div>` : ''}${row('What you want', careerInterestOptions.filter(o => p.interests.includes(o.id)).map(o => o.label).join(', '), "cvmGo('want')")}${!cvmPro() ? '' : row('About you', [p.fullName, p.city].filter(Boolean).join(', '), "cvmGo('about')") + row('Studies and experience', (p.cvmA || {}).school || (p.cvmA || {}).recentRole || 'Your answers', "cvmGo('study')") + row('Documents', n + (n === 1 ? ' document' : ' documents') + ' and your CV', "cvmGo('docs')")}${!PRO_ON ? '' : row('Auto apply', !cvmOn() ? 'Off' : cvmPref('mode') === 'auto' ? 'Applies on its own' : 'You approve each one', cvmPro() ? "cvmGo('auto')" : 'cvmAutoToggle()')}`, '', 'Your CV and answers');
         }
         function cvmForget(p){
           try {

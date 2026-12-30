@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Questionnaire</title>
+<style>
+:root{--bg:#fff;--ink:#111827;--sub:#6b7280;--line:#dfe3ea;--soft:#f2f4f7;--b:#1e90ff;--err:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--ink:#f2f2f2;--sub:#a1a1a6;--line:#38383a;--soft:#1e1e20;--err:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:22px 18px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:19px;line-height:1.35;font-weight:600;margin:0 0 8px;overflow-wrap:anywhere}
+p{margin:0;color:var(--sub);font-size:14.5px;white-space:pre-line;overflow-wrap:anywhere}
+fieldset{border:0;padding:0;margin:26px 0 0;min-width:0}
+legend,.q{padding:0;font-size:15.5px;font-weight:600;margin-bottom:9px;display:block;overflow-wrap:anywhere}
+label.o{display:flex;align-items:center;gap:11px;min-height:46px;padding:9px 13px;border:1px solid var(--line);border-radius:14px;margin-top:8px;font-size:15px;cursor:pointer;overflow-wrap:anywhere}
+label.o:has(input:checked){border-color:var(--b);box-shadow:inset 0 0 0 1px var(--b)}
+input[type=radio]{accent-color:var(--b);width:19px;height:19px;flex:none;margin:0}
+.t{width:100%;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;padding:11px 13px;min-height:47px}
+:is(.t,button):focus-visible,label.o:focus-within{outline:2px solid var(--b);outline-offset:1px}
+.u{display:flex;align-items:center;gap:10px}.u span{color:var(--sub);font-size:14.5px;flex:none}
+.s{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.s label{justify-content:center;flex-direction:column;gap:5px;padding:9px 2px;margin:0}
+.e{display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub);margin-top:6px}
+button{width:100%;min-height:48px;border:0;border-radius:24px;background:var(--b);color:#fff;font:600 15.5px/1 inherit;font-family:inherit;margin-top:28px;cursor:pointer}
+button[disabled]{opacity:.55}
+#m{color:var(--err);font-size:14px;margin-top:12px;min-height:21px}
+.f{font-size:12.5px;margin-top:26px;text-align:center}
+.end{text-align:center;padding-top:22vh}
+</style>
+</head>
+<body>
+<main id="r" aria-live="polite"><p>Opening the questions</p></main>
+<script>
+(function(){
+  var URL_ = 'https://ljhitfxfnbvxovdkboyw.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7';
+  var q = new URLSearchParams(location.search), key = (q.get('k') || '').trim(), who = (q.get('by') || '').slice(0, 40), root = document.getElementById('r'), form = null;
+  function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function call(fn, b){ return fetch(URL_ + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function end(h, p, again, label){ root.textContent = ''; var d = el('div', 'end'); d.appendChild(el('h1', '', h)); d.appendChild(el('p', '', p)); if (again) { var b = el('button', '', label); b.onclick = again; d.appendChild(b); } root.appendChild(d); window.scrollTo(0, 0); }
+  function load(){
+    if (!/^[a-z0-9]{32}$/i.test(key)) { end('This link is not complete', 'Ask the person who sent it to send it again.'); return; }
+    call('project_form_get', { p_key: key }).then(function(d){
+      if (d.status === 'ok') { form = d; draw(); } else if (d.status === 'closed') end('This questionnaire is closed', 'Thank you for opening it. They have all the answers they need.'); else end('This questionnaire was not found', 'Ask the person who sent the link to send it again.');
+    }).catch(function(){ end('It did not open', 'Check your internet, then try again.', function(){ root.textContent = 'Opening the questions'; load(); }, 'Try again'); });
+  }
+  function draw(){
+    document.title = form.title; root.textContent = ''; var f = el('form'); f.noValidate = true; f.appendChild(el('h1', '', form.title)); if (form.intro) f.appendChild(el('p', '', form.intro));
+    (form.questions || []).forEach(function(x, i){
+      var s = el('fieldset'), pick = x.type === 'choice' || x.type === 'scale'; s.dataset.id = x.id;
+      if (pick) s.appendChild(el('legend', '', (i + 1) + '. ' + x.t)); else { var l = el('label', 'q', (i + 1) + '. ' + x.t); l.htmlFor = 'i' + i; s.appendChild(l); }
+      if (x.type === 'scale') { var g = el('div', 's'); [1, 2, 3, 4, 5].forEach(function(n){ var o = el('label', 'o'), r = el('input'); r.type = 'radio'; r.name = x.id; r.value = n; o.appendChild(r); o.appendChild(document.createTextNode(n)); g.appendChild(o); }); s.appendChild(g); var e = el('div', 'e'); e.appendChild(el('span', '', '1, strongly disagree')); e.appendChild(el('span', '', '5, strongly agree')); s.appendChild(e); }
+      else if (x.type === 'choice') (x.options || []).forEach(function(t){ var o = el('label', 'o'), r = el('input'); r.type = 'radio'; r.name = x.id; r.value = t; o.appendChild(r); o.appendChild(el('span', '', t)); s.appendChild(o); });
+      else { var u = el('div', 'u'), n = el('input', 't'); n.id = 'i' + i; n.name = x.id; n.maxLength = 300; n.autocomplete = 'off'; if (x.type === 'number') n.inputMode = 'decimal'; u.appendChild(n); if (x.unit) u.appendChild(el('span', '', x.unit)); s.appendChild(u); }
+      f.appendChild(s);
+    });
+    var m = el('div'); m.id = 'm'; m.setAttribute('role', 'alert'); var b = el('button', '', 'Send my answers'); b.type = 'submit'; f.appendChild(m); f.appendChild(b); f.appendChild(el('p', 'f', 'Made with Stittch. Your name is not collected.')); f.onsubmit = function(e){ e.preventDefault(); send(f, m, b); }; root.appendChild(f);
+  }
+  function send(f, m, b){
+    var d = {}, bad = null, n = 0; m.textContent = '';
+    form.questions.forEach(function(x){ var v = x.type === 'choice' || x.type === 'scale' ? (f.querySelector('input[name="' + x.id + '"]:checked') || {}).value : f.querySelector('input[name="' + x.id + '"]').value.trim(); if (v == null || v === '') return; if (x.type === 'number') { var z = v.replace(/^(ghs?|gh\u20b5|\u20b5)\s*/i, '').replace(/,(?=\d{3})/g, '').replace(/\s/g, ''); if (!/^-?\d*\.?\d+$/.test(z)) { bad = bad || x; return; } v = z; } d[x.id] = String(v); n++; });
+    if (bad) { m.textContent = 'This one needs a number: ' + bad.t; f.querySelector('input[name="' + bad.id + '"]').focus(); return; }
+    if (!n) { m.textContent = 'Answer at least one question first.'; return; }
+    b.disabled = true; b.textContent = 'Sending';
+    call('project_form_answer', { p_key: key, p_who: who, p_data: d }).then(function(r){
+      if (r.status === 'ok') { end('Thank you', 'Your answers have been sent.', draw, 'Fill it in for another person'); return; }
+      if (r.status === 'closed' || r.status === 'full') { end('This questionnaire is closed', 'Your answers were not needed this time. Thank you.'); return; }
+      m.textContent = r.status === 'slow' ? 'Many people are sending now. Wait one minute, then press Send again.' : 'That did not send. Check your answers and try again.'; b.disabled = false; b.textContent = 'Send my answers';
+    }).catch(function(){ m.textContent = 'No internet. Your answers are still here, so press Send again when you are connected.'; b.disabled = false; b.textContent = 'Send my answers'; });
+  }
+  load();
+})();
+</script>
+</body>
+</html>

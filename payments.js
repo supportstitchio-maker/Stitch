@@ -137,6 +137,7 @@
     try { if (typeof stgRefreshProRow === 'function') stgRefreshProRow(); } catch (e) {}
   }
   window.openPayments = function(tab){
+    if (!window.PRO_ON) return;   // hidden for now, see PRO_ON in study.js
     if (tab === 'refer') tab = 'rewards';
     S.tab = /^(buy|rewards|history)$/.test(tab || '') ? tab : 'buy'; S.more = false;
     if (typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'profileMenu') openOverlayFrom('profileMenu', 'payments');
@@ -170,7 +171,7 @@
   document.addEventListener('pointercancel', function(){ payDown = false; }, true);
 
   // Only rewards that can be claimed right now are announced, and each one once (same id = never repeated)
-  function payNotifyRewards(){
+  function payNotifyRewards(){ if (!window.PRO_ON) return;
     try {
       if (typeof addNotif !== 'function' || S.missing || !S.rw || !S.rw.unlocked) return;
       S.tasks.filter(function(t){ return t.status === 'ready' && t.days <= S.rw.remaining; }).forEach(function(t){

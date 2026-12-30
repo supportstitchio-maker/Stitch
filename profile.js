@@ -2351,6 +2351,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             </div>`;
         }
         function stgProRowHTML(){
+          if (!window.PRO_ON) return '';
           const plan = (typeof payTokensLabel === 'function') ? payTokensLabel() : '';
           return stgRow('card', 'Stittch Pro', plan, "openPayments('buy')", { id: 'stg-pro-row' });
         }

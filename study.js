@@ -187,19 +187,20 @@ let studyFabMenuOpen = false;
           key = key || 'chat';
           const l = (typeof payLimit === 'function') ? payLimit(key) : null;
           const base = (window.PAY_LIMITS || []).find(x => x.k === key) || { free: 10, pro: 40, per: 'day' };
-          const pro = !!(window.payState && window.payState.pro), per = (l && l.per) || base.per, cap = l ? l.limit : (pro ? base.pro : base.free), more = (l && l.paid) || base.pro, morePer = (l && l.paidPer) || base.proPer || base.per;
+          const pro = !!(window.payState && window.payState.pro) || !window.PRO_ON, per = (l && l.per) || base.per, cap = l ? l.limit : (pro ? base.pro : base.free), more = (l && l.paid) || base.pro, morePer = (l && l.paidPer) || base.proPer || base.per;
           const back = per === 'day' ? 'They come back tomorrow' : per === 'week' ? 'They come back on Monday' : 'They come back on the 1st';
           const when = per === 'day' ? 'for today' : 'for this ' + per;
           if (key === 'chat_deep') return pro ? `You have used your ${cap} deep answers ${when}. ${back}. You can still get a normal answer.` : 'Deep answers come with Stittch Pro. Turn Deep off for a normal answer.';
-          if (key === 'photo') return `You have used your free photo ${when}. You can still type your question, or get Stittch Pro and send a photo with any question.`;
+          if (key === 'photo') return `You have used your free photo ${when}. You can still type your question` + (window.PRO_ON ? ', or get Stittch Pro and send a photo with any question.' : '.');
           const thing = key === 'overview' ? 'audio and video lessons' : key === 'ai_generate' ? 'uploads into questions' : key === 'ai_grade' ? 'AI-marked answers' : 'questions';
           return `You have used your ${cap} ${thing} ${when}. ${back}` + (pro ? '.' : `, or get Stittch Pro for ${more} a ${morePer}.`);
         }
         // Free accounts are offered the plans; people on Pro only see the message.
         let aiLimitOfferAt = 0;
         function aiLimitOffer(key){
-          if ((window.payState && window.payState.pro) || Date.now() - aiLimitOfferAt < 4000) return;
+          if ((window.PRO_ON && window.payState && window.payState.pro) || Date.now() - aiLimitOfferAt < 4000) return;
           aiLimitOfferAt = Date.now();
+          if (!window.PRO_ON) { setTimeout(() => { try { openAppAlertModal(aiLimitText(key), 'That is all for now'); } catch (x) {} }, 500); return; }
           setTimeout(() => { try { openAppConfirmModal('Get more with Stittch Pro?', aiLimitText(key), 'See plans', () => openPayments('buy')); } catch (x) {} }, 500);
         }
 
@@ -1501,6 +1502,9 @@ let studyFabMenuOpen = false;
         // ai_charge for Festus, and a database trigger on challenge_invites).
         // Keep prices in sync with PRO_PLANS in the paystack-verify and paystack-webhook functions.
         // =====================================================================
+        // Stittch Pro is hidden for now: no plans, no rewards, no offers, and everyone has the free limits. Nothing was deleted.
+        // To bring all of it back, write true here.
+        const PRO_ON = false; window.PRO_ON = PRO_ON;
         const PRO_PLANS = {
           weekly:  { id: 'weekly',  label: 'Weekly',  price: 15,  unit: 'week'  },
           monthly: { id: 'monthly', label: 'Monthly', price: 40,  unit: 'month' },
@@ -1527,5 +1531,6 @@ let studyFabMenuOpen = false;
             ai_grade: 'You have used this week\'s free AI marking.',
             ai_generate: 'You have used this month\'s free uploads into questions.'
           }[feature] || 'You have reached the free limit.';
+          if (!PRO_ON) { openAppAlertModal(why + ' It starts again ' + (feature === 'ai_generate' ? 'on the 1st.' : feature === 'ai_grade' ? 'on Monday.' : 'soon.'), 'That is all for now'); return; }
           openAppConfirmModal('Get more with Stittch Pro?', why + ' Stittch Pro gives you more.', 'See plans', () => openPayments('buy'));
         }
