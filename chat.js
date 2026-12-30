@@ -723,7 +723,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 ${Icon('search','w-4 h-4')}
                 <input type="text" class="bg-transparent" oninput="filterNewCollabContacts(this.value)" placeholder="Search people" autocomplete="off">
               </div>
-              ${count ? '' : '<div class="nc-hint">Pick at least one person to start</div>'}
+              ${count ? '' : `<div class="nc-hint">${contacts.length ? 'Add people now, or skip this and share a link' : 'Skip this and share a link, so people can join by themselves'}</div>`}
             </div>
             ${picked.length ? `
               <div class="nc-strip flex flex-nowrap gap-4 overflow-x-auto no-scrollbar flex-shrink-0 px-5">
@@ -737,7 +737,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                   </div>`).join('')}
               </div>` : ''}
             <div class="flex-1 overflow-y-auto px-5" style="position:relative;">
-              <div class="nc-label">Contacts</div>
+              ${contacts.length ? '<div class="nc-label">Contacts</div>' : ''}
               <div class="divide-y divide-gray-100">
                 ${contacts.map(c => `
                   <button onclick="toggleNewCollabContact('${c.id}')" data-name="${escapeHtml(String(c.name || '').toLowerCase())}" class="nc-row w-full flex items-center gap-3 py-3 text-left">
@@ -750,12 +750,11 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               </div>
             </div>
             <div class="flex-shrink-0 nc-foot">
-              <button onclick="proceedToNewCollabName()" class="nc-pb"${count ? '' : ' disabled'}>${count ? 'Next (' + count + ')' : 'Next'}</button>
+              <button onclick="proceedToNewCollabName()" class="nc-pb">${count ? 'Next (' + count + ')' : 'Skip for now'}</button>
             </div>`;
         }
 
         function proceedToNewCollabName(){
-          if (!newCollabSelected.size) return;
           newCollabVisibility = 'private';
           if (newCollabVisibility === 'private' && newCollabSelected.size + 1 > PRIVATE_COLLAB_MAX_MEMBERS) {
             openAppAlertModal(`Private collaborations can have up to ${PRIVATE_COLLAB_MAX_MEMBERS} members.`);
@@ -795,7 +794,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                   <div class="text-xs text-gray-400 mt-0.5">Optional, you can add one later</div>
                 </div>
               </div>
-              <div class="text-xs font-semibold text-gray-400 pb-3">Members: ${contacts.length + 1} (with you)</div>
+              <div class="text-xs font-semibold text-gray-400 pb-3">${contacts.length ? `Members: ${contacts.length + 1} (with you)` : 'Only you for now. After this you get a link to share.'}</div>
               <div class="flex flex-nowrap gap-4 overflow-x-auto no-scrollbar" style="-webkit-overflow-scrolling:touch;touch-action:pan-x;padding-top:10px;">
                 ${contacts.map(c => `
                   <div class="relative flex flex-col items-center gap-1 w-16 flex-shrink-0">
@@ -848,7 +847,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           convoMeta[id] = { icon:'users', avatarBg:'bg-emerald-100', name: finalName, description: finalDescription, photo: finalPhoto, preview:'You created this collaboration', members, createdBy: 'me', membersCanAdd: false, visibility: finalVisibility };
           newCollabForget();
           keepGroupPhoto(id, finalPhoto);
-          conversationMessages[id] = [{ from:'them', text: contacts.length ? `You created "${finalName}" with ${contacts.map(c => c.name).join(', ')}.` : `You created "${finalName}". Anyone on Stittch can find and join it.`, time: Date.now() }];
+          conversationMessages[id] = [{ from:'them', text: contacts.length ? `You created "${finalName}" with ${contacts.map(c => c.name).join(', ')}.` : `You created "${finalName}". Share the link and people can join by themselves.`, time: Date.now() }];
           queueSaveUserState();
           inboxFilter = 'collaborations';
           inboxViewFilter = 'all';
@@ -875,6 +874,13 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 data: { kind: 'collab_add', convoId: id },
               });
             });
+            // Nobody was added: go straight to the group's link, so it can be sent on WhatsApp or anywhere
+            if (!contacts.length && activeConvoId === id && window.CW && CW.openInvite) {
+              if (!convoMeta[id].inviteKey) await collabFetchInviteKey(id);
+              if (activeConvoId === id && convoMeta[id] && convoMeta[id].inviteKey) CW.openInvite(id);
+            }
+          } else if (!createdRemotely && !contacts.length) {
+            openAppAlertModal('The group was made on this device only, so its link will not work yet. Check your connection and create it again.', 'Not saved online');
           } else if (!createdRemotely && contacts.length) {
             pushInAppNotification('Collaboration not synced', `"${finalName}" was created on this device only -- the others won't see it until this syncs. Check your connection or Supabase setup.`);
           }

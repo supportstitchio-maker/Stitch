@@ -4766,12 +4766,21 @@ ${C} .ins-h{display:flex;gap:14px;align-items:center;margin:0 0 16px;padding:0}
 ${C} .ins-i{width:54px;height:54px;flex:none;box-sizing:border-box;border:1px solid #e3e7ee;border-radius:18px;corner-shape:squircle;overflow:hidden;background:#fff}${C} .ins-i img{width:100%;height:100%;display:block}
 ${C} .ins-t{font:400 19px/1.25 Gendy,Montserrat,sans-serif;color:#1e90ff}
 ${C} p{font-size:14px;line-height:1.45;color:#5b6472;margin:3px 0 0}${C} p b{color:#111827;font-weight:600}${C} p svg{display:inline-block;vertical-align:-3px;color:#1e90ff}
+${C} .ins-s{list-style:none;margin:-4px 0 14px;padding:0}${C} .ins-s li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid #eef1f5;font-size:14.5px;line-height:1.45;color:#374151}${C} .ins-s i{font:400 16px/1.35 Gendy,Montserrat,sans-serif;color:#1e90ff;width:14px;flex:none;text-align:center}${C} .ins-s b{font-weight:600;color:#111827}${C} .ins-s svg{display:inline-block;vertical-align:-3.5px;color:#1e90ff;margin-left:2px}${C} .ins-s small{display:block;font-size:12.5px;color:#6b7280}
 ${C} button{display:block;width:100%;height:50px;margin:0;padding:0;border:0;border-radius:24px;corner-shape:squircle;font:400 16.5px/1 Gendy,Montserrat,sans-serif;background:#1e90ff;color:#fff;box-shadow:none}
 ${C} button.no{margin-top:9px;background:#fff;color:#111827;border:1px solid #dfe3ea}
-html body.dark-mode #install-card{background:#1c1c1e;border-color:#343437;box-shadow:none}html body.dark-mode #install-card .ins-i{border-color:#343437}html body.dark-mode #install-card :is(.ins-t,p b,p svg){color:#f2f2f2}html body.dark-mode #install-card p{color:#a9adb5}html body.dark-mode #install-card button{background:#3a3a3d;color:#fff}html body.dark-mode #install-card button.no{background:transparent;border-color:#48484c}
+html body.dark-mode #install-card{background:#1c1c1e;border-color:#343437;box-shadow:none}html body.dark-mode #install-card .ins-i{border-color:#343437}html body.dark-mode #install-card :is(.ins-t,p b,p svg){color:#f2f2f2}html body.dark-mode #install-card p{color:#a9adb5}html body.dark-mode #install-card .ins-s li{color:#d4d6da;border-color:#343437}html body.dark-mode #install-card .ins-s :is(b,i,svg){color:#f2f2f2}html body.dark-mode #install-card .ins-s small{color:#a9adb5}html body.dark-mode #install-card button{background:#3a3a3d;color:#fff}html body.dark-mode #install-card button.no{background:transparent;border-color:#48484c}
 @supports not (corner-shape:squircle){${C}{border-radius:24px}${C} .ins-i{border-radius:14px}${C} button{border-radius:17px}}
 @media(min-width:1100px){${C}{left:auto;right:28px;bottom:28px;width:372px;margin:0}${C} .ins-b{display:flex;flex-direction:row-reverse;gap:10px}${C} .ins-b button{height:46px;flex:1}${C} .ins-b button.no{margin:0;flex:0 0 36%}}
 @media(prefers-reduced-motion:reduce){${C}{transition:none}}`;
+
+  // Apple has no install button for websites, so iPhone and iPad people are shown the taps
+  const IG = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const inApp = isIOS && /FBAN|FBAV|Instagram|WhatsApp|Snapchat|TikTok|musical_ly|Line\//i.test(ua);
+  const STEPS = '<ol class="ins-s">' + (inApp ? ['Open <b>stittch.com</b> in Safari first'] : []).concat([
+    'Tap <b>Share</b> ' + IG('<path d="M12 15V3M8 7l4-4 4 4M7 10.500H6a2 2 0 00-2 2V19a2 2 0 002 2h12a2 2 0 002-2v-6.500a2 2 0 00-2-2h-1"/>') + '<small>If you do not see it, tap the three dots first</small>',
+    'Scroll down and tap <b>Add to Home Screen</b> ' + IG('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>'),
+    'Tap <b>Add</b> at the top']).map((t, n) => `<li><i>${n + 1}</i><span>${t}</span></li>`).join('') + '</ol>';
 
   function closeCard(){
     if (!card) return;
@@ -4794,9 +4803,9 @@ html body.dark-mode #install-card{background:#1c1c1e;border-color:#343437;box-sh
     card.id = 'install-card';
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Install Stittch');
     card.innerHTML = '<div class="ins-h"><span class="ins-i"><img src="/icon/icon-192.png?v=16" alt="" width="54" height="54"></span><div><div class="ins-t">Install Stittch</div><p>' +
-      (steps ? 'Tap <b>Share</b> <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg> in Safari, then <b>Add to Home Screen</b>.'
+      (steps ? 'Three taps and it is on your home screen.'
         : isMobile ? 'Add the app to your home screen and open it like any other app.' : 'Open it from your desktop, in its own window.') +
-      '</p></div></div><div class="ins-b">' + (steps ? '<button type="button" id="install-no">Got it</button>' : '<button type="button" id="install-yes">Install</button><button type="button" id="install-no" class="no">Not now</button>') + '</div>';
+      '</p></div></div>' + (steps ? STEPS : '') + '<div class="ins-b">' + (steps ? '<button type="button" id="install-no">Got it</button>' : '<button type="button" id="install-yes">Install</button><button type="button" id="install-no" class="no">Not now</button>') + '</div>';
     window.__installArmed = false; window.__installBusy = true;
     document.body.appendChild(card);
     const c = card; requestAnimationFrame(function(){ requestAnimationFrame(function(){ c.classList.add('in'); }); });
