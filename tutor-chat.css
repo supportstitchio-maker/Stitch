@@ -771,3 +771,7 @@ html body.dark-mode #convo-forme-btn{color:#5cb0ff}
 /* Header icons are all drawn about the same size: the share icon and the settings gear were bigger than the rest */
 html body .opp-top button[aria-label="Share"] svg{width:20px!important;height:20px!important}
 html body .ph-gear-panel svg{width:20px!important;height:20px!important}
+
+/* The drawings behind the chat end exactly where the ones behind the bottom bar begin, so no line shows where they meet */
+html body #convo-composer-wrap:not(#_):not(#_){background-size:390px 390px!important;background-position:0 0!important;background-attachment:scroll!important}
+html body #convo-log:not(#_){background-position:0 100%!important;background-attachment:scroll!important}
