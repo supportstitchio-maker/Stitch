@@ -4759,54 +4759,59 @@ function coverPickerHTML(o){
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; });
   window.addEventListener('appinstalled', function(){ write(Object.assign(read(), { done: 1 })); closeCard(); });
 
+  const C = 'html body #install-card';
+  const CSS = `${C}{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30000;max-width:460px;margin:0 auto;box-sizing:border-box;background:#fff;border:1px solid #e3e7ee;border-radius:30px;corner-shape:squircle;padding:18px 17px 17px;box-shadow:0 6px 22px rgba(15,25,45,.10);font-family:Inter,sans-serif;text-align:left;transform:translateY(115%);opacity:0;transition:transform .38s cubic-bezier(.2,.9,.25,1),opacity .25s}
+${C}.in{transform:none;opacity:1}
+${C} .ins-h{display:flex;gap:14px;align-items:center;margin:0 0 16px;padding:0}
+${C} .ins-i{width:54px;height:54px;flex:none;box-sizing:border-box;border:1px solid #e3e7ee;border-radius:18px;corner-shape:squircle;overflow:hidden;background:#fff}${C} .ins-i img{width:100%;height:100%;display:block}
+${C} .ins-t{font:400 19px/1.25 Gendy,Montserrat,sans-serif;color:#1e90ff}
+${C} p{font-size:14px;line-height:1.45;color:#5b6472;margin:3px 0 0}${C} p b{color:#111827;font-weight:600}${C} p svg{display:inline-block;vertical-align:-3px;color:#1e90ff}
+${C} button{display:block;width:100%;height:50px;margin:0;padding:0;border:0;border-radius:24px;corner-shape:squircle;font:400 16.5px/1 Gendy,Montserrat,sans-serif;background:#1e90ff;color:#fff;box-shadow:none}
+${C} button.no{margin-top:9px;background:#fff;color:#111827;border:1px solid #dfe3ea}
+html body.dark-mode #install-card{background:#1c1c1e;border-color:#343437;box-shadow:none}html body.dark-mode #install-card .ins-i{border-color:#343437}html body.dark-mode #install-card :is(.ins-t,p b,p svg){color:#f2f2f2}html body.dark-mode #install-card p{color:#a9adb5}html body.dark-mode #install-card button{background:#3a3a3d;color:#fff}html body.dark-mode #install-card button.no{background:transparent;border-color:#48484c}
+@supports not (corner-shape:squircle){${C}{border-radius:24px}${C} .ins-i{border-radius:14px}${C} button{border-radius:17px}}
+@media(min-width:1100px){${C}{left:auto;right:28px;bottom:28px;width:372px;margin:0}${C} .ins-b{display:flex;flex-direction:row-reverse;gap:10px}${C} .ins-b button{height:46px;flex:1}${C} .ins-b button.no{margin:0;flex:0 0 36%}}
+@media(prefers-reduced-motion:reduce){${C}{transition:none}}`;
+
   function closeCard(){
     if (!card) return;
     const c = card; card = null;
-    c.style.transform = 'translateY(110%)'; c.style.opacity = '0';
+    c.classList.remove('in');
+    window.__installBusy = false; window.__installAt = Date.now();
     setTimeout(function(){ if (c.parentNode) c.parentNode.removeChild(c); }, 320);
   }
   function dismiss(){ const s = read(); write({ n: (s.n || 0) + 1, t: Date.now(), done: s.done }); closeCard(); }
 
+  // The card opens the browser's own install box from "Install". iPhone Safari has no such box, so there the card shows the two steps.
   window.showInstallPrompt = function(force){
-    if (shown && !force) return;
-    if (standalone()) return;
-    const s = read();
-    if (!force && (s.done || (s.n || 0) >= 3 || (s.t && Date.now() - s.t < 7 * 864e5))) return;
-    if (!force && !isMobile) return;                       // desktop browsers have their own install button
-    // Android/Chrome gives us a real install dialog; iPhone Safari has none, so show the steps
-    if (!deferred && !isIOS && !force) return;
+    if (card || (shown && !force) || standalone()) return;
+    if (!force && !installEligible()) return;
+    const steps = isIOS && !deferred;
+    if (!deferred && !steps) return;
     shown = true;
-    const dark = document.body.classList.contains('dark-mode');
+    if (!document.getElementById('install-css')) { const st = document.createElement('style'); st.id = 'install-css'; st.textContent = CSS; document.head.appendChild(st); }
     card = document.createElement('div');
     card.id = 'install-card';
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Install Stittch');
-    card.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30000;max-width:460px;margin:0 auto;border-radius:24px;padding:18px 18px 16px;' +
-      'background:' + (dark ? '#1f2024' : '#ffffff') + ';color:' + (dark ? '#f2f2f2' : '#0a2540') + ';box-shadow:0 18px 50px rgba(10,37,64,.28),0 0 0 1px ' + (dark ? 'rgba(255,255,255,.08)' : 'rgba(10,37,64,.06)') + ';' +
-      'transform:translateY(110%);opacity:0;transition:transform .38s cubic-bezier(.2,.9,.25,1),opacity .25s;font-family:inherit;';
-    const steps = isIOS && !deferred
-      ? '<div style="font-size:13.5px;line-height:1.5;opacity:.75;margin-top:2px;">Tap <b>Share</b> <span style="display:inline-block;vertical-align:-3px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg></span> in Safari, then <b>Add to Home Screen</b>. You can find this again anytime in <b>Settings</b>.</div>'
-      : '<div style="font-size:13.5px;line-height:1.5;opacity:.75;margin-top:2px;">Add it to your home screen for faster access and a full-screen experience. No app store needed. You can also do this anytime in <b>Settings</b>.</div>';
-    const btn = 'height:46px;border-radius:23px;font-size:15px;font-weight:700;font-family:\'Gendy\',\'Montserrat\',sans-serif;background:' + (dark ? 'rgba(255,255,255,.1)' : '#eceef1') + ';color:' + (dark ? '#f2f2f2' : '#0a2540') + ';';
-    const actions = isIOS && !deferred
-      ? '<button type="button" id="install-no" style="width:100%;' + btn + '">Got it</button>'
-      : '<div style="display:flex;gap:10px;"><button type="button" id="install-no" style="flex:1;' + btn + '">Not now</button>' +
-        '<button type="button" id="install-yes" style="flex:1;' + btn + '">Install app</button></div>';
-    card.innerHTML =
-      '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">' +
-        '<img src="/icon/icon-192.png?v=16" alt="" width="52" height="52" style="width:52px;height:52px;border-radius:13px;box-shadow:0 0 0 1px rgba(10,37,64,.08);flex-shrink:0;">' +
-        '<div style="min-width:0;"><div style="font-size:18px;font-weight:700;font-family:\'Gendy\',\'Montserrat\',sans-serif;">Install Stittch</div>' + steps + '</div>' +
-      '</div>' + actions;
+    card.innerHTML = '<div class="ins-h"><span class="ins-i"><img src="/icon/icon-192.png?v=16" alt="" width="54" height="54"></span><div><div class="ins-t">Install Stittch</div><p>' +
+      (steps ? 'Tap <b>Share</b> <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg> in Safari, then <b>Add to Home Screen</b>.'
+        : isMobile ? 'Add the app to your home screen and open it like any other app.' : 'Open it from your desktop, in its own window.') +
+      '</p></div></div><div class="ins-b">' + (steps ? '<button type="button" id="install-no">Got it</button>' : '<button type="button" id="install-yes">Install</button><button type="button" id="install-no" class="no">Not now</button>') + '</div>';
+    window.__installArmed = false; window.__installBusy = true;
     document.body.appendChild(card);
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ if (card) { card.style.transform = 'none'; card.style.opacity = '1'; } }); });
-    const no = card.querySelector('#install-no'); if (no) no.onclick = dismiss;
+    const c = card; requestAnimationFrame(function(){ requestAnimationFrame(function(){ c.classList.add('in'); }); });
+    card.querySelector('#install-no').onclick = dismiss;
     const yes = card.querySelector('#install-yes');
-    if (yes) yes.onclick = async function(){
+    if (yes) yes.onclick = function(){
       const d = deferred; deferred = null;
-      if (!d) { closeCard(); return; }
       // take our own card away first, so the browser's install box is never shown on top of it
-      if (card) { const c0 = card; card = null; if (c0.parentNode) c0.parentNode.removeChild(c0); }
-      try { d.prompt(); const r = await d.userChoice; if (r && r.outcome === 'accepted') write(Object.assign(read(), { done: 1 })); else write({ n: (read().n || 0) + 1, t: Date.now(), done: read().done }); } catch (e) {}
-      closeCard();
+      const c0 = card; card = null; if (c0 && c0.parentNode) c0.parentNode.removeChild(c0);
+      const end = function(){ window.__installBusy = false; window.__installAt = Date.now(); };
+      if (!d) { end(); return; }
+      try {
+        d.prompt();
+        d.userChoice.then(function(r){ if (r && r.outcome === 'accepted') write(Object.assign(read(), { done: 1 })); else write({ n: (read().n || 0) + 1, t: Date.now(), done: read().done }); }).catch(function(){}).then(end);
+      } catch (e) { end(); }
     };
   };
 
@@ -4826,38 +4831,30 @@ function coverPickerHTML(o){
       : 'In Chrome or Edge, use the install icon at the right end of the address bar, or open the menu and choose "Install Stittch". On a phone, open the browser menu and tap "Add to Home screen".');
   };
 
-  // After sign-in: no in-app card. The first tap in the app opens Chrome's own install box (Chrome only allows it from a tap).
-  // iPhone Safari has no such box, so it keeps the small "Share, then Add to Home Screen" card.
+  // After sign-in the card comes up by itself, a few seconds in. "Not now" keeps it away for a week, and after three times it stops asking.
   window.__installArmed = false; window.__installBusy = false; window.__installAt = 0;
   function installEligible(){
-    if (standalone() || !isMobile) return false;
+    if (standalone()) return false;
     const s = read();
     return !(s.done || (s.n || 0) >= 3 || (s.t && Date.now() - s.t < 7 * 864e5));
   }
-  function onInstallTap(){
-    if (!deferred) return;                                   // Chrome has not offered the box yet; try on a later tap
-    document.removeEventListener('click', onInstallTap, true);
-    window.__installArmed = false; window.__installBusy = true; window.__installAt = Date.now();
-    const d = deferred; deferred = null;
-    try {
-      d.prompt();
-      d.userChoice.then(function(r){
-        if (r && r.outcome === 'accepted') write(Object.assign(read(), { done: 1 }));
-        else write({ n: (read().n || 0) + 1, t: Date.now(), done: read().done });
-      }).catch(function(){}).then(function(){ window.__installBusy = false; window.__installAt = Date.now(); });
-    } catch (e) { window.__installBusy = false; }
+  // never on top of a call, another notice, or someone who is typing
+  function installFree(){
+    const a = document.activeElement;
+    return !document.hidden && !document.getElementById('call-screen') && !document.getElementById('push-card') && !document.querySelector('.lw-sheet,#pay-receipt-modal') && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) && !(a && a.isContentEditable);
   }
-  let tries = 0;
+  let tries = 0, inAt = 0;
   const iv = setInterval(function(){
-    if (++tries > 400 || shown) { clearInterval(iv); return; }
+    if (++tries > 400 || shown) { clearInterval(iv); window.__installArmed = false; return; }
     const gate = document.getElementById('auth-gate');
     const inApp = gate && gate.classList.contains('auth-hidden') && document.getElementById('screen') && document.getElementById('screen').children.length;
     if (!inApp) return;
-    clearInterval(iv);
-    if (isIOS) { setTimeout(function(){ try { window.showInstallPrompt(); } catch (e) {} }, 4500); return; }
-    if (!installEligible()) return;
-    window.__installArmed = true;
-    document.addEventListener('click', onInstallTap, true);
+    if (!installEligible()) { clearInterval(iv); window.__installArmed = false; return; }
+    if (!inAt) inAt = Date.now();
+    const been = Date.now() - inAt;
+    window.__installArmed = been < 20000;                    // the notifications question waits this long for us, not for ever
+    if (been < 4500 || !(deferred || isIOS) || !installFree()) return;
+    window.showInstallPrompt();
   }, 1500);
 })();
 
