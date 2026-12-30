@@ -775,3 +775,16 @@ html body .ph-gear-panel svg{width:20px!important;height:20px!important}
 /* The drawings behind the chat end exactly where the ones behind the bottom bar begin, so no line shows where they meet */
 html body #convo-composer-wrap:not(#_):not(#_){background-size:390px 390px!important;background-position:0 0!important;background-attachment:scroll!important}
 html body #convo-log:not(#_){background-position:0 100%!important;background-attachment:scroll!important}
+
+/* Chat header: the same clear space between file, video and dots, measured between the drawings, not the touch areas */
+html body .cv-wa-head .cv-wa-acts>.cv-act{position:relative}
+html body .cv-wa-head .cv-wa-acts:not(.tc-hacts)>.cv-act.lw-hd{left:-4px}
+html body .cv-wa-head .cv-wa-acts:not(.tc-hacts)>.cv-act:nth-child(2):not(:last-child){left:2.5px}
+@media (min-width:1100px){
+html body .cv-wa-head .cv-wa-acts:not(.tc-hacts)>.cv-act.lw-hd{left:0}
+html body .cv-wa-head .cv-wa-acts:not(.tc-hacts)>.cv-act:nth-child(2):not(:last-child){left:2px}
+}
+/* The @ list: @all is plain grey, and every picture is one size so the names line up */
+.cmp-row .cmp-all{background:#e9ebee}.cmp-row .cmp-all span{color:#5f6875!important}
+body.dark-mode .cmp-row .cmp-all{background:#3a3a3d}body.dark-mode .cmp-row .cmp-all span{color:#d5d8dd!important}
+html body .cmp-row>:first-child{width:40px!important;height:40px!important;flex:none}

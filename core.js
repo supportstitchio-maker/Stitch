@@ -163,7 +163,14 @@
           } catch (e) { return false; }
         }
         window.__stitchBootAt = Date.now();
-        // The installed app (home-screen icon) keeps people signed in; a normal browser tab does not
+        // A phone or tablet, in the installed app or in its browser (an iPad calls itself a Mac, but it has a touch screen)
+        function isPhoneOrTablet(){
+          const ua = navigator.userAgent || '';
+          return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        }
+        // Phones and the installed app stay signed in until the person signs out. A browser tab on a computer, which may be shared,
+        // stays signed in through a refresh and forgets the sign-in when the tab is closed. Keep index.html's __stitchKept the same.
+        function staysSignedIn(){ return isInstalledApp() || isPhoneOrTablet(); }
         function isInstalledApp(){
           try {
             return isNativeApp() || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
@@ -395,7 +402,9 @@
         function getSupabaseClient(){
           if (SUPABASE_PROJECT_REF === 'YOUR_PROJECT_REF' || !window.supabase) return null;
           if (!_sbClient) {
-            const native = isInstalledApp();
+            const native = staysSignedIn();
+            // A sign-in made before this rule, or handed back in a page that did not look like the installed app, moves to the lasting place
+            try { const __o = native && !localStorage.getItem('stitch-auth') && sessionStorage.getItem('stitch-auth'); if (__o) { localStorage.setItem('stitch-auth', __o); sessionStorage.removeItem('stitch-auth'); } } catch (e) {}
             _sbClient = window.supabase.createClient(
               `https://${SUPABASE_PROJECT_REF}.supabase.co`,
               SUPABASE_ANON_KEY,
@@ -1328,6 +1337,7 @@
             Object.keys(convoMeta).forEach(k => delete convoMeta[k]);
             if (d.convoMeta && typeof d.convoMeta === 'object') Object.assign(convoMeta, d.convoMeta);
           }
+          try { if (typeof fillGroupPhotos === 'function') fillGroupPhotos(); } catch (e) {}
           if (typeof favoriteConvos !== 'undefined') favoriteConvos = new Set(Array.isArray(d.favoriteConvos) ? d.favoriteConvos : []);
           if (typeof mutedConvoNotifs !== 'undefined') mutedConvoNotifs = new Set(Array.isArray(d.mutedConvoNotifs) ? d.mutedConvoNotifs : []);
           if (typeof reportedConvos !== 'undefined') reportedConvos = new Set(Array.isArray(d.reportedConvos) ? d.reportedConvos : []);

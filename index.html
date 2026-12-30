@@ -228,7 +228,10 @@
           // Installed app that already has a saved sign-in: skip the landing page and go straight to the skeleton
           try {
             var __st = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-            window.__stitchInstalledBoot = !!(__st && !window.__stitchFreshOAuthReturn && localStorage.getItem('stitch-auth'));
+            // Same rule as staysSignedIn() in core.js: phones and the installed app keep the sign-in, a computer's browser tab keeps it until the tab is closed
+            var __ua = navigator.userAgent || '', __ph = /Android|iPhone|iPad|iPod|Mobile/i.test(__ua) || (/Macintosh/.test(__ua) && navigator.maxTouchPoints > 1);
+            window.__stitchKept = !!(sessionStorage.getItem('stitch-auth') || ((__st || __ph || window.Capacitor) && localStorage.getItem('stitch-auth')));
+            window.__stitchInstalledBoot = !!(window.__stitchKept && !window.__stitchFreshOAuthReturn);
             // Back after 10 minutes or more away (see the "Back after a while" script at the end of this page): the page was just
             // reloaded for fresh content, so it opens on the skeleton and stays signed in, in a browser tab too. Works once.
             var __ib = Number(sessionStorage.getItem('stitchIdleBoot') || 0); sessionStorage.removeItem('stitchIdleBoot');
@@ -289,8 +292,7 @@
           // The splash belongs to logging in / signing up only: someone who is already signed in never sees it,
           // however the app was opened (fresh launch, theme switch, restart by the phone).
           var signedIn = false;
-          // Only the installed app stays signed in; a browser tab always starts at the sign-in page, so it gets the splash.
-          try { signedIn = !!localStorage.getItem('stitch-auth') && !!(window.__stitchStandalone || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())); } catch (e) {}
+          signedIn = window.__stitchKept === true;
           window.__stitchSkipSplash = seen || authReturn || signedIn;
           if (window.__stitchSkipSplash) { document.documentElement.classList.add('no-splash'); }
           // Signed in and opening the app (not a reload or a sign-in return, where the old screen just stays up): show the
@@ -520,7 +522,7 @@
     <script>
       (function(){
         var h = document.documentElement.classList, cover = !h.contains('no-splash') || h.contains('app-boot');
-        var files = ['styles.css?v=20261229w1', 'mobile-refresh.css?v=20261229w1', 'desktop-refresh.css?v=20261229b1', 'tutor-chat.css?v=20261230a1'], left = files.length;
+        var files = ['styles.css?v=20261229w1', 'mobile-refresh.css?v=20261229w1', 'desktop-refresh.css?v=20261229b1', 'tutor-chat.css?v=20261230d1'], left = files.length;
         window.__stitchCssOne = function(l){
           if (l.__in) return; l.__in = 1; l.media = 'all';
           if (!--left) { window.__stitchCssReady = 1; try { window.dispatchEvent(new Event('stitch-css')); } catch (e) {} }
@@ -560,7 +562,7 @@
         document.addEventListener('DOMContentLoaded', function(){ js = true; go(); });
       })();
     </script>
-    <noscript><link rel="stylesheet" href="styles.css?v=20261229w1"><link rel="stylesheet" href="mobile-refresh.css?v=20261229w1"><link rel="stylesheet" href="desktop-refresh.css?v=20261229b1"><link rel="stylesheet" href="tutor-chat.css?v=20261230a1"></noscript>
+    <noscript><link rel="stylesheet" href="styles.css?v=20261229w1"><link rel="stylesheet" href="mobile-refresh.css?v=20261229w1"><link rel="stylesheet" href="desktop-refresh.css?v=20261229b1"><link rel="stylesheet" href="tutor-chat.css?v=20261230d1"></noscript>
 </head>
 <body class="bg-gray-50">
 <script>if (document.documentElement.classList.contains('dark-mode')) document.body.classList.add('dark-mode');</script>
@@ -800,7 +802,7 @@
     </div>
 
     <!-- The first screens, sign-in, Almost there and the birthday page, drawn over the old gate above -->
-    <script src="onboard.js?v=20261230b2"></script>
+    <script src="onboard.js?v=20261230d1"></script>
 
     <!-- ================ Auth transition loading cover: shown the moment Sign Out / Delete Account
          is confirmed (see authSignOut / authDeleteAccount in games.js) -->
@@ -1471,9 +1473,9 @@
     <script src="analytics.js?v=20261228k1"></script>
     <!-- Safety net: the app's main blue, in case core.js has not loaded yet (other files use it straight away) -->
     <script>window.NAVY = window.NAVY || '#1e90ff';</script>
-    <script src="core.js?v=20261229x1"></script>
+    <script src="core.js?v=20261230d1"></script>
     <script src="feed.js?v=20261229y1"></script>
-    <script src="chat.js?v=20261229x1"></script>
+    <script src="chat.js?v=20261230d1"></script>
     <script src="study.js?v=20261230a1"></script>
     <script src="courses.js?v=20261228t1"></script>
     <script src="quizzesAndGames.js?v=20261228t1"></script>
@@ -1482,8 +1484,8 @@
     <script src="settings.js?v=20261230a1"></script>
     <script src="profile.js?v=20261230a1"></script>
     <script src="overlays.js?v=20261229b1"></script>
-    <script src="games.js?v=20261230a1"></script>
-    <script src="workspace.js?v=20261230a1"></script>
+    <script src="games.js?v=20261230d1"></script>
+    <script src="workspace.js?v=20261230d1"></script>
     <script src="payments.js?v=20261230a1"></script>
     <script src="live.js?v=20261228f1"></script>
 <script src="collab-work.js?v=20261229b1"></script>
@@ -1491,7 +1493,7 @@
 <script src="mobile-refresh.js?v=20261229z2"></script>
 <script src="desktop-refresh.js?v=20261229q1"></script>
 <script src="tutor-chat.js?v=20261230c1"></script>
-    <script src="collab-home.js?v=20261230a1"></script>
+    <script src="collab-home.js?v=20261230d1"></script>
     <script src="project.js?v=20261230a1"></script>
     <script src="project-pages.js?v=20261230a1"></script>
 <!-- Back after a while: when the app was left (not closed) for 10 minutes or more, they land on the feed, which pulls down with a

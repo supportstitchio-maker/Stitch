@@ -1632,7 +1632,7 @@ let userPoints = 0;
               await deleteAccountRemote();
             }
           } catch (e) {}
-          try { const sb = getSupabaseClient(); if (sb) await sb.auth.signOut().catch(() => {}); } catch (e) {}
+          try { const sb = getSupabaseClient(); if (sb) await sb.auth.signOut({ scope: 'local' }).catch(() => {}); } catch (e) {}
           try { resetCachedAuthUser(); } catch (e) {}
           authClearOnboardingPending();
           if (typeof profileData !== 'undefined') { profileData.name = ''; profileData.username = ''; }
@@ -2353,7 +2353,8 @@ let userPoints = 0;
             (async () => {
               const sb = getSupabaseClient();
               if (typeof saveUserStateNow === 'function') { try { await saveUserStateNow(); } catch (e) {} }
-              if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
+              if (sb) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} }   // this device only, not the person's other devices
+              try { localStorage.removeItem('stitchGroupPhotos'); sessionStorage.removeItem('stitchCollabDraft'); } catch (e) {}
               // SECURITY: wipe this account's in-memory data (profile, posts, chats, notes, ...) by
               // reloading the page, so the next account that logs in on this device can never
               // inherit it (or have it uploaded into their own account).
@@ -2485,7 +2486,7 @@ let userPoints = 0;
         }
         // Couldn't confirm whether this account is set up: never guess "returning user"
         async function authAbortUnverifiedSignIn(){
-          try { const sb = getSupabaseClient(); if (sb) await sb.auth.signOut().catch(() => {}); } catch (e) {}
+          try { const sb = getSupabaseClient(); if (sb) await sb.auth.signOut({ scope: 'local' }).catch(() => {}); } catch (e) {}
           try { resetCachedAuthUser(); } catch (e) {}
           try { hideAuthTransitionLoading(); } catch (e) {}
           try { authShowLogin(); } catch (e) {}
@@ -2987,13 +2988,16 @@ let userPoints = 0;
             const session = data && data.session;
             if (!session) { if (freshOAuthRedirect) hideAuthTransitionLoading(); return; }
             const email = session.user && session.user.email;
+            // Set up before, on this device or by the account's own mark: a weak connection must not send them back to sign in
+            let seenBefore = !!(session.user && session.user.user_metadata && session.user.user_metadata.stitch_onboarded);
+            try { seenBefore = seenBefore || localStorage.getItem('stitchOnboarded:' + session.user.id) === '1'; } catch (e) {}
             // authEnterApp() hides this cover itself the moment the app shell + Home feed skeleton are
             // painted (see hideAuthTransitionLoading(true) inside it)
             if (!email) { if (freshOAuthRedirect) showAuthTransitionLoading('Signing you in', 'user', true); await authEnterApp(); if (freshOAuthRedirect) hideAuthTransitionLoading(true); return; }
             if (freshOAuthRedirect) {
               // Google/Apple already proved who this is
               const needsProfileSetup = await authCheckNeedsProfileSetup();
-              if (needsProfileSetup === null) { await authAbortUnverifiedSignIn(); return; }
+              if (needsProfileSetup === null && !seenBefore) { await authAbortUnverifiedSignIn(); return; }
               // Brand-new sign-up: the "Almost there" profile screen shows with no cover and no skeleton
               if (needsProfileSetup) {
                 if (!window.__stitchOAuthShownProfile) authShowCompleteProfile();
@@ -3010,18 +3014,13 @@ let userPoints = 0;
               hideAuthTransitionLoading(true);
               return;
             }
-            if (window.__stitchIdleBoot === true || (typeof isInstalledApp === 'function' && isInstalledApp())) {
-              // Installed app: stay signed in until the person signs out or uninstalls.
-              // __stitchIdleBoot: the app reloaded itself after 10 minutes away (index.html), so nobody is signed out by it
-              let needs = null;
-              try { needs = await authCheckNeedsProfileSetup(); } catch (e) {}
-              if (needs === true) { authShowCompleteProfile(); return; }
-              let known = false;
-              try { known = localStorage.getItem('stitchOnboarded:' + session.user.id) === '1'; } catch (e) {}
-              if (needs === false || known) { await authEnterApp(); return; }
-            }
-            await sb.auth.signOut().catch(() => {});
-            authShowLogin();
+            // Already signed in: stay signed in. A page can start again by itself (the phone clears it while a photo is being chosen, a
+            // refresh, a new version), so only the Sign out button signs anyone out. How long it lasts is decided by staysSignedIn() in core.js
+            let needs = null;
+            try { needs = await authCheckNeedsProfileSetup(); } catch (e) {}
+            if (needs === true) { authShowCompleteProfile(); return; }
+            if (needs === false || seenBefore) { await authEnterApp(); return; }
+            authShowLogin();   // could not check (no network): the sign-in is kept, so opening the app again tries once more
           } catch (e) { if (freshOAuthRedirect) hideAuthTransitionLoading(); }
           finally {
             // #landing-page already carries .landing-hidden by now

@@ -109,7 +109,7 @@
     if (!list.length) return emptyHTML(!found) + found;
     var up = upcoming(), few = showAll ? up.slice(0, 12) : up.slice(0, 3);
     return (up.length ? '<div class="ch-sec">Next for you' + (up.length > 3 ? '<button type="button" onclick="CH.more()">' + (showAll ? 'Show less' : 'Show all') + '</button>' : '') + '</div>' + few.map(function(x, i){ return nextRow(x, i === 0); }).join('') : '') +
-      '<div class="ch-sec">Your groups</div>' + list.map(groupRow).join('') + found;
+      list.map(groupRow).join('') + found;
   }
   CH.more = function(){ showAll = !showAll; rerenderInboxList(); };
 

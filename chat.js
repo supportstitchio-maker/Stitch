@@ -629,10 +629,29 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           newCollabName = '';
           newCollabDescription = '';
           newCollabPhoto = null;
+          // The phone started the app again while this form was open (it does that when the photo page needs memory): carry on from there
+          try {
+            const d = JSON.parse(sessionStorage.getItem('stitchCollabDraft') || 'null');
+            if (d && d.boot !== window.__stitchBootAt && Date.now() - d.at < 30 * 60 * 1000 && (!_cachedAuthUser || d.uid === _cachedAuthUser.id)) {
+              newCollabStep = 'name'; newCollabVisibility = d.visibility || 'private'; newCollabSelected = new Set(d.people || []);
+              newCollabName = d.name || ''; newCollabDescription = d.description || ''; newCollabPhoto = d.photo || null;
+            }
+          } catch (e) {}
+          newCollabForget();
           openOverlay('newCollaboration');
         }
 
+        // Every letter is kept as it is typed, so drawing the page again (a photo chosen, a person removed) never empties the boxes
+        function newCollabTyped(){
+          const n = document.getElementById('new-collab-name-input'), d = document.getElementById('new-collab-description-input');
+          if (n) newCollabName = n.value;
+          if (d) newCollabDescription = d.value;
+          try { sessionStorage.setItem('stitchCollabDraft', JSON.stringify({ at: Date.now(), boot: window.__stitchBootAt, uid: (_cachedAuthUser && _cachedAuthUser.id) || null, name: newCollabName, description: newCollabDescription, photo: newCollabPhoto, people: [...newCollabSelected], visibility: newCollabVisibility })); } catch (e) {}
+        }
+        function newCollabForget(){ try { sessionStorage.removeItem('stitchCollabDraft'); } catch (e) {} }
+
         function triggerNewCollabPhotoUpload(){
+          newCollabTyped();
           let input = document.getElementById('new-collab-photo-input');
           if (!input) {
             input = document.createElement('input');
@@ -661,6 +680,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               const side = Math.min(img.width, img.height);
               ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
               newCollabPhoto = canvas.toDataURL('image/jpeg', 0.9);
+              newCollabTyped();
               if (newCollabStep === 'name') openOverlay('newCollaboration');
             };
             img.src = ev.target.result;
@@ -763,8 +783,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             </div>
             <div class="flex-1 overflow-y-auto px-5 py-5">
               <div style="height:20px;"></div>
-              <input id="new-collab-name-input" type="text" placeholder="Collaboration name" value="${newCollabName.replace(/"/g,'&quot;')}" class="collab-field w-full bg-gray-100 rounded-2xl px-4 py-3 text-[15px] mb-4" style="outline:none;">
-              <textarea id="new-collab-description-input" placeholder="Description (optional)" rows="2" class="collab-field w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-6" style="outline:none;resize:none;">${newCollabDescription.replace(/</g,'&lt;')}</textarea>
+              <input id="new-collab-name-input" oninput="newCollabTyped()" type="text" placeholder="Collaboration name" value="${newCollabName.replace(/"/g,'&quot;')}" class="collab-field w-full bg-gray-100 rounded-2xl px-4 py-3 text-[15px] mb-4" style="outline:none;">
+              <textarea id="new-collab-description-input" oninput="newCollabTyped()" placeholder="Description (optional)" rows="2" class="collab-field w-full bg-gray-100 rounded-2xl px-4 py-3 text-sm mb-6" style="outline:none;resize:none;">${newCollabDescription.replace(/</g,'&lt;')}</textarea>
               <div class="flex items-center gap-4 mb-6">
                 <div class="relative flex-shrink-0" onclick="triggerNewCollabPhotoUpload()">
                   <div class="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 overflow-hidden">${newCollabPhoto ? `<img alt="Profile photo" src="${escapeHtml(safeChatUrl(String(newCollabPhoto)))}" class="w-full h-full object-cover">` : Icon('users','w-6 h-6')}</div>
@@ -826,6 +846,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const newConvo = { id, icon:'users', avatarBg:'bg-emerald-100', name: finalName, photo: finalPhoto, preview:'You created this collaboration', time: formatRequestTime(Date.now()), unread:false };
           collabConvos.unshift(newConvo);
           convoMeta[id] = { icon:'users', avatarBg:'bg-emerald-100', name: finalName, description: finalDescription, photo: finalPhoto, preview:'You created this collaboration', members, createdBy: 'me', membersCanAdd: false, visibility: finalVisibility };
+          newCollabForget();
+          keepGroupPhoto(id, finalPhoto);
           conversationMessages[id] = [{ from:'them', text: contacts.length ? `You created "${finalName}" with ${contacts.map(c => c.name).join(', ')}.` : `You created "${finalName}". Anyone on Stittch can find and join it.`, time: Date.now() }];
           queueSaveUserState();
           inboxFilter = 'collaborations';
@@ -1282,10 +1304,14 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               meta.photo = dataUrl;
               const entry = collabConvos.find(c => c.id === id);
               if (entry) entry.photo = dataUrl;
+              keepGroupPhoto(id, dataUrl);
               queueSaveUserState();
               renderConvoProfile();
               if (currentTab === 3) renderInboxTab();
-              collabUpdatePhotoRemote(id, dataUrl);
+              collabUpdatePhotoRemote(id, dataUrl).then(async ok => {
+                if (ok || await collabUpdatePhotoRemote(id, dataUrl)) return;
+                pushInAppNotification('Photo not saved', "The group photo could not be saved for everyone. Check your connection and add it again.");
+              });
             };
             img.src = ev.target.result;
           };
@@ -3355,6 +3381,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (first.oppId != null) return `Shared an opportunity: "${String(first.title || '').slice(0, 60)}"`;
             return first.caption ? `Shared a post: "${first.caption.slice(0,60)}"` : 'Shared a post';
           }
+          // An answer from Festus: its first words, not a file
+          if (first && first.type === 'stitch/tutor') return String(text || '').replace(/[*_#`>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Answered';
           if (first && first.type === 'stitch/livefile') return (window.LW && LW.previewText) ? LW.previewText(first) : 'Shared a document';
           if (first && first.type === 'stitch/work') return (window.CW && CW.previewText) ? CW.previewText(first) : 'New work: ' + (first.name || '');
           if (first && first.type === 'stitch/challenge') return mine ? 'You sent a challenge invite' : (first.fromName ? `${first.fromName} challenged you` : 'Challenge invite');
@@ -3861,8 +3889,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const sb = getSupabaseClient();
           if (!sb) return false;
           try {
-            const { error } = await sb.from(COLLABORATIONS_TABLE).update({ photo }).eq('id', id);
-            if (error) { console.warn('Collaboration photo did not sync:', error); return false; }
+            const { data, error } = await sb.from(COLLABORATIONS_TABLE).update({ photo }).eq('id', id).select('id');
+            if (error || !data || !data.length) { console.warn('Collaboration photo did not sync:', error); return false; }
             return true;
           } catch (e) { return false; }
         }
@@ -3907,6 +3935,30 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           } catch (e) { return { ok: false, reason: 'offline' }; }
         }
 
+        // The saved copy of a person's chats leaves pictures out, so loading it used to wipe a group's photo until the next full load.
+        // The photos are kept on this device as well and put back every time.
+        let groupPhotos = null;
+        function groupPhotoMap(){
+          const uid = (typeof _cachedAuthUser !== 'undefined' && _cachedAuthUser && _cachedAuthUser.id) || null;
+          if (!groupPhotos || (uid && groupPhotos.uid !== uid)) {
+            let s = null; try { s = JSON.parse(localStorage.getItem('stitchGroupPhotos') || 'null'); } catch (e) {}
+            const m = s && uid && s.uid === uid && s.map ? s.map : {};
+            groupPhotos = { uid, map: groupPhotos && !groupPhotos.uid ? Object.assign(m, groupPhotos.map) : m };
+          }
+          return groupPhotos.map;
+        }
+        function keepGroupPhoto(id, photo){
+          const m = groupPhotoMap();
+          if ((m[id] || null) === (photo || null)) return;
+          if (photo) m[id] = photo; else delete m[id];
+          try { if (groupPhotos.uid) localStorage.setItem('stitchGroupPhotos', JSON.stringify(groupPhotos)); } catch (e) {}
+        }
+        function fillGroupPhotos(){
+          const m = groupPhotoMap();
+          collabConvos.forEach(c => { if (c && !c.photo && m[c.id]) c.photo = m[c.id]; });
+          Object.keys(m).forEach(id => { if (convoMeta[id] && !convoMeta[id].photo) convoMeta[id].photo = m[id]; });
+        }
+
         async function loadMyCollaborations(){
           const sb = getSupabaseClient();
           if (!sb) return;
@@ -3934,6 +3986,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             (allMembers || []).forEach(r => { (membersByCollab[r.collab_id] = membersByCollab[r.collab_id] || []).push(r); });
             collabs.forEach(row => {
               const id = row.id;
+              keepGroupPhoto(id, row.photo);
               const members = (membersByCollab[id] || []).map(m => ({
                 otherUserId: m.user_id, name: m.name, avatarBg: m.avatar_bg || 'bg-blue-100', icon: m.icon || 'user', photo: m.photo || null, mine: m.user_id === myId,
                 role: m.role || (m.user_id === row.created_by ? 'admin' : 'member'),
@@ -3967,6 +4020,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               }
             });
             const allMembersFlat = collabs.flatMap(row => (convoMeta[row.id] && convoMeta[row.id].members) || []);
+            if (currentTab === 3 && !activeConvoId && typeof rerenderInboxList === 'function') rerenderInboxList();
             await refreshPhotosFromProfiles(allMembersFlat);
             queueSaveUserState();
           } catch (e) {  }
@@ -4051,7 +4105,15 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               const meta = row && convoMeta[row.id];
               if (!meta) return;
               if (row.name) meta.name = row.name;
-              meta.photo = row.photo || null;
+              // The database leaves a large unchanged value such as the photo out of a live update, which used to wipe it. No photo in
+              // the update: keep the one we have and ask the database itself
+              if (row.photo) { meta.photo = row.photo; keepGroupPhoto(row.id, row.photo); }
+              else if (meta.photo) sb.from(COLLABORATIONS_TABLE).select('photo').eq('id', row.id).maybeSingle().then(r => {
+                if (r.error || !r.data || r.data.photo || !convoMeta[row.id]) return;
+                keepGroupPhoto(row.id, null); convoMeta[row.id].photo = null;
+                const e2 = collabConvos.find(c => c.id === row.id); if (e2) e2.photo = null;
+                if (currentTab === 3) rerenderInboxList();
+              }, () => {});
               meta.createdBy = row.created_by;
               meta.membersCanAdd = !!row.members_can_add;
               const entry = collabConvos.find(c => c.id === row.id);

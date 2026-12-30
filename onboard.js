@@ -305,7 +305,7 @@
   }
   async function other(){   /* picked the wrong Google account */
     if (sending) return; window.__stitchPickAccount = true; window.__obPhoto = null;
-    if (dobDone) { dobDone = null; H.classList.remove('ob-dob'); try { await getSupabaseClient().auth.signOut(); } catch (e) {} try { resetCachedAuthUser(); } catch (e) {} slot3 = 'back'; authShowLogin(); }
+    if (dobDone) { dobDone = null; H.classList.remove('ob-dob'); try { await getSupabaseClient().auth.signOut({ scope: 'local' }); } catch (e) {} try { resetCachedAuthUser(); } catch (e) {} slot3 = 'back'; authShowLogin(); }
     else { slot3 = 'join'; authExitOnboarding(); }
     S = { fn: '', ln: '', un: '', d: 0, m: 0, y: 0, pic: '', free: null, unFor: '', touched: {} }; sync(); authContinueWithGoogle();
   }
