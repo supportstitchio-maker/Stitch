@@ -4,7 +4,7 @@
    project-data.js and project-stats.js: the data and results, loaded when they are first needed. */
 (function(){
   if (window.PJ) return;
-  var PJ = window.PJ = { V: '20261230a1' };
+  var PJ = window.PJ = { V: '20261230h1' };
   var $ = function(i){ return document.getElementById(i); };
   var E = PJ.E = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var desk = PJ.desk = function(){ return window.innerWidth >= 1100; };
@@ -72,7 +72,7 @@
 
   var NOT_ON = 'Projects are not switched on yet. Please try again later.';
   var missing = function(e){ var m = String((e && e.message) || ''); return !!e && (e.code === '42P01' || e.code === 'PGRST205' || e.code === '42703' && /project_id/.test(m) || /(collab_projects|project_\w+)/.test(m) && /does not exist|find the table|schema cache/i.test(m)); };
-  var fail = PJ.fail = function(e, t){ console.warn('project', e); toast(missing(e) ? NOT_ON : e && e.plain ? e.message : t || 'That did not save. Check your connection and try again.'); };
+  var fail = PJ.fail = function(e, t){ if (e && PJ.getPass && (e.pass || /pass_needed/.test(String(e.message || '')))) { PJ.getPass(); return; } console.warn('project', e); toast(missing(e) ? NOT_ON : e && e.plain ? e.message : t || 'That did not save. Check your connection and try again.'); };
   var plain = PJ.plain = function(m){ var e = new Error(m); e.plain = true; return e; };
   var rows = PJ.rows = async function(q){ var r = await q; if (r.error) throw r.error; return r.data || []; };
   PJ.list = async function(cid, force){
@@ -86,6 +86,7 @@
     if (!o[0][0]) throw plain('This project is not here any more.');
     if (!S.p || S.p.id !== id) { S.data = undefined; S.form = undefined; S.answers = 0; }
     S.p = o[0][0]; ['brief', 'settings', 'report', 'checks'].forEach(function(k){ S.p[k] = S.p[k] || {}; }); S.p.rules = arr(S.p.rules); S.parts = o[1]; S.people = o[2]; S.items = o[3]; S.logs = o[4];
+    if (PJ.loadPass) await PJ.loadPass(id);
   };
   /* Everyone looking sees a change at once. A page where someone is typing is never painted over */
   var paint = PJ.paint = function(){ open.slice().forEach(function(p){ if (p.closed || !p.draw || p.keep) return; var a = document.activeElement; if (a && p.body.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; var y = p.body.scrollTop; p.draw(); p.body.scrollTop = y; }); };
@@ -95,7 +96,7 @@
     var id = open.length && S.p ? S.p.id : null, c = sb(); if (live.id === id) return;
     var old = live.ch; live.id = id; live.ch = null; if (old && c) setTimeout(function(){ try { Promise.resolve(c.removeChannel(old)).catch(function(){}); } catch (e) {} }, 0);
     if (!id || !c) return; var hit = function(){ clearTimeout(live.t); live.t = setTimeout(again, 400); };
-    try { var ch = c.channel('project:' + id); ch.on('postgres_changes', { event: '*', schema: 'public', table: 'collab_projects', filter: 'id=eq.' + id }, hit); ['collab_parts', 'project_people', 'project_items'].forEach(function(t){ ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: 'project_id=eq.' + id }, hit); }); live.ch = ch.subscribe(); } catch (e) {}
+    try { var ch = c.channel('project:' + id); ch.on('postgres_changes', { event: '*', schema: 'public', table: 'collab_projects', filter: 'id=eq.' + id }, hit); ['collab_parts', 'project_people', 'project_items'].forEach(function(t){ ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: 'project_id=eq.' + id }, hit); }); if (window.PASS_ON) ch.on('postgres_changes', { event: '*', schema: 'public', table: 'project_passes', filter: 'project_id=eq.' + id }, hit); live.ch = ch.subscribe(); } catch (e) {}
   }
 
   /* ---------------- saving ---------------- */
@@ -113,9 +114,10 @@
   PJ.ask = async function(what, data, images, cid){
     if (navigator.onLine === false) throw plain('You are offline. Connect and try again.');
     var tk = await getAuthAccessToken(); if (!tk) throw plain('Please sign in again to use Festus.');
-    var r; try { r = await fetch(SUPABASE_URL + '/functions/v1/project-ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk, apikey: SUPABASE_ANON_KEY }, body: JSON.stringify({ do: what, collab: cid || (S.p && S.p.collab_id), data: data, images: images }) }); } catch (e) { throw plain('Festus could not be reached. Check your connection and try again.'); }
+    var r; try { r = await fetch(SUPABASE_URL + '/functions/v1/project-ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk, apikey: SUPABASE_ANON_KEY }, body: JSON.stringify({ do: what, collab: cid || (S.p && S.p.collab_id), project: cid || !S.p ? undefined : S.p.id, data: data, images: images }) }); } catch (e) { throw plain('Festus could not be reached. Check your connection and try again.'); }
     if (r.status === 404) throw plain('Festus is not ready for projects yet. You can still do this yourself.');
     var j = null; try { j = await r.json(); } catch (e) {}
+    if (r.status === 402 && j && j.code === 'pass') { var need = plain(j.error); need.pass = true; if (PJ.loadPass && S.p) await PJ.loadPass(S.p.id); throw need; }
     if (!r.ok || !j || !j.data) throw plain((j && j.error) || 'Festus is busy right now. Please try again in a moment.');
     return j.data;
   };
@@ -178,7 +180,7 @@
       var on = l.filter(function(x){ return !x.submitted_at; })[0] || l[0]; if (!on) { if (canStart(cid)) PJ.start(cid); else toast('No project yet. The group\u2019s admin can start one.'); return; } id = on.id;
     }
     try { await load(id); } catch (e) { fail(e, 'The project did not open. Check your connection and try again.'); return; }
-    closeAll(); PJ.home();
+    closeAll(); PJ.home(); if (PJ.passOpened) PJ.passOpened();
   };
   PJ.openPart = async function(cid, id, part){ await PJ.open(cid, id); if (part && open.length && S.parts.some(function(p){ return p.id === part; })) PJ.part(part); };
   /* Every project this person is in, and starting one alone */
@@ -321,16 +323,16 @@
   function state(x){ if (finalYear() && x.approval) return { sent: 'With supervisor', fixes: 'To fix', approved: 'Approved' }[x.approval]; if (x.status === 'done') return 'Done'; if (isLate(x)) return '<span class="on">Late</span>'; return x.due_at ? E(shortDay(x.due_at)) : x.status === 'doing' ? 'Working' : ''; }
   PJ.home = function(){
     var p = PJ.page(S.p.title, function(p){
-      p.title(S.p.title); var st = PJ.stage(), l = parts(), m = mineNow(), F = finalYear(), s = line(st), A = admin(), dn = l.filter(function(x){ return x.status === 'done'; }).length;
+      p.title(S.p.title); var st = PJ.stage(), l = parts(), m = mineNow(), F = finalYear(), s = line(st), A = admin(), dn = l.filter(function(x){ return x.status === 'done'; }).length, tag = function(k){ return (PJ.passTag && PJ.passTag(k)) || null; };
       var head = st === 7 ? '' : '<div class="pj-st"><span><b>' + STAGES[st - 1] + '</b>, step ' + st + ' of 6</span><span>' + (S.p.due_at ? 'Due ' + E(mid(when(S.p.due_at))) : '') + '</span></div><div class="pj-sb" aria-hidden="true">' + STAGES.map(function(_, i){ return bar(i + 1 < st ? 100 : i + 1 > st ? 0 : st === 3 ? Math.max(8, 100 * dn / l.length) : 45); }).join('') + '</div>';
       var mine = m && st === 3 ? '<button type="button" class="pj-c" data-a="part" data-v="' + m.id + '">' + ic('doc') + '<span class="tx"><b>' + E(m.title) + '</b><small>Your part' + (m.due_at ? ', due ' + E(mid(when(m.due_at))) : '') + '</small></span>' + pill('Open') + '</button>' : '';
       var ppl = !l.length ? '' : h(F ? 'The chapters' : solo() ? 'Your parts' : 'Who is doing what') + l.map(function(x, i){ return row(solo() ? '<span class="pj-no">' + (i + 1) + '</span>' : av(x.user_id), E(F && !solo() ? (i + 1) + '. ' + x.title : x.title), E(solo() ? (x.body ? num(words(x.body)) + ' words' : 'Nothing written yet') : nameOf(x.user_id)), { act: 'part', arg: x.id, end: state(x) }); }).join('') + (A && st < 7 ? link('plus', F ? 'Add a chapter' : 'Add a part', 'share') : '');
       var fx = left('correction').length, ob = arr((S.p.brief.plan || {}).objectives).length, ag = S.people.filter(function(x){ return x.agreed_at && who(x.user_id); }).length, res = S.data && S.data.result;
       var inn = h('In this project') + (S.p.brief.read || !F ? row(ic('doc'), 'The assignment', S.p.brief.read ? 'What they want and where the marks are' : 'Not read yet', { act: 'brief' }) : '') + row(ic('aim'), 'Research plan', ob ? plural(ob, 'objective') + ', and Festus follows them' : 'Type your objectives and questions', { act: 'plan' }) +
-        (F ? row(ic('card'), 'Your school\u2019s guide', S.p.brief.guide ? 'Followed in every chapter' : 'Add it, every school is different', { act: 'guide' }) : '') + (F || S.items.some(function(i){ return i.kind === 'correction'; }) ? row(ic('look'), 'Corrections', fx ? fx + ' left' : 'From your supervisor', { act: 'fixes' }) : '') + row(ic('bars'), 'Your data', res ? 'Results are ready' : 'Add it, collect it and get results', { act: 'data' }) + (ob ? row(ic('check'), 'Objectives and answers', 'Is every one answered?', { act: 'match' }) : '') +
+        (F ? row(ic('card'), 'Your school\u2019s guide', S.p.brief.guide ? 'Followed in every chapter' : 'Add it, every school is different', { act: 'guide', end: S.p.brief.guide ? null : tag('guide') }) : '') + (F || S.items.some(function(i){ return i.kind === 'correction'; }) ? row(ic('look'), 'Corrections', fx ? fx + ' left' : 'From your supervisor', { act: 'fixes', end: fx ? null : tag('fixes') }) : '') + row(ic('bars'), 'Your data', res ? 'Results are ready' : 'Add it, collect it and get results', { act: 'data' }) + (ob ? row(ic('check'), 'Objectives and answers', 'Is every one answered?', { act: 'match' }) : '') +
         (solo() ? '' : row(ic('list'), 'Group rules', ag >= team().length ? 'Everyone agreed' : ag + ' of ' + team().length + ' agreed', { act: 'rules' }) + row(ic('calendar'), 'Find a time', 'For a call or a meeting', { act: 'time' }));
-      var fin = !l.length ? '' : h('Finishing') + row(ic('split'), 'Join up', S.p.report.joined_at ? 'One report' : 'Put the parts together', { act: 'join' }) + row(ic('look'), 'Check our work', S.p.checks.at ? (left('check').length ? left('check').length + ' to fix' : 'Nothing left to fix') : S.p.brief.read ? 'Against the assignment' : 'Before you submit', { act: 'check' }) + row(ic('mic'), F ? 'Defence practice' : 'Practise presenting', 'Questions they may ask', { act: 'practise' }) + (solo() ? '' : row(ic('people'), 'Who did what', 'The same page for everyone', { act: 'report' })) + row(ic('chat'), 'How we used Festus', F ? 'For your methodology' : 'If your lecturer asks', { act: 'used' });
-      p.html(head + cols(say(s[0], E(s[1])) + mine + (desk() ? inn : ''), ppl + (desk() ? '' : inn) + fin));
+      var fin = !l.length ? '' : h('Finishing') + row(ic('split'), 'Join up', S.p.report.joined_at ? 'One report' : 'Put the parts together', { act: 'join' }) + row(ic('look'), 'Check our work', S.p.checks.at ? (left('check').length ? left('check').length + ' to fix' : 'Nothing left to fix') : S.p.brief.read ? 'Against the assignment' : 'Before you submit', { act: 'check', end: tag('check') }) + row(ic('mic'), F ? 'Defence practice' : 'Practise presenting', 'Questions they may ask', { act: 'practise', end: tag('practise') }) + (solo() ? '' : row(ic('people'), 'Who did what', 'The same page for everyone', { act: 'report' })) + row(ic('chat'), 'How we used Festus', F ? 'For your methodology' : 'If your lecturer asks', { act: 'used' });
+      p.html(head + cols(say(s[0], E(s[1])) + (PJ.passBox ? PJ.passBox() : '') + mine + (desk() ? inn : ''), ppl + (desk() ? '' : inn) + fin));
       p.buttons(null, st === 1 ? A && [S.p.brief.read ? 'See what they want' : F ? 'Plan the chapters' : solo() ? 'Plan the work' : 'Share out the work', function(){ if (S.p.brief.read) PJ.brief(); else PJ.share(); }] : st === 2 ? A && [F ? 'Plan the chapters' : solo() ? 'Plan the work' : 'Share out the work', function(){ PJ.share(); }] : st === 3 ? m && ['Open my part', function(){ PJ.part(m.id); }] : st === 4 ? ['Join up', function(){ PJ.join(); }] : st === 5 ? ['Check our work', function(){ PJ.check(); }] : st === 6 ? A && ['Submit', function(){ PJ.submit(); }] : ['See the report', function(){ PJ.one(); }]);
     }, { wide: true });
     p.right.innerHTML = (solo() ? '' : '<button type="button" class="cw-b no-circ" data-a="chat" aria-label="Open the chat" title="Chat">' + svg('chat', 23) + '</button>') + '<button type="button" class="cw-b no-circ" data-a="more" aria-label="More" title="More">' + svg('set', 23) + '</button>';
@@ -339,7 +341,7 @@
   ['plan', 'guide', 'fixes', 'match', 'rules', 'time', 'join', 'check', 'practise', 'report', 'used', 'one'].forEach(function(k){ var o = {}; o[k] = function(){ PJ[k](); }; PJ.on(o); }); PJ.on({ data: function(){ PJ.data(); } });
   function more(b){
     var c = S.p.collab_id; b.title = S.p.title;
-    LW.menu(b, [{ label: 'Festus in this project', icon: 'chevR', run: function(){ PJ.settings(); } }].concat(canStart(c) ? [{ label: 'Start another project', icon: 'plus', run: function(){ PJ.start(solo() ? null : c); } }] : [], (listOf[c] && listOf[c].l.length > 1) ? [{ label: 'Other projects here', icon: 'chevR', run: function(){ others(c); } }] : [], admin() ? [{ label: 'Delete this project', icon: 'x', danger: true, run: async function(){ if (!await LW.confirm('Delete this project?', 'Every part, result and answer in "' + S.p.title + '" goes for everyone. This cannot be undone.', 'Delete', true)) return; try { ok(await sb().from('collab_projects').delete().eq('id', S.p.id)); delete listOf[c]; closeAll(); S.p = null; PJ.bars(true); if (window.CH) CH.refresh(); } catch (e) { fail(e); } } }] : [])); b.title = 'More';
+    LW.menu(b, [{ label: 'Festus in this project', icon: 'chevR', run: function(){ PJ.settings(); } }].concat(canStart(c) ? [{ label: 'Start another project', icon: 'plus', run: function(){ PJ.start(solo() ? null : c); } }] : [], (listOf[c] && listOf[c].l.length > 1) ? [{ label: 'Other projects here', icon: 'chevR', run: function(){ others(c); } }] : [], admin() ? [{ label: 'Delete this project', icon: 'x', danger: true, run: async function(){ if (!await LW.confirm('Delete this project?', 'Every part, result and answer in "' + S.p.title + '" goes for everyone.' + (PJ.passShown && PJ.passShown() && PJ.passActive() ? ' The Project Pass on it goes too, and the money does not come back.' : '') + ' This cannot be undone.', 'Delete', true)) return; try { ok(await sb().from('collab_projects').delete().eq('id', S.p.id)); delete listOf[c]; closeAll(); S.p = null; PJ.bars(true); if (window.CH) CH.refresh(); } catch (e) { fail(e); } } }] : [])); b.title = 'More';
   }
   async function others(c){ var l = await PJ.list(c, true), p = PJ.page('Projects', function(p){ p.html(l.map(function(x){ return row(ic(x.kind === 'final' ? 'doc' : 'card'), E(x.title), x.submitted_at ? 'Submitted ' + E(mid(dayName(x.submitted_at))) : x.due_at ? 'Due ' + E(mid(dayName(x.due_at))) : 'No date', { act: 'pick', arg: x.id }); }).join('')); }); p.acts = { pick: function(id){ PJ.open(c, id); } }; }
 

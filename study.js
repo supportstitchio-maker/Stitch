@@ -1510,7 +1510,7 @@ let studyFabMenuOpen = false;
         const LESSONS_ON = false; window.LESSONS_ON = LESSONS_ON;
         // Match with CV and auto apply: hidden everywhere for now, and nothing runs in the background. true brings them back, with their Terms and Privacy text.
         const MATCH_ON = false; window.MATCH_ON = MATCH_ON;
-        // Project Pass: one payment for one project. false = every project tool is free, and the Terms say so.
+        // Project Pass: one project, one month (30 days), never renews by itself. false = every project tool is free, and the Terms say so.
         // info.html holds a copy of these switches and prices for the public Terms and Privacy pages: change both together.
         const PASS_ON = false, PASS_PRICE = 30; window.PASS_ON = PASS_ON; window.PASS_PRICE = PASS_PRICE;
         const PRO_PLANS = {
