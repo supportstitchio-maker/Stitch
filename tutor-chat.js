@@ -1170,6 +1170,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     over('startCall', function(old, a){ if (a[0] === ID) return; return old(); });
     over('openPersonProfileForConvo', function(old, a){ if (a[0] === ID) return; return old(); });
     over('openConvoProfile', function(old){ if (on()) { openConvoMediaLinksDocs(); return; } return old(); });
+    over('convoMediaBack', function(old){ if (on()) { closeConvoProfile(); return; } return old(); });   /* Drafts has no info page, so Back goes straight to the chat */
     over('notifyConvoTyping', function(old){ if (on()) return; return old(); });
     over('conversationHTML', function(old){
       if (!on()) return old(); ready();
