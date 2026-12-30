@@ -363,11 +363,11 @@
         /* The first screens (onboard.js): the pictures of the page that opens first are fetched before the app's own files */
         var known = false; try { for (var i = 0; i < localStorage.length; i++) if (/^stitchOnboarded:/.test(localStorage.key(i))) known = true; } catch (e) {}
         var big = window.innerWidth >= 1000 && window.innerWidth > window.innerHeight;
-        [['script', 'onboard-art.js?v=20261230b1']].concat(big ? [['image', 'assets/sky-dome.jpg']] : []).forEach(function(x){
+        [['script', 'onboard-art.js?v=20261230m1']].concat(big ? [['image', 'assets/sky-dome.jpg']] : []).forEach(function(x){
           var l = document.createElement('link'); l.rel = 'preload'; l.as = x[0]; l.href = x[1]; document.head.appendChild(l);
         });
-        /* Festus on the sign-in page (phones): fetched before the app's own files, so he is standing there when the page opens */
-        { var f = window.__festusWave = new Image(); f.fetchPriority = 'high'; f.src = 'festus-wave-3d.webp'; }
+        /* The splash waits for Festus (onboard-art.js), so he is there when the page opens */
+        var f = window.__festusWave = new Image(); try { Object.defineProperty(f, 'complete', { get: function(){ return !!window.OB_ART; } }); } catch (e) {} f.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
       })();
     </script>
     <!-- Critical CSS: inlined so it applies immediately, before the external styles.css request
@@ -802,7 +802,7 @@
     </div>
 
     <!-- The first screens, sign-in, Almost there and the birthday page, drawn over the old gate above -->
-    <script src="onboard.js?v=20261230m1"></script>
+    <script src="onboard.js?v=20261230n1"></script>
 
     <!-- ================ Auth transition loading cover: shown the moment Sign Out / Delete Account
          is confirmed (see authSignOut / authDeleteAccount in games.js) -->
@@ -1376,7 +1376,7 @@
           if (ready) return;
           var b = e.target.closest && e.target.closest('button,a[onclick]');
           if (e.type === 'keydown') { if (e.key !== 'Enter' || !e.target.matches('input')) return; b = gate.querySelector('.auth-m-entry-arrow'); }
-          if (!b || (b.closest('#ob') && !/^(google|terms|privacy|finish|other|pick)$/.test(b.dataset.a))) return;   /* the first screens move without waiting for the app */
+          if (!b || (b.closest('#ob') && !/^(google|terms|privacy|finish|other)$/.test(b.dataset.a) && !(b.dataset.a === 'next' && document.getElementById('ob-un')))) return;   /* the first screens move without waiting for the app */
           e.preventDefault(); e.stopPropagation();
           if (e.type === 'pointerdown') return;
           if (want) want.classList.remove('auth-wait'); want = b; b.classList.add('auth-wait');
