@@ -75,6 +75,7 @@
         var h = document.documentElement.classList;
         var g = document.getElementById('auth-gate');
         if (g && g.classList.contains('auth-hidden')) return false;
+        if (h.contains('ob-dob')) return true;   // the birthday page (onboard.js)
         if (window.__stitchInApp) return false;
         // The Home skeleton that covers the screen on the way into the app is already the in-app theme
         var tl = document.getElementById('auth-transition-loading');
@@ -357,14 +358,16 @@
     <script>
       (function(){
         try { if (localStorage.getItem('stitch-auth') || window.__stitchIdleBoot) return; } catch (e) {}
-        [['script','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js']].forEach(function(x){
+        /* The first screens (onboard.js): the pictures of the page that opens first are fetched before the app's own files */
+        var known = false; try { for (var i = 0; i < localStorage.length; i++) if (/^stitchOnboarded:/.test(localStorage.key(i))) known = true; } catch (e) {}
+        var big = window.innerWidth >= 1000 && window.innerWidth > window.innerHeight;
+        [['script', 'onboard-art.js?v=20261230b1']].concat(big ? [['image', 'assets/sky-dome.jpg']] : []).forEach(function(x){
           var l = document.createElement('link'); l.rel = 'preload'; l.as = x[0]; l.href = x[1]; document.head.appendChild(l);
         });
         /* Festus on the sign-in page (phones): fetched before the app's own files, so he is standing there when the page opens */
-        if (window.innerWidth < 700) { var f = window.__festusWave = new Image(); f.fetchPriority = 'high'; f.src = 'festus-wave-3d.webp'; }
+        if (!known || window.innerWidth < 700) { var f = window.__festusWave = new Image(); f.fetchPriority = 'high'; f.src = 'festus-wave-3d.webp'; }
       })();
     </script>
-    <script src="sky-dome.js?v=20261229a1" async></script>
     <!-- Critical CSS: inlined so it applies immediately, before the external styles.css request
        even resolves -->
     <style>
@@ -531,6 +534,7 @@
         var gone = false, js = false, css = false;
         // Is there anything to look at yet? A blank cover, or the hidden page behind the sign-in check, is not.
         function shown(){
+          if (h.contains('ob-dob')) return true;   // an older account is asked for its birthday
           var t = document.getElementById('auth-transition-loading'), g = document.getElementById('auth-gate');
           if (t && !t.classList.contains('hidden')) return false;
           if (window.__stitchInApp) return true;
@@ -794,6 +798,9 @@
 
 
     </div>
+
+    <!-- The first screens, sign-in, Almost there and the birthday page, drawn over the old gate above -->
+    <script src="onboard.js?v=20261230b2"></script>
 
     <!-- ================ Auth transition loading cover: shown the moment Sign Out / Delete Account
          is confirmed (see authSignOut / authDeleteAccount in games.js) -->
@@ -1367,7 +1374,7 @@
           if (ready) return;
           var b = e.target.closest && e.target.closest('button,a[onclick]');
           if (e.type === 'keydown') { if (e.key !== 'Enter' || !e.target.matches('input')) return; b = gate.querySelector('.auth-m-entry-arrow'); }
-          if (!b) return;
+          if (!b || (b.closest('#ob') && !/^(google|terms|privacy|finish|other|pick)$/.test(b.dataset.a))) return;   /* the first screens move without waiting for the app */
           e.preventDefault(); e.stopPropagation();
           if (e.type === 'pointerdown') return;
           if (want) want.classList.remove('auth-wait'); want = b; b.classList.add('auth-wait');
@@ -1475,7 +1482,7 @@
     <script src="settings.js?v=20261230a1"></script>
     <script src="profile.js?v=20261230a1"></script>
     <script src="overlays.js?v=20261229b1"></script>
-    <script src="games.js?v=20261229z2"></script>
+    <script src="games.js?v=20261230a1"></script>
     <script src="workspace.js?v=20261230a1"></script>
     <script src="payments.js?v=20261230a1"></script>
     <script src="live.js?v=20261228f1"></script>

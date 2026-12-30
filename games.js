@@ -2672,7 +2672,7 @@ let userPoints = 0;
           posterAppDraft.intent = 'explore';
           posterAppDraft.interests = [];
           authIntentPicks = new Set();
-          authPendingPhotoBlob = null;
+          authPendingPhotoBlob = window.__obPhoto || null;   // picked on the Almost there page (onboard.js)
           authSubmittingPosterApp = true;
           const committed = await authCommitNewAccount();
           if (!committed) {
@@ -2866,7 +2866,8 @@ let userPoints = 0;
             localStorage.setItem('stitchGoogleTry', JSON.stringify({ nonce, state, back: location.pathname + location.search, at: Date.now() }));
             window.location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
               client_id: GOOGLE_CLIENT_ID, redirect_uri: location.origin + '/signin', response_type: 'id_token',
-              scope: 'openid email profile', nonce: hash, state
+              scope: 'openid email profile', nonce: hash, state,
+              ...(window.__stitchPickAccount ? { prompt: 'select_account' } : {})
             }));
             return true;
           } catch (e) { return false; }
@@ -2909,7 +2910,8 @@ let userPoints = 0;
                 // Strip any #hash so the provider's token hash lands on a clean URL.
                 redirectTo: window.location.href.split('#')[0],
                 // Explicit, minimal scopes: just enough to create the account (name, email, profile photo)
-                scopes: 'email profile'
+                scopes: 'email profile',
+                ...(window.__stitchPickAccount ? { queryParams: { prompt: 'select_account' } } : {})
               }
             });
             if (error) {
