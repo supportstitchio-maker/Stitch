@@ -262,31 +262,28 @@
     return '<div class="lw-tp-doc"><b></b><i></i><i style="width:85%"></i><i style="width:70%"></i><i style="width:80%"></i></div>';
   }
   LW.templatePicker = function(convoId, kind, before){
-    var list = TPL[kind] || [], pick = list[0], K = LW.KIND[kind];
-    var s = LW.sheet({ title: 'New ' + K.noun, html:
-      '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 12px">Start blank or from a template</div>' +
-      '<div class="lw-tp">' + list.map(function(t, i){ return '<button type="button" class="lw-tp-i' + (i === 0 ? ' on' : '') + '" data-i="' + i + '"><span class="lw-tp-th">' + thumbHTML(kind, t) + '</span><b>' + esc(t.name) + '</b><small>' + esc(t.sub) + '</small></button>'; }).join('') + '</div>' +
-      '<label class="lw-field" style="margin-top:14px"><span>Name</span><input data-n placeholder="' + (kind === 'doc' ? 'Group report' : kind === 'sheet' ? 'Survey data' : 'Presentation') + '"></label>' +
-      '<button class="lw-btn p" data-go style="width:100%;margin-top:12px;justify-content:center">Create</button>' });
-    s.body.querySelectorAll('[data-i]').forEach(function(b){ b.onclick = function(){ pick = list[+b.dataset.i]; s.body.querySelectorAll('[data-i]').forEach(function(x){ x.classList.toggle('on', x === b); }); var n = s.body.querySelector('[data-n]'); if (!n.value.trim() && pick.id !== 'blank') n.placeholder = pick.name; }; });
-    s.body.querySelector('[data-go]').onclick = async function(){
-      var btn = this, title = s.body.querySelector('[data-n]').value.trim() || (pick.id === 'blank' ? '' : pick.name);
-      btn.disabled = true; btn.textContent = 'Making it';
+    var list = TPL[kind] || [], pick = null, K = LW.KIND[kind];
+    // One tap makes the file and opens it. Its name is typed on the page itself, at the top, where the keyboard never covers it.
+    var busyNow = false, s = LW.sheet({ title: 'New ' + K.noun, html:
+      '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 12px">Tap one to open it. You can name it on the page.</div>' +
+      '<div class="lw-tp">' + list.map(function(t, i){ return '<button type="button" class="lw-tp-i" data-i="' + i + '"><span class="lw-tp-th">' + thumbHTML(kind, t) + '</span><b>' + esc(t.name) + '</b><small>' + esc(t.sub) + '</small></button>'; }).join('') + '</div>' });
+    s.body.querySelectorAll('[data-i]').forEach(function(b){ b.onclick = async function(){
+      if (busyNow) return; busyNow = true; pick = list[+b.dataset.i]; b.classList.add('on');
+      var sub = b.querySelector('small'), title = pick.id === 'blank' ? '' : pick.name; sub.textContent = 'Opening';
       var seed = null;
       try {
         if (pick.id !== 'blank') {
-          if (kind === 'doc') seed = await seedDoc(pick.html(title || 'Untitled document'), pick.cover, title || 'Untitled document');
+          if (kind === 'doc') seed = await seedDoc(pick.html(title), pick.cover, title);
           else if (kind === 'sheet') seed = await seedSheet([{ name: 'Sheet1', cells: rowsToCells(pick.cells()), colW: { 0: 170 } }]);
-          else seed = await seedSlides(pick.slides.map(function(sp){ return slideFromSpec(sp, title || 'Presentation'); }));
+          else seed = await seedSlides(pick.slides.map(function(sp){ return slideFromSpec(sp, title); }));
         }
       } catch (e) { console.warn('template', e); seed = null; }
       var f = await LW.create(convoId, kind, title || null, seed);
-      btn.disabled = false; btn.textContent = 'Create';
-      if (!f) return;
+      if (!f) { busyNow = false; b.classList.remove('on'); sub.textContent = pick.sub; return; }
       s.close(); if (before) before();
       LW.postCard(convoId, f);
-      LW.openFile(f.id, f);
-    };
+      f.fresh = f.title; LW.openFile(f.id, f);
+    }; });
   };
   // Template docs mark the "Who is doing what" list as tasks
   var _fromHTML = null;

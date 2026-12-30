@@ -195,6 +195,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
             const target = overlayReturnTo;
             overlayReturnTo = null;
             openOverlay(target);
+            if (target === 'conversation' && typeof memberPageBack === 'function') memberPageBack();
             return;
           }
           if (courseNavStack.length && typeof currentOverlayKind !== 'undefined' && COURSE_NAV_KINDS.test(currentOverlayKind || '')) {
@@ -627,6 +628,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           const ov = document.getElementById('overlay');
           if (ov && !ov.classList.contains('hidden')) {
             // Phones: back on an info page (a person, a collaboration, Festus) returns to the chat, not out of it
+            if (currentOverlayKind === 'conversation' && window.innerWidth < 1100 && typeof collabMembersOverlayOpen !== 'undefined' && collabMembersOverlayOpen) { collabMembersOverlayOpen = false; openConvoProfile(); try { history.pushState({ stitchOverlay: 1 }, ''); } catch (e) {} return; }   // the full members list goes back to the collaboration's info
             if (currentOverlayKind === 'conversation' && window.innerWidth < 1100 && ov.querySelector('.mg-cphead')) { closeConvoProfile(); try { history.pushState({ stitchOverlay: 1 }, ''); } catch (e) {} return; }
             const backAction = overlayBackAction[currentOverlayKind];
             if (backAction) { backAction(true); return; }

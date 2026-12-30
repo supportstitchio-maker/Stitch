@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261228f1';
+  var V = '20261230n1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -288,8 +288,17 @@
     var host = document.getElementById('lw-root') && o.inRoot !== false ? document.body : document.body;
     host.appendChild(scrim); host.appendChild(el);
     var api = { el: el, body: el.querySelector('.lw-sbody'), close: close, closed: false };
-    function close(){ if (api.closed) return; api.closed = true; scrim.remove(); el.remove(); if (o.onClose) o.onClose(); }
+    function close(){ if (api.closed) return; api.closed = true; unlift(); scrim.remove(); el.remove(); if (o.onClose) o.onClose(); }
     scrim.onclick = close; el.querySelector('[data-x]').onclick = close;
+    // Phones: the keyboard lies over the page, so the sheet moves up to sit on top of it and the box being typed in stays in view
+    var vv = window.visualViewport, vk = navigator.virtualKeyboard, was = 0;
+    function lift(){
+      if (isDesk()) return; var k = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0; if (vk && vk.boundingRect) k = Math.max(k, vk.boundingRect.height || 0); if (k < 80) k = 0;
+      if (k !== was) { was = k; el.style.bottom = k ? k + 'px' : ''; el.style.maxHeight = k ? (window.innerHeight - k - 40) + 'px' : ''; }
+      var a = document.activeElement; if (k && a && el.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) setTimeout(function(){ try { a.scrollIntoView({ block: 'center' }); } catch (e) {} }, 60);
+    }
+    function unlift(){ if (vv) vv.removeEventListener('resize', lift); if (vk) vk.removeEventListener('geometrychange', lift); }
+    if (vv) vv.addEventListener('resize', lift); if (vk) vk.addEventListener('geometrychange', lift); el.addEventListener('focusin', lift);
     // pulling up/down is handled by the shared sheet pull (overlays.js), the same as Notifications
     if (o.onMount) o.onMount(api);
     return api;
@@ -473,7 +482,7 @@
       if (!/^[0-9a-f-]{36}$/i.test(String(a.fileId || ''))) return '';
       var k = KIND[a.kind] ? a.kind : 'doc';
       return '<button type="button" class="lw-mcard" onclick="event.stopPropagation();LW.openFile(\'' + a.fileId + '\')">' + ftIcon(k, 24) +
-        '<span style="min-width:0;flex:1"><b>' + esc(a.name || ('Untitled ' + KIND[k].noun)) + '</b><small data-lwcard="' + a.fileId + '">' + KIND[k].label + ', edit it together</small></span>' +
+        '<span style="min-width:0;flex:1"><b data-lwname="' + a.fileId + '">' + esc((cardInfo[a.fileId] && cardInfo[a.fileId].f && cardInfo[a.fileId].f.title) || a.name || ('Untitled ' + KIND[k].noun)) + '</b><small data-lwcard="' + a.fileId + '">' + KIND[k].label + '</small></span>' +
         '<span class="lw-cshare" role="button" aria-label="Share to another chat" onclick="event.stopPropagation();LW.shareFromCard(\'' + a.fileId + '\')">' + I('share', 18) + '</span><span class="lw-open">Open</span><span class="lw-cardx" data-lwcardx="' + a.fileId + '"></span></button>';
     }).join('');
   };
@@ -647,6 +656,7 @@
   LW.dueText = dueText;
   function paintCard(el, f){
     if (!f) { el.innerHTML = ''; return; }
+    var nm = el.parentNode && el.parentNode.querySelector('[data-lwname]'); if (nm && f.title && nm.textContent !== f.title) nm.textContent = f.title;   // the name it has now, not the one it was shared with
     var h = '';
     if (f.due_at) { var d = dueText(f.due_at); h += '<span class="lw-duepill ' + d.c + '">' + esc(d.t) + '</span>'; }
     if (f.tasks_total) h += '<span class="lw-prog"><i style="width:' + Math.round(100 * f.tasks_done / f.tasks_total) + '%"></i></span><span class="lw-progt">' + f.tasks_done + ' of ' + f.tasks_total + ' tasks</span>';
@@ -659,13 +669,14 @@
     els.forEach(function(el){ var id = el.dataset.lwcardx; var hit = cardInfo[id]; if (hit && Date.now() - hit.t < 60000) { if (el.dataset.done !== String(hit.t)) { el.dataset.done = String(hit.t); paintCard(el, hit.f); } } else if (!cardAsk[id]) need.push(id); });
     if (!need.length || !sb()) return;
     need = need.slice(0, 40); need.forEach(function(id){ cardAsk[id] = 1; });
-    sb().from('live_files').select('id,due_at,tasks_done,tasks_total').in('id', need).then(function(r){
+    sb().from('live_files').select('id,title,due_at,tasks_done,tasks_total').in('id', need).then(function(r){
       var t = Date.now();
       need.forEach(function(id){ delete cardAsk[id]; cardInfo[id] = { t: t, f: null }; });
       (r.data || []).forEach(function(f){ cardInfo[f.id] = { t: t, f: f }; });
       fillCards();
     }, function(){ need.forEach(function(id){ delete cardAsk[id]; }); });
   }
+  LW.nameNow = function(id){ var c = cardInfo[id]; return (c && c.f && c.f.title) || ''; };
   LW.forgetCard = function(id){ delete cardInfo[id]; fillCards(); };
   // Opened from a push notification while the app was closed: /?livefile=<id>
   (function(){
@@ -718,7 +729,7 @@
       var fr = await c.from('live_files').select('*').eq('id', fileId).single();
       if (fr.error || !fr.data || fr.data.trashed) throw new Error(fr.error ? fr.error.message : 'gone');
       if (sess.closed) return;
-      var file = fr.data; sess.file = file;
+      var file = fr.data; if (row && row.fresh) file.fresh = row.fresh; sess.file = file;
       if (!sess.fromConvo && sess.fromConvoCand && String(sess.fromConvoCand) === String(file.convo_id)) sess.fromConvo = sess.fromConvoCand;
       try { var rr = await c.rpc('live_file_role', { fid: file.id }); sess.role = (rr && !rr.error && rr.data) ? rr.data : 'edit'; } catch (e) { sess.role = 'edit'; }
       var mod = await LW.kindModule(file.kind);
@@ -966,7 +977,7 @@
           '<button class="lw-ib lw-mob" data-share aria-label="Share">' + I('share', 21) + '</button>' +
           '<button class="lw-ib lw-mob" data-more aria-label="More">' + I('more', 22) + '</button>' +
         '</div></div>' +
-      '<div class="lw-topic"><div class="lw-tt"><span class="lw-title" data-title spellcheck="false">' + esc(sess.file.title) + '</span><span class="lw-st" data-status></span><span class="lw-role" data-role style="display:none"></span><span class="lw-due" data-due style="display:none"></span></div><span class="lw-avs lw-mob" data-people></span></div>' +
+      '<div class="lw-topic"><div class="lw-tt"><span class="lw-title' + (unnamed(sess.file) ? ' un' : '') + '" data-title spellcheck="false" enterkeyhint="done">' + esc(sess.file.title) + '</span><span class="lw-st" data-status></span><span class="lw-role" data-role style="display:none"></span><span class="lw-due" data-due style="display:none"></span></div><span class="lw-avs lw-mob" data-people></span></div>' +
       '<div class="lw-tabs lw-desk" data-tabs></div><div class="lw-rib lw-desk" data-rib></div>' +
       '<div class="lw-qt lw-mob" data-quick></div>' +
       '<div class="lw-main">' + (mod.side ? '<div class="lw-side lw-desk" id="lw-side"></div>' : '') + '<div class="lw-body" id="lw-body"></div>' + (mod.right ? '<div class="lw-rp lw-desk" id="lw-rp"></div>' : '') + '</div>' +
@@ -977,9 +988,9 @@
     root.querySelector('[data-export]').onclick = function(e){ exportMenu(sess, e.currentTarget); };
     root.querySelector('[data-more]').onclick = function(e){ moreMenu(sess, e.currentTarget); };
     var t = root.querySelector('[data-title]');
-    t.onclick = function(){ if (!LW.can('edit')) { LW.noEdit(); return; } if (isDesk()) { t.contentEditable = 'true'; t.focus(); document.execCommand && document.execCommand('selectAll', false, null); } else renameFile(sess); };
+    t.onclick = function(){ if (!LW.can('edit')) { LW.noEdit(); return; } if (t.contentEditable === 'true') return; t.contentEditable = 'true'; t.focus(); document.execCommand && document.execCommand('selectAll', false, null); };
     t.onkeydown = function(e){ if (e.key === 'Enter') { e.preventDefault(); t.blur(); } if (e.key === 'Escape') { t.textContent = sess.file.title; t.blur(); } };
-    t.onblur = function(){ if (t.contentEditable !== 'true') return; t.contentEditable = 'false'; var v = t.textContent.trim(); if (v && v !== sess.file.title) setTitle(sess, v); else t.textContent = sess.file.title; };
+    t.onblur = function(){ if (t.contentEditable !== 'true') return; t.contentEditable = 'false'; t.scrollLeft = 0; var v = t.textContent.replace(/\s+/g, ' ').trim(); if (v && v !== sess.file.title) setTitle(sess, v); else t.textContent = sess.file.title; };
     // generic clicks on tool buttons
     root.addEventListener('click', function(e){
       var b = e.target.closest('[data-lw-run]'); if (!b || !root.contains(b)) return;
@@ -1161,14 +1172,24 @@
   LW.setStatus = function(){ if (S) setStatus(S); };
 
   /* ---------------- file actions ---------------- */
+  // Not named yet: it still has the name it was made with
+  function unnamed(f){ return !!f && (f.title === 'Untitled ' + KIND[f.kind].noun || f.fresh === f.title); }
+  // A template puts its name on the cover or the first slide. Naming the file fills that in too, unless somebody has already changed it.
+  function retitle(sess, old, v){
+    if (!old || !sess.ydoc) return;
+    if (sess.file.kind === 'doc') { var tx = sess.ydoc.getText('quill'), s = tx.toString(); if (s.slice(0, old.length + 1) === old + '\n') sess.ydoc.transact(function(){ tx.delete(0, old.length); tx.insert(0, v); }); }
+    else if (sess.file.kind === 'slides') { var id = sess.ydoc.getArray('slides').get(0), em = id && sess.ydoc.getMap('el:' + id); if (em) em.forEach(function(e, k){ if (e && e.role === 'title' && e.html === esc(old)) em.set(k, Object.assign({}, e, { html: esc(v) })); }); }
+  }
   async function setTitle(sess, v){
     v = String(v).trim().slice(0, 120); if (!v) return;
-    sess.file.title = v;
-    sess.root.querySelectorAll('[data-title]').forEach(function(t){ t.textContent = v; });
+    var old = sess.file.title; sess.file.title = v;
+    sess.root.querySelectorAll('[data-title]').forEach(function(t){ t.textContent = v; t.classList.remove('un'); });
+    try { retitle(sess, old, v); } catch (e) { console.warn('retitle', e); }
     send(sess, 'meta', { title: v });
     var r = await sb().from('live_files').update({ title: v }).eq('id', sess.file.id);
     if (r.error) toast("The new name didn't save");
     LW.logChange('rename', 'renamed it to "' + v + '"', null, 1);
+    if (!r.error) LW.forgetCard(sess.file.id);
     delete listCache[sess.file.convo_id];
   }
   async function renameFile(sess){ if (!LW.can('edit')) { LW.noEdit(); return; } var v = await LW.form('Rename', [{ name: 't', label: 'Name', value: sess.file.title }], 'Save'); if (v && v.t.trim()) setTitle(sess, v.t); }

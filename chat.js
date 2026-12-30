@@ -926,10 +926,12 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               <div class="flat-list rounded-2xl border border-gray-100 divide-y bg-white shadow-sm px-4">
                 ${orderedCollabMembers(members).map(m => `
                   <div class="flex items-center gap-3 py-3">
+                    <div class="flex items-center gap-3 flex-1 min-w-0"${memberTapAttr(m)}>
                     <div class="w-11 h-11 rounded-full ${m.avatarBg || 'bg-gray-100'} flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${avatarInnerHTML(m,'w-5 h-5')}</div>
                     <div class="flex-1 min-w-0">
                       <div class="text-[15px] text-gray-900 truncate">${escapeHtml(m.name)}${m.mine ? ' (You)' : ''}</div>
                       ${(m.role === 'admin' || (meta.createdBy && m.otherUserId === meta.createdBy)) ? `<div class="text-xs text-gray-400 mt-0.5">Admin</div>` : ''}
+                    </div>
                     </div>
                     ${(!m.mine && window.CW && CW.isAdmin(id) && m.otherUserId !== meta.createdBy) ? `
                       <button onclick="CW.memberMenu(event,'${m.otherUserId || ''}','${escapeHtml(m.name).replace(/'/g,"\\'")}')" class="p-2 text-gray-500 flex-shrink-0" title="Member options" aria-label="Member options">${typeof cpDotsIcon === 'function' ? cpDotsIcon() : '...'}</button>
@@ -939,6 +941,33 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                   </div>`).join('')}
               </div>
             </div>`;
+        }
+
+        // Tapping a member of a collaboration opens that person's page; Back returns to the same place in the members list
+        let memberPageFrom = null;
+        function memberTapAttr(m){ return (m && !m.mine && m.otherUserId) ? ` role="button" tabindex="0" onclick="openCollabMemberPage('${escapeForJsAttr(m.otherUserId)}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" style="cursor:pointer"` : ''; }
+        function openCollabMemberPage(uid){
+          const id = activeConvoId, meta = convoMeta[id]; if (!meta || !uid) return;
+          const m = (meta.members || []).find(x => x.otherUserId === uid) || {};
+          const panel = typeof rightPanelMode !== 'undefined' && rightPanelMode === 'contact' && !collabMembersOverlayOpen && !collabProfileOverlayOpen;
+          const sc = document.querySelector(panel ? '#desktop-right-panel-body' : '#overlay .overflow-y-auto');
+          memberPageFrom = { id, view: collabMembersOverlayOpen ? 'members' : panel ? 'panel' : 'info', top: sc ? sc.scrollTop : 0 };
+          if (!overlayBackAction.personProfile) overlayBackAction.personProfile = (fromPopState) => {
+            if (memberPageFrom && overlayReturnTo) { if (fromPopState) overlayHistoryPushed = false; overlayGoBack(); return; }
+            closeOverlay(fromPopState);
+          };
+          collabProfileOverlayOpen = false;
+          overlayReturnTo = 'conversation';
+          openPersonProfile(uid, { name: m.name || 'Stittch member', username: m.username || '', photo: m.photo || null, icon: m.icon || 'user', avatarBg: m.avatarBg || 'bg-blue-50' });
+        }
+        // Called when Back has just re-opened the chat (overlayGoBack)
+        function memberPageBack(){
+          const f = memberPageFrom; memberPageFrom = null;
+          if (!f || f.id !== activeConvoId || currentOverlayKind !== 'conversation') return;
+          if (f.view === 'panel') { const sh = document.getElementById('app-shell'); if (sh) sh.classList.remove('rp-collapsed'); window.__cpOpenedByTap = true; openContactPanel(); const pb = document.getElementById('desktop-right-panel-body'); if (pb) pb.scrollTop = f.top; return; }
+          window.__cpNoRise = true;
+          if (f.view === 'members') openCollabMembers(); else renderConvoProfile();
+          const sc = document.querySelector('#overlay .overflow-y-auto'); if (sc) sc.scrollTop = f.top;
         }
 
         let addCollabSelected = new Set();
@@ -5577,7 +5606,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 <div class="mg-sec"><span>Members</span>${avStackHTML(memList)}${canAdd ? `<button onclick="openAddCollabMembers()" class="mg-lnk">Add</button>` : ''}</div>
                 <div class="mg-mems">
                   ${memList.slice(0, 4).map(m => `
-                    <div class="mg-mem">
+                    <div class="mg-mem"${memberTapAttr(m)}>
                       <div class="av-w${avOnCls(m)}"><div class="mg-av w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">${avatarInnerHTML(m,'w-5 h-5')}</div></div>
                       <div class="mg-mtx"><span class="truncate">${escapeHtml(m.name || 'Member')}${m.mine ? ' (You)' : ''}</span>${(m.role === 'admin' || (meta.createdBy && (m.otherUserId === meta.createdBy || (m.mine && (isMe(meta.createdBy) || meta.createdBy === 'me'))))) ? '<em class="mg-chip">Admin</em>' : ''}</div>
                     </div>`).join('')}
@@ -6960,7 +6989,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           closeMessageActionSheet();
           if (!msg || !msg.fromUser) return;
           const who = msgSenderInfo(convoId, msg);
-          const label = (meetingChatParse(msg.text).body || (msg.voice ? '\ud83c\udfa4 Voice message' : ((msg.attachments || []).some(a => a.type && a.type.indexOf('image/') === 0) ? '\ud83d\udcf7 Photo' : 'Attachment'))).slice(0, 80);
+          const label = convoReplyLabel(msg).slice(0, 80);
           let convo = null;
           try { convo = await ensureConvoForUser({ otherUserId: who.id, name: who.name, photo: who.photo, avatarBg: who.avatarBg, username: who.username }); } catch (e) {}
           if (!convo) { if (typeof openAppAlertModal === 'function') openAppAlertModal("Couldn't open that chat. Please try again."); return; }
@@ -7647,9 +7676,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function noDotSep(t){ return String(t == null ? '' : t).replace(/^((?:Video|Voice) call) \u00b7 (.+)$/i, function(_, a, b){ return a + ', ' + (/^\d/.test(b) ? b : b.toLowerCase()); }); }
         function previewWithIconHTML(text){
           const t = noDotSep(text);
-          const m = /^(\u{1F4F7}|\u{1F4F9}|\u{1F3A5}|\u{1F39E}\uFE0F?|\u{1F3A4}|\u{1F4CE}|\u{1F4DE})\s*([\s\S]*)$/u.exec(t);
+          const m = /^(\u{1F4C4}|\u{1F4F7}|\u{1F4F9}|\u{1F3A5}|\u{1F39E}\uFE0F?|\u{1F3A4}|\u{1F4CE}|\u{1F4DE})\s*([\s\S]*)$/u.exec(t);
           if (!m) return escapeHtml(t);
-          const name = m[1] === '\u{1F4F7}' ? 'camera' : (m[1] === '\u{1F3A4}' ? 'mic' : (m[1] === '\u{1F4CE}' ? 'paperclip' : (m[1] === '\u{1F4DE}' ? 'phoneOutline' : 'video')));
+          const name = m[1] === '\u{1F4C4}' ? 'file' : m[1] === '\u{1F4F7}' ? 'camera' : (m[1] === '\u{1F3A4}' ? 'mic' : (m[1] === '\u{1F4CE}' ? 'paperclip' : (m[1] === '\u{1F4DE}' ? 'phoneOutline' : 'video')));
           return `<span style="display:inline-flex;align-items:center;gap:5px;max-width:100%;vertical-align:middle;"><span style="display:inline-flex;flex-shrink:0;">${Icon(name,'w-3.5 h-3.5')}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;">${escapeHtml(m[2])}</span></span>`;
         }
 
@@ -13182,11 +13211,44 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (n === 'You') return mine ? 'You' : (meta.icon === 'users' ? 'You' : (meta.name || n));   // older messages saved "You" from the sender's side
           return me && n === me ? 'You' : n;
         }
+        // The line a reply quotes: the words, or what was sent (a live document shows its name)
+        function convoReplyLabel(m){
+          const body = meetingChatParse(m.text).body; if (body) return body;
+          if (m.voice) return '\ud83c\udfa4 Voice message' + (m.voice.duration ? ' (' + formatCallTime(m.voice.duration) + ')' : '');
+          const a = (m.attachments || []).filter(Boolean), t = x => a.some(f => f.type && f.type.indexOf(x) === 0);
+          if (t('image/')) return '\ud83d\udcf7 Photo';
+          if (t('video/')) return '\ud83d\udcf9 Video';
+          const f = a[0]; if (!f) return 'Attachment';
+          if (f.type === 'stitch/livefile') return '\ud83d\udcc4 ' + ((window.LW && LW.nameNow && LW.nameNow(f.fileId)) || f.name || 'Document');
+          if (f.type === 'stitch/work') return '\ud83d\udcc4 ' + (f.name || 'Document');
+          if (f.type === 'stitch/post') return 'Post';
+          if (f.type === 'stitch/challenge') return 'Challenge';
+          if (/^stitch\//.test(f.type || '')) return 'Attachment';
+          return f.name ? '\ud83d\udcce ' + f.name : 'Attachment';
+        }
+        // Tapping the quote: a live document opens, anything else shows the message it came from
+        function convoQuoteTap(ev, el){
+          if ((typeof msgSel !== 'undefined' && msgSel) || Date.now() - lastMsgLongPressAt < 800) return;
+          const row = el.closest('[data-cv-key]'); if (!row) return; ev.stopPropagation();
+          const key = row.dataset.cvKey, at = key.lastIndexOf('|'), id = key.slice(0, at), time = Number(key.slice(at + 1));
+          const list = conversationMessages[id] || [], i = list.findIndex(x => (x.time || 0) === time); if (i < 1) return;
+          const p = meetingChatParse(list[i].text), mems = (convoMeta[id] || {}).members || [], group = (convoMeta[id] || {}).icon === 'users';
+          const says = m => { const l = convoReplyLabel(m).slice(0, 80); return l === p.rquote || (p.rquote === 'Attachment' && !meetingChatParse(m.text).body && (m.attachments || []).length > 0); };
+          const by = m => m.from === 'me' ? (avMe() || 'You') : group ? ((mems.find(x => x.otherUserId === m.fromUser) || {}).name || '') : ((convoMeta[id] || {}).name || '');
+          const before = list.slice(0, i).filter(m => m.from !== 'system'), isFile = m => (m.attachments || []).some(f => f && f.type === 'stitch/livefile');
+          let hits = before.filter(says);
+          if (!hits.length && p.rquote.indexOf('\ud83d\udcc4') === 0) hits = before.filter(m => isFile(m) && (m.attachments || []).some(f => '\ud83d\udcc4 ' + (f.name || '') === p.rquote)) ;
+          if (!hits.length && p.rquote.indexOf('\ud83d\udcc4') === 0) hits = before.filter(isFile);   // it was renamed since: the last document shared before the reply
+          const m = hits.filter(x => by(x) === p.rname).pop() || hits.pop(); if (!m) return;
+          const live = (m.attachments || []).find(f => f && f.type === 'stitch/livefile' && f.fileId);
+          if (live && window.LW) { LW.openFile(live.fileId); return; }
+          convoJumpToMessage(m.time);
+        }
         // The message being answered, shown on top of the answer
         function convoQuoteHTML(text, mine){
           const p = meetingChatParse(text);
           if (!p.rname) return '';
-          return `<div class="cv-quote${mine ? ' mine' : ''}"><b>${escapeHtml(convoQuoteName(p.rname, mine))}</b><span>${previewWithIconHTML(p.rquote)}</span></div>`;
+          return `<div class="cv-quote${mine ? ' mine' : ''}" role="button" onclick="convoQuoteTap(event,this)" style="cursor:pointer"><b>${escapeHtml(convoQuoteName(p.rname, mine))}</b><span>${previewWithIconHTML(p.rquote)}</span></div>`;
         }
         // One to three emojis and nothing else: shown big, without a bubble. Returns how many (0 = an ordinary message).
         function convoBigEmoji(m){
@@ -13225,7 +13287,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const isCallEntry = m.from === 'system';
           if (isCallEntry && !/(voice|video) call/i.test(String(m.text || ''))) return;
           const body = isCallEntry ? ((/video/i.test(m.text) ? '\ud83d\udcf9 Video call' : '\ud83d\udcde Voice call') + (/missed/i.test(m.text) ? ', missed' : '')) : meetingChatParse(m.text).body;
-          const label = body || (m.voice ? '\ud83c\udfa4 Voice message' + (m.voice.duration ? ' (' + formatCallTime(m.voice.duration) + ')' : '') : ((m.attachments || []).some(a => a.type && a.type.indexOf('image/') === 0) ? '\ud83d\udcf7 Photo' : 'Attachment'));
+          const label = body || convoReplyLabel(m);
           const meta = convoMeta[convoId] || {};
           const mem = meta.icon === 'users' && m.fromUser ? (meta.members || []).find(x => x.otherUserId === m.fromUser) : null;
           convoReply = { convoId, name: (m.from === 'me' || (isCallEntry && m.callDir === 'out')) ? (avMe() || 'You') : ((mem && mem.name) || meta.name || 'Them'), text: label.slice(0, 80) };

@@ -17,6 +17,8 @@ body.dark-mode #lw-root,body.dark-mode .lw-sheet,body.dark-mode .lw-menu{--lw-bg
 .lw-topic{display:flex;align-items:center;gap:12px;padding:2px 18px 10px 18px}
 .lw-topic .lw-tt{min-width:0;flex:1}
 .lw-topic .lw-title{font-family:'Gendy','Montserrat',sans-serif;font-size:18px;color:var(--lw-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;cursor:text;border-radius:8px;outline:none}
+.lw-topic .lw-title.un:not([contenteditable=true])::after{content:'Name it';display:inline-block;margin-left:9px;font:600 12px/1 Inter,sans-serif;color:var(--lw-blue);vertical-align:1px}
+.lw-topic .lw-title[contenteditable=true]{text-overflow:clip}
 .lw-topic .lw-title:focus{box-shadow:0 0 0 2px var(--lw-blue);padding:0 4px}
 .lw-topic .lw-st{font-size:11.5px;color:var(--lw-sub);display:block;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lw-topic .lw-st.lw-off{color:#d97706}
@@ -169,7 +171,7 @@ body.dark-mode .lw-lcard .lw-av{border-color:#1e1e1e}
 .lw-join{background:#1e90ff;color:#fff;border-radius:16px;corner-shape:squircle;padding:9px 16px;font-size:13px;font-weight:600;border:0;flex-shrink:0;cursor:pointer}
 .lw-mcard{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #eceef1;border-radius:20px;corner-shape:squircle;padding:10px 10px 10px 8px;min-width:240px;max-width:300px;cursor:pointer;text-align:left}
 body.dark-mode .lw-mcard{background:#1e1e1e;border-color:#2b2b2b}
-.lw-mcard b{font-size:14px;color:#111;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.lw-mcard b{font-size:14px;line-height:1.3;color:#111;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-weight:600}
 body.dark-mode .lw-mcard b{color:#f2f2f2}
 .lw-mcard small{font-size:11.5px;color:#6b7280;display:block}
 .lw-mcard .lw-open{margin-left:auto;background:#f1f2f4;color:#111827;border-radius:14px;corner-shape:squircle;padding:7px 12px;font-size:12px;font-weight:700;flex-shrink:0}
@@ -443,3 +445,5 @@ body.dark-mode .lw-sheet .lw-btn.p{background:#2f2f32 !important;color:#f2f2f2 !
 /* Open / Join on the pinned live file bar: light grey, not blue */
 .lw-join{background:#f1f2f4;color:#111827}
 body.dark-mode .lw-join{background:#2a2a2d;color:#f2f2f2}
+
+.lw-mcard{gap:9px}.lw-mcard .lw-ft{width:32px}.lw-mcard .lw-cshare{margin:0 -3px}.lw-mcard .lw-open{padding:7px 10px}
