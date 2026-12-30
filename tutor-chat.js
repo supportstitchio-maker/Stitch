@@ -183,17 +183,18 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   /* ----- People, new chats and results: shown under the search bar, and in the New sheet ----- */
   function people(){ var seen = {}; return primaryConvos.filter(function(c){ if (!c || c.icon === 'users') return false; var k = (convoMeta[c.id] && convoMeta[c.id].otherUserId) || c.otherUserId || c.id; if (seen[k]) return false; seen[k] = 1; return true; }); }
   function row(left, title, sub, fn, right){ return '<div class="sx-row" role="button" tabindex="0" onclick="' + fn + '">' + left + '<div class="tx"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>' + (right || '') + '</div>'; }
-  function circ(h){ return '<span class="sx-ci">' + h + '</span>'; }
+  function tel(n){ return Icon('phoneOutline', 'w-5 h-5').replace('<svg ', '<svg style="width:' + n + 'px!important;height:' + n + 'px!important" '); }   // the call icon from the chat header
+  function circ(h){ return '<span class="sx-ci sx-face"><span class="sx-me">' + h + '</span></span>'; }   // grey, like Drafts
   function face(c){ return '<span class="sx-ci sx-face">' + avatarInnerHTML(c, 'w-6 h-6') + '</span>'; }
   function lab(t){ return '<div class="sx-lab">' + t + '</div>'; }
   function starters(){
     return row(tav(46), NAME, 'Group work and your own notes', 'sxGo(\'tutor\')') + row('<span class="sx-ci sx-face"><span class="sx-me">' + ic('note', 22) + '</span></span>', DR.name, 'Text yourself. Only you can see it', 'sxGo(\'drafts\')') + row(circ(Icon('users', 'w-6 h-6')), 'New collaboration', 'Work on something together', 'sxGo(\'collab\')') +
-      row(circ(ic('call', 22)), 'New call', 'Voice or video', 'sxGo(\'call\')') + row(circ(ic('cal', 22)), 'Schedule a meeting', 'Pick a day and time', 'sxGo(\'meet\')');
+      row(circ(tel(21)), 'New call', 'Voice or video', 'sxGo(\'call\')') + row(circ(ic('cal', 22)), 'Schedule a meeting', 'Pick a day and time', 'sxGo(\'meet\')');
   }
   function peopleHTML(q){
     var l = people(); if (q) l = l.filter(function(c){ return String(c.name || '').toLowerCase().indexOf(q) >= 0; });
     if (sxNewMode === 'call') return lab('Who do you want to call?') + (l.length ? l.map(function(c){ var id = J(c.id);
-      return row(face(c), E(c.name), '', 'sxCall(\'' + id + '\',\'audio\')', '<span class="sx-cb"><button type="button" aria-label="Voice call" onclick="event.stopPropagation();sxCall(\'' + id + '\',\'audio\')">' + ic('call', 21) + '</button><button type="button" aria-label="Video call" onclick="event.stopPropagation();sxCall(\'' + id + '\',\'video\')">' + ic('video', 21) + '</button></span>'); }).join('') : '<div class="sx-none">' + (q ? 'No one by that name.' : 'Connect with people first, then you can call them here.') + '</div>');
+      return row(face(c), E(c.name), '', 'sxCall(\'' + id + '\',\'audio\')', '<span class="sx-cb"><button type="button" aria-label="Voice call" onclick="event.stopPropagation();sxCall(\'' + id + '\',\'audio\')">' + tel(21) + '</button><button type="button" aria-label="Video call" onclick="event.stopPropagation();sxCall(\'' + id + '\',\'video\')">' + ic('video', 21) + '</button></span>'); }).join('') : '<div class="sx-none">' + (q ? 'No one by that name.' : 'Connect with people first, then you can call them here.') + '</div>');
     return (l.length ? lab('Contacts') + l.map(function(c){ return row(face(c), E(c.name), '', 'sxChat(\'' + J(c.id) + '\')'); }).join('') : (q ? '' : lab('Contacts') + '<div class="sx-none">People you connect with show here.</div>'));
   }
   window.sxSearchHTML = function(q){
