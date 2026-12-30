@@ -1505,6 +1505,9 @@ let studyFabMenuOpen = false;
         // Stittch Pro is hidden for now: no plans, no rewards, no offers, and everyone has the free limits. Nothing was deleted.
         // To bring all of it back, write true here.
         const PRO_ON = false; window.PRO_ON = PRO_ON;
+        // Festus's audio overview, video lesson and Talk live: hidden everywhere for now. true brings all three back.
+        // The voice note, Listen, and presentation practice inside a project do not depend on this.
+        const LESSONS_ON = false; window.LESSONS_ON = LESSONS_ON;
         const PRO_PLANS = {
           weekly:  { id: 'weekly',  label: 'Weekly',  price: 15,  unit: 'week'  },
           monthly: { id: 'monthly', label: 'Monthly', price: 40,  unit: 'month' },

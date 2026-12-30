@@ -36,6 +36,7 @@
   };
   window.payState = S;
   window.PAY_PACKS = PLANS;
+  if (!window.LESSONS_ON) LIMITS = LIMITS.filter(function(x){ return x.k !== 'overview'; });   // audio and video lessons are hidden for now (study.js)
   window.PAY_LIMITS = LIMITS;
 
   function esc(s){ return (typeof escapeHtml === 'function') ? escapeHtml(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }

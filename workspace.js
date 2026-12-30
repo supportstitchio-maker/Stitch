@@ -1701,7 +1701,7 @@
       '<p>' + (n ? n + (n === 1 ? ' source is' : ' sources are') + ' ready. Ask a question and answers come from your own material.' : 'Add notes, slides or a PDF, then ask anything. Answers come from your own material.') + '</p></div>' +
       '<div class="tt-card"><div class="tt-card-h"><b>Your sources</b><button onclick="' + (n ? 'wsSources()' : 'document.getElementById(\'ws-file\').click()') + '">' + (n ? 'Manage' : 'Add') + '</button></div>' + rows + '</div>' +
       '<div class="tt-sugs">' + sug("wsAsk('Summarize my sources')", 'lines', 'Summarize my sources', 'The key points in a minute') + sug("wsAsk('Explain the key terms')", 'book', 'Explain the key terms', 'Plain-language definitions') +
-        sug("wsAsk('Quiz me on this')", 'pen', 'Quiz me on this', 'Check what you really know') + sug("wsOpenSub('flashcards')", 'card', 'Make flashcards', 'Turn your sources into decks') + sug("wsOpenSub('video')", 'play', 'Video lesson', 'A narrated video made from your notes') + sug('wsTalk()', 'mic', 'Talk to Festus', 'Hands-free, plus audio overview') + '</div></div>';
+        sug("wsAsk('Quiz me on this')", 'pen', 'Quiz me on this', 'Check what you really know') + sug("wsOpenSub('flashcards')", 'card', 'Make flashcards', 'Turn your sources into decks') + (window.LESSONS_ON ? sug("wsOpenSub('video')", 'play', 'Video lesson', 'A narrated video made from your notes') + sug('wsTalk()', 'mic', 'Talk to Festus', 'Hands-free, plus audio overview') : '') + '</div></div>';
   }
   function chatBody(){
     if (!T.msgs.length) return ttDesk();
@@ -1757,7 +1757,7 @@
       return '<div class="ws-prow"><div class="tx"><b>' + x.label + '</b><small>' + (open ? 'As many as you like' : none ? 'With Stittch Pro' : (l ? l.limit : x.free) + ' a ' + per) + '</small></div>' + costPill(open ? 'No limit' : none ? 'Pro' : l ? l.left + ' left' + on[per] : x.free + ' a ' + per) + '</div>';
     }).join('');
     sheet('<div class="ws-ptitle">Your limits</div>' + rows +
-      '<p class="ws-pnote">Photos, voice replies and summaries each count as one question. A very long chat can count as more than one. Audio and video lessons have their own count.</p>');
+      '<p class="ws-pnote">Photos, voice replies and summaries each count as one question. A very long chat can count as more than one. ' + (window.LESSONS_ON ? 'Audio and video lessons have their own count.' : '') + '</p>');
   };
 
   window.wsDropChip = function(id){ T.chips = T.chips.filter(function(k){ return k !== id; }); updateChips(); };
@@ -1973,7 +1973,7 @@
     var m = document.createElement('div'); m.id = 'ws-menu'; m.className = 'ws-menu';
     m.style.top = (r.bottom + 4) + 'px'; m.style.right = Math.max(10, window.innerWidth - r.right) + 'px';
     m.innerHTML = '<button onclick="wsMenuClose();wsTab(\'studio\')">' + I('studio', 20) + 'Studio</button>' +
-      '<button onclick="wsMenuClose();wsOpenSub(\'audio\')">' + I('wave', 20) + 'Audio overview</button>' +
+      (window.LESSONS_ON ? '<button onclick="wsMenuClose();wsOpenSub(\'audio\')">' + I('wave', 20) + 'Audio overview</button>' : '') +
       '<button onclick="wsMenuClose();wsPrices()">' + I('card', 20) + 'Your limits</button><hr>' +
       '<button onclick="wsDrawer()">' + IC_HIST + 'History</button>' +
       '<button onclick="wsDrawer(true)">' + I('search', 20) + 'Search</button>' +
@@ -2109,7 +2109,7 @@
     return '<div class="ws-h2" style="margin-top:6px">Studio</div><div class="ws-stu">' +
       t('summary', 'lines', '#14804a', 'rgba(31,164,99,.14)', 'Summary', 'Key points in 1 min') + t('diagrams', 'tree', '#1673cc', 'rgba(30,144,255,.13)', 'Diagrams', 'Illustrated concepts') +
       t('saved', 'folder', '#6a4fd8', 'rgba(139,108,240,.15)', 'Saved', (function(){ ovSavedLoad(false); var n = (T.ovs || []).length, a = savedSums().length + T.diagrams.length; var bits = [], ps = function(k, w){ if (k) bits.push(k + ' ' + w + (k === 1 ? '' : 's')); }; ps(savedSums().length, 'summary'.replace(/y$/, '')); ps(T.diagrams.length, 'illustration'); ps(n, 'overview'); bits = bits.map(function(b){ return b.replace(/^(\d+) summar(s?)$/, function(m, k, pl){ return k + (pl ? ' summaries' : ' summary'); }); }); return (a + n) ? bits.slice(0, 2).join(' \u00b7 ') + (bits.length > 2 ? ' +' : '') : 'Summaries, illustrations, overviews'; })()) + t('flashcards', 'card', '#c4481f', 'rgba(247,119,74,.16)', 'Flashcards', cards ? cards + ' cards \u00b7 ' + decks + ' decks' : 'Made from your sources') + t('practice', 'pen', '#a0690a', 'rgba(245,158,11,.17)', 'Quiz', (cc.q ? cc.q + ' questions' : 'Mock tests from sources')) + t('cheat', 'book', '#b4286f', 'rgba(224,72,140,.14)', 'Quick revision', 'Everything on one page') +
-      t('talk', 'mic', '#0e8f8a', 'rgba(20,184,166,.15)', 'Talk to Festus', 'Hands-free, plus audio overview') + t('video', 'play', '#14804a', 'rgba(31,164,99,.14)', 'Video lesson', 'Narrated slides to watch') + '</div>';
+      (window.LESSONS_ON ? t('talk', 'mic', '#0e8f8a', 'rgba(20,184,166,.15)', 'Talk to Festus', 'Hands-free, plus audio overview') + t('video', 'play', '#14804a', 'rgba(31,164,99,.14)', 'Video lesson', 'Narrated slides to watch') : '') + '</div>';
   }
 
   /* ----- Sub pages ----- */

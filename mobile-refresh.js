@@ -580,7 +580,7 @@
   // For the desktop design
   Object.assign(window.MR, { esc: esc, T: T, courseProg: courseProg, continueCourse: continueCourse, myCourses: myCourses, wave: WAVE });
   window.MR.ws = {
-    mic: function(){ return '<button class="ws-circ" onclick="wsTalk()" aria-label="Talk to Festus">' + ic('mic', 22) + '</button>'; },
+    mic: function(){ return !window.LESSONS_ON ? '' : '<button class="ws-circ" onclick="wsTalk()" aria-label="Talk to Festus">' + ic('mic', 22) + '</button>'; },
     dock: hw,
     studio: function(o){
       var lim = window.payLimit && payLimit('chat');
@@ -589,7 +589,7 @@
         '<div class="mr-using">' + ic('files', 20) + '<b>' + (o.sources ? 'Using ' + o.sources + (o.sources === 1 ? ' source' : ' sources') : 'No sources yet') + '</b><button type="button" onclick="wsSources()">' + (o.sources ? 'Change' : 'Add one') + '</button></div>' +
         '<div class="mr-stu">' + t('summary', 'lines', 'Summary', 'Key points in a minute') + t('diagrams', 'flow', 'Diagram', 'See how it connects') +
         t('flashcards', 'cards', 'Flashcards', 'Made from your notes') + t('practice', 'quiz', 'Quiz', 'Mock test, marked') +
-        t('talk', 'mic', 'Talk to Festus', 'Hands-free lesson') + t('video', 'circlePlay', 'Video lesson', 'Narrated slides') +
+        (window.LESSONS_ON ? t('talk', 'mic', 'Talk to Festus', 'Hands-free lesson') + t('video', 'circlePlay', 'Video lesson', 'Narrated slides') : '') +
         t('cheat', 'zap', 'Quick revision', 'Everything on one page') + t('saved', 'bookmark', 'Saved', o.saved ? o.saved + (o.saved === 1 ? ' thing' : ' things') + ' you made' : 'All you have made') + '</div>';
     },
     library: function(s){

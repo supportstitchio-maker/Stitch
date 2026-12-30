@@ -273,7 +273,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     if (FD) return; var q = b.getBoundingClientRect(), cx = q.right - 22, cy = q.top + q.height / 2, half = Math.min(cx, window.innerWidth - cx) > 235;
     /* room on both sides (computers): a half circle over Festus. In the corner (phones): a fan up and to the left, with fewer and wider tools */
     FD = { cx: cx, cy: cy, a0: half ? 184 : 196, a1: half ? -4 : 74, R0: half ? 88 : 92, R1: half ? 164 : 172, big: half ? 1.7 : 2, sel: -1, sub: -1,
-      t: (half ? ['talk', 'audio', 'video', 'cards', 'quiz', 'sum', 'dia', 'notes'] : ['talk', 'lesson', 'cards', 'quiz', 'sum']).map(function(k){ return FD_ALL[k]; }) };
+      t: (!window.LESSONS_ON ? ['notes', 'dia', 'cards', 'quiz', 'sum'] : half ? ['talk', 'audio', 'video', 'cards', 'quiz', 'sum', 'dia', 'notes'] : ['talk', 'lesson', 'cards', 'quiz', 'sum']).map(function(k){ return FD_ALL[k]; }) };
     FD.w = FD.t.map(function(){ return 1; });
     var d = document.createElement('div'); d.id = 'fd-dial'; d.setAttribute('aria-hidden', 'true');
     d.innerHTML = '<svg width="100%" height="100%"></svg><span class="me" style="left:' + (cx - 38) + 'px;top:' + (cy - 42) + 'px">' + TUS.img('wave') + '</span><span class="sr" role="status"></span>';
@@ -472,7 +472,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
         acts([bt(c.saved ? 'Saved' : 'Save', 'TC.saveCard(' + at + ')'), bt(listenAt === at ? 'Stop' : 'Listen', 'TC.listen(' + at + ')'), bt(c.more ? 'Less' : 'More detail', 'TC.more(' + at + ')')]);
     }
     if (c.k === 'rev') return '<h4>' + E(c.title || 'Quick revision') + '</h4>' + c.g.map(function(g){ return (g.h ? '<h5>' + E(g.h) + '</h5>' : '') + '<ul>' + g.items.map(function(x){ return '<li>' + E(x) + '</li>'; }).join('') + '</ul>'; }).join('') + acts([bt(c.saved ? 'Saved' : 'Save', 'TC.saveCard(' + at + ')'), bt(listenAt === at ? 'Stop' : 'Listen', 'TC.listen(' + at + ')')]);
-    if (c.k === 'cost') return '<h4>' + (c.kind === 'video' ? 'Video lesson' : 'Audio overview') + '</h4><p>' + (c.kind === 'video' ? 'A narrated lesson' : 'A spoken lesson') + ' about ' + E(c.name || 'your notes') + '. ' + (function(l){ return l ? 'You have ' + l.left + ' left ' + (l.per === 'day' ? 'today' : 'this ' + l.per) + '.' : ''; })(attempt(function(){ return payLimit('overview'); }, null)) + '</p>' + acts([bt('Not now', 'TC.drop(' + at + ')'), bt('Make it', 'TC.make(' + at + ')', 1)]);
+    if (c.k === 'cost') return '<h4>' + (c.kind === 'video' ? 'Video lesson' : 'Audio overview') + '</h4><p>' + (c.kind === 'video' ? 'A narrated lesson' : 'A spoken lesson') + ' about ' + E(c.name || 'your notes') + '. ' + (function(l){ return !window.LESSONS_ON ? 'Festus does not make these now.' : l ? 'You have ' + l.left + ' left ' + (l.per === 'day' ? 'today' : 'this ' + l.per) + '.' : ''; })(attempt(function(){ return payLimit('overview'); }, null)) + '</p>' + (window.LESSONS_ON ? acts([bt('Not now', 'TC.drop(' + at + ')'), bt('Make it', 'TC.make(' + at + ')', 1)]) : '');
     if (c.k === 'score') { var pc = Math.round(c.ok / Math.max(1, c.n) * 100), miss = c.n - c.ok;
       return '<div class="tc-h"><div><h4>You got ' + c.ok + ' of ' + c.n + '</h4><small>' + E(c.title) + '</small></div><span class="tc-pc">' + pc + '%</span></div>' + acts((miss && (c.wrong || []).length ? [bt(miss === 1 ? 'Explain my mistake' : 'Explain my mistakes', 'TC.explain(' + at + ')')] : []).concat([bt('Try again', 'TC.quiz()')])); }
     if (c.k === 'av') return avInner(m);
@@ -568,7 +568,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
       '<button type="button" id="tc-clip" onclick="TC.attach()" title="Attach" aria-label="Attach" class="wa-pill-icon" style="color:#6b7280;">' + Icon('clip', 'w-5 h-5') + '</button><button type="button" id="convo-camera-btn" onclick="document.getElementById(\'convo-camera-input\').click()" title="Camera" aria-label="Camera" class="wa-pill-icon" style="color:#6b7280;">' + Icon('camera', 'w-6 h-6') + '</button></div>' +
       '<button onclick="convoMainAction()" id="convo-mic-btn" data-mode="mic" title="Record a voice note" aria-label="Record a voice note" class="wa-main-btn" style="touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;" oncontextmenu="return false">' + Icon('mic', 'w-6 h-6') + '</button></div></div>';
   }
-  function chipsHTML(){ return '<button type="button" class="tc-chip" id="tc-tools" onclick="TC.tools()">' + ic('tools', 16) + 'Tools</button><button type="button" class="tc-chip' + (T.deep ? ' on' : '') + '" onclick="TC.deep()">' + ic('search', 16) + 'Deep</button><button type="button" class="tc-chip" id="tc-live-btn" onclick="TC.talk()">' + ic('aud', 16) + 'Talk live</button>'; }
+  function chipsHTML(){ return '<button type="button" class="tc-chip" id="tc-tools" onclick="TC.tools()">' + ic('tools', 16) + 'Tools</button><button type="button" class="tc-chip' + (T.deep ? ' on' : '') + '" onclick="TC.deep()">' + ic('search', 16) + 'Deep</button>' + (window.LESSONS_ON ? '<button type="button" class="tc-chip" id="tc-live-btn" onclick="TC.talk()">' + ic('aud', 16) + 'Talk live</button>' : ''); }
 
   /* ----- Hooks into the chat screen ----- */
   function over(name, fn){ var old = window[name]; window[name] = function(){ var a = arguments, self = this; return fn.call(self, function(){ return old.apply(self, a); }, a); }; }
@@ -697,7 +697,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     var form = o.voice ? ' Reply in two to four short, natural sentences, because the answer is also read out loud. No lists, no markdown.' : ' Keep answers short: a one-line lead then 2 to 5 bullet points starting with "- ". If a diagram or graph would clearly help (the student asks for a tree, cycle, comparison, graph, chart or curve, or the idea is about numbers or how two quantities relate), append exactly one block <diagram>JSON</diagram>. ' + W.DIAG_FMT;
     var sys = list.length ? W.SYS.replace('If the sources do not contain the answer, say so briefly.', 'If the sources do not contain the answer, say so in a few words, then answer from general knowledge without a source number.').replace('Answer ONLY from the numbered sources provided.', 'Answer from the numbered sources provided first.') + form + '\n\nSOURCES:\n' + W.chatCtx(list)
       : 'You are Festus, a study assistant for university students. You are a he: never call yourself she or her. The student has not added notes yet, so teach from general knowledge and say when you are unsure. Never claim to generate pictures.' + form;
-    sys += vibe(!prior.some(function(x){ return x.role === 'assistant'; })) + ' You are part of the Stittch app, which can also make video lessons, audio lessons, quizzes, flashcards and diagrams, with or without notes. Never say you cannot make a video, audio, quiz or flashcards: say the student can type, for example, "make a video about demand" or "quiz me on demand" and you will make it.';
+    sys += vibe(!prior.some(function(x){ return x.role === 'assistant'; })) + (window.LESSONS_ON ? ' You are part of the Stittch app, which can also make video lessons, audio lessons, quizzes, flashcards and diagrams, with or without notes. Never say you cannot make a video, audio, quiz or flashcards: say the student can type, for example, "make a video about demand" or "quiz me on demand" and you will make it.' : ' You are part of the Stittch app, which can also make quizzes, flashcards and diagrams, with or without notes: the student can type, for example, "quiz me on demand". You do not make videos, audio overviews or podcasts: if they ask for one, say so in one short friendly line, then explain the topic in writing in the same answer. Never offer to make one.');
     try {
       var out;
       if (o.imgs && o.imgs.length) out = await callClaude(sys, (prior.length ? 'EARLIER IN THE CHAT:\n' + prior.slice(-6).map(function(x){ return (x.role === 'user' ? 'Student: ' : 'Tutor: ') + x.content; }).join('\n') + '\n\n' : '') + (q || 'Explain what is in this photo and help me with it.'), 'chat', o.imgs);
@@ -747,7 +747,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     m = q.match(new RegExp(LEAD + '(?:give me|make me|make|create|generate|show me|prepare|do|set me|set|write|get me|send me)?\\s*(?:an?|some|a few|the|\\d+)?\\s*(?:short |quick |practice |simple |little )?(quiz|test questions|questions|flash ?cards?|audio overview|audio lesson|audio|podcast|video lesson|video overview|video|summary)(?: for me)?' + end, 'i'));
     if (!m || (!/^(?:.*\b)?(give|make|create|generate|show|prepare|do|set|write|get|send|want|need)\b/i.test(q) && !m[2])) return null;
     k = m[1].toLowerCase(); k = /quiz|question/.test(k) ? 'quiz' : /card/.test(k) ? 'flashcards' : /video/.test(k) ? 'video' : /summary/.test(k) ? 'summary' : 'audio';
-    if (k === 'summary') return null;   /* he writes that himself */
+    if (k === 'summary' || (!window.LESSONS_ON && /audio|video/.test(k))) return null;   /* he writes that himself */
     o = subjectOf(m[2] && m[2].toLowerCase() === 'me' ? '' : m[2]); o.k = k; return o;
   }
   function noNotes(what){
@@ -844,7 +844,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   function refreshPanel(){ var r = $('tc-rows'); if (r) r.innerHTML = panelRows(); }
   function closeAll(){ if (infoOn()) closeConvoProfile(); sxSheetClose(); toolsClose(); if (attempt(function(){ return rightPanelMode === 'tutor'; }, false)) closeRightPanel(); }
   function toolsClose(){ var p = $('tc-pop'), b = $('tc-pop-bg'); if (p) p.remove(); if (b) b.remove(); }
-  var TOOLS = [['prj', 'My projects', 'projects'], ['sum', 'Summary', 'run\',\'summary'], ['rev', 'Quick revision', 'run\',\'cheat'], ['card', 'Flashcards', 'run\',\'flashcards'], ['quiz', 'Quiz', 'quiz'], ['dia', 'Diagram', 'run\',\'diagram'], ['aud', 'Audio', 'run\',\'audio'], ['vid', 'Video lesson', 'run\',\'video'], ['sav', 'Saved', 'panel\',\'saved'], ['res', 'Resources', 'panel\',\'resources']];
+  var TOOLS = [['prj', 'My projects', 'projects'], ['sum', 'Summary', 'run\',\'summary'], ['rev', 'Quick revision', 'run\',\'cheat'], ['card', 'Flashcards', 'run\',\'flashcards'], ['quiz', 'Quiz', 'quiz'], ['dia', 'Diagram', 'run\',\'diagram'], ['aud', 'Audio', 'run\',\'audio'], ['vid', 'Video lesson', 'run\',\'video'], ['sav', 'Saved', 'panel\',\'saved'], ['res', 'Resources', 'panel\',\'resources']].filter(function(x){ return window.LESSONS_ON || !/^(aud|vid)$/.test(x[0]); });
   var SAY = { summary: 'Summarize my notes', cheat: 'Make a quick revision page', flashcards: 'Make flashcards', audio: 'Make an audio overview', video: 'Make a video lesson' };
 
   /* ----- Quiz ----- */
@@ -935,6 +935,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
         var from = qa.topic ? topicSrc(qa.topic, qa.k === 'video' ? 'a video lesson' : qa.k === 'audio' ? 'an audio lesson' : 'flashcards') : qa.notes ? null : talkedOf();
         if (from && (qa.topic || !W.readable().length)) { if (qa.k === 'flashcards') cardsFrom(from); else offerOf(qa.k, from); } else RUN[qa.k](); return; }
       if (!pics.length && q.length < 46) { var k = /^(please )?(make|create|give|generate|show)?( me)?( some| a| an| my)?\s*(flash ?cards)/i.test(q) ? 'flashcards' : /^(please )?(summari[sz]e|make a summary of|summary of)( (my|the|this|these|our))?( (notes|sources|file|slides|lecture))?\W*$/i.test(q) ? 'summary' : /^(please )?(make|create|give me|generate)?\s*(an? )?(audio (overview|lesson)|podcast)/i.test(q) ? 'audio' : /^(please )?(make|create|give me|generate)?\s*(an? )?video/i.test(q) ? 'video' : /^(please )?quiz me( on (this|my notes|it))?\W*$/i.test(q) ? 'quiz' : '';
+        if (!window.LESSONS_ON && /audio|video/.test(k)) k = '';
         if (k) { if (/audio|video/.test(k) && usedUp('overview')) return; user(q); if (k === 'quiz') { paint(true); TC.quiz(1); } else { paint(true); RUN[k](); } return; } }
       if (limited()) return; fresh = false;
       var m = user(q || 'Help me with this photo'); if (pics.length) m.img = pics[0].dataUrl;
@@ -942,7 +943,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
       Promise.all(pics.slice(0, 3).map(async function(p){ return { mediaType: p.type, data: await W.fileToBase64(p.file) }; })).then(function(l){ answer(q, { imgs: l }); }, function(){ bot('I could not open that photo. Try another one.', { err: true }); paint(true); });
     },
     retry: function(){ var m = T.msgs[T.msgs.length - 1]; if (T.busy) return; if (m && m.err) T.msgs.pop(); var p = T.msgs[T.msgs.length - 1]; if (lastQ && p && p.r === 'u' && (p.t === lastQ.q || lastQ.o.full)) { answer(lastQ.q, lastQ.o); return; } if (lastJob && RUN[lastJob]) RUN[lastJob](); else if (p && p.r === 'u') answer(p.t); },
-    run: function(k){ closeAll(); if (/audio|video/.test(k) && usedUp('overview')) return; if (T.busy) { toast('One moment', 'Festus is still working.'); return; } fresh = false; if (SAY[k]) user(SAY[k]); RUN[k](); },
+    run: function(k){ closeAll(); if (!window.LESSONS_ON && /audio|video/.test(k)) return; if (/audio|video/.test(k) && usedUp('overview')) return; if (T.busy) { toast('One moment', 'Festus is still working.'); return; } fresh = false; if (SAY[k]) user(SAY[k]); RUN[k](); },
     topic: function(t){ closeAll(); var i = $('convo-input'); if (!i) return; i.value = t || 'Explain '; autoGrowConvoInput(i); i.focus(); i.setSelectionRange(i.value.length, i.value.length); },
     deep: function(){ if (!T.deep && !W.deepOK()) return; T.deep = !T.deep; chips(); if (T.deep) toast('Deep is on', 'Your next answer is thought through more. ' + W.deepLeft()); },
     which: function(tool){ sxMenu(document.querySelector('.tc-turn:last-child .tc-pills'), W.readable().map(function(s){ return ['note', W.nm(s), function(){ pickSrc = s.id; if (tool === 'audio' || tool === 'video') { T.msgs.pop(); } RUN[tool](); }]; })); },
@@ -984,7 +985,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
     playMine: function(at, b){ var m = byAt(at); if (!m) return; if (mine) { mine.pause(); mine = null; b.innerHTML = PLAY; return; } mine = new Audio(m.voice.src); b.innerHTML = PAUSE; mine.onended = function(){ mine = null; b.innerHTML = PLAY; }; mine.play().catch(function(){ mine = null; b.innerHTML = PLAY; }); },
 
     projects: function(){ if (window.PJ) PJ.mine(); },
-    talk: function(){ if (convoRecording) { toast('You are recording', 'Send or delete your voice note first.'); return; } if (T.busy) { toast('One moment', 'Festus is still answering.'); return; } if (proOnly('talk')) return; stopAll(); fresh = false; liveSt = 'listen'; if (window.lvInline()) liveBar(); },
+    talk: function(){ if (!window.LESSONS_ON) return; if (convoRecording) { toast('You are recording', 'Send or delete your voice note first.'); return; } if (T.busy) { toast('One moment', 'Festus is still answering.'); return; } if (proOnly('talk')) return; stopAll(); fresh = false; liveSt = 'listen'; if (window.lvInline()) liveBar(); },
     liveState: function(st, cap){ liveSt = st; liveLabel(); if (cap != null) { var was = provis; provis = st === 'speak' ? '' : cap; if (provis !== was) paint(!!provis); } },
     livePaint: function(force){ paint(!!force); liveLabel(); },
     liveWords: function(m){ var l = $('convo-log'), p = isT() && document.querySelector('#convo-log [data-live] .tc-say'); if (!p || !l) { paint(); return; } var near = l.scrollHeight - l.scrollTop - l.clientHeight < 90; p.innerHTML = sayHTML(m); if (near) l.scrollTop = l.scrollHeight; },
