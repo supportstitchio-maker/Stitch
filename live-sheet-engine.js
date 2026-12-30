@@ -27,6 +27,8 @@
       if (ch === '"') { var j = i + 1, str = ''; while (j < s.length) { if (s[j] === '"') { if (s[j + 1] === '"') { str += '"'; j += 2; continue; } break; } str += s[j++]; } t.push({ t: 'str', v: str }); i = j + 1; continue; }
       if (/[0-9.]/.test(ch)) { var m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(i)); if (m) { t.push({ t: 'num', v: parseFloat(m[0]) }); i += m[0].length; continue; } }
       if (ch === "'") { var k = s.indexOf("'!", i + 1); if (k > 0) { t.push({ t: 'sheet', v: s.slice(i + 1, k).replace(/''/g, "'") }); i = k + 2; continue; } }
+      // $A$1, $A1 and $A:$A (the $ keeps a reference in place when a formula is copied)
+      if (ch === '$') { var fx = /^\$[A-Za-z]{1,3}\$?\d{1,6}(?![A-Za-z0-9_(])/.exec(s.slice(i)); if (fx) { t.push({ t: 'ref', v: fx[0] }); i += fx[0].length; continue; } var fc = /^\$[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}\b/.exec(s.slice(i)); if (fc) { t.push({ t: 'cols', v: fc[0] }); i += fc[0].length; continue; } }
       var w = /^[A-Za-z_\\][A-Za-z0-9_.]*/.exec(s.slice(i));
       if (w) {
         var word = w[0], after = s[i + word.length];

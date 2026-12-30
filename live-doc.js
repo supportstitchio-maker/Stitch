@@ -10,7 +10,7 @@
 
   var FONTS = [['', 'Default'], ['Times New Roman', 'Times New Roman'], ['Georgia', 'Georgia'], ['Arial', 'Arial'], ['Calibri', 'Calibri'], ['Cambria', 'Cambria'], ['Inter', 'Inter'], ['Courier New', 'Courier New'], ['Gendy', 'Gendy']];
   var SIZES = ['8pt','9pt','10pt','10.5pt','11pt','12pt','14pt','16pt','18pt','20pt','22pt','24pt','26pt','28pt','36pt','48pt','72pt'];
-  function stepSize(d){ var cur = parseFloat(fmt().size) || 12, list = SIZES.map(parseFloat), next = cur; if (d > 0) next = list.find(function(x){ return x > cur; }) || cur; else { var lo = list.filter(function(x){ return x < cur; }); next = lo.length ? lo[lo.length - 1] : cur; } setFmt('size', next === 12 ? false : next + 'pt'); }
+  function stepSize(d){ var base = meta.get('face') === 'Inter' ? 11 : 12, cur = parseFloat(fmt().size) || base, list = SIZES.map(parseFloat), next = cur; if (d > 0) next = list.find(function(x){ return x > cur; }) || cur; else { var lo = list.filter(function(x){ return x < cur; }); next = lo.length ? lo[lo.length - 1] : cur; } setFmt('size', next === base ? false : next + 'pt'); }
   var COLORS = ['#111111','#4b5563','#9ca3af','#dc2626','#ea580c','#d97706','#16a34a','#0d9488','#1e90ff','#2563eb','#7c3aed','#db2777'];
   var HILITES = ['#fef08a','#bbf7d0','#bfdbfe','#fbcfe8','#fed7aa','#e9d5ff','#e5e7eb'];
   var MARGINS = { narrow: 48, normal: 96, wide: 144 };
@@ -24,7 +24,7 @@
     Q.register(Q.import('attributors/style/align'), true);
     Q.register(new Pm.StyleAttributor('lh', 'line-height', { scope: Scope.BLOCK }), true);
     ['lwins', 'lwdel', 'lwcm', 'lwcite'].forEach(function(n){ Q.register(new Pm.Attributor(n, 'data-' + n, { scope: Scope.INLINE }), true); });
-    ['lwasu', 'lwasn'].forEach(function(n){ Q.register(new Pm.Attributor(n, 'data-' + n, { scope: Scope.BLOCK }), true); });
+    ['lwasu', 'lwasn', 'lwhint'].forEach(function(n){ Q.register(new Pm.Attributor(n, 'data-' + n, { scope: Scope.BLOCK }), true); });
     var Embed = Q.import('blots/embed'), BlockEmbed = Q.import('blots/block/embed');
     class MathBlot extends Embed {
       static create(v){ var n = super.create(v); n.setAttribute('data-src', String(v || '')); n.innerHTML = LW.mathHTML(v); return n; }
@@ -57,6 +57,15 @@
     '#lw-root .ql-container{font-size:inherit;height:auto}' +
     '#lw-root .ql-editor h1,#lw-root .ql-editor h2,#lw-root .ql-editor h3{font-family:Gendy,Montserrat,sans-serif;font-weight:400;color:var(--lw-ink);margin:.6em 0 .25em}' +
     '#lw-root .ql-editor h1{font-size:1.9em}#lw-root .ql-editor h2{font-size:1.45em}#lw-root .ql-editor h3{font-size:1.2em}' +
+    /* new files are written in Inter; files made before keep the look they had */
+    '#lw-root .lw-page.lw-inter .ql-editor{font-family:Inter,Arial,sans-serif;font-size:11pt;line-height:1.6}' +
+    '#lw-root .lw-page.lw-inter .ql-editor :is(h1,h2,h3){font-family:Inter,Arial,sans-serif;font-weight:600;letter-spacing:-.01em;line-height:1.3}' +
+    '#lw-root .lw-page.lw-inter .ql-editor h1{font-size:16pt;margin:1.5em 0 .45em}#lw-root .lw-page.lw-inter .ql-editor h2{font-size:12.5pt;margin:1.25em 0 .3em}#lw-root .lw-page.lw-inter .ql-editor h3{font-size:11pt;margin:1.1em 0 .25em}#lw-root .lw-page.lw-inter .ql-editor>:first-child{margin-top:0}' +
+    '#lw-root .lw-page.lw-inter .ql-editor p{margin:0 0 .55em}#lw-root .lw-page.lw-inter .ql-editor table{margin:.7em 0 1em;font-size:10pt}#lw-root .lw-page.lw-inter .ql-editor td{padding:8px 10px;word-break:normal;overflow-wrap:break-word}#lw-root .lw-page.lw-inter .ql-editor table{table-layout:auto}@media (max-width:1099px){#lw-root .lw-page.lw-inter .ql-editor td{padding:7px 7px}}' +
+    /* grey hints: shown only while the line is empty */
+    '#lw-root .ql-editor [data-lwhint]:has(>br){display:flow-root}' +
+    '#lw-root .ql-editor li[data-lwhint][data-lwasn]:has(>br){position:relative;padding-right:96px}#lw-root .ql-editor li[data-lwhint][data-lwasn]:has(>br)::after{position:absolute;right:0;top:3px}#lw-root .lw-page.lw-inter .ql-editor strong{color:var(--lw-ink)}#lw-root .lw-page.lw-inter .ql-editor li{margin-bottom:.3em}' +
+    '#lw-root .ql-editor [data-lwhint]:has(>br)::before{content:attr(data-lwhint);float:left;width:100%;margin-right:-100%;color:var(--lw-mute);pointer-events:none}' +
     '#lw-root .ql-editor p{margin:0 0 .35em}#lw-root .ql-editor blockquote{border-left:3px solid var(--lw-line2);padding-left:14px;color:var(--lw-sub);font-style:italic;margin:.4em 0}' +
     '#lw-root .ql-editor img{max-width:100%;border-radius:4px;cursor:pointer}#lw-root .ql-editor a{color:#1e90ff}' +
     '#lw-root .ql-editor table{border-collapse:collapse;width:100%;margin:.5em 0;font-family:Inter,Arial,sans-serif;font-size:.9em}#lw-root .ql-editor td{border:1px solid var(--lw-line2);padding:6px 8px;min-width:40px;vertical-align:top}' +
@@ -185,6 +194,14 @@
     stats.set(me, { w: (cur.w || 0) + wordAcc, n: ctx.me.name });
     wordAcc = 0;
   }
+  // Enter copies the line's settings to the new line; a hint belongs to one line only
+  function dropHints(delta){
+    if (!delta.ops.some(function(o){ return typeof o.insert === 'string' && o.insert.indexOf('\n') >= 0; })) return;
+    var at = 0; delta.ops.forEach(function(o){ if (o.retain) at += typeof o.retain === 'number' ? o.retain : 1; else if (typeof o.insert === 'string') at += o.insert.length; else if (o.insert) at++; });
+    var l = quill.getLine(Math.min(at, quill.getLength() - 1))[0], p = l && l.prev;
+    if (!l || !l.formats || !l.formats().lwhint) return;
+    if (p && p.formats && p.formats().lwhint === l.formats().lwhint) setTimeout(function(){ quill.formatLine(quill.getIndex(l), 1, 'lwhint', false, 'user'); }, 0);
+  }
   function countTasks(){
     if (!quill || !LW.can('comment')) return;
     var all = quill.root.querySelectorAll('li[data-list=checked],li[data-list=unchecked]'), done = quill.root.querySelectorAll('li[data-list=checked]').length;
@@ -310,10 +327,15 @@
     s.body.querySelectorAll('[data-i]').forEach(function(b){ b.onclick = function(){ s.close(); pick(list[+b.dataset.i]); }; });
     s.body.querySelector('[data-new]').onclick = async function(){ s.close(); pick(await sourceForm()); };
   }
+  // The place just under a heading that is already in the document (a template has References and Contents waiting)
+  function underHeading(re){
+    var at = null; quill.getLines().forEach(function(l){ var f = (l.formats && l.formats()) || {}; if (f.header && re.test(l.domNode.textContent.trim())) at = quill.getIndex(l) + l.length(); });
+    return at;
+  }
   function insertBibliography(){
     var list = refList(); if (!list.length) { LW.toast('Add a source first'); return; }
-    var at = sel().index, d = new Delta().retain(at);
-    d.insert('References').insert('\n', { header: 2 });
+    var ready = underHeading(/^(references|bibliography|works cited)$/i), at = ready == null ? sel().index : ready, d = new Delta().retain(at);
+    if (ready == null) d.insert('References').insert('\n', { header: 2 });
     list.forEach(function(r){ d.insert(bibText(r)).insert('\n'); });
     quill.updateContents(d, 'user');
     LW.logChange('bib', 'added the references list', list.length + ' sources', list.length);
@@ -338,9 +360,9 @@
     var heads = [];
     quill.getLines().forEach(function(l){ var f = (l.formats && l.formats()) || {}; if (f.header) heads.push({ t: l.domNode.textContent.trim(), h: f.header }); });
     if (!heads.length) { LW.toast('Add some headings first. Use Heading 1 or 2 from Styles.'); return; }
-    var at = sel().index, d = new Delta().retain(at);
-    d.insert('Contents').insert('\n', { header: 2 });
-    heads.forEach(function(h){ if (h.t) d.insert(h.t).insert('\n', h.h > 1 ? { indent: h.h - 1 } : {}); });
+    var ready = underHeading(/^(contents|table of contents)$/i), at = ready == null ? sel().index : ready, d = new Delta().retain(at);
+    if (ready == null) d.insert('Contents').insert('\n', { header: 2 });
+    heads.forEach(function(h){ if (h.t && !/^(contents|table of contents)$/i.test(h.t)) d.insert(h.t).insert('\n', h.h > 1 ? { indent: h.h - 1 } : {}); });
     quill.updateContents(d, 'user');
     LW.logChange('toc', 'added a contents list', null, 2);
   }
@@ -394,6 +416,7 @@
     var orient = meta.get('orient') || 'portrait', size = meta.get('size') || 'A4', m = MARGINS[meta.get('margins') || 'normal'];
     var w = size === 'Letter' ? 816 : 794, h = size === 'Letter' ? 1056 : 1123; if (orient === 'landscape') { var t = w; w = h; h = t; }
     if (LW.isDesk()) { page.style.width = w + 'px'; page.style.padding = Math.round(m * 0.8) + 'px ' + m + 'px'; page.style.minHeight = h + 'px'; page.style.zoom = (zoom / 100); var ru = ctx.body.querySelector('.lw-ruler'); if (ru) { ru.style.width = w + 'px'; ru.style.padding = '0 ' + m + 'px'; ru.style.zoom = zoom / 100; } }
+    page.classList.toggle('lw-inter', meta.get('face') === 'Inter');
     var ed = quill.root; ed.style.columnCount = meta.get('cols') === 2 ? 2 : ''; ed.style.columnGap = '32px';
     ed.spellcheck = meta.get('spell') !== false;
   }
@@ -450,7 +473,7 @@
     font: { id: 'd-font', kind: 'select', font: true, label: 'Font', options: [], w: 150, value: function(){ return fmt().font || ''; }, set: function(v){ setFmt('font', v); } },
     grow: T('d-grow', 'plus', 'Bigger text', function(){ stepSize(1); }, null, { small: true, glyph: '<span class="lw-aa">A<sup>+</sup></span>' }),
     shrink: T('d-shrink', 'minus', 'Smaller text', function(){ stepSize(-1); }, null, { small: true, glyph: '<span class="lw-aa">A<sup>-</sup></span>' }),
-    size: { id: 'd-size', kind: 'select', label: 'Size', options: [['', '12']].concat(SIZES.map(function(s){ return [s, s.replace('pt', '')]; })), w: 70, value: function(){ return fmt().size || ''; }, set: function(v){ setFmt('size', v); } },
+    size: { id: 'd-size', kind: 'select', label: 'Size', get options(){ return [['', meta && meta.get('face') === 'Inter' ? '11' : '12']].concat(SIZES.map(function(s){ return [s, s.replace('pt', '')]; })); }, w: 70, value: function(){ return fmt().size || ''; }, set: function(v){ setFmt('size', v); } },
     bold: T('d-b', 'bold', 'Bold', function(){ toggle('bold'); }, function(){ return !!fmt().bold; }),
     ital: T('d-i', 'ital', 'Italic', function(){ toggle('italic'); }, function(){ return !!fmt().italic; }),
     under: T('d-u', 'under', 'Underline', function(){ toggle('underline'); }, function(){ return !!fmt().underline; }),
@@ -523,7 +546,7 @@
     tmp.querySelectorAll('.lw-fn').forEach(function(n){ var i = ids.indexOf(n.getAttribute('data-fn')); n.innerHTML = String(i + 1); });
     tmp.querySelectorAll('.lw-chart').forEach(function(n){ n.innerHTML = LW.chartSVG(safeJSON(n.getAttribute('data-spec')) || {}, 560, 300, false); });
     tmp.querySelectorAll('.lw-pb').forEach(function(n){ n.outerHTML = '<div style="page-break-after:always"></div>'; });
-    tmp.querySelectorAll('li[data-list]').forEach(function(li){ var t = li.getAttribute('data-list'); if (t === 'checked' || t === 'unchecked') li.insertAdjacentHTML('afterbegin', t === 'checked' ? '☑ ' : '☐ '); });
+    tmp.querySelectorAll('li[data-list]').forEach(function(li){ var t = li.getAttribute('data-list'); if (t === 'checked' || t === 'unchecked') li.insertAdjacentHTML('afterbegin', t === 'checked' ? '☑ ' : '☐ '); var who = li.getAttribute('data-lwasn'); if (who) li.insertAdjacentHTML('beforeend', '<span style="color:#6b7280"> (' + esc(who) + ')</span>'); li.querySelectorAll('br').forEach(function(x){ x.remove(); }); });
     var foot = ids.length ? '<div style="border-top:1px solid #999;margin-top:24px;padding-top:6px;font-size:10pt">' + ids.map(function(id, i){ return '<div><sup>' + (i + 1) + '</sup> ' + esc(fns.get(id) || '') + '</div>'; }).join('') + '</div>' : '';
     return listsToHTML(tmp.innerHTML) + foot;
   }
@@ -546,7 +569,7 @@
   function printDoc(){
     var m = MARGINS[meta.get('margins') || 'normal'] / 96 * 25.4;
     LW.printHTML('<div class="doc">' + cleanHTML() + '</div>', { title: ctx.file.title, landscape: meta.get('orient') === 'landscape', margin: Math.round(m * 0.8) + 'mm ' + Math.round(m) + 'mm',
-      css: '.doc{font-size:12pt;line-height:1.6}h1,h2,h3{font-family:"Calibri Light",Arial,sans-serif;font-weight:400;margin:.6em 0 .25em}h1{font-size:22pt}h2{font-size:16pt}h3{font-size:13pt}p{margin:0 0 .35em}img{max-width:100%}table{border-collapse:collapse;width:100%}td{border:1px solid #999;padding:5px 7px;vertical-align:top}blockquote{border-left:3px solid #ccc;margin:.4em 0;padding-left:12px;font-style:italic}.lw-hr{border:0;border-top:1px solid #999}.lw-chart{height:300px;margin:10px 0}.ql-align-center{text-align:center}.ql-align-right{text-align:right}.ql-align-justify{text-align:justify}' + (meta.get('cols') === 2 ? '.doc{column-count:2;column-gap:10mm}' : '') });
+      css: (meta.get('face') === 'Inter' ? 'body .doc,body .doc :is(h1,h2,h3){font-family:Inter,Arial,sans-serif}body .doc{font-size:11pt}body .doc :is(h1,h2,h3){font-weight:600;line-height:1.3}body .doc h1{font-size:16pt;margin:1.4em 0 .45em}body .doc h2{font-size:12.5pt;margin:1.2em 0 .3em}body .doc h3{font-size:11pt}body .doc p{margin:0 0 .55em;min-height:1.6em}body .doc td{font-size:10pt;padding:6px 9px}body .doc table{margin:.6em 0 1em}body .doc :is(h1,h2,h3){page-break-after:avoid}' : '') + '.doc{font-size:12pt;line-height:1.6}h1,h2,h3{font-family:"Calibri Light",Arial,sans-serif;font-weight:400;margin:.6em 0 .25em}h1{font-size:22pt}h2{font-size:16pt}h3{font-size:13pt}p{margin:0 0 .35em}img{max-width:100%}table{border-collapse:collapse;width:100%}td{border:1px solid #999;padding:5px 7px;vertical-align:top}blockquote{border-left:3px solid #ccc;margin:.4em 0;padding-left:12px;font-style:italic}.lw-hr{border:0;border-top:1px solid #999}.lw-chart{height:300px;margin:10px 0}.ql-align-center{text-align:center}.ql-align-right{text-align:right}.ql-align-justify{text-align:justify}' + (meta.get('cols') === 2 ? '.doc{column-count:2;column-gap:10mm}' : '') });
   }
 
   async function toDocx(){
@@ -572,7 +595,7 @@
         var r = runs[i], a = r.attributes || {};
         if (a.lwdel) continue;
         if (typeof r.insert === 'string') {
-          var o = { text: r.insert, bold: !!a.bold, italics: !!a.italic, strike: !!a.strike, underline: a.underline || a.link ? {} : undefined, subScript: a.script === 'sub', superScript: a.script === 'super' };
+          var o = { text: r.insert, bold: a.bold ? true : undefined, italics: a.italic ? true : undefined, strike: !!a.strike, underline: a.underline || a.link ? {} : undefined, subScript: a.script === 'sub', superScript: a.script === 'super' };
           if (a.color && /^#?[0-9a-f]{6}$/i.test(String(a.color).replace('#', ''))) o.color = String(a.color).replace('#', '');
           if (a.link) o.color = '1E90FF';
           if (a.size) { var pt = parseFloat(a.size); if (pt) o.size = Math.round(pt * 2); }
@@ -626,7 +649,7 @@
         var lvl = Math.min(8, +a.indent || 0);
         if (a.list === 'ordered') { if (lastList !== 'ordered') numInst++; p.numbering = { reference: 'num', level: lvl, instance: numInst }; }
         else if (a.list === 'bullet') p.numbering = { reference: 'bul', level: lvl };
-        else p.children = [new D.TextRun({ text: a.list === 'checked' ? '☑ ' : '☐ ' })].concat(runs);
+        else p.children = [new D.TextRun({ text: a.list === 'checked' ? '☑ ' : '☐ ' })].concat(runs, a.lwasn ? [new D.TextRun({ text: (L.runs.length ? ' (' : '(') + a.lwasn + ')', color: '6B7280' })] : []);
         lastList = a.list;
       } else { lastList = null; if (a.indent) p.indent = { left: 720 * (+a.indent) }; }
       children.push(new D.Paragraph(p));
@@ -634,9 +657,11 @@
     flushTable();
     var orient = meta.get('orient') === 'landscape', m = MARGINS[meta.get('margins') || 'normal'] * 15;
     var levels = function(kind){ var out = []; for (var i = 0; i < 9; i++) out.push(kind === 'bul' ? { level: i, format: D.LevelFormat.BULLET, text: ['•', '◦', '▪'][i % 3], alignment: D.AlignmentType.LEFT, style: { paragraph: { indent: { left: 720 * (i + 1), hanging: 360 } } } } : { level: i, format: [D.LevelFormat.DECIMAL, D.LevelFormat.LOWER_LETTER, D.LevelFormat.LOWER_ROMAN][i % 3], text: '%' + (i + 1) + '.', alignment: D.AlignmentType.LEFT, style: { paragraph: { indent: { left: 720 * (i + 1), hanging: 360 } } } }); return out; };
+    // Inter is not on most computers, so Word gets Arial, the closest font every computer has
+    var head = function(size, before){ return { run: { font: 'Arial', size: size, bold: true, color: '111111' }, paragraph: { spacing: { before: before, after: 100 }, keepNext: true } }; };
     var doc = new D.Document({
       creator: 'Stittch', title: ctx.file.title,
-      styles: { default: { document: { run: { font: 'Times New Roman', size: 24 }, paragraph: { spacing: { line: 360 } } } }, paragraphStyles: [] },
+      styles: { default: meta.get('face') === 'Inter' ? { document: { run: { font: 'Arial', size: 22 }, paragraph: { spacing: { line: 336, after: 120 } } }, heading1: head(32, 360), heading2: head(25, 280), heading3: head(22, 240) } : { document: { run: { font: 'Times New Roman', size: 24 }, paragraph: { spacing: { line: 360 } } } }, paragraphStyles: [] },
       numbering: { config: [{ reference: 'bul', levels: levels('bul') }, { reference: 'num', levels: levels('num') }] },
       footnotes: footnotes,
       sections: [{
@@ -654,7 +679,7 @@
   /* ---------- the module ---------- */
   var mod = {
     side: true, right: true, defaultTab: 'Home',
-    init: function(d){ var m = d.getMap('meta'); m.set('margins', 'normal'); m.set('orient', 'portrait'); m.set('size', 'A4'); m.set('citeStyle', 'APA'); },
+    init: function(d){ var m = d.getMap('meta'); m.set('margins', 'normal'); m.set('orient', 'portrait'); m.set('size', 'A4'); m.set('citeStyle', 'APA'); m.set('face', 'Inter'); },
     mount: function(c){
       ctx = c; addCss();
       stats = c.ydoc.getMap('stats'); lastTasks = null; wordAcc = 0;
@@ -671,6 +696,7 @@
         try { delta.ops.forEach(function(op){ if (op.attributes && op.attributes.font) LW.loadFont(op.attributes.font); }); } catch (e) {}
         if (source === 'user') {
           onUserChange(delta, old);
+          try { dropHints(delta); } catch (e) {}
           try { afterTyping(delta, old); } catch (e) {}
           // history entry
           var idx = 0, ins = 0, del = 0, pic = false;
@@ -709,7 +735,7 @@
       applyPage(); renderSide(); renderRight(); renderFootnotes();
       if (LW.isDesk()) setTimeout(function(){ quill.focus(); }, 100);
     },
-    destroy: function(){ try { flushWords(); countTasks(); } catch (e) {} clearTimeout(wordT); clearTimeout(taskT); try { binding && binding.destroy(); } catch (e) {} binding = null; quill = null; },
+    destroy: function(){ try { flushWords(); countTasks(); } catch (e) {} clearTimeout(wordT); clearTimeout(taskT); clearTimeout(outlineT); clearTimeout(footT); clearTimeout(refreshT); try { binding && binding.destroy(); } catch (e) {} binding = null; quill = null; },
     setMode: function(role){ if (!quill) return; quill.enable(role === 'edit'); if (role !== 'edit') quill.root.setAttribute('data-placeholder', ''); },
     quillNow: function(){ return quill; },
     addComment: function(){ addComment(); },

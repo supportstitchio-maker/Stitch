@@ -175,40 +175,15 @@
     return ppl.filter(function(p){ return p.name; });
   }
   function memberRows(){ return memberPeople().map(function(p){ return p.name; }); }
-  function today(){ return new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }); }
-  function cover(title){ return '<h1 style="text-align:center">' + esc(title) + '</h1><p style="text-align:center">Course code and name</p><p style="text-align:center">' + esc(me().name) + '</p><p style="text-align:center">Lecturer: </p><p style="text-align:center">' + today() + '</p>'; }
-  var TPL = {
-    doc: [
-      { id: 'blank', name: 'Blank', sub: 'Empty page' },
-      { id: 'lab', name: 'Lab report', sub: 'Aim, method, results', html: function(t){ return '<h1>' + esc(t) + '</h1><p>Name: ' + esc(me().name) + '</p><p>Date: ' + today() + '</p><h2>Aim</h2><p></p><h2>Introduction</h2><p></p><h2>Materials</h2><ul><li></li></ul><h2>Method</h2><ol><li></li></ol><h2>Results</h2><p></p><h2>Discussion</h2><p></p><h2>Conclusion</h2><p></p><h2>References</h2><p></p>'; } },
-      { id: 'essay', name: 'Essay', sub: 'With a cover page', cover: true, html: function(t){ return '<h1>Introduction</h1><p></p><h1>Main body</h1><h2>First point</h2><p></p><h2>Second point</h2><p></p><h2>Third point</h2><p></p><h1>Conclusion</h1><p></p><h1>References</h1><p></p>'; } },
-      { id: 'group', name: 'Group assignment', sub: 'Members filled in', cover: true, html: function(t){ var rows = memberRows(); return '<h1>Group members</h1><table><tr><td>Name</td><td>Student ID</td><td>Part</td></tr>' + rows.map(function(n){ return '<tr><td>' + esc(n) + '</td><td></td><td></td></tr>'; }).join('') + '</table><h1>Who is doing what</h1>' + '<ol>' + memberPeople().map(function(p){ return '<li data-list="unchecked"' + (p.uid ? ' data-lwasu="' + esc(p.uid) + '" data-lwasn="' + esc(p.name.split(' ')[0]) + '"' : '') + '>Part for ' + esc(p.name.split(' ')[0]) + '</li>'; }).join('') + '</ol><h1>Introduction</h1><p></p><h1>Discussion</h1><p></p><h1>Conclusion</h1><p></p><h1>References</h1><p></p>'; } },
-      { id: 'seminar', name: 'Seminar notes', sub: 'Questions and summary', html: function(t){ return '<h1>' + esc(t) + '</h1><p>Date: ' + today() + '</p><h2>Topic</h2><p></p><h2>Key points</h2><ul><li></li></ul><h2>Questions to ask</h2><ul><li></li></ul><h2>Summary</h2><p></p><h2>Reading for next week</h2><p></p>'; } },
-      { id: 'proposal', name: 'Research proposal', sub: 'Problem, objectives, method', cover: true, html: function(t){ return '<h1>Background</h1><p></p><h1>Problem statement</h1><p></p><h1>Objectives</h1><ol><li></li></ol><h1>Research questions</h1><ol><li></li></ol><h1>Literature review</h1><p></p><h1>Methodology</h1><h2>Data</h2><p></p><h2>Model</h2><p></p><h1>Expected results</h1><p></p><h1>Timeline</h1><p></p><h1>References</h1><p></p>'; } }
-    ],
-    sheet: [
-      { id: 'blank', name: 'Blank', sub: 'Empty sheet' },
-      { id: 'budget', name: 'Budget', sub: 'Income, spending, balance', cells: function(){ return [[['Item', 1], ['Planned (GHS)', 1], ['Actual (GHS)', 1], ['Difference', 1]], [['Income', 1]], ['Allowance', '600', '600', '=C3-B3'], ['Part-time work', '300', '', '=C4-B4'], [['Spending', 1]], ['Rent', '250', '', '=B6-C6'], ['Food', '300', '', '=B7-C7'], ['Transport', '80', '', '=B8-C8'], ['Data and airtime', '60', '', '=B9-C9'], ['Books and printing', '50', '', '=B10-C10'], [], [['Total income', 1], '=SUM(B3:B4)', '=SUM(C3:C4)'], [['Total spending', 1], '=SUM(B6:B10)', '=SUM(C6:C10)'], [['Left over', 1], '=B12-B13', '=C12-C13']]; } },
-      { id: 'attend', name: 'Attendance', sub: 'Names down, weeks across', cells: function(){ var head = [['Name', 1]]; for (var w = 1; w <= 12; w++) head.push(['Week ' + w, 1]); head.push(['Present', 1]); var rows = [head]; memberRows().forEach(function(n, i){ var r = [n]; for (var w = 1; w <= 12; w++) r.push(''); r.push('=COUNTIF(B' + (i + 2) + ':M' + (i + 2) + ',"P")'); rows.push(r); }); return rows; } },
-      { id: 'marks', name: 'Group marks', sub: 'Scores and averages', cells: function(){ var rows = [[['Name', 1], ['Quiz', 1], ['Assignment', 1], ['Mid-sem', 1], ['Exam', 1], ['Total', 1]]]; memberRows().forEach(function(n, i){ var r = i + 2; rows.push([n, '', '', '', '', '=SUM(B' + r + ':E' + r + ')']); }); var e = rows.length; rows.push([['Average', 1], '=AVERAGE(B2:B' + e + ')', '=AVERAGE(C2:C' + e + ')', '=AVERAGE(D2:D' + e + ')', '=AVERAGE(E2:E' + e + ')', '=AVERAGE(F2:F' + e + ')']); return rows; } },
-      { id: 'survey', name: 'Survey data', sub: 'One row per response', cells: function(){ return [[['Respondent', 1], ['Age', 1], ['Gender', 1], ['Year of study', 1], ['Monthly spending (GHS)', 1], ['Answer 1', 1], ['Answer 2', 1]], ['1'], ['2'], ['3']]; } }
-    ],
-    slides: [
-      { id: 'blank', name: 'Blank', sub: 'Title slide only' },
-      { id: 'seminar', name: 'Seminar presentation', sub: 'Six slides', slides: ['title:{t}|' + 'Names, course and date', 'content:Outline|Background|Key ideas|Evidence|Conclusion', 'content:Background|', 'content:Key ideas|', 'content:Evidence|', 'content:Conclusion|', 'section:Questions'] },
-      { id: 'group', name: 'Group project', sub: 'Members on the first slide', slides: ['title:{t}|{members}', 'content:The problem|', 'content:What we did|', 'content:What we found|', 'content:What it means|', 'content:Who did what|{tasks}', 'section:Thank you'] },
-      { id: 'defense', name: 'Research defence', sub: 'Proposal or thesis', slides: ['title:{t}|{me}', 'content:Background|', 'content:Problem and objectives|', 'content:Literature|', 'content:Methodology|', 'content:Results|', 'content:Conclusion and recommendations|', 'section:Questions'] }
-    ]
-  };
+  function today(){ return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  LW.tplCtx = function(){ return { me: me(), people: memberPeople(), today: today() }; };
   function htmlBody(h){ return '<p>' + esc(h) + '</p>'; }
-  async function seedDoc(html, withCover, title){
+  // ops: ready-made content (a template). html: a Word file, which keeps the look it always had here.
+  async function seedDoc(html, ops){
     var mod = await LW.kindModule('doc'), Y = window.LWV.Y, d = new Y.Doc();
     if (mod.init) mod.init(d, Y);
-    var ops = [];
-    if (withCover) { ops = ops.concat(mod.fromHTML(cover(title)).ops); ops.push({ insert: { lwbreak: true } }); }
-    var body = mod.fromHTML(html).ops;
-    ops = ops.concat(body);
-    d.getText('quill').applyDelta(ops);
+    if (!ops) d.getMap('meta').delete('face');
+    d.getText('quill').applyDelta(ops || mod.fromHTML(html).ops);
     var u = Y.encodeStateAsUpdate(d); d.destroy(); return u;
   }
   async function seedSheet(sheets){
@@ -220,6 +195,7 @@
       sm.set('name', String(sh.name || ('Sheet' + (i + 1))).slice(0, 40));
       if (sh.merges && sh.merges.length) sm.set('merges', sh.merges);
       if (sh.colW) sm.set('colW', sh.colW);
+      ['frozenR', 'frozenC', 'valid', 'rules'].forEach(function(k){ var v = sh[k]; if (v && (!Array.isArray(v) || v.length)) sm.set(k, v); });
       Object.keys(sh.cells).forEach(function(k){ cm.set(k, sh.cells[k]); });
     });
     order.push(ids.length ? ids : ['s1']);
@@ -228,13 +204,13 @@
   }
   function rowsToCells(rows){
     var cells = {};
-    rows.forEach(function(r, ri){ (r || []).forEach(function(v, ci){ if (v == null || v === '') return; var o = Array.isArray(v) ? { v: String(v[0]), s: v[1] ? { b: 1 } : undefined } : { v: String(v) }; if (!o.s) delete o.s; cells[ri + ':' + ci] = o; }); });
+    rows.forEach(function(r, ri){ (r || []).forEach(function(v, ci){ if (v == null || v === '') return; var o = typeof v === 'object' && !Array.isArray(v) ? { v: String(v.v), s: v.s } : Array.isArray(v) ? { v: String(v[0]), s: v[1] ? { b: 1 } : undefined } : { v: String(v) }; if (!o.s) delete o.s; cells[ri + ':' + ci] = o; }); });
     return cells;
   }
   var nid = function(){ return Math.random().toString(36).slice(2, 10); };
-  async function seedSlides(slides, theme){
+  async function seedSlides(slides, theme, face){
     await LW.kindModule('slides'); var Y = window.LWV.Y, d = new Y.Doc();
-    var arr = d.getArray('slides'), meta = d.getMap('meta'); meta.set('theme', theme || 'stittch');
+    var arr = d.getArray('slides'), meta = d.getMap('meta'); meta.set('theme', theme || 'stittch'); if (face) meta.set('face', face);
     var ids = [];
     slides.forEach(function(sd){
       var id = nid(); ids.push(id);
@@ -247,35 +223,29 @@
     arr.push(ids);
     var u = Y.encodeStateAsUpdate(d); d.destroy(); return u;
   }
-  function slideFromSpec(spec, title){
-    var k = spec.split(':')[0], rest = spec.slice(k.length + 1).split('|');
-    var fill = function(t){ return t.replace('{t}', title).replace('{me}', me().name).replace('{members}', memberRows().join(', ')).replace('{tasks}', ''); };
-    var head = fill(rest[0] || ''), pts = rest.slice(1).map(fill).filter(Boolean);
-    if (k === 'title') return { layout: 'title', els: [{ type: 'text', role: 'title', big: true, x: 80, y: 170, w: 800, h: 110, html: esc(head), style: { al: 'center' } }, { type: 'text', role: 'sub', x: 140, y: 300, w: 680, h: 60, html: esc(pts.join(', ')), ph: 'Your names, course and date', style: { al: 'center', fs: 22 } }] };
-    if (k === 'section') return { layout: 'section', els: [{ type: 'text', role: 'title', big: true, x: 80, y: 200, w: 800, h: 110, html: esc(head), style: { al: 'center' } }] };
-    return { layout: 'content', els: [{ type: 'text', role: 'title', x: 60, y: 40, w: 840, h: 70, html: esc(head) }, { type: 'text', role: 'body', x: 60, y: 130, w: 840, h: 360, html: '<ul>' + (pts.length ? pts.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') : '<li><br></li>') + '</ul>', ph: 'Add your points' }] };
-  }
-  function thumbHTML(kind, t){
-    if (t.id === 'blank') return '<div class="lw-tp-blank">' + I('plus', 24) + '</div>';
-    if (kind === 'sheet') return '<div class="lw-tp-grid">' + Array.from({ length: 20 }, function(_, i){ return '<i' + (i < 4 ? ' class="h"' : '') + '></i>'; }).join('') + '</div>';
-    if (kind === 'slides') return '<div class="lw-tp-slide"><b></b><i></i><i style="width:70%"></i></div>';
-    return '<div class="lw-tp-doc"><b></b><i></i><i style="width:85%"></i><i style="width:70%"></i><i style="width:80%"></i></div>';
-  }
   LW.templatePicker = function(convoId, kind, before){
-    var list = TPL[kind] || [], pick = null, K = LW.KIND[kind];
+    var list = (LW.TPLS || {})[kind] || [], K = LW.KIND[kind], busyNow = false;
+    var plus = '<div class="lw-tp-blank">' + I('plus', 24) + '</div>';
     // One tap makes the file and opens it. Its name is typed on the page itself, at the top, where the keyboard never covers it.
-    var busyNow = false, s = LW.sheet({ title: 'New ' + K.noun, html:
+    var s = LW.sheet({ title: 'New ' + K.noun, wide: 640, html:
       '<div style="font-size:12.5px;color:var(--lw-sub);margin:0 4px 12px">Tap one to open it. You can name it on the page.</div>' +
-      '<div class="lw-tp">' + list.map(function(t, i){ return '<button type="button" class="lw-tp-i" data-i="' + i + '"><span class="lw-tp-th">' + thumbHTML(kind, t) + '</span><b>' + esc(t.name) + '</b><small>' + esc(t.sub) + '</small></button>'; }).join('') + '</div>' });
+      '<div class="lw-tp tk-' + kind + '">' + list.map(function(t, i){ return '<button type="button" class="lw-tp-i" data-i="' + i + '"><span class="lw-tp-th">' + (t.make ? LW.tplMini(kind, t) : plus) + '</span><b>' + esc(t.name) + '</b><small>' + esc(t.sub) + '</small></button>'; }).join('') + '</div>' });
+    if (kind === 'slides') (async function(){   // a real slide from each deck, drawn the way the editor draws it
+      for (var i = 0; i < list.length && !s.closed; i++) { if (!list[i].make) continue; try {
+        var u = await seedSlides(list[i].make(list[i].name).slice(list[i].look || 0, (list[i].look || 0) + 1), null, 'Inter'), d = new window.LWV.Y.Doc(); window.LWV.Y.applyUpdate(d, u); var r = LW.renderDeck(d, true); d.destroy();
+        var th = s.body.querySelector('[data-i="' + i + '"] .lw-tp-th'); if (th) { var box = th.attachShadow ? th.attachShadow({ mode: 'open' }) : th, cs = document.getElementById('lw-slides-css');   /* on its own, so dark mode leaves the slide's colours alone */
+          box.innerHTML = '<style>*{box-sizing:border-box}svg{display:block}' + (cs ? cs.textContent : '') + '.lw-mini-p{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}</style><div class="lw-mini-p" style="width:' + r.w + 'px;height:' + r.h + 'px;transform:scale(' + (th.clientWidth / r.w) + ')">' + r.slides[0].html + '</div>'; }
+      } catch (e) { console.warn('deck picture', e); } }
+    })();
     s.body.querySelectorAll('[data-i]').forEach(function(b){ b.onclick = async function(){
-      if (busyNow) return; busyNow = true; pick = list[+b.dataset.i]; b.classList.add('on');
-      var sub = b.querySelector('small'), title = pick.id === 'blank' ? '' : pick.name; sub.textContent = 'Opening';
+      if (busyNow) return; busyNow = true; var pick = list[+b.dataset.i]; b.classList.add('on');
+      var sub = b.querySelector('small'), title = pick.make ? pick.name : ''; sub.textContent = 'Opening';
       var seed = null;
       try {
-        if (pick.id !== 'blank') {
-          if (kind === 'doc') seed = await seedDoc(pick.html(title), pick.cover, title);
-          else if (kind === 'sheet') seed = await seedSheet([{ name: 'Sheet1', cells: rowsToCells(pick.cells()), colW: { 0: 170 } }]);
-          else seed = await seedSlides(pick.slides.map(function(sp){ return slideFromSpec(sp, title); }));
+        if (pick.make) {
+          if (kind === 'doc') seed = await seedDoc('', pick.make(title));
+          else if (kind === 'sheet') seed = await seedSheet(pick.make().map(function(x){ var w = {}; (x.w || []).forEach(function(v, c){ w[c] = v; }); return { name: x.name, cells: rowsToCells(x.rows), colW: w, frozenR: x.fr, frozenC: x.fc, valid: x.valid, rules: x.rules }; }));
+          else seed = await seedSlides(pick.make(title), null, 'Inter');
         }
       } catch (e) { console.warn('template', e); seed = null; }
       var f = await LW.create(convoId, kind, title || null, seed);
@@ -350,7 +320,7 @@
       })
     });
     var html = res.value.replace(/<img src=""[^>]*>/g, '');
-    return seedDoc(html || '<p></p>', false);
+    return seedDoc(html || '<p></p>');
   }
 
   // Excel and CSV: SheetJS reads every sheet with its formulas

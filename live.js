@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261230n1';
+  var V = '20261230n2';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -490,7 +490,7 @@
 
   // Ask for a name, make the file, post its card in the chat and open it
   LW.newFile = async function(convoId, k, btn, before){
-    try { await LW.more(); } catch (e) { toast("That didn't load. Check your connection and try again."); return; }
+    try { await LW.more(); await loadScript('/live-templates.js?v=' + V); } catch (e) { toast("That didn't load. Check your connection and try again."); return; }
     return LW.templatePicker(convoId, k, before);
   };
   // Open a Word, Excel or PowerPoint file from the phone as a live file in this chat
@@ -1177,7 +1177,7 @@
   // A template puts its name on the cover or the first slide. Naming the file fills that in too, unless somebody has already changed it.
   function retitle(sess, old, v){
     if (!old || !sess.ydoc) return;
-    if (sess.file.kind === 'doc') { var tx = sess.ydoc.getText('quill'), s = tx.toString(); if (s.slice(0, old.length + 1) === old + '\n') sess.ydoc.transact(function(){ tx.delete(0, old.length); tx.insert(0, v); }); }
+    if (sess.file.kind === 'doc') { var tx = sess.ydoc.getText('quill'), s = tx.toString(); var at = ('\n' + s.slice(0, 600)).indexOf('\n' + old + '\n'); if (at >= 0) sess.ydoc.transact(function(){ tx.insert(at + old.length, v); tx.delete(at, old.length); }); }
     else if (sess.file.kind === 'slides') { var id = sess.ydoc.getArray('slides').get(0), em = id && sess.ydoc.getMap('el:' + id); if (em) em.forEach(function(e, k){ if (e && e.role === 'title' && e.html === esc(old)) em.set(k, Object.assign({}, e, { html: esc(v) })); }); }
   }
   async function setTitle(sess, v){

@@ -21,7 +21,7 @@
   function em(id){ return ydoc.getMap('el:' + (id || cur)); }
   function ids(){ return slides.toArray(); }
   function tx(fn, lvl){ if (!LW.can(lvl || 'edit')) { LW.noEdit(); return; } ydoc.transact(fn, LOCAL); }
-  function theme(){ return THEMES[meta.get('theme') || 'stittch'] || THEMES.stittch; }
+  function theme(){ var t = THEMES[meta.get('theme') || 'stittch'] || THEMES.stittch; return meta.get('face') === 'Inter' && /^Gendy/.test(t.head) ? Object.assign({}, t, { head: t.font }) : t; }
   function nid(){ return LW.uid8() + LW.uid8().slice(0, 4); }
   function idx(id){ return ids().indexOf(id || cur) + 1; }
   function els(id){ var out = []; em(id).forEach(function(v, k){ if (v) out.push(Object.assign({ id: k }, v)); }); out.sort(function(a, b){ return (a.z || 0) - (b.z || 0); }); return out; }
@@ -36,7 +36,7 @@
     '#lw-root .sd-host{position:relative;flex-shrink:0}' +
     '.sd-el{position:absolute;box-sizing:border-box}.sd-el .sd-tx{width:100%;height:100%;overflow:hidden;outline:none;word-wrap:break-word;line-height:1.25}.sd-el .sd-tx ul,.sd-el .sd-tx ol{margin:0;padding-left:1.2em}.sd-el .sd-tx li{margin:.15em 0}.sd-el .sd-tx p,.sd-el .sd-tx div{margin:0}' +
     '.sd-el img{width:100%;height:100%;display:block;pointer-events:none}.sd-el table{width:100%;height:100%;border-collapse:collapse;table-layout:fixed}.sd-el td{border:1px solid currentColor;padding:4px 8px;vertical-align:middle;overflow:hidden;opacity:.95}' +
-    '.sd-el.sd-ph .sd-tx:empty::before{content:attr(data-ph);opacity:.4}' +
+    '.sd-el.sd-ph .sd-tx:empty::before{content:attr(data-ph);opacity:.45}.sd-pres .sd-ph .sd-tx:empty::before,.pg .sd-ph .sd-tx:empty::before{content:none}' +
     '#lw-root .sd-el.sd-on{outline:2px solid #1e90ff;outline-offset:2px;cursor:move}#lw-root .sd-el.sd-edit{cursor:text;outline:2px dashed #1e90ff}' +
     '#lw-root .sd-el .sd-h{position:absolute;width:12px;height:12px;background:#fff;border:2px solid #1e90ff;border-radius:3px;z-index:5;touch-action:none}' +
     '#lw-root .sd-el .sd-h[data-h=nw]{left:-8px;top:-8px;cursor:nwse-resize}#lw-root .sd-el .sd-h[data-h=ne]{right:-8px;top:-8px;cursor:nesw-resize}#lw-root .sd-el .sd-h[data-h=sw]{left:-8px;bottom:-8px;cursor:nesw-resize}#lw-root .sd-el .sd-h[data-h=se]{right:-8px;bottom:-8px;cursor:nwse-resize}' +
@@ -89,7 +89,7 @@
       var ph = e.ph ? ' data-ph="' + esc(e.ph) + '"' : '';
       return '<div class="' + cls + (e.ph ? ' sd-ph' : '') + '"' + attrs + ' style="' + pos + '"><div class="sd-tx"' + ph + ' style="' + st + '">' + clean(e.html) + '</div></div>';
     }
-    if (e.type === 'image') return '<div class="' + cls + '"' + attrs + ' style="' + pos + (s.radius ? 'border-radius:' + s.radius + 'px;overflow:hidden;' : '') + '">' + (e.src ? '<img src="' + esc(e.src) + '" alt="" style="object-fit:' + (s.fit || 'cover') + '">' : '<div style="width:100%;height:100%;border:2px dashed ' + th.sub + ';border-radius:12px;display:flex;align-items:center;justify-content:center;color:' + th.sub + ';font:15px Inter,sans-serif;opacity:.6">Tap to add a picture</div>') + '</div>';
+    if (e.type === 'image') return '<div class="' + cls + '"' + attrs + ' style="' + pos + (s.radius ? 'border-radius:' + s.radius + 'px;overflow:hidden;' : '') + '">' + (!e.src && opt.live ? '' : e.src ? '<img src="' + esc(e.src) + '" alt="" style="object-fit:' + (s.fit || 'cover') + '">' : '<div style="width:100%;height:100%;border:2px dashed ' + th.sub + ';border-radius:12px;display:flex;align-items:center;justify-content:center;color:' + th.sub + ';font:15px Inter,sans-serif;opacity:.6">Tap to add a picture</div>') + '</div>';
     if (e.type === 'shape') {
       var f = s.fill || th.accent, b = s.stroke || 'none', sw = s.sw || (b === 'none' ? 0 : 3), w = e.w, h = e.h, svg;
       switch (e.shape) {
@@ -98,6 +98,7 @@
         case 'arrow': svg = '<path d="M' + sw + ',' + (h * 0.3) + ' L' + (w * 0.65) + ',' + (h * 0.3) + ' L' + (w * 0.65) + ',' + sw + ' L' + (w - sw) + ',' + (h / 2) + ' L' + (w * 0.65) + ',' + (h - sw) + ' L' + (w * 0.65) + ',' + (h * 0.7) + ' L' + sw + ',' + (h * 0.7) + ' Z"/>'; break;
         case 'line': svg = '<line x1="0" y1="' + h / 2 + '" x2="' + w + '" y2="' + h / 2 + '" stroke="' + (s.fill || th.ink) + '" stroke-width="' + (s.sw || 4) + '" stroke-linecap="round"/>'; f = 'none'; break;
         case 'round': svg = '<rect x="' + sw / 2 + '" y="' + sw / 2 + '" width="' + (w - sw) + '" height="' + (h - sw) + '" rx="' + Math.min(w, h) * 0.18 + '"/>'; break;
+        case 'soft': svg = '<rect x="' + sw / 2 + '" y="' + sw / 2 + '" width="' + (w - sw) + '" height="' + (h - sw) + '" rx="' + Math.min(16, h / 2) + '"/>'; break;
         default: svg = '<rect x="' + sw / 2 + '" y="' + sw / 2 + '" width="' + (w - sw) + '" height="' + (h - sw) + '"/>';
       }
       var label = e.html ? '<div class="sd-tx" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:' + (s.fs || 18) + 'px;color:' + (s.col || '#fff') + ';font-family:' + th.font + '">' + clean(e.html) + '</div>' : '';
@@ -106,28 +107,31 @@
     if (e.type === 'icon') return '<div class="' + cls + '"' + attrs + ' style="' + pos + 'color:' + ((e.style && e.style.col) || th.accent) + '"><svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (LW.P[e.icon] || LW.P.icons) + '</svg></div>';
     if (e.type === 'table') {
       var rows = e.rows || [['', ''], ['', '']], fsz = s.fs || 16;
-      return '<div class="' + cls + '"' + attrs + ' style="' + pos + 'color:' + th.ink + ';font-family:' + th.font + ';font-size:' + fsz + 'px"><table>' + rows.map(function(r, i){ return '<tr>' + r.map(function(c, j){ return '<td data-rc="' + i + ':' + j + '" style="border-color:' + (th.dark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.25)') + ';' + (i === 0 ? 'font-weight:700;background:' + th.accent + ';color:#fff;' : '') + '">' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+      return '<div class="' + cls + '"' + attrs + ' style="' + pos + 'color:' + th.ink + ';font-family:' + th.font + ';font-size:' + fsz + 'px"><table>' + rows.map(function(r, i){ return '<tr style="height:' + (100 / rows.length).toFixed(3) + '%">' + r.map(function(c, j){ return '<td data-rc="' + i + ':' + j + '" style="border-color:' + (th.dark ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.25)') + ';' + (i === 0 ? 'font-weight:700;background:' + th.accent + ';color:#fff;' : '') + '">' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
     }
     if (e.type === 'chart') return '<div class="' + cls + '"' + attrs + ' style="' + pos + '">' + LW.chartSVG(e.spec || {}, e.w, e.h, !!th.dark) + '</div>';
     if (e.type === 'eq') return '<div class="' + cls + '"' + attrs + ' style="' + pos + 'display:flex;align-items:center;justify-content:center;font-size:' + (s.fs || 34) + 'px;color:' + (s.col || th.ink) + '">' + LW.mathHTML(e.eq) + '</div>';
     if (e.type === 'video') return '<div class="' + cls + '"' + attrs + ' style="' + pos + 'background:#000;border-radius:10px;overflow:hidden">' + (opt.live ? '<video src="' + esc(e.src) + '" controls playsinline style="width:100%;height:100%"></video>' : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#fff">' + I('play', 48, 1.4) + '</div>') + '</div>';
     return '';
   }
+  // The app's dark mode repaints anything written as #ffffff, #1e90ff and so on. A slide keeps its own colours,
+  // so they are written the other way: rgb(30 144 255)
+  function own(h){ return h.replace(/((?:background|color|fill|stroke|border(?:-color)?)(?::|=")[^;"#]{0,24})#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi, function(all, p, x){ if (x.length === 3) x = x[0] + x[0] + x[1] + x[1] + x[2] + x[2]; return p + 'rgb(' + parseInt(x.slice(0, 2), 16) + ' ' + parseInt(x.slice(2, 4), 16) + ' ' + parseInt(x.slice(4), 16) + ')'; }); }
   function slideHTML(id, opt){
     var th = theme(), s = sl(id), bg = s.get('bg') || th.bg, img = s.get('bgImg');
     var band = th.band ? '<div style="position:absolute;left:0;right:0;bottom:0;height:14px;background:repeating-linear-gradient(90deg,#d97706 0 40px,#166534 40px 80px,#111 80px 120px,#dc2626 120px 160px)"></div>' : '';
-    return '<div style="position:absolute;inset:0;background:' + bg + (img ? ' url(' + esc(img) + ') center/cover' : '') + '"></div>' + band + els(id).map(function(e){ return elHTML(e, th, opt); }).join('');
+    return own('<div style="position:absolute;inset:0;background:' + bg + (img ? ' url(' + esc(img) + ') center/cover' : '') + '"></div>' + band + els(id).map(function(e){ return elHTML(e, th, opt); }).join(''));
   }
 
   // Draws every slide of a deck from a Yjs doc that is not open in the editor (used to present a deck in a call)
-  LW.renderDeck = function(doc){
+  LW.renderDeck = function(doc, still){
     var kd = ydoc, km = meta, ks = slides;
     ydoc = doc; meta = doc.getMap('meta'); slides = doc.getArray('slides');
     try {
       addCss();
       return { w: W, h: H, slides: ids().map(function(id){
         var t = els(id).filter(function(e){ return e.type === 'text'; }).map(function(e){ return textOf(e.html); });
-        return { id: id, html: slideHTML(id, { live: true }), title: t[0] || '', bullets: t.slice(1, 7), bg: sl(id).get('bg') || theme().bg };
+        return { id: id, html: slideHTML(id, { live: !still }), title: t[0] || '', bullets: t.slice(1, 7), bg: sl(id).get('bg') || theme().bg };
       }) };
     } finally { ydoc = kd; meta = km; slides = ks; }
   };
@@ -543,9 +547,10 @@
             s.addText(runsFromHtml(e.html, { fontSize: Math.round(fs * 0.75), color: hex(st.col || (e.role === 'sub' ? th.sub : th.ink)), fontFace: fontName(st.font || (title ? th.head : th.font)), bold: !!st.b, italic: !!st.i }), Object.assign({}, box, { align: st.al || 'left', valign: st.va === 'center' ? 'middle' : 'top', fill: st.bg ? { color: hex(st.bg) } : undefined, margin: 4 }));
           } else if (e.type === 'image' && e.src) { var dd = await toDataUrl(e.src); if (dd) s.addImage(Object.assign({ data: dd, sizing: { type: st.fit === 'contain' ? 'contain' : 'cover', w: box.w, h: box.h } }, box)); }
           else if (e.type === 'shape') {
-            var shp = { rect: pp.ShapeType.rect, round: pp.ShapeType.roundRect, circle: pp.ShapeType.ellipse, tri: pp.ShapeType.triangle, arrow: pp.ShapeType.rightArrow, line: pp.ShapeType.line }[e.shape] || pp.ShapeType.rect;
+            var shp = { rect: pp.ShapeType.rect, round: pp.ShapeType.roundRect, soft: pp.ShapeType.roundRect, circle: pp.ShapeType.ellipse, tri: pp.ShapeType.triangle, arrow: pp.ShapeType.rightArrow, line: pp.ShapeType.line }[e.shape] || pp.ShapeType.rect;
             var opt = Object.assign({}, box, e.shape === 'line' ? { line: { color: hex(st.fill || th.ink), width: (st.sw || 4) * 0.75 }, h: 0 } : { fill: { color: hex(st.fill || th.accent) }, line: st.stroke ? { color: hex(st.stroke), width: 2 } : { color: hex(st.fill || th.accent) } });
             if (e.shape === 'line') opt.y = box.y + box.h / 2;
+            if (e.shape === 'soft') opt.rectRadius = Math.min(0.16, box.h / 2);
             if (e.html && e.shape !== 'line') s.addText(runsFromHtml(e.html, { fontSize: Math.round((st.fs || 18) * 0.75), color: hex(st.col || '#ffffff'), fontFace: fontName(th.font) }), Object.assign({ shape: shp, align: 'center', valign: 'middle' }, opt));
             else s.addShape(shp, opt);
           } else if (e.type === 'table') {
@@ -603,7 +608,7 @@
   /* ---------- the module ---------- */
   var mod = {
     side: true, right: true, defaultTab: 'Home',
-    init: function(d){ var a = d.getArray('slides'), m = d.getMap('meta'); m.set('theme', 'stittch'); var id = 'first'; d.getMap('sl:' + id).set('layout', 'title'); var em2 = d.getMap('el:' + id); layoutEls('title').forEach(function(e, i){ e.z = i + 1; em2.set('t' + i, e); }); a.push([id]); },
+    init: function(d){ var a = d.getArray('slides'), m = d.getMap('meta'); m.set('theme', 'stittch'); m.set('face', 'Inter'); var id = 'first'; d.getMap('sl:' + id).set('layout', 'title'); var em2 = d.getMap('el:' + id); layoutEls('title').forEach(function(e, i){ e.z = i + 1; em2.set('t' + i, e); }); a.push([id]); },
     present: function(){ present(false); },
     mount: function(c){
       ctx = c; ydoc = c.ydoc; Y = c.Y; addCss();
