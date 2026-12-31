@@ -10340,7 +10340,8 @@ try {
             <div class="min-w-0 flex-1" style="text-align:left;">
               <div class="text-sm text-[${NAVY}] truncate" style="text-align:left;font-family:'Gendy','Montserrat',sans-serif;font-weight:400;">${escapeHtml(title)}</div>
               <div class="text-xs text-gray-500 break-words" style="text-align:left;overflow-wrap:break-word;">${escapeHtml(body)}</div>
-            </div>`;
+            </div>
+            <span class="toast-x" role="button" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span>`;
           el.style.cursor = 'pointer';
           el.addEventListener('click', () => el.remove());   // tap anywhere on the notice to close it
           document.body.appendChild(el);

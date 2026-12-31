@@ -3149,6 +3149,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         const retryingLocalIds = new Set();
         // Files of a message that never got uploaded (a file already sent has its address)
         const convoUnsentFiles = m => (m.attachments || []).filter(a => a && !a.url && !/^stitch\//.test(a.type || ''));
+        // A file that never reached the server, whatever the message around it says
+        function convoFileLost(m){ return convoUnsentFiles(m).some(a => a.failed || !(a.file instanceof Blob)); }
         const convoHasFile = a => (typeof Blob !== 'undefined' && a.file instanceof Blob) || /^data:/.test(a.dataUrl || '');
         async function retryUnsentMessage(convoId, localId, auto){
           if (!convoId || !localId || retryingLocalIds.has(localId)) return;
@@ -9376,7 +9378,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         function convoReadTicksHTML(m){
-          if (isMsgGone(m) || m.ghost) return '';
+          if (isMsgGone(m) || m.ghost || convoFileLost(m)) return '';
           if (!m.id) return `<span class="flex-shrink-0" style="color:#9ca3af;">${Icon('checkSingle','w-3.5 h-3.5')}</span>`;
           const color = m.read ? '#34b7f1' : '#9ca3af';
           return `<span class="flex-shrink-0" style="color:${color};" title="${m.read ? 'Read' : 'Delivered'}">${Icon('checkDouble','w-3.5 h-3.5')}</span>`;

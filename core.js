@@ -566,6 +566,7 @@
             if (e.target.closest && e.target.closest('button, a')) return;
             down = true; moved = false; pid = e.pointerId;
             sx = e.clientX; sy = e.clientY; dx = 0; dy = 0; t0 = Date.now();
+            el.style.setProperty('animation', 'none', 'important');   // the slide-in holds the card in place after it ends: let go of it so it follows the finger
             el.style.transition = 'none';
           });
           el.addEventListener('pointermove', e => {

@@ -827,3 +827,11 @@ html:not(#_):not(#__):not(#___) body.dark-mode .rq-c:not(.y){border-color:#8b909
 #convo-input.cv-tagging{color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:var(--cv-ink,#111827)!important}
 
 #msg-select-dialog .msg-del-t small{display:block;font-size:13.5px;line-height:1.45;margin:6px 14px 0 0;opacity:.85}
+
+/* A notice can be closed: its cross, a tap, or a swipe up or sideways */
+.app-toast .toast-x{flex:none;align-self:center;width:32px;height:32px;margin:-4px -8px -4px 0;display:flex;align-items:center;justify-content:center;color:#6b7280;cursor:pointer}body.dark-mode .app-toast .toast-x{color:#b5b8bf}
+/* Phones: a smaller notice, with smaller words */
+html:not(#_):not(#__):not(#___):not(#_a) body.mr .app-toast:not(#delete-confirm-toast){width:calc(100% - 40px)!important;max-width:420px!important;min-height:44px!important;padding:9px 13px!important;border-radius:15px!important;gap:8px!important}
+html:not(#_):not(#__):not(#___):not(#_a) body.mr .app-toast:not(#delete-confirm-toast) .text-sm,html:not(#_):not(#__):not(#___):not(#_a) body.mr .app-toast:not(#delete-confirm-toast) .text-sm:not(:only-child){font-size:13.5px!important;line-height:1.38!important}
+html:not(#_):not(#__):not(#___):not(#_a) body.mr .app-toast:not(#delete-confirm-toast) .text-xs{font-size:12px!important;line-height:1.38!important;margin-top:2px}
+.app-toast .text-xs:empty{display:none}
