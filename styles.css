@@ -17104,3 +17104,9 @@ html:not(#z):not(#zz):not(#zy):not(#zx) body.mr #overlay .mg-cphead .mg-cpttl{ p
 
 /* Quiz header on a phone: the divider meant to sit before the bell ran through the eye (there is no bell here) */
 html:not(#z):not(#zz):not(#zy):not(#zx) body.mr .ws-hdr-r > .ar-hdr-timer:has(.tq-pill):last-child{ background:none !important; padding-right:0 !important; }
+/* Comments on a phone: the heart sits at the right edge of the row, level with Reply */
+html:not(#z):not(#zz) body.mr .cmt-main{ flex:1 1 0% !important; width:100%; }
+html:not(#z):not(#zz) body.mr .cmt-meta{ width:100%; justify-content:space-between !important; }
+html:not(#z):not(#zz) body.mr .cmt-actions{ margin-left:auto !important; }
+html:not(#z):not(#zz) body.mr .cmt-react{ padding-right:0 !important; }
+html:not(#z):not(#zz) body.mr .cmt-count:empty{ display:none !important; }

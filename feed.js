@@ -5787,7 +5787,15 @@
               if (likesRes.data && !tappedSince(pid)) { post.likes = likeUsers.length; post.liked = !!(myId && likeUsers.includes(myId)); }
               if (repostsRes.data && !tappedSince(pid)) { post.reposts = repostUsers.length; post.reposted = !!(myId && repostUsers.includes(myId)); }
               if (savesRes.data) post.saved = savedSet.has(pid);
-              if (!commentsFailed) { post.commentsList = remoteComments; post.comments = remoteComments.length; }
+              if (!commentsFailed) {
+                // A comment written while this answer was on its way is not in it yet: keep it
+                (post.commentsList || []).forEach(c => {
+                  if ((c.createdAt || 0) < askedAt - 3000) return;
+                  if (remoteComments.some(x => (c.id != null && String(x.id) === String(c.id)) || (c.id == null && x.text === c.text && x.userId === c.userId))) return;
+                  remoteComments.push(c);
+                });
+                post.commentsList = remoteComments; post.comments = remoteComments.length;
+              }
               if (viewsRes.data) post.views = viewsByPost[pid] || 0;
               if (sharesRes.data) post.shares = sharesByPost[pid] || 0;
             });
@@ -6035,6 +6043,7 @@
               const post = feedPosts.find(p => p.id === id);
               if (!post) return null;
               post.shares = (post.shares || 0) + 1;
+              { const n = livePostCounts.get(String(id)); if (n) n.shares = post.shares; }
               queueSaveUserState();
               postShareRemote(id); 
               return post;
@@ -8641,6 +8650,8 @@
           return (isMine && profileData && profileData.name) ? profileData.name : c.name;
         }
         function commentsTitleText(post){
+          const n = post ? Number(post.comments) || 0 : 0;
+          if (n && document.body.classList.contains('mr')) return n + (n === 1 ? ' comment' : ' comments');
           return 'Comments';
         }
         function commentDateLabel(ts){
@@ -8746,10 +8757,10 @@
         }
 
         function updateCommentCountsInDom(post){
-          const cc = document.getElementById('comment-count-' + post.id);
-          if (cc) cc.textContent = post.comments > 0 ? `View all ${post.comments} comments` : 'Add a comment...';
-          const inline = document.getElementById('comment-inline-count-' + post.id);
-          if (inline) inline.textContent = formatCount(post.comments);
+          // The same number is on the feed card and on the open story or post page: change every one of them
+          forEachById('comment-count-' + post.id, el => { el.textContent = post.comments > 0 ? `View all ${post.comments} comments` : 'Add a comment...'; });
+          forEachById('comment-inline-count-' + post.id, el => { el.textContent = formatCount(post.comments); });
+          const n = livePostCounts.get(String(post.id)); if (n) { n.comments = post.comments; n.commentsList = post.commentsList; }
         }
 
         function commentComposerHTML(post, withSafePad){
@@ -9304,11 +9315,8 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
         }
 
         function bumpShareCountDisplay(id){
-          const inline = document.getElementById('share-inline-count-'+id);
-          if (inline) {
-            const post = findPost(id);
-            inline.textContent = formatCount(post.shares);
-          }
+          const post = findPost(id);
+          if (post) forEachById('share-inline-count-' + id, el => { el.textContent = formatCount(post.shares); });
         }
 
         function findConvoById(id){
