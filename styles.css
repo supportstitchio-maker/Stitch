@@ -17120,3 +17120,5 @@ html body.dr .sa-cs-list .cmt-name{ font-size:13px; color:#111827; }
 html body.dark-mode.dr .sa-cs-list .cmt-name{ color:#f3f4f6; }
 html body.dr .sa-cs-list .cmt-text{ font-size:14px; }
 html body.dr .sa-cs-list .cmt-react svg{ width:17px; height:17px; }
+/* Page titles in dark mode are white, like the other headers */
+html body.dark-mode #overlay h1.font-display.font-display, html body.dark-mode #overlay .ov-dcrumb-hdr .ws-crumb b{ color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; background:none !important; }

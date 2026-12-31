@@ -4457,8 +4457,8 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         function oppDaysLeftLabel(job){
           const dt = (typeof parsedOpportunityDeadline === 'function') ? parsedOpportunityDeadline(job) : null;
           if (!dt) return '';
-          const end = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 23, 59, 59).getTime();
-          const days = Math.ceil((end - Date.now()) / 86400000);
+          const now = new Date();
+          const days = Math.round((new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
           if (days <= 0) return 'Closes today';
           if (days === 1) return 'Closes tomorrow';
           return days + ' days left';
