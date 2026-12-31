@@ -282,7 +282,7 @@
         const STITCH_BUCKET_LIMITS = {
           'ai-chat-media':            { max: 20 * STITCH_MB, what: 'Files' },
           'application-documents':    { max: 10 * STITCH_MB, what: 'Documents' },
-          'chat-media':               { max: 10 * STITCH_MB, what: 'Files in chats' },
+          'chat-media':               { max: 50 * STITCH_MB, what: 'Files in chats' },
           'chat-voice-notes':         { max: 10 * STITCH_MB, what: 'Voice notes', types: ['audio/'] },
           'classwork-files':          { max: 50 * STITCH_MB, what: 'Classwork files' },
           'course-media':             { max: 30 * STITCH_MB, what: 'Course files', types: ['image/jpeg','image/png','image/gif','image/webp','image/heic','image/heif','image/avif','video/','audio/','application/pdf','application/msword','application/vnd.ms-excel','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.','text/plain','application/zip','application/octet-stream'] },
