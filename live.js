@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261231d1';
+  var V = '20261231g1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -619,7 +619,7 @@
       var names = ppl.map(function(p){ return p.name.split(' ')[0]; });
       var line = names.length ? (names.length === 1 ? names[0] + ' is editing now' : names.length === 2 ? names[0] + ' and ' + names[1] + ' are editing now' : names[0] + ', ' + names[1] + ' and ' + (names.length - 2) + ' more are editing now') : editedLine(pick);
       slot.innerHTML = '<div class="lw-lcard" data-open="' + pick.id + '">' + ftIcon(pick.kind, 24) + '<div style="flex:1;min-width:0"><b>' + esc(pick.title) + '</b><small>' + esc(line) + '</small>' +
-        (ppl.length ? '<div class="lw-avs">' + ppl.slice(0, 5).map(function(p){ return avHTML(p); }).join('') + '</div>' : '') + '</div><button class="lw-join" type="button">' + (ppl.length ? 'Join' : 'Open') + '</button></div>';
+        '</div><button class="lw-join" type="button">' + (ppl.length ? 'Join' : 'Open') + '</button></div>';
       slot.querySelector('[data-open]').onclick = function(){ LW.openFile(pick.id); };
     };
     st.listeners.push(render);

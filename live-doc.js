@@ -54,6 +54,7 @@
     '#lw-root .lw-page{background:var(--lw-page);color:var(--lw-pageink);box-shadow:var(--lw-shadow);position:relative;flex-shrink:0;min-height:1000px}' +
     '#lw-root .lw-page .ql-editor{padding:0;font-family:"Times New Roman",Georgia,serif;font-size:12pt;line-height:1.6;min-height:860px;overflow:visible;color:var(--lw-pageink);caret-color:var(--lw-blue)}' +
     '#lw-root .lw-page .ql-editor.ql-blank::before{left:0;right:0;color:var(--lw-mute);font-style:normal}' +
+    '#lw-root .lw-page .lw-typing .ql-editor.ql-blank::before{content:none!important}' +
     '#lw-root .ql-container{font-size:inherit;height:auto}' +
     '#lw-root .ql-editor h1,#lw-root .ql-editor h2,#lw-root .ql-editor h3{font-family:Gendy,Montserrat,sans-serif;font-weight:400;color:var(--lw-ink);margin:.6em 0 .25em}' +
     '#lw-root .ql-editor h1{font-size:1.9em}#lw-root .ql-editor h2{font-size:1.45em}#lw-root .ql-editor h3{font-size:1.2em}' +
@@ -94,6 +95,20 @@
   function insertEmbedAt(type, val){ var r = sel(); quill.insertEmbed(r.index, type, val, 'user'); quill.setSelection(r.index + 1, 0, 'user'); }
   function dark(){ return document.body.classList.contains('dark-mode'); }
   function uid(){ return LW.uid8() + LW.uid8(); }
+  /* Phone keyboards hold a word back until it is finished, so the editor still thinks the page is empty while you type it.
+     The grey words go with the very first letter, and come back if everything is taken out again. */
+  function hideHints(q){
+    var root = q.root, box = root.parentNode, st = document.createElement('style'); (box.parentNode || box).insertBefore(st, box);
+    var look = function(){
+      if (!root.isConnected) return; box.classList.toggle('lw-typing', !!root.textContent.replace(/[\u200b\ufeff]/g, '').trim());
+      var s = document.getSelection(), n = s && s.anchorNode, line = n && root.contains(n) ? (n.nodeType === 1 ? n : n.parentNode) : null, css = '';
+      line = line && line.closest ? line.closest('[data-lwhint]') : null;
+      if (line && root.contains(line) && line.textContent.replace(/[\u200b\ufeff]/g, '').trim()) { var path = [], e = line; while (e && e !== root) { path.unshift('>:nth-child(' + (Array.prototype.indexOf.call(e.parentNode.children, e) + 1) + ')'); e = e.parentNode; } css = '#lw-root .lw-page .lw-ed .ql-editor' + path.join('') + '::before{content:none!important}'; }
+      if (st.textContent !== css) st.textContent = css;
+    };
+    ['input', 'compositionstart', 'compositionupdate', 'compositionend', 'keyup'].forEach(function(n){ root.addEventListener(n, function(){ look(); setTimeout(look, 0); }); });
+    q.on('text-change', look);
+  }
   function words(){ var t = quill.getText().trim(); return t ? t.split(/\s+/).filter(Boolean).length : 0; }
   function sectionAt(index){
     try { var line = quill.getLine(index)[0]; while (line) { var f = line.formats && line.formats(); if (f && f.header) return line.domNode.textContent.trim().slice(0, 70); line = line.prev; } } catch (e) {}
@@ -691,6 +706,7 @@
           uploader: { handler: function(range, files){ files.forEach(function(f){ if (!/^image\//.test(f.type)) return; LW.upload(f).then(function(u){ quill.insertEmbed(range.index, 'image', u, 'user'); }).catch(function(){ LW.toast('The picture could not be uploaded'); }); }); } } },
         placeholder: 'Start writing. Everyone in the chat sees it as you type.'
       });
+      hideHints(quill);
       binding = new window.LWV.QuillBinding(yt, quill, c.aw);
       quill.on('text-change', function(delta, old, source){
         try { delta.ops.forEach(function(op){ if (op.attributes && op.attributes.font) LW.loadFont(op.attributes.font); }); } catch (e) {}
