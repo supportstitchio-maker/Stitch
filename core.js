@@ -3871,7 +3871,9 @@ window.addEventListener('online', () => { realOfflineCheck(); });
       var panel = document.querySelector('[id^="comment-sheet-panel-"]');
       var self = this, args = arguments;
       if (fromPopState === true || !panel) { if (timer) { clearTimeout(timer); timer = null; } return orig.apply(self, args); }
+      if (!document.body.classList.contains('mr')) return orig.apply(self, args);   // on a computer it is a window in the middle
       if (timer) return;               // already sliding down
+      panel.__slid = true;             // closeCommentSheet must not slide it a second time
       panel.style.transition = 'transform ' + CLOSE_MS + 'ms ' + EASE;
       void panel.offsetHeight;
       panel.style.transform = 'translateY(100%)';

@@ -8516,8 +8516,10 @@
             const root = ov.querySelector('[id^="comment-sheet-root-"]');
             if (root) {
               const panel = root.querySelector('[id^="comment-sheet-panel-"]');
+              if (panel && panel.__slid) { root.remove(); return; }   // it has already slid down (core.js)
               const dim = root.querySelector('[id^="comment-sheet-backdrop-"]');
-              if (panel) { panel.style.transition = 'none'; panel.style.animation = 'csDown .2s ease-in both'; }
+              if (panel && !document.body.classList.contains('mr')) { panel.style.transition = 'opacity .2s ease'; panel.style.opacity = '0'; }   // computer: fade
+              else if (panel) { panel.style.transition = 'none'; panel.style.animation = 'csDown .2s ease-in both'; }
               if (dim) dim.style.animation = 'csFadeOut .2s ease both';
               root.style.pointerEvents = 'auto';
               if (dim) dim.removeAttribute('onclick');
