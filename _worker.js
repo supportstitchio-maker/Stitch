@@ -4,8 +4,8 @@
 //   /icon/<name>    home screen icons
 //   /               the app (or, when LANDING below is true, the landing page for new visitors and for Google)
 // _routes.json makes sure only these addresses come here. Everything else is served straight from the files.
-// The landing page is hidden for now. To bring it back: write true here, and write true for LANDING at the top of index.html.
-const LANDING = false;
+// The landing page is on. To hide it: write false here, and write false for LANDING at the top of index.html.
+const LANDING = true;
 const SUPABASE_URL = 'https://ljhitfxfnbvxovdkboyw.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_EXPx9UJ1VdFyGZniFIoJjw_lhVRGsj7';
 

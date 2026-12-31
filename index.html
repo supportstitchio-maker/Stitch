@@ -27,7 +27,7 @@
           // Someone who only opened the address (or a shared link with tracking added) and is not signed in sees the landing page.
           // Refreshing or going back while signing up stays here, and so does the return from Google.
           var plain = l.pathname === '/' && l.hash.length < 2 && !l.search.replace(/^\?/, '').split('&').filter(function (p) { return p && !/^(utm_\w+|fbclid|gclid|igshid?|mc_\w+|v)=/.test(p); }).length;
-          var LANDING = false;   // the landing page is hidden for now (see also _worker.js)
+          var LANDING = true;   // false hides the landing page (see also _worker.js)
           if (LANDING && plain && !start && !installed && !session && nav.type !== 'reload' && nav.type !== 'back_forward') {
             document.cookie = 'stittch_app=; path=/; max-age=0';
             document.documentElement.style.display = 'none'; l.replace('/welcome'); return;
