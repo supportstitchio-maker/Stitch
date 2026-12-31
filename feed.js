@@ -5818,6 +5818,7 @@
               forEachById('view-inline-count-' + id, el => { el.textContent = formatCount(post.views || 0); });
               forEachById('like-icon-' + id, el => { el.innerHTML = likeIconHtml(post.liked, likeIconClassOf(el)); });
               forEachById('like-btn-' + id, el => { el.classList.toggle('post-liked', !!post.liked); });
+              refreshStoryComments(post);
             });
           } catch (e) {}
         }
@@ -7504,26 +7505,26 @@
           const me = (typeof profileData !== 'undefined' && profileData) ? profileData : {};
           const myPhoto = (typeof photoIsReady === 'function' ? photoIsReady(me.photo) : !!me.photo) ? me.photo : null;
           const av = (photo, cls, nm) => `<span class="sa-cs-av${cls ? ' ' + cls : ''}">${photo ? `<img src="${photo}" alt="" onerror="this.remove()">` : avFace(nm, 'user', 'w-4 h-4')}</span>`;
-          const items = comments.map(c => {
-            const isMine = c.name === 'You' || (me.name && c.name === me.name);
-            const photo = c.photo || (isMine ? myPhoto : null);
-            const when = commentDateLabel(c.createdAt);
-            return `
-              <div class="sa-cs-it">
-                ${av(photo, '', isMine ? avMe() : commentDisplayName(c))}
-                <div class="sa-cs-main">
-                  <div class="sa-cs-top"><b>${escapeHtml(commentDisplayName(c) || '')}</b>${when ? `<span class="sa-cs-when">${when}</span>` : ''}</div>
-                  <div class="sa-cs-t">${commentTextHTML(c.text, post)}</div>
-                </div>
-              </div>`;
-          }).join('');
+          // The same rows as the comment sheet, so a comment can be liked and replied to right here
+          const items = comments.length ? commentsListInnerHTML(post, 3) : '';
+          const threads = normalizeComments(post).filter(c => !c.parentKey).length;
           return `
             <section class="sa-cs" id="story-comments-${post.id}">
               <div class="sa-cs-h"><h3>Comments</h3>${total > 0 ? `<span class="sa-cs-n">${total}</span>` : ''}</div>
               <button type="button" class="sa-cs-bar" onclick="openComments(${post.id})">${av(myPhoto)}<span class="sa-cs-ph">Join the conversation&hellip;</span><span class="sa-cs-go">${postLineIcon('comment', 'fn-ic')}</span></button>
               ${items ? `<div class="sa-cs-list">${items}</div>` : `<div class="sa-cs-empty">No comments yet. Be the first to share your view.</div>`}
-              ${total > comments.length ? `<button type="button" class="sa-cs-all" id="comment-count-${post.id}" onclick="openComments(${post.id})">View all ${total} comments</button>` : ''}
+              ${threads > 3 ? `<button type="button" class="sa-cs-all" id="comment-count-${post.id}" onclick="openComments(${post.id})">View all ${total} comments</button>` : ''}
             </section>`;
+        }
+        // Redraws the comments under an open story after a like, a reply or a new comment (only when something changed)
+        function refreshStoryComments(post){
+          if (!post) return;
+          forEachById('story-comments-' + post.id, el => {
+            const html = storyCommentsSectionHTML(post, normalizeComments(post).filter(c => !c.parentKey).slice(-3));
+            const t = document.createElement('template'); t.innerHTML = html.trim();
+            const fresh = t.content.firstElementChild;
+            if (fresh && fresh.innerHTML !== el.innerHTML) el.replaceWith(fresh);
+          });
         }
         function storyArticleHTML(post){
           const parts = newsCaptionParts(post);
@@ -8710,7 +8711,7 @@
             </div>`;
         }
 
-        function commentsListInnerHTML(post){
+        function commentsListInnerHTML(post, last){
           const list = normalizeComments(post);
           if (!list.length) return '<div class="text-center text-gray-400 text-sm py-8">Be the first to comment.</div>';
           const byKey = new Set(list.map(c => String(c.key)));
@@ -8719,7 +8720,7 @@
           const repliesOf = {};
           list.forEach(c => { if (c.parentKey && byKey.has(String(c.parentKey))) (repliesOf[c.parentKey] = repliesOf[c.parentKey] || []).push(c); });
           const pid = escapeForJsAttr(String(post.id));
-          return roots.map(c => {
+          return (last ? roots.slice(-last) : roots).map(c => {
             const replies = repliesOf[c.key] || [];
             let thread = '';
             if (replies.length) {
@@ -8737,6 +8738,7 @@
         function refreshCommentList(postId, opts){
           const post = findPost(postId);
           if (!post) return false;
+          refreshStoryComments(post);
           let found = false;
           document.querySelectorAll('[data-comment-list]').forEach(el => {
             if (el.getAttribute('data-comment-list') !== String(post.id)) return;
@@ -8802,9 +8804,17 @@
           if (!c) return;
           const root = c.parentKey ? (findCommentByKey(post, c.parentKey) || c) : c;
           commentUI.replyTo = { postId: String(post.id), rootKey: String(root.key), name: commentDisplayName(c), mention: !!c.parentKey };
+          // Reply tapped under the story itself: bring up the sheet, ready to type
+          const fromStory = !document.getElementById('comment-input');
+          if (fromStory) openComments(post.id);
           refreshReplyComposer(post.id);
           const input = document.getElementById('comment-input');
           if (input) input.focus();
+          if (fromStory) {
+            const row = Array.from(document.querySelectorAll('[data-comment-list] [data-cmt-key]')).find(n => n.getAttribute('data-cmt-key') === String(root.key));
+            const box = row && row.closest('.cmt-sheet-scroll');
+            if (box) box.scrollTop = Math.max(0, row.offsetTop - box.offsetTop - 8);
+          }
         }
         function cancelCommentReply(){
           const rt = commentUI.replyTo;

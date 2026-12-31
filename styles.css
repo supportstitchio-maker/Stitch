@@ -17110,3 +17110,13 @@ html:not(#z):not(#zz) body.mr .cmt-meta{ width:100%; justify-content:space-betwe
 html:not(#z):not(#zz) body.mr .cmt-actions{ margin-left:auto !important; }
 html:not(#z):not(#zz) body.mr .cmt-react{ padding-right:0 !important; }
 html:not(#z):not(#zz) body.mr .cmt-count:empty{ display:none !important; }
+
+/* Comments under a story: the comment sheet's own rows, with Reply and the heart */
+html body .sa-cs-list .cmt-thread{ margin:0; padding:8px 0; border-bottom:1px solid #e9ebf0; }
+html body .sa-cs-list .cmt-thread:last-child{ border-bottom:0; }
+html body.dark-mode .sa-cs-list .cmt-thread{ border-bottom-color:#2b2b2b; }
+html body.dr .sa-cs-list .cmt-row{ padding:8px 0; }
+html body.dr .sa-cs-list .cmt-name{ font-size:13px; color:#111827; }
+html body.dark-mode.dr .sa-cs-list .cmt-name{ color:#f3f4f6; }
+html body.dr .sa-cs-list .cmt-text{ font-size:14px; }
+html body.dr .sa-cs-list .cmt-react svg{ width:17px; height:17px; }
