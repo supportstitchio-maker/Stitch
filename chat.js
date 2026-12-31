@@ -3141,7 +3141,10 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         // Re-sends a message that never reached the server (shown as "Not delivered").
         const retryingLocalIds = new Set();
-        async function retryUnsentMessage(convoId, localId){
+        // Files of a message that never got uploaded (a file already sent has its address)
+        const convoUnsentFiles = m => (m.attachments || []).filter(a => a && !a.url && !/^stitch\//.test(a.type || ''));
+        const convoHasFile = a => (typeof Blob !== 'undefined' && a.file instanceof Blob) || /^data:/.test(a.dataUrl || '');
+        async function retryUnsentMessage(convoId, localId, auto){
           if (!convoId || !localId || retryingLocalIds.has(localId)) return;
           const m = (conversationMessages[convoId] || []).find(x => x && x.localId === localId);
           if (!m || m.id != null) return;
@@ -3150,8 +3153,19 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           // groups: send to everyone else in it; a group with nobody else has nothing to deliver
           const targets = meta.otherUserId ? [meta.otherUserId] : (meta.icon === 'users' && Array.isArray(meta.members) ? meta.members.filter(x => !x.mine && x.otherUserId).map(x => x.otherUserId) : []);
           if (!targets.length) { delete m.unsent; try { refreshConvoLogIfOpen(convoId); } catch (e) {} return; }
+          const waiting = convoUnsentFiles(m);
+          if (waiting.length) {
+            if (!waiting.every(convoHasFile)) { if (!auto) pushInAppNotification('Send the file again', 'It is no longer kept here. Attach it once more and send it.'); return; }
+            if (auto && waiting.some(a => window.stitchBucketCheck && stitchBucketCheck('chat-media', a.size || (a.file && a.file.size) || 0, null))) return;   // too big: trying by itself will not help
+          }
           retryingLocalIds.add(localId);
           try {
+            if (waiting.length) {
+              waiting.forEach(a => { delete a.failed; }); delete m.unsent; refreshConvoLogIfOpen(convoId);
+              const up = await uploadConvoAttachmentsToStorage(waiting, convoId);
+              if (up.length < waiting.length) { waiting.forEach(a => { a.failed = true; }); m.unsent = true; return; }
+              m.attachments = (m.attachments || []).filter(a => waiting.indexOf(a) < 0).concat(up);
+            }
             const ids = await Promise.all(targets.map(uid => sendMessageRemote(convoId, uid, m.text || '', m.voice ? m.voice.src : null, m.voice ? m.voice.duration : null, m.attachments || [], localId)));
             const id = ids.filter(Boolean)[0];
             if (id) { m.id = id; delete m.unsent; } else { m.unsent = true; }
@@ -3271,7 +3285,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (!soloGroup) {
               stuck.forEach(m => { if (!m.unsent && Date.now() - (m.time || 0) > 60000) m.unsent = true; });
               // Try once more in the background -- the server rules may have changed since it failed
-              stuck.forEach(m => { if (m.unsent) retryUnsentMessage(convoId, m.localId); });
+              stuck.forEach(m => { if (m.unsent) retryUnsentMessage(convoId, m.localId, true); });
             }
             // Call entries ("Voice call - Cancelled", "Missed call") live only on this device, so reloading the
             // history from the server must not wipe them
@@ -5020,7 +5034,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           try { refreshConvoLogIfOpen(convoId); } catch (e) {}
           try { updateConvoPreview(convoId, text || file.name); } catch (e) {}
           const uploaded = await uploadConvoAttachmentsToStorage([{ file, name: file.name, type: file.type }], convoId);
-          if (!uploaded.length) return false;
+          if (!uploaded.length) { message.attachments.forEach(a => { a.failed = true; }); message.unsent = true; queueSaveUserState(); try { refreshConvoLogIfOpen(convoId); } catch (e) {} return false; }
           message.attachments = uploaded;
           queueSaveUserState();
           try { refreshConvoLogIfOpen(convoId); } catch (e) {}
@@ -8682,6 +8696,17 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             <div class="flex flex-col gap-1.5">
               ${files.map(f => {
                 const fsize = Number(f.size) || (f.file && f.file.size) || 0;
+                if (!f.url && (f.failed || !(f.file instanceof Blob))) {
+                  // It was refused, or the app closed before it finished: never leave it spinning
+                  return `
+                    <div class="flex items-center gap-2.5" style="background:${mine ? 'rgba(0,0,0,.16)' : 'rgba(0,0,0,.06)'};border-radius:15px;padding:10px 12px 9px 10px;">
+                      <div class="flex items-center justify-center flex-shrink-0" style="width:46px;height:46px;">${convoDocTypeBadgeHTML(f.name || '')}</div>
+                      <div class="flex flex-col items-start text-left flex-1 min-w-0">
+                        <span class="text-xs" style="${nameStyle}">${escapeHtml(f.name || 'File')}</span>
+                        <div class="text-[10px] ${mine ? 'text-white/60' : 'text-gray-400'} mt-0.5 truncate w-full">${escapeHtml([mine ? 'Not sent' : 'Not available', convoFormatBytes(fsize)].filter(Boolean).join(', '))}</div>
+                      </div>
+                    </div>`;
+                }
                 if (!f.url) {
                   // Still sending: a ring spins around the file-type badge (like WhatsApp's upload progress)
                   const softUploading = mine ? { bg: 'rgba(255,255,255,0.22)', fg: '#fff' } : { bg: 'rgba(30,144,255,0.12)', fg: ROYAL };
@@ -9519,7 +9544,32 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const i = document.getElementById('convo-input');
           return !!((i && i.value.trim()) || (typeof pendingConvoAttachments !== 'undefined' && pendingConvoAttachments.length) || convoPendingVoice);
         }
+        // A tag (@ and the name) is blue while you type. A typing box can only have one colour, so when there is a tag the same words are
+        // drawn on top of it, letter for letter, and the box's own letters are hidden. Without a tag the box is left alone.
+        const CONVO_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        function convoTagPaint(){
+          const i = document.getElementById('convo-input'); if (!i) return;
+          const html = i.value.indexOf('@') >= 0 ? convoMentionize(escapeHtml(i.value), false) : '', has = html.indexOf('cv-mention') >= 0;
+          let d = i._tags;
+          if (!has) { if (d) d.style.display = 'none'; i.classList.remove('cv-tagging'); return; }
+          if (!d || !d.isConnected) {
+            d = i._tags = document.createElement('div'); d.className = 'cv-tags'; d.setAttribute('aria-hidden', 'true'); i.insertAdjacentElement('afterend', d);
+            i.addEventListener('scroll', () => { d.scrollTop = i.scrollTop; }, { passive: true });
+            if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (i.isConnected && i.classList.contains('cv-tagging')) convoTagPaint(); }).observe(i);
+          }
+          i.classList.remove('cv-tagging');
+          const c = getComputedStyle(i), x = CONVO_IOS ? 3 : 0;   // iPhones keep 3px of their own on each side of a typing box
+          ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'fontKerning', 'fontFeatureSettings', 'fontVariantLigatures', 'letterSpacing', 'wordSpacing', 'lineHeight', 'textIndent', 'textAlign', 'textRendering', 'tabSize', 'direction', 'color', 'paddingTop', 'paddingBottom'].forEach(k => { d.style[k] = c[k]; });
+          d.style.paddingLeft = (parseFloat(c.paddingLeft) + x) + 'px'; d.style.paddingRight = (parseFloat(c.paddingRight) + x) + 'px';
+          const op = i.offsetParent, ir = i.getBoundingClientRect(), pr = op ? op.getBoundingClientRect() : { left: 0, top: 0 };   // exact, not rounded to a whole pixel
+          d.style.left = (ir.left - pr.left - (op ? op.clientLeft : 0) + (op ? op.scrollLeft : 0) + i.clientLeft) + 'px'; d.style.top = (ir.top - pr.top - (op ? op.clientTop : 0) + (op ? op.scrollTop : 0) + i.clientTop) + 'px';
+          d.style.width = i.clientWidth + 'px'; d.style.height = i.clientHeight + 'px'; d.style.display = 'block';
+          i.style.setProperty('--cv-ink', c.color);
+          if (d._h !== html) { d.innerHTML = html + '\u200b'; d._h = html; }
+          i.classList.add('cv-tagging'); d.scrollTop = i.scrollTop;
+        }
         function convoMainSync(){
+          try { convoTagPaint(); } catch (e) {}
           const b = document.getElementById('convo-mic-btn');
           if (!b) return;
           const has = convoMainHasContent();
@@ -9702,7 +9752,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (attachmentsForUpload.length && meta && (meta.otherUserId || (meta.icon === 'users' && Array.isArray(meta.members)))) {
               uploaded = await uploadConvoAttachmentsToStorage(attachmentsForUpload, convoIdAtSend);
               if (attachmentsForUpload.length && !uploaded.length) {
-                flashConvoMicMessage('Attachment not sent (upload failed)');
+                message.attachments.forEach(a => { if (!a.url) a.failed = true; });
+                if (!text) message.unsent = true;   // with words, the words still go and only the file is marked
+                refreshConvoLogIfOpen(convoIdAtSend); queueSaveUserState();
               } else if (uploaded.length) {
                 // Swap the local blob-only attachments for the real uploaded ones (which have a permanent
                 // `url`) so the bubble keeps rendering correctly after the object URL above is gone, and
@@ -9725,6 +9777,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 sendMessageRemote(convoIdAtSend, m.otherUserId, text, null, null, uploaded, message.localId)
               ));
               const failedCount = results.filter(id => !id).length;
+              const sentId = results.filter(Boolean)[0];
+              if (sentId) { message.id = sentId; refreshConvoLogIfOpen(convoIdAtSend); }
               if (failedCount > 0) {
                 // Previously this failure was silent (just a console.warn inside sendMessageRemote), so a
                 // message could sit there looking "sent" locally while other members never actually
