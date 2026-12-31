@@ -3028,40 +3028,16 @@ let userPoints = 0;
           }
         }
 
-        // The sign-up page is on screen: the splash logo flies up and becomes the logo at the top of it, while the white fades away.
-        // Anything else on screen (or no room to measure): false, and the splash simply fades.
-        function splashFlyToSignUp(el){
-          try {
-            const logo = document.getElementById('app-splash-logo'), bg = el.querySelector('.spl-bg'), gate = document.getElementById('auth-gate');
-            const mark = gate && gate.querySelector('.auth-brand-mark');
-            if (!logo || !bg || !mark || !logo.animate || gate.classList.contains('auth-hidden') || gate.classList.contains('hidden')) return false;
-            const cs = getComputedStyle(mark), b = mark.getBoundingClientRect();
-            if (cs.display === 'none' || !b.width || b.bottom < 0 || b.top > innerHeight || getComputedStyle(gate).display === 'none') return false;
-            // stitch-wordmark.png is 1598 x 477, fitted inside the box; the logo fills this share of its width
-            const w = Math.min(b.width, b.height * 1598 / 477), left = /^0/.test(cs.webkitMaskPosition || cs.maskPosition || '');
-            const from = logo.getBoundingClientRect(), full = Math.min(innerWidth * .44, 210);
-            const dx = b.left + (left ? w / 2 : b.width / 2) - from.left, dy = b.top + b.height / 2 - from.top, k = w * 0.99499 / full;
-            document.documentElement.classList.add('splash-fly');
-            el.style.animation = 'none'; el.style.pointerEvents = 'none';
-            const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-            bg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm ? 1 : 420, delay: calm ? 0 : 60, easing: 'ease', fill: 'both' });
-            const fly = logo.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${k})` }], { duration: calm ? 1 : 620, easing: 'cubic-bezier(.6,0,.15,1)', fill: 'both' });
-            let over = false;
-            const land = () => { if (over) return; over = true; document.documentElement.classList.remove('splash-fly'); requestAnimationFrame(() => el.remove()); };
-            fly.onfinish = land; setTimeout(land, 1100);
-            return true;
-          } catch (e) { document.documentElement.classList.remove('splash-fly'); return false; }
-        }
+        // The splash logo stays where it is and fades, then the white fades and the page is there
         function dismissSplash(instant){
           const el = document.getElementById('app-splash');
           if (!el) return;
           if (instant) { el.remove(); return; }
           if (window.__splashLifted) return;   // index.html already opened the sign-in page
           if (window.__stitchFromSite) document.documentElement.classList.add('site-in');   // the page rises in as the sky cover fades
-          else if (splashFlyToSignUp(el)) return;
           el.classList.add('splash-leaving');
-          el.addEventListener('animationend', () => el.remove(), { once: true });
-          setTimeout(() => { if (el.parentNode) el.remove(); }, 700);
+          el.addEventListener('animationend', e => { if (e.target === el) el.remove(); });
+          setTimeout(() => { if (el.parentNode) el.remove(); }, 900);
         }
         // A Google/Apple OAuth sign-in redirects back to this same page with the session tokens in
         // the URL hash (see authContinueWithGoogle / authContinueWithApple's redirectTo)

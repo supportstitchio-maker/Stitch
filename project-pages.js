@@ -207,7 +207,13 @@
   /* ================= inside the app: the bar on a group chat, group info, notices, @Festus ================= */
   var barSig = '', isGroup = function(cid){ return !!cid && /^(collab-|c\d{12,}-)/.test(cid) && (meta(cid) || {}).icon === 'users'; }, at = function(){ return typeof activeConvoId !== 'undefined' ? activeConvoId : null; };
   /* a group with no project yet: only the people who can start one see this, until they close it */
-  var hid = function(cid, set){ try { var o = JSON.parse(localStorage.getItem('pj-nobar') || '{}'); if (!set) return !!o[cid]; o[cid] = 1; localStorage.setItem('pj-nobar', JSON.stringify(o)); } catch (e) {} return false; };
+  /* kept on this phone and in the account, so it stays closed after a new sign-in, on another phone or after the app is installed again */
+  var hid = function(cid, set){
+    var o = {}, id = 'nobar:' + cid, l = typeof dismissedNoticeIds !== 'undefined' ? dismissedNoticeIds : []; try { o = JSON.parse(localStorage.getItem('pj-nobar') || '{}') || {}; } catch (e) {}
+    if (!set) { if (o[cid] && l.indexOf(id) < 0 && l.push) { l.push(id); queueSaveUserState(); } return !!o[cid] || l.indexOf(id) >= 0; }
+    o[cid] = 1; try { localStorage.setItem('pj-nobar', JSON.stringify(o)); } catch (e) {}
+    if (l.indexOf(id) < 0) l.push(id); try { queueSaveUserState(); } catch (e) {} return false;
+  };
   function startBar(cid, slot){
     PJ.css(); var d = document.createElement('div'); d.id = 'pj-bar'; d.className = 'pj-new'; d.innerHTML = '<button type="button" class="cw-bar"><span class="cw-bi">' + svg('card', 20) + '</span><span class="cw-bm"><b>Start a project</b><small>Festus helps you share out the work</small></span></button><button type="button" class="x" aria-label="Hide this">' + svg('x', 17) + '</button>';
     d.firstChild.onclick = function(){ PJ.open(cid); }; d.lastChild.onclick = function(){ hid(cid, 1); d.remove(); barSig = ''; toast('It is still under the group\u2019s name, in Project.'); }; slot.before(d);
@@ -223,6 +229,8 @@
     var a = $('convo-new-pill'), cid = at(); if (!a || !isGroup(cid) || $('pj-miss')) return; var n = parseInt(a.textContent, 10) || 0; if (n < 15) return; newIn[cid] = n; PJ.css();
     var d = document.createElement('div'); d.id = 'pj-miss'; d.innerHTML = '<button type="button">' + (window.TUS ? TUS.face(22) : '') + 'What did I miss?</button>'; d.firstChild.onclick = function(){ PJ.missed(cid); }; a.after(d);
   }
+  /* the account's own list arrives a moment after opening: look again then */
+  if (typeof applyUserState === 'function') { var applied = applyUserState; window.applyUserState = applyUserState = function(){ var r = applied.apply(this, arguments); setTimeout(function(){ try { PJ.bars(); } catch (e) {} }, 0); return r; }; }
   var mt = null; (function arm(){ var ov = $('overlay'); if (!ov) { setTimeout(arm, 500); return; } new MutationObserver(function(){ if (!mt) mt = setTimeout(function(){ mt = null; try { PJ.bars(); missPill(); } catch (e) { console.warn(e); } }, 220); }).observe(ov, { childList: true, subtree: true }); })();
   if (window.CW) {
     var oldInfo = CW.infoRowsHTML;

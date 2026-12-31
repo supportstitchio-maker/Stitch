@@ -865,7 +865,7 @@ html:not(#_):not(#__):not(#___):not(#____) body #overlay .cv-wa-head{border-bott
 html:not(#_):not(#__):not(#___):not(#____) body #overlay :is(#convo-log,#convo-composer-wrap){background-image:none!important}
 html:not(#_):not(#__):not(#___):not(#____) body #overlay #convo-log .cv-date-pill{background:none!important;color:#667080!important;font:400 12.5px Inter,system-ui,sans-serif!important;padding:2px 0!important}html:not(#_):not(#__):not(#___):not(#____) body.dark-mode #overlay #convo-log .cv-date-pill{color:#a1a1aa!important}
 html:not(#_):not(#__):not(#___):not(#____) body #overlay #convo-log .cv-bub[style*="20px 20px 20px 0"]{border-radius:19px 19px 19px 5px!important}html:not(#_):not(#__):not(#___):not(#____) body #overlay #convo-log .cv-bub[style*="20px 20px 0 20px"],html:not(#_):not(#__):not(#___):not(#____) body #overlay #convo-log .cv-bub[style*="20px 20px 0px"]{border-radius:19px 19px 5px 19px!important}
-/* Ask Festus_ai no longer sits on top of the messages in a group: it is in the paperclip menu, and @ still works */
+/* Ask Festus_ai no longer sits on top of the messages in a group: type @ to ask him */
 /* ================= Headings that were not in the header font ================= */
 #ob .ob-hd h2,html:not(#_):not(#__):not(#___):not(#____) body #su h2,html:not(#_):not(#__):not(#___):not(#____) body :is(.crs-name,.cx-detail-root :is(.cxs-sec,.cxs-learn h4,.cx-sec h3),.cu-sheet-title,.mshare-title,.cmt-sheet-title,.legal-app h3){font-family:Gendy,sans-serif!important}
 /* Dark: the messages I send are dark grey with white words */
@@ -875,3 +875,6 @@ html body.dark-mode.dark-mode [style*="var(--sent-bubble)"] :is([style*="rgba(25
 html body.dark-mode.dark-mode .cv-meta-mine{color:rgba(255,255,255,.72)!important}html body.dark-mode.dark-mode .cv-mention.mine:not(#_){color:#7ec0ff!important}html body.dark-mode.dark-mode .vn-bub.mine .vn-mic{fill:#5cb0ff}html body.dark-mode.dark-mode .vn-bub.mine .vn-dot{background:#5cb0ff}
 /* Computer page titles */
 @media (min-width:1100px){html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz):not(#zzzzzzz):not(#zzzzzzzz):not(#zzzzzzzzz):not(#zzzzzzzzzz):not(#zzzzzzzzzzz) body .ws-crumb,html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz):not(#zzzzzzz):not(#zzzzzzzz):not(#zzzzzzzzz):not(#zzzzzzzzzz):not(#zzzzzzzzzzz) body .ws-crumb :is(b,button,span),html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz):not(#zzzzzzz):not(#zzzzzzzz):not(#zzzzzzzzz):not(#zzzzzzzzzz):not(#zzzzzzzzzzz) body .ws-hdr :is(h1,h2,b,.ws-t){font-family:Gendy,sans-serif!important}}
+html:not(#_):not(#__):not(#___) body .lw-att .lw-att-h{font-family:Gendy,sans-serif!important}
+html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz):not(#zzzzzzz) body #convo-attach-sheet.dsk-menu .lw-att-t{justify-content:flex-start!important;text-align:left!important}html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz):not(#zzzzzzz) body #convo-attach-sheet.dsk-menu .lw-att-t>span{flex:none!important;width:auto!important;margin:0!important}
+html:not(#_):not(#__) body #ob .ob-lead b{font-family:Gendy,sans-serif!important}
