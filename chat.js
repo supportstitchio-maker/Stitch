@@ -3054,6 +3054,11 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           return String(html).replace(CHAT_MEDIA_URL_RE, u => chatMediaSrc(u));
         }
 
+        // The last few files sent from here, so Festus can read them without downloading them again
+        const chatSentFiles = [];
+        function chatKeepSent(url, blob){ chatSentFiles.unshift({ url, blob }); chatSentFiles.length = Math.min(chatSentFiles.length, 3); }
+        function chatSentFile(url){ const h = chatSentFiles.find(x => x.url === url); return h ? h.blob : null; }
+        window.chatSentFile = chatSentFile;
         async function uploadConvoAttachmentsToStorage(attachments, convoId){
           const sb = getSupabaseClient();
           if (!sb || !attachments || !attachments.length) return [];
@@ -3068,6 +3073,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               const { error } = await sb.storage.from(CHAT_MEDIA_BUCKET).upload(path, blob, { contentType: f.type || 'application/octet-stream' });
               if (error) { console.warn('Attachment upload failed:', error.message); continue; }
               const { data } = sb.storage.from(CHAT_MEDIA_BUCKET).getPublicUrl(path);
+              if (data && data.publicUrl && !/^(image|video|audio)\//.test(f.type || '')) chatKeepSent(data.publicUrl, blob);
               if (data && data.publicUrl) uploaded.push({ url: data.publicUrl, name: f.name, type: f.type, size: blob.size || 0 });
             } catch (err) { console.warn('Attachment upload threw an error:', err); }
           }
