@@ -15877,15 +15877,15 @@ body.dark-mode .n-selring{ border-color:#55555b; }
 body.dark-mode .n-selring.on{ border-color:#1e90ff; }
 html body .nrow-in.sel{ box-shadow:inset 3px 0 0 #1e90ff !important; }
 
-/* ===== Header icons everywhere (phone and desktop): one line weight, the same as the + in the Feed header (1.3 on a 24 grid) ===== */
+/* ===== Header icons everywhere (phone and desktop): one line weight, the same as the + in the Feed header (1.9 on a 24 grid, so it sits well beside the bold titles) ===== */
 html body :is(.hdr-circ, .ws-circ, .wiz-back, .cv-wa-back, .admin-hdr-btn, .ph-gear-panel, .ph-back-btn, #inbox-filter-btn, #career-dashes-btn,
   .cp-float-back, .cp-float-more, .ai-header-pill, .ai-header-pill-btn, .sa-top-light .sa-glass, .dtop-bell, .dtop-new, .mg-duo > button,
   #topbar-icons > button, .cv-wa-acts > .cv-act, .ws-hdr-r > .ws-circ, .ws-hdr-bare > .ws-circ):not(#_):not(#__) svg :is(path, line, polyline, circle, rect, ellipse):not(.ib-dots):not(defs *):not(mask *){
-  stroke-width:1.3px !important;
+  stroke-width:1.9px !important;
 }
-html body #app-shell .mg-duo:not(#_):not(#__) button svg:not(.ib-dots){ stroke-width:1.3 !important; }
+html body #app-shell .mg-duo:not(#_):not(#__) button svg:not(.ib-dots){ stroke-width:1.9 !important; }
 
-/* ===== Header icons, every screen: catch-all so no header icon is heavier than the + (1.3) =====
+/* ===== Header icons, every screen: catch-all so no header icon is heavier than the + (1.9) =====
    Any outline icon inside a header bar / header button on phone or desktop gets the same line weight.
    Avatars, filled shapes and the three-dots icon are left alone. */
 html body :is(
@@ -15893,7 +15893,7 @@ html body :is(
   .ns-bare, .nb-bare, .cp-float-back, .cp-float-more, .ph-back-btn, .ph-gear-panel, .collab-pill-back, .feed-viewer-back, .post-detail-back,
   .flow-pill-back, .nc-searchbar-back, .mc-back-bold, .sa-top-light .sa-glass, .wiz-back
 ):not(#_):not(#__) :is(svg path, svg line, svg polyline, svg circle, svg rect, svg ellipse, svg polygon):not(.ib-dots):not(defs *):not(mask *):not([class*="avatar"] *):not([class*="-av"] *):not(.nav-av-c *){
-  stroke-width:1.3px !important;
+  stroke-width:1.9px !important;
 }
 
 
@@ -17086,3 +17086,18 @@ html body #opp-share .share-sheet-panel.shx .shx-cell,html body #opp-share .shar
 /* Step 1 has no Back button, so it takes no room and Continue stays in the middle */
 html body .fb[data-step="1"] .fb-back:not(#_):not(#__){width:0 !important;min-width:0 !important;flex-basis:0 !important;margin:0 !important;padding:0 !important;border:0 !important;position:absolute !important;}
 html body .fb[data-step="1"] .fb-row:not(#_):not(#__){justify-content:center !important;}
+
+/* ===== Header icons: the last few that kept their own thinner line, now the same weight as the rest (1.9; small desktop icons a touch more) =====
+   The live documents, spreadsheets and slides (.lw-top) keep their own. */
+html:not(#z):not(#zz):not(#zy):not(#zx) body :is(#career-iconsDIV, #career-icons, .mg-cphead, .cw-hd, .cert-top, .ar-top, .opp-top, .mr-hd, .ob-top, .lv-hd, .nm-head, .ep-mhdr, .cu-adminbar) > button svg :is(path, line, polyline, circle, rect):not([stroke="none"]):not(.ib-dots):not(defs *):not(mask *){ stroke-width:1.9px !important; }
+html:not(#z):not(#zz):not(#zy):not(#zx) body .plus-morph-icon svg :is(path, line){ stroke-width:1.9px !important; }
+html:not(#z):not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs):not(#zr):not(#zq):not(#zp):not(#zo) body .cv-wa-acts .cv-act-ph svg *{ stroke-width:2.2px !important; }
+html:not(#z):not(#zz):not(#zy):not(#zx) body.dr :is(.cv-wa-acts > .cv-act:not(.cv-act-ph), #inbox-filter-btn, .dtop-new, #desktop-right-panel-actions button) svg :is(path, line, polyline, circle, rect):not([stroke="none"]):not(.ib-dots):not(defs *):not(mask *){ stroke-width:2.2px !important; }
+/* The three dots (and the filled X of the side panel on a computer) grow by the same small amount */
+html:not(#z):not(#zz):not(#zy):not(#zx):not(#zw) body :is(.cv-act, .ws-circ, .hdr-circ, .sa-glass, .mg-cphead > button) svg:not(:has(path, line, rect)):has(circle:nth-of-type(3)) circle{ stroke:currentColor !important; stroke-width:.8px !important; }
+html:not(#z):not(#zz):not(#zy):not(#zx):not(#zw) body.dr #desktop-right-panel-actions .p-2 svg path{ stroke:currentColor !important; stroke-width:.8px !important; }
+html:not(#z):not(#zz):not(#zy):not(#zx):not(#zw) body.dr #tc-more.cv-act svg circle:not(#z){ stroke-width:0 !important; }
+
+/* ===== Phone headers: the title starts at the same place after the back arrow on every page ===== */
+html:not(#z):not(#zz):not(#zy):not(#zx) body.mr #editProfileModalContent .ep-mhdr .font-display{ margin-left:-3.3px !important; }
+html:not(#z):not(#zz):not(#zy):not(#zx) body.mr #overlay .mg-cphead .mg-cpttl{ position:relative; left:-2px; }

@@ -572,8 +572,8 @@ body.mr.mr.mr.mr .ds-post-img{width:80px!important;height:64px!important}
 body.mr.mr.mr.mr :is(#ws-notes,#ws-ftimer) .fh:not(#_):not(#__){gap:0!important;padding-top:calc(var(--top-safe-pad,0px) + 4px)!important}
 body.mr.mr.mr.mr :is(#ws-notes,#ws-ftimer) .fh button:not(#_):not(#__){width:34px!important;margin-left:-3px!important;color:var(--mb)!important}
 body.mr.mr.mr.mr.dark-mode :is(#ws-notes,#ws-ftimer) .fh button:not(#_):not(#__){color:var(--mi)!important}
-body.mr.mr.mr.mr :is(.cw-hd,#ws-notes .fh,#ws-ftimer .fh,.nm-head)>button svg:not(#_):not(#__){stroke-width:1.3!important}
-body.mr.mr.mr.mr :is(.cw-hd,#ws-notes .fh,#ws-ftimer .fh,.nm-head)>button svg path:not(#_):not(#__){stroke-width:1.3!important}
+body.mr.mr.mr.mr :is(.cw-hd,#ws-notes .fh,#ws-ftimer .fh,.nm-head)>button svg:not(#_):not(#__){stroke-width:1.9!important}
+body.mr.mr.mr.mr :is(.cw-hd,#ws-notes .fh,#ws-ftimer .fh,.nm-head)>button svg path:not(#_):not(#__){stroke-width:1.9!important}
 /* The name at the top of a chat */
 html:not(#_):not(#__):not(#___):not(#____) body.mr #overlay #chat-header-name:not(#_a){font-size:17px!important}
 html:not(#_):not(#__):not(#___):not(#____) body.mr #overlay #chat-header-name[style*="--nl"]:not(#_a){font-size:clamp(13.5px,calc((100vw - 248px - var(--vbw,0px)) * 2 / var(--nl)),17px)!important}
