@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261231a2';
+  var V = '20261231c1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -457,6 +457,49 @@
     var ups = await c.from('live_file_updates').select('upd').eq('file_id', fileId).gt('id', f.data.state_upto || 0).order('id').limit(2000);
     (ups.data || []).forEach(function(u){ try { Y.applyUpdate(d, b64d(u.upd)); } catch (e) {} });
     var u = Y.encodeStateAsUpdate(d); d.destroy(); return { kind: f.data.kind, seed: u };
+  };
+  /* ---------------- the words in a file, for Festus ----------------
+     Read as the person who asked: the database only gives a file to someone who can open it. */
+  function docWords(d){
+    var out = '', line = '', rowId = null;
+    d.getText('quill').toDelta().forEach(function(o){
+      var at = o.attributes || {};
+      if (typeof o.insert !== 'string') { var e = o.insert || {}; line += e.image ? '[picture]' : e.lwmath ? ' ' + e.lwmath + ' ' : e.lwchart ? '[chart]' : ''; return; }
+      o.insert.split('\n').forEach(function(t, i, l){
+        line += t; if (i === l.length - 1) return;
+        if (at.lwhint && !line.trim()) line = '(still to fill in: ' + at.lwhint + ')'; if (at.lwasn) line += ' (for ' + at.lwasn + ')';
+        if (at.table) { out += (rowId === at.table ? ' | ' : (rowId ? '\n' : '')) + line; rowId = at.table; }
+        else { if (rowId) out += '\n'; rowId = null; out += (at.header && line ? '\n## ' : at.list === 'checked' ? '[done] ' : at.list === 'unchecked' ? '[to do] ' : at.list ? '- ' : '') + line + '\n'; }
+        line = '';
+      });
+    });
+    return (out + line).replace(/\n{3,}/g, '\n\n').trim();
+  }
+  async function sheetWords(d){
+    await LW.kindModule('sheet'); var SX = LW.SX, ids = d.getArray('order').toArray(), size = {};
+    var cells = function(id){ return d.getMap('c:' + id); }, nm = function(id){ return d.getMap('sm:' + id).get('name') || 'Sheet'; };
+    var used = function(id){ if (size[id]) return size[id]; var r = -1, c = -1; cells(id).forEach(function(v, k){ if (!v || v.v == null || v.v === '') return; var p = k.split(':'); r = Math.max(r, +p[0]); c = Math.max(c, +p[1]); }); return (size[id] = { r: r, c: c }); };
+    var eng = new SX.Engine({ raw: function(id, r, c){ var x = cells(id).get(r + ':' + c); return x ? x.v : undefined; }, sheetByName: function(n){ return ids.filter(function(id){ return nm(id).toLowerCase() === String(n).toLowerCase(); })[0] || null; }, used: used });
+    return ids.slice(0, 5).map(function(id){
+      var u = used(id); if (u.r < 0) return ''; var lines = ['Sheet "' + nm(id) + '", columns ' + SX.colName(0) + ' to ' + SX.colName(Math.min(u.c, 25)) + ':'];
+      for (var r = 0; r <= Math.min(u.r, 200); r++) {
+        var row = []; for (var c = 0; c <= Math.min(u.c, 25); c++) { var x = cells(id).get(r + ':' + c), v = ''; if (x) { try { v = SX.formatValue(eng.cell(id, r, c), x.s); } catch (e) { v = String(x.v == null ? '' : x.v); } } row.push(v); }
+        if (row.join('').trim()) lines.push('Row ' + (r + 1) + ': ' + row.join(' | '));
+      }
+      return lines.join('\n');
+    }).filter(Boolean).join('\n\n');
+  }
+  function slideWords(d){
+    var plain = function(h){ var x = document.createElement('div'); x.innerHTML = String(h || '').replace(/<\/(p|li|div)>|<br\s*\/?>/gi, ' $&'); return (x.textContent || '').replace(/\s+/g, ' ').trim(); };
+    return d.getArray('slides').toArray().map(function(id, i){
+      var els = []; d.getMap('el:' + id).forEach(function(e){ if (e && e.html && (e.type === 'text' || e.type === 'shape')) els.push(e); });
+      els.sort(function(a, b){ return (a.y - b.y) || (a.x - b.x); }); var sl = d.getMap('sl:' + id);
+      return 'Slide ' + (i + 1) + ':\n' + els.map(function(e){ return plain(e.html); }).filter(Boolean).join('\n') + (sl.get('presenter') ? '\nPresented by: ' + sl.get('presenter') : '') + (sl.get('notes') ? '\nNotes: ' + sl.get('notes') : '');
+    }).join('\n\n');
+  }
+  LW.fileWords = async function(fileId){
+    var st = await LW.fileState(fileId); if (!st) return null;
+    var d = new window.LWV.Y.Doc(); try { window.LWV.Y.applyUpdate(d, st.seed); return { kind: st.kind, text: st.kind === 'sheet' ? await sheetWords(d) : st.kind === 'slides' ? slideWords(d) : docWords(d) }; } finally { d.destroy(); }
   };
   /* ---------------- chat: share cards ---------------- */
   // Posts the file as a card into a chat, the same way a forwarded message is sent.

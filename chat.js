@@ -6777,7 +6777,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const mine = m.from === 'me';
             // A voice note carries its own time and ticks inside the bubble, like a text message
             const voiceMetaIn = !!m.voice && !m.unsent && !hasBubbleContent && !(m.attachments || []).length;
-            const voiceHTML = m.voice ? convoVoiceNoteHTML(m.voice, mine, m, voiceMetaIn ? `<span class="vn-meta${mine ? ' cv-meta-mine' : ''}">${convoMsgFlagsHTML(m)}${timeLabel}${mine ? convoReadTicksHTML(m) : ''}</span>` : '', hasBubbleContent ? '' : convoQuoteHTML(m.text, mine)) : '';
+            const voiceHTML = m.voice ? convoVoiceNoteHTML(m.voice, mine, m, voiceMetaIn ? `<span class="vn-meta${mine ? ' cv-meta-mine' : ''}">${convoMsgFlagsHTML(m)}${timeLabel}${mine ? convoReadTicksHTML(m) : ''}</span>` : '', hasBubbleContent ? '' : convoQuoteHTML(m.text, mine, m)) : '';
             // Time (and read ticks on your own messages) sit inside the bubble, bottom right, when the
             // message is just a bubble; messages with photos, videos, voice or shared items keep the line below
             const timeInBubble = hasBubbleContent && !glimpseReplies.length && !m.voice && !m.unsent
@@ -6789,8 +6789,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const bigEmoji = timeInBubble && !gone ? convoBigEmoji(m) : 0;
             const bubbleHTML = bigEmoji ? `<div class="cv-bub cv-big${mine ? ' mine' : ''}"><div class="cv-big-e n${bigEmoji}" style="${convoPopStyle(m)}">${escapeHtml(String(m.text).trim())}</div>${inMeta}</div>` : glimpseReplies.length ? convoGlimpseBubbleHTML(glimpseReplies, m, mine, convoFileAttachmentsHTML(files, mine)) : hasBubbleContent ? (
               mine
-                ? `<div class="cv-bub text-white text-sm" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${gone ? msgGoneHTML(mine) : convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
-                : `<div class="cv-bub bg-gray-100 text-sm text-gray-700" style="border-radius:20px 20px 20px 0;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${gone ? msgGoneHTML(mine) : convoTextHTML(m.text, mine)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
+                ? `<div class="cv-bub text-white text-sm" style="background:var(--sent-bubble); border-radius:20px 20px 0 20px;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${gone ? msgGoneHTML(mine) : convoTextHTML(m.text, mine, m)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
+                : `<div class="cv-bub bg-gray-100 text-sm text-gray-700" style="border-radius:20px 20px 20px 0;display:flow-root;${files.length ? 'padding:6px;min-width:236px;' : 'padding:10px 16px;'}">${convoFileAttachmentsHTML(files, mine)}${m.text ? `<div style="padding:${files.length ? '8px 10px 3px' : '0'};display:flow-root;">${gone ? msgGoneHTML(mine) : convoTextHTML(m.text, mine, m)}${inMeta}</div>` : (files.length ? `<div style="display:flow-root;padding:0 6px 1px;">${inMeta}</div>` : inMeta)}</div>`
             ) : '';
             const sharedPostsHTML = convoSharedPostAttachmentsHTML(sharedPosts, mine) + convoSharedChallengeAttachmentsHTML(sharedChallenges, mine) + ((liveFiles.length && window.LW && LW.chatCardHTML) ? LW.chatCardHTML(liveFiles, mine) : '') + ((workCards.length && window.CW && CW.chatCardHTML) ? CW.chatCardHTML(workCards, mine, m) : '');
             const imagesHTML = convoImageAttachmentsHTML(images);
@@ -7028,13 +7028,13 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           closeMessageActionSheet();
           if (!msg || !msg.fromUser) return;
           const who = msgSenderInfo(convoId, msg);
-          const label = convoReplyLabel(msg).slice(0, 80);
+          const label = convoShortLabel(convoReplyLabel(msg)), src = msg;
           let convo = null;
           try { convo = await ensureConvoForUser({ otherUserId: who.id, name: who.name, photo: who.photo, avatarBg: who.avatarBg, username: who.username }); } catch (e) {}
           if (!convo) { if (typeof openAppAlertModal === 'function') openAppAlertModal("Couldn't open that chat. Please try again."); return; }
           openConversation(convo.id);
           if (withReply) {
-            const showIt = () => { convoReply = { convoId: convo.id, name: who.name, text: label }; convoShowReply(); const inp = document.getElementById('convo-input'); if (inp) inp.focus(); };
+            const showIt = () => { convoReply = { convoId: convo.id, name: who.name, text: label, src }; convoShowReply(); const inp = document.getElementById('convo-input'); if (inp) inp.focus(); };
             setTimeout(showIt, 60); setTimeout(showIt, 350);
           }
         }
@@ -7081,7 +7081,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (m.voice) return 'Voice message';
           if ((m.attachments || []).some(a => a.type && a.type.indexOf('image/') === 0)) return 'Photo';
           if ((m.attachments || []).some(a => a.type && a.type.indexOf('video/') === 0)) return 'Video';
-          return 'Attachment';
+          const file = convoFileOf(m); if (file) return file.name + ', ' + file.kind;
+          return convoReplyLabel(m);
         }
         function convoPinnedBarHTML(){
           const meta = convoMeta[activeConvoId];
@@ -13166,7 +13167,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (!bar) return;
           if (!meetingChatReply) { bar.style.display = 'none'; bar.innerHTML = ''; meetingChatPlacePage(); return; }
           bar.style.display = 'flex';
-          bar.innerHTML = `<div class="cv-quote bar"><b>${escapeHtml(convoQuoteName(convoReply.name, true))}</b><span>${previewWithIconHTML(convoReply.text)}</span><button type="button" onclick="convoClearReply()" aria-label="Cancel reply"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+          bar.innerHTML = `<div class="cv-quote bar"><b>${escapeHtml(meetingChatReply.name)}</b><span>${previewWithIconHTML(meetingChatReply.text)}</span><button type="button" onclick="meetingChatSetReply(-1)" aria-label="Cancel reply"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
           meetingChatPlacePage();
         }
         function meetingChatSetReply(i){
@@ -13279,7 +13280,30 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (n === 'You') return mine ? 'You' : (meta.icon === 'users' ? 'You' : (meta.name || n));   // older messages saved "You" from the sender's side
           return me && n === me ? 'You' : n;
         }
-        // The line a reply quotes: the words, or what was sent (a live document shows its name)
+        // What kind of file it is, in words, and its name as it is now
+        const CONVO_KINDS = { doc: 'Document', sheet: 'Spreadsheet', slides: 'Slides', assignment: 'Assignment', quiz: 'Quiz', exam: 'Exam', practice: 'Practice' };
+        function convoFileKind(f){
+          if (CONVO_KINDS[f.kind] && /^stitch\/(livefile|work)$/.test(f.type || '')) return CONVO_KINDS[f.kind];
+          const ext = String(convoDocExt(f.name || '') || '').toLowerCase(), t = String(f.type || '');
+          if (ext === 'pdf' || /pdf/.test(t)) return 'PDF';
+          if (/^(docx?|odt|rtf)$/.test(ext)) return 'Word document';
+          if (/^(xlsx?|xlsm|ods)$/.test(ext)) return 'Excel spreadsheet';
+          if (/^(pptx?|odp)$/.test(ext)) return 'PowerPoint slides';
+          if (ext === 'csv') return 'CSV spreadsheet';
+          if (ext === 'txt' || ext === 'md') return 'Text file';
+          if (/^(zip|rar|7z)$/.test(ext)) return 'ZIP file';
+          if (/^audio\//.test(t) || /^(mp3|m4a|wav|ogg|aac)$/.test(ext)) return 'Audio';
+          return ext && ext.length < 6 ? ext.toUpperCase() + ' file' : 'File';
+        }
+        // The file a message carries when it has no words of its own (photos, videos and voice notes are not files here)
+        function convoFileOf(m){
+          if (!m || m.voice || meetingChatParse(m.text).body) return null;
+          const all = (m.attachments || []).filter(Boolean), f = all[0];
+          if (!f || /^(image|video)\//.test(f.type || '') || (/^stitch\//.test(f.type || '') && !/^stitch\/(livefile|work)$/.test(f.type))) return null;
+          const name = (f.type === 'stitch/livefile' && window.LW && LW.nameNow && LW.nameNow(f.fileId)) || f.name || (/^stitch\//.test(f.type || '') ? 'Untitled' : 'File');
+          return { name, kind: convoFileKind(f) + (all.length > 1 ? ', and ' + (all.length - 1) + ' more' : ''), id: f.type === 'stitch/livefile' ? String(f.fileId || '') : '' };
+        }
+        // The line a reply quotes: the words, or what was sent (a file shows its name)
         function convoReplyLabel(m){
           const body = meetingChatParse(m.text).body; if (body) return body;
           if (m.voice) return '\ud83c\udfa4 Voice message' + (m.voice.duration ? ' (' + formatCallTime(m.voice.duration) + ')' : '');
@@ -13287,36 +13311,52 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (t('image/')) return '\ud83d\udcf7 Photo';
           if (t('video/')) return '\ud83d\udcf9 Video';
           const f = a[0]; if (!f) return 'Attachment';
-          if (f.type === 'stitch/livefile') return '\ud83d\udcc4 ' + ((window.LW && LW.nameNow && LW.nameNow(f.fileId)) || f.name || 'Document');
-          if (f.type === 'stitch/work') return '\ud83d\udcc4 ' + (f.name || 'Document');
+          const file = convoFileOf(m); if (file) return (/^stitch\//.test(f.type || '') ? '\ud83d\udcc4 ' : '\ud83d\udcce ') + file.name;
           if (f.type === 'stitch/post') return 'Post';
           if (f.type === 'stitch/challenge') return 'Challenge';
-          if (/^stitch\//.test(f.type || '')) return 'Attachment';
-          return f.name ? '\ud83d\udcce ' + f.name : 'Attachment';
+          if (f.type === 'stitch/glimpse') return 'Glimpse';
+          return 'Attachment';
         }
-        // Tapping the quote: a live document opens, anything else shows the message it came from
+        // Long ones end in dots
+        function convoShortLabel(t){ t = String(t || ''); const c = Array.from(t); return c.length > 80 ? c.slice(0, 79).join('').trim() + '\u2026' : t; }
+        // The message a reply is quoting
+        function convoQuoteFind(id, msg){
+          const list = conversationMessages[id] || [], i = list.indexOf(msg); if (i < 1) return null;
+          const p = meetingChatParse(msg.text), mems = (convoMeta[id] || {}).members || [], group = (convoMeta[id] || {}).icon === 'users';
+          const says = m => { const l = convoReplyLabel(m); return l === p.rquote || convoShortLabel(l) === p.rquote || l.slice(0, 80) === p.rquote || (p.rquote === 'Attachment' && !meetingChatParse(m.text).body && (m.attachments || []).length > 0); };
+          const by = m => m.from === 'me' ? (avMe() || 'You') : group ? ((mems.find(x => x.otherUserId === m.fromUser) || {}).name || '') : ((convoMeta[id] || {}).name || '');
+          const before = list.slice(0, i).filter(m => m.from !== 'system'), isFile = m => (m.attachments || []).some(f => f && f.type === 'stitch/livefile');
+          let hits = before.filter(says);
+          if (!hits.length && p.rquote.indexOf('\ud83d\udcc4') === 0) hits = before.filter(m => isFile(m) && (m.attachments || []).some(f => '\ud83d\udcc4 ' + (f.name || '') === p.rquote));
+          if (!hits.length && p.rquote.indexOf('\ud83d\udcc4') === 0) hits = before.filter(isFile);   // it was renamed since: the last document shared before the reply
+          return hits.filter(x => by(x) === p.rname).pop() || hits.pop() || null;
+        }
+        // Tapping the quote goes to the message it came from and lights it up. It never opens the file.
         function convoQuoteTap(ev, el){
           if ((typeof msgSel !== 'undefined' && msgSel) || Date.now() - lastMsgLongPressAt < 800) return;
           const row = el.closest('[data-cv-key]'); if (!row) return; ev.stopPropagation();
           const key = row.dataset.cvKey, at = key.lastIndexOf('|'), id = key.slice(0, at), time = Number(key.slice(at + 1));
-          const list = conversationMessages[id] || [], i = list.findIndex(x => (x.time || 0) === time); if (i < 1) return;
-          const p = meetingChatParse(list[i].text), mems = (convoMeta[id] || {}).members || [], group = (convoMeta[id] || {}).icon === 'users';
-          const says = m => { const l = convoReplyLabel(m).slice(0, 80); return l === p.rquote || (p.rquote === 'Attachment' && !meetingChatParse(m.text).body && (m.attachments || []).length > 0); };
-          const by = m => m.from === 'me' ? (avMe() || 'You') : group ? ((mems.find(x => x.otherUserId === m.fromUser) || {}).name || '') : ((convoMeta[id] || {}).name || '');
-          const before = list.slice(0, i).filter(m => m.from !== 'system'), isFile = m => (m.attachments || []).some(f => f && f.type === 'stitch/livefile');
-          let hits = before.filter(says);
-          if (!hits.length && p.rquote.indexOf('\ud83d\udcc4') === 0) hits = before.filter(m => isFile(m) && (m.attachments || []).some(f => '\ud83d\udcc4 ' + (f.name || '') === p.rquote)) ;
-          if (!hits.length && p.rquote.indexOf('\ud83d\udcc4') === 0) hits = before.filter(isFile);   // it was renamed since: the last document shared before the reply
-          const m = hits.filter(x => by(x) === p.rname).pop() || hits.pop(); if (!m) return;
-          const live = (m.attachments || []).find(f => f && f.type === 'stitch/livefile' && f.fileId);
-          if (live && window.LW) { LW.openFile(live.fileId); return; }
-          convoJumpToMessage(m.time);
+          const m = convoQuoteFind(id, (conversationMessages[id] || []).find(x => (x.time || 0) === time));
+          if (m) convoJumpToMessage(m.time);
+        }
+        // What stands under the name in a quote. A file: its name (long ones end in dots), then what kind of file it is
+        function convoQuoteWhatHTML(quote, src){
+          const isFile = /^(?:\ud83d\udcc4|\ud83d\udcce)/.test(quote) || quote === 'Attachment';
+          if (!isFile) return `<span>${previewWithIconHTML(quote)}</span>`;
+          let f = src && convoFileOf(src);
+          if (!f) {
+            const name = quote.replace(/^(?:\ud83d\udcc4|\ud83d\udcce)\s*/, '');
+            if (quote === 'Attachment') return `<span>${src ? previewWithIconHTML(convoReplyLabel(src) === 'Attachment' ? 'File' : convoReplyLabel(src)) : 'File'}</span>`;
+            f = { name, kind: quote.indexOf('\ud83d\udcc4') === 0 ? 'Document' : convoFileKind({ name }), id: '' };
+          }
+          return `<span class="cv-qf"><i${f.id ? ` data-lwname="${escapeHtml(f.id)}"` : ''}>${escapeHtml(f.name)}</i><small>${escapeHtml(f.kind)}</small></span>`;
         }
         // The message being answered, shown on top of the answer
-        function convoQuoteHTML(text, mine){
+        function convoQuoteHTML(text, mine, msg){
           const p = meetingChatParse(text);
           if (!p.rname) return '';
-          return `<div class="cv-quote${mine ? ' mine' : ''}" role="button" onclick="convoQuoteTap(event,this)" style="cursor:pointer"><b>${escapeHtml(convoQuoteName(p.rname, mine))}</b><span>${previewWithIconHTML(p.rquote)}</span></div>`;
+          const src = msg && /^(?:\ud83d\udcc4|\ud83d\udcce|Attachment$)/.test(p.rquote) ? convoQuoteFind(activeConvoId, msg) : null;
+          return `<div class="cv-quote${mine ? ' mine' : ''}" role="button" onclick="convoQuoteTap(event,this)" style="cursor:pointer"><b>${escapeHtml(convoQuoteName(p.rname, mine))}</b>${convoQuoteWhatHTML(p.rquote, src)}</div>`;
         }
         // One to three emojis and nothing else: shown big, without a bubble. Returns how many (0 = an ordinary message).
         function convoBigEmoji(m){
@@ -13334,9 +13374,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const gone = now - convoPopSeen[k];
           return gone < 420 ? `animation:emjPop .42s cubic-bezier(.3,1.5,.5,1) both;animation-delay:-${gone}ms;` : '';
         }
-        function convoTextHTML(text, mine){
+        function convoTextHTML(text, mine, msg){
           const p = meetingChatParse(text);
-          const q = convoQuoteHTML(text, mine);
+          const q = convoQuoteHTML(text, mine, msg);
           return q + convoMentionize(linkifyChatText(p.body), mine);
         }
         function convoShowReply(){
@@ -13344,7 +13384,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (!bar) return;
           if (!convoReply || convoReply.convoId !== activeConvoId) { convoReply = null; bar.style.display = 'none'; bar.innerHTML = ''; return; }
           bar.style.display = 'flex';
-          bar.innerHTML = `<div style="min-width:0;flex:1;padding-left:4px;"><div style="font-size:12.5px;font-weight:700;color:#1e90ff;" class="truncate">${escapeHtml(convoReply.name)}</div><div style="font-size:13px;color:#6b7280;" class="truncate">${previewWithIconHTML(convoReply.text)}</div></div><button type="button" onclick="convoClearReply()" aria-label="Cancel reply" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#6b7280;flex-shrink:0;font-size:18px;line-height:1;">&times;</button>`;
+          bar.innerHTML = `<div style="min-width:0;flex:1;padding-left:4px;"><div style="font-size:12.5px;font-weight:700;color:#1e90ff;" class="truncate">${escapeHtml(convoReply.name)}</div><div style="font-size:13px;color:#6b7280;" class="${convoReply.src && convoFileOf(convoReply.src) ? '' : 'truncate'}">${convoQuoteWhatHTML(convoReply.text, convoReply.src)}</div></div><button type="button" onclick="convoClearReply()" aria-label="Cancel reply" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#6b7280;flex-shrink:0;font-size:18px;line-height:1;">&times;</button>`;
         }
         function convoClearReply(){ convoReply = null; convoShowReply(); }
         function convoSetReply(key){
@@ -13358,7 +13398,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const label = body || convoReplyLabel(m);
           const meta = convoMeta[convoId] || {};
           const mem = meta.icon === 'users' && m.fromUser ? (meta.members || []).find(x => x.otherUserId === m.fromUser) : null;
-          convoReply = { convoId, name: (m.from === 'me' || (isCallEntry && m.callDir === 'out')) ? (avMe() || 'You') : ((mem && mem.name) || meta.name || 'Them'), text: label.slice(0, 80) };
+          convoReply = { convoId, name: (m.from === 'me' || (isCallEntry && m.callDir === 'out')) ? (avMe() || 'You') : ((mem && mem.name) || meta.name || 'Them'), text: convoShortLabel(label), src: m };
           convoShowReply();
           // While a voice note is being recorded the keyboard stays down: the quote joins the recording
           const inp = document.getElementById('convo-input'); if (inp && !convoRecording) inp.focus();

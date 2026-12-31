@@ -802,3 +802,21 @@ html body .cmp-row>:first-child{width:40px!important;height:40px!important;flex:
 @media (hover:hover){#msg-select-dialog .msg-del button:hover{background:rgba(30,144,255,.08)}}
 html body.dark-mode #msg-select-dialog .msg-del{background:#232326;box-shadow:none}html body.dark-mode #msg-select-dialog .msg-del-t{color:#fff}html body.dark-mode #msg-select-dialog .msg-del button{color:#fff}html body.dark-mode #msg-select-dialog .msg-del button:active{background:rgba(255,255,255,.12)}
 .cv-gone{display:inline-flex;align-items:center;gap:7px;font-style:italic;opacity:.78}.cv-gone svg{flex:none}
+
+/* A quoted file: its name on one line with dots at the end when it is long, and what kind of file it is under it */
+.cv-quote>.cv-qf,.cv-qf{display:block;min-width:0;-webkit-line-clamp:none}
+.cv-qf i{display:block;font-style:normal;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-qf small{display:block;font-size:11.5px;line-height:1.35;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-quote .cv-qf i{max-width:min(260px,52vw)}
+
+/* Requests: round buttons, a cross to cancel or decline and a tick to accept */
+.rq-yn{display:flex;gap:12px;flex:none;align-self:center}
+html:not(#_):not(#__):not(#___) body .rq-c{width:44px!important;height:44px!important;min-width:44px;flex:none;padding:0!important;border-radius:50%!important;border:1.5px solid #6b7280!important;background:transparent!important;color:#4b5563!important;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:none!important}
+html:not(#_):not(#__):not(#___) body .rq-c.y{border-color:#1e90ff!important;color:#1e90ff!important}
+html:not(#_):not(#__):not(#___) body .rq-c:active{background:rgba(107,114,128,.16)!important}
+html:not(#_):not(#__):not(#___) body .rq-c.y:active{background:rgba(30,144,255,.16)!important}
+@media (hover:hover){html:not(#_):not(#__):not(#___) body .rq-c:hover{background:rgba(107,114,128,.1)!important}html:not(#_):not(#__):not(#___) body .rq-c.y:hover{background:rgba(30,144,255,.1)!important}}
+html:not(#_):not(#__):not(#___) body.dark-mode .rq-c:not(.y){border-color:#8b9099!important;color:#d5d8dd!important}
+
+/* Chat header on phones: room between the back arrow and the picture, like WhatsApp */
+@media (max-width:1099px){.cv-wa-head{--cvm:-20px}}
