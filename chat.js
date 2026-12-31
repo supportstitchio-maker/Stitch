@@ -3162,6 +3162,40 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           }
         }
 
+        // ---- Every live file made in a chat has its card in the chat ----
+        // The person who makes a file posts its card. If that message never arrived (bad network) or was taken out while the file is
+        // still there, the card is drawn from the file itself, at the time it was made. It is not a message: nothing is sent.
+        const convoHistoryReady = {};
+        const convoFileIn = (m, id) => !!m && ((m.attachments || []).some(a => a && a.type === 'stitch/livefile' && a.fileId === id));
+        async function convoFileCards(convoId, rows){
+          try {
+            if (!convoHistoryReady[convoId] || !convoMeta[convoId] || convoMeta[convoId].self || !window.LW || !LW.listFiles) return;
+            const all = rows || await LW.listFiles(convoId), myId = await getCurrentUserId();
+            if (!all || !all.length || !myId) return;
+            const files = all.filter(f => f && f.id && f.convo_id === convoId && !f.restrict_to), msgs = conversationMessages[convoId] || (conversationMessages[convoId] = []);
+            const sent = f => msgs.some(m => m && !m.ghost && (convoFileIn(m, f.id) || m.localId === 'lf_' + f.id));   // 'lf_': its card, or the line left where its card was deleted
+            const off = f => deletedForMeMessageIds.has('lg_' + f.id) || deletedForMeMessageIds.has('lf_' + f.id) || isBlockedWith(f.created_by);
+            const want = files.filter(f => !sent(f) && !off(f));
+            const keep = {}; want.forEach(f => { keep['lg_' + f.id] = 1; });
+            let changed = false;
+            for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i] && msgs[i].ghost && !keep[msgs[i].localId]) { msgs.splice(i, 1); changed = true; }
+            want.forEach(f => {
+              const at = Date.parse(f.created_at) || 0, age = Date.now() - at;
+              if (!at || msgs.some(m => m && m.localId === 'lg_' + f.id)) return;
+              if (age < 15000) { setTimeout(() => convoFileCards(convoId), 16000 - Math.max(0, age)); return; }   // the real card is probably on its way
+              const mine = String(f.created_by) === String(myId);
+              msgs.push({ from: mine ? 'me' : 'them', fromUser: mine ? undefined : f.created_by, text: '', attachments: [{ type: 'stitch/livefile', name: String(f.title || '').slice(0, 120), fileId: f.id, kind: f.kind }], time: at, read: true, localId: 'lg_' + f.id, ghost: true });
+              changed = true;
+            });
+            if (!changed) return;
+            msgs.sort((a, b) => (a.time || 0) - (b.time || 0));
+            const log = activeConvoId === convoId && document.getElementById('convo-log'), low = log && log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+            convoRerenderKeepScroll(convoId);
+            if (low) log.scrollTop = log.scrollHeight;
+            queueSaveUserState();
+          } catch (e) { console.warn('file cards', e); }
+        }
+
         async function loadConversationHistory(convoId){
           const sb = getSupabaseClient();
           if (!sb) return;
@@ -3233,7 +3267,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const soloGroup = (() => { const gm = convoMeta[convoId]; return !!(gm && gm.icon === 'users' && Array.isArray(gm.members) && !gm.members.some(x => !x.mine && x.otherUserId)); })();
             if (soloGroup) prevLocalMsgs.forEach(m => { if (m && m.unsent) delete m.unsent; });
             // In a group with only me, my messages live on this device only: keep them all, never mark them "not delivered"
-            const stuck = prevLocalMsgs.filter(m => m && m.from === 'me' && m.localId && m.id == null && !serverLocalIds.has(m.localId));
+            const stuck = prevLocalMsgs.filter(m => m && !m.ghost && m.from === 'me' && m.localId && m.id == null && !serverLocalIds.has(m.localId));
             if (!soloGroup) {
               stuck.forEach(m => { if (!m.unsent && Date.now() - (m.time || 0) > 60000) m.unsent = true; });
               // Try once more in the background -- the server rules may have changed since it failed
@@ -3242,7 +3276,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             // Call entries ("Voice call - Cancelled", "Missed call") live only on this device, so reloading the
             // history from the server must not wipe them
             const callEvents = prevLocalMsgs.filter(m => m && m.from === 'system' && m.id == null && m.text);
-            conversationMessages[convoId] = fresh.concat(stuck, callEvents).sort((a, b) => (a.time || 0) - (b.time || 0));
+            const fileCards = prevLocalMsgs.filter(m => m && m.ghost && !deletedForMeMessageIds.has(m.localId) && !fresh.concat(stuck).some(x => convoFileIn(x, m.attachments[0].fileId)));
+            conversationMessages[convoId] = fresh.concat(stuck, callEvents, fileCards).sort((a, b) => (a.time || 0) - (b.time || 0));
+            convoHistoryReady[convoId] = true; setTimeout(() => convoFileCards(convoId), 0);
             // The chat now holds the server's full history: make sure this conversation's inbox row
             // shows the real last message instead of an older stored preview
             const loadedConvo = (typeof findConvoAndArray === 'function') ? findConvoAndArray(convoId) : null;
@@ -7127,7 +7163,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const mine = msg.from === 'me';
           const rows = [[mine ? 'Sent' : 'Received', fmt(msg.time)]];
           if (msg.edited) rows.push(['Edited', fmt(msg.edited)]);
-          if (mine) rows.push(['Status', msg.unsent ? 'Not delivered' : (msg.read ? 'Seen' : (msg.id != null ? 'Delivered' : 'Sending'))]);
+          if (mine) rows.push(['Status', msg.unsent ? 'Not delivered' : (msg.read ? 'Seen' : (msg.id != null || msg.ghost ? 'Delivered' : 'Sending'))]);
           const sheet = document.createElement('div');
           sheet.id = 'message-action-sheet';
           sheet.innerHTML = `
@@ -7397,7 +7433,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // sent within the last 2 days
         const DELETE_FOR_EVERYONE_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
         function canDeleteMessageForEveryone(msg){
-          if (!msg || msg.from !== 'me' || isMsgGone(msg)) return false;
+          if (!msg || msg.from !== 'me' || msg.ghost || isMsgGone(msg)) return false;
           const sentAt = Number(msg.time);
           if (!sentAt) return true;
           return (Date.now() - sentAt) <= DELETE_FOR_EVERYONE_WINDOW_MS;
@@ -7424,6 +7460,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           else fallback();
         }
 
+        // Someone who deletes a file's card does not get it back from the file itself
+        function hideFileCard(m){ (m.attachments || []).forEach(a => { if (a && a.type === 'stitch/livefile' && a.fileId) deletedForMeMessageIds.add('lg_' + a.fileId); }); }
         function deleteActionMessageForMe(){
           const convoId = messageActionConvoId;
           const time = messageActionTime;
@@ -7434,6 +7472,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (idx === -1) return;
           if (msgs[idx].id != null) deletedForMeMessageIds.add(msgs[idx].id);
           if (msgs[idx].localId) deletedForMeMessageIds.add(msgs[idx].localId);   // a group message is one row per member
+          hideFileCard(msgs[idx]);
           msgs.splice(idx, 1);
           convoRerenderKeepScroll(convoId);
           convoPreviewAfterDelete(convoId, time);
@@ -7452,6 +7491,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           // Only the sender of a message is allowed to delete it for everyone
           if (!canDeleteMessageForEveryone(msgs[idx])) return;
           const m = msgs[idx], was = { ...m };
+          hideFileCard(m);
           const redraw = () => {
             convoRerenderKeepScroll(convoId);
             convoPreviewAfterDelete(convoId, time);
@@ -9295,7 +9335,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         function convoReadTicksHTML(m){
-          if (isMsgGone(m)) return '';
+          if (isMsgGone(m) || m.ghost) return '';
           if (!m.id) return `<span class="flex-shrink-0" style="color:#9ca3af;">${Icon('checkSingle','w-3.5 h-3.5')}</span>`;
           const color = m.read ? '#34b7f1' : '#9ca3af';
           return `<span class="flex-shrink-0" style="color:${color};" title="${m.read ? 'Read' : 'Delivered'}">${Icon('checkDouble','w-3.5 h-3.5')}</span>`;

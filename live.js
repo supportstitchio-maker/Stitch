@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261231c1';
+  var V = '20261231d1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -509,7 +509,9 @@
       var meta = convoMeta[convoId]; if (!meta) return false;
       var att = [{ type: 'stitch/livefile', name: String(file.title || '').slice(0, 120), fileId: file.id, kind: file.kind }];
       var text = note || '';
-      var localId = 'lm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      // The first card of a new file carries the file's own id, so the chat knows whether its card is there or was deleted
+      var firstId = 'lf_' + file.id, isFirst = file.convo_id === convoId && Date.now() - Date.parse(file.created_at || 0) < 120000 && !(conversationMessages[convoId] || []).some(function(m){ return m && m.localId === firstId; });
+      var localId = isFirst ? firstId : 'lm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       var msg = { from: 'me', text: text, attachments: att, time: Date.now(), read: false, localId: localId };
       (conversationMessages[convoId] = conversationMessages[convoId] || []).push(msg);
       try { queueSaveUserState(); } catch (e) {}
@@ -608,6 +610,7 @@
     var render = async function(){
       if (!document.body.contains(slot)) { st.listeners = st.listeners.filter(function(f){ return f !== render; }); return; }
       var rows = await LW.listFiles(convoId);
+      if (typeof convoFileCards === 'function') convoFileCards(convoId, rows);
       var here = st.byFile();
       var pick = null, ppl = [];
       rows.forEach(function(f){ var p = here[f.id] || []; if (p.length > ppl.length) { pick = f; ppl = p; } });
