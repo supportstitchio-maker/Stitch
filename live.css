@@ -458,3 +458,10 @@ body.dark-mode .lw-tp-th{background:#fff}body.dark-mode .lw-tp-i:first-child .lw
 @media (min-width:1100px){.lw-tp{grid-template-columns:repeat(4,1fr)}.tk-slides{grid-template-columns:repeat(3,1fr)}}
 
 .lw-lcard .lw-lx{width:34px;height:40px;margin:0 -8px 0 -4px;padding:0;border:0;background:none;color:#6b7280;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}body.dark-mode .lw-lcard .lw-lx{color:#b5b8bf}
+
+/* Styles on the phone: three on top, two under, each with room for its words and shown in its own style */
+.lw-styg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:6px}
+.lw-sheet .lw-styg .lw-s{width:auto!important;min-width:0;height:46px!important;padding:0 6px!important;grid-column:span 2;white-space:nowrap;font-size:14px;line-height:1.1}
+.lw-sheet .lw-styg .lw-s:nth-child(n+4){grid-column:span 3}
+.lw-sheet .lw-styg :is(.sty-1,.sty-2,.sty-3){font-family:Gendy,sans-serif!important}.lw-sheet .lw-styg .sty-1{font-size:17px}.lw-sheet .lw-styg .sty-2{font-size:15px}.lw-sheet .lw-styg .sty-3{font-size:13.5px}.lw-sheet .lw-styg .sty-q{font-style:italic}
+.lw-sheet .lw-styg .lw-s:not(.on){background:var(--lw-surf)!important}.lw-sheet .lw-styg .lw-s{border-radius:12px!important;corner-shape:squircle}
