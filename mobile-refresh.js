@@ -244,7 +244,14 @@
     var crs = list.filter(function(j){ return j.type === 'Course'; });
     return soon.concat(open, crs).map(jobCard).join('');   // one list, no headings: the ones closing first are at the top
   }
-  onPhone('jobsContent', function(){ if (jobsSub !== 'all' || careerSearchQuery.trim()) return; var c = allExploreCards(); return c.length ? grouped(c) : careerEmptyHTML(); });
+  // All: the ones closing soon stay at the top, then every kind together from A to Z
+  function allTogether(list){
+    var name = function(j){ return String(j.title || '').replace(/^[^A-Za-z0-9\u00C0-\uFFFF]+/, ''); };
+    var soon = list.filter(isSoon).sort(function(a, b){ return daysLeft(a) - daysLeft(b) || name(a).localeCompare(name(b), 'en', { sensitivity: 'base', numeric: true }); });
+    var rest = list.filter(function(j){ return !isSoon(j); }).sort(function(a, b){ return name(a).localeCompare(name(b), 'en', { sensitivity: 'base', numeric: true }); });
+    return soon.concat(rest).map(jobCard).join('');
+  }
+  onPhone('jobsContent', function(){ if (jobsSub !== 'all' || careerSearchQuery.trim()) return; var c = allExploreCards(); return c.length ? allTogether(c) : careerEmptyHTML(); });
   onPhone('careerListOrEmpty', function(old, list){ return list.length ? grouped(list) : undefined; });
   onPhone('renderJobMarket', function(old){
     old();
