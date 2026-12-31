@@ -17101,3 +17101,6 @@ html:not(#z):not(#zz):not(#zy):not(#zx):not(#zw) body.dr #tc-more.cv-act svg cir
 /* ===== Phone headers: the title starts at the same place after the back arrow on every page ===== */
 html:not(#z):not(#zz):not(#zy):not(#zx) body.mr #editProfileModalContent .ep-mhdr .font-display{ margin-left:-3.3px !important; }
 html:not(#z):not(#zz):not(#zy):not(#zx) body.mr #overlay .mg-cphead .mg-cpttl{ position:relative; left:-2px; }
+
+/* Quiz header on a phone: the divider meant to sit before the bell ran through the eye (there is no bell here) */
+html:not(#z):not(#zz):not(#zy):not(#zx) body.mr .ws-hdr-r > .ar-hdr-timer:has(.tq-pill):last-child{ background:none !important; padding-right:0 !important; }

@@ -1058,21 +1058,18 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           const value = typeof selected === 'string' ? selected : '';
           const work = typeof examWorkings[index] === 'string' ? examWorkings[index] : '';
           const border = value ? NAVY : '#e5e7eb';
-          const note = `<div class="text-xs text-gray-400 mt-2">${Icon('bolt','w-3.5 h-3.5 inline-block mr-1 -mt-0.5')} Marked automatically when you submit.</div>`;
           if (kind === 'calc' || kind === 'fill') {
             return `
               <label class="text-xs font-bold uppercase tracking-wide text-gray-400" for="exam-fill-${index}">${kind === 'calc' ? 'Fill in your answer' : 'Fill in the blank'}</label>
-              <input id="exam-fill-${index}" type="text" inputmode="${kind === 'calc' ? 'decimal' : 'text'}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setExamWrittenAnswer(${index}, this.value)" value="${escapeHtml(value)}" placeholder="${kind === 'calc' ? 'e.g. 42.5' : 'Type the missing word or value'}" class="w-full border rounded-2xl px-4 py-3 text-base mt-1 mb-3" style="border-color:${border};outline:none;">
+              <input id="exam-fill-${index}" type="text" inputmode="${kind === 'calc' ? 'decimal' : 'text'}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="setExamWrittenAnswer(${index}, this.value)" value="${escapeHtml(value)}" placeholder="${kind === 'calc' ? 'e.g. 42.5' : 'Type the missing word'}" class="w-full border rounded-2xl px-4 py-3 text-base mt-1 mb-3" style="border-color:${border};outline:none;">
               ${kind === 'calc' ? `<label class="text-xs font-bold uppercase tracking-wide text-gray-400" for="exam-work-${index}">Show your working (optional)</label>
-              <textarea id="exam-work-${index}" oninput="setExamWorking(${index}, this.value)" placeholder="Write the steps or formula you used..." class="w-full border rounded-2xl px-4 py-3 text-base resize-none mt-1" style="border-color:#e5e7eb;outline:none;" rows="3">${escapeHtml(work)}</textarea>` : ''}
-              ${note}`;
+              <textarea id="exam-work-${index}" oninput="setExamWorking(${index}, this.value)" placeholder="Write the steps or formula you used..." class="w-full border rounded-2xl px-4 py-3 text-base resize-none mt-1" style="border-color:#e5e7eb;outline:none;" rows="3">${escapeHtml(work)}</textarea>` : ''}`;
           }
           const ph = kind === 'logic' ? 'Give your answer and explain your reasoning step by step...'
             : kind === 'explain' ? 'Answer in your own words...'
             : 'Type your definition or answer...';
           return `
-            <textarea oninput="setExamWrittenAnswer(${index}, this.value)" placeholder="${ph}" class="w-full border rounded-2xl px-4 py-3 text-base resize-none" style="border-color:${border};outline:none;" rows="${kind === 'define' ? 3 : 5}">${escapeHtml(value)}</textarea>
-            ${note}`;
+            <textarea oninput="setExamWrittenAnswer(${index}, this.value)" placeholder="${ph}" class="w-full border rounded-2xl px-4 py-3 text-base resize-none" style="border-color:${border};outline:none;" rows="${kind === 'define' ? 3 : 5}">${escapeHtml(value)}</textarea>`;
         }
 
 
@@ -2012,7 +2009,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
                   <div class="ar-bar mb-4"><i style="width:${Math.round((examQIndex + 1) / total * 100)}%;background:linear-gradient(#1e90ff,#1e90ff)"></i></div>
                   <div class="text-lg font-semibold leading-snug mb-5 cq-q">${escapeHtml(q.text)}</div>
                   ${opts}
-                  <div class="text-xs mt-1" style="color:#b91c1c;font-weight:600;">${Icon('alertTriangle','w-3.5 h-3.5 inline-block mr-1 -mt-0.5')}Stay on this tab. Leaving ends the ${isChallenge ? 'challenge' : 'test'} and locks in your score.</div>
+                  <div class="text-xs mt-3" style="color:#b91c1c;font-weight:600;">${Icon('alertTriangle','w-3.5 h-3.5 inline-block mr-1 -mt-0.5')}Stay on this tab. Leaving ends the ${isChallenge ? 'challenge' : 'test'} and locks in your score.</div>
                   <div class="ar-cardnav">
                     <button onclick="examGoBack()" class="ar-btn ${examQIndex === 0 ? 'opacity-40 pointer-events-none' : ''}">Back</button>
                     <button onclick="examGoNext(false)" class="ar-btn p">${examQIndex === total - 1 ? 'Submit' : 'Next'}</button>
