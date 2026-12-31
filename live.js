@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261231g1';
+  var V = '20261231h1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -425,6 +425,27 @@
     return rows;
   };
 
+  // Did I make this file, here in this chat? (from the chat's own file list; a new card carries the answer itself)
+  LW.mineIn = function(fileId, convoId){ var h = listCache[convoId], f = h && h.rows.filter(function(x){ return x.id === fileId; })[0]; return !!(f && f.convo_id === convoId && f.created_by === myId()); };
+  // Deletes a file for everyone (its maker deleted its card)
+  LW.trashFile = async function(fileId, convoId){
+    var r = await sb().from('live_files').update({ trashed: true }).eq('id', fileId).select('id');
+    if (r.error || !(r.data || []).length) return false;
+    if (listCache[convoId]) listCache[convoId].rows = listCache[convoId].rows.filter(function(x){ return x.id !== fileId; });
+    var st = convoPresence[convoId]; if (st) st.listeners.forEach(function(fn){ try { fn(); } catch (e) {} });
+    return true;
+  };
+  // The live card on top of a chat can be closed. It stays away until somebody starts working in that file again later.
+  var HIDE_KEY = 'lw-card-hide', hideMem = null;
+  function hides(){ if (!hideMem) { try { hideMem = JSON.parse(localStorage.getItem(HIDE_KEY) || '{}') || {}; } catch (e) { hideMem = {}; } } return hideMem; }
+  function setHide(id, v){ var h = hides(); if (v) h[id] = v; else delete h[id]; var k = Object.keys(h); if (k.length > 60) k.sort(function(a, b){ return h[a].t - h[b].t; }).slice(0, 20).forEach(function(x){ delete h[x]; }); try { localStorage.setItem(HIDE_KEY, JSON.stringify(h)); } catch (e) {} }
+  function closedCard(id, live){
+    var h = hides()[id]; if (!h) return false;
+    if (!live) { if (!h.idle) setHide(id, { t: h.t, idle: 1 }); return true; }
+    if (h.idle && Date.now() - h.t > 10 * 60000) { setHide(id, null); return false; }
+    return true;
+  }
+
   function ftIcon(kind, size){ return '<span class="lw-ft">' + I('file', size || 24) + '<em>' + (KIND[kind] ? KIND[kind].ext : 'DOC') + '</em></span>'; }
   LW.ftIcon = ftIcon;
   function editedLine(f){
@@ -614,13 +635,16 @@
       var here = st.byFile();
       var pick = null, ppl = [];
       rows.forEach(function(f){ var p = here[f.id] || []; if (p.length > ppl.length) { pick = f; ppl = p; } });
-      if (!pick) { var r = rows.find(function(f){ return f.updated_by && f.updated_by !== myId() && Date.now() - Date.parse(f.updated_at) < 20 * 60000; }); if (r) pick = r; }
-      if (!pick || slot.dataset.hide === pick.id) { slot.innerHTML = ''; return; }
+      if (!pick) { var r = rows.find(function(f){ return f.updated_by && f.updated_by !== myId() && Date.now() - Date.parse(f.updated_at) < 3 * 60000; }); if (r) pick = r; }
+      rows.forEach(function(f){ if (hides()[f.id]) closedCard(f.id, !!(here[f.id] || []).length); });
+      clearTimeout(slot._t); if (pick && !ppl.length) slot._t = setTimeout(render, 60000);   // nobody is in it any more: it goes by itself after three minutes
+      if (!pick || closedCard(pick.id, !!ppl.length)) { slot.innerHTML = ''; return; }
       var names = ppl.map(function(p){ return p.name.split(' ')[0]; });
       var line = names.length ? (names.length === 1 ? names[0] + ' is editing now' : names.length === 2 ? names[0] + ' and ' + names[1] + ' are editing now' : names[0] + ', ' + names[1] + ' and ' + (names.length - 2) + ' more are editing now') : editedLine(pick);
       slot.innerHTML = '<div class="lw-lcard" data-open="' + pick.id + '">' + ftIcon(pick.kind, 24) + '<div style="flex:1;min-width:0"><b>' + esc(pick.title) + '</b><small>' + esc(line) + '</small>' +
-        '</div><button class="lw-join" type="button">' + (ppl.length ? 'Join' : 'Open') + '</button></div>';
+        '</div><button class="lw-join" type="button">' + (ppl.length ? 'Join' : 'Open') + '</button><button class="lw-lx" type="button" title="Close" aria-label="Close this card">' + I('x', 18) + '</button></div>';
       slot.querySelector('[data-open]').onclick = function(){ LW.openFile(pick.id); };
+      slot.querySelector('.lw-lx').onclick = function(e){ e.stopPropagation(); setHide(pick.id, { t: Date.now(), idle: ppl.length ? 0 : 1 }); slot.innerHTML = ''; };
     };
     st.listeners.push(render);
     render();

@@ -7447,7 +7447,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // sent within the last 2 days
         const DELETE_FOR_EVERYONE_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
         function canDeleteMessageForEveryone(msg){
-          if (!msg || msg.from !== 'me' || msg.ghost || isMsgGone(msg)) return false;
+          if (!msg || msg.from !== 'me' || isMsgGone(msg)) return false;
+          if (msg.ghost) return true;   // a file I made: deleting its card for everyone deletes the file
           const sentAt = Number(msg.time);
           if (!sentAt) return true;
           return (Date.now() - sentAt) <= DELETE_FOR_EVERYONE_WINDOW_MS;
@@ -7504,7 +7505,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (idx === -1) return;
           // Only the sender of a message is allowed to delete it for everyone
           if (!canDeleteMessageForEveryone(msgs[idx])) return;
-          const m = msgs[idx], was = { ...m };
+          const m = msgs[idx], was = { ...m }, own = convoOwnFiles(convoId, [m]);
+          const dropFiles = () => Promise.all(own.map(f => LW.trashFile(f.id, convoId).catch(() => false))).then(r => { if (r.some(x => !x)) pushInAppNotification('The file is still there', 'Open it, tap the three dots and choose Delete.'); });
           hideFileCard(m);
           const redraw = () => {
             convoRerenderKeepScroll(convoId);
@@ -7513,11 +7515,13 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             queueSaveUserState();
           };
           const takeOut = () => { const at = msgs.indexOf(m); if (at !== -1) msgs.splice(at, 1); redraw(); };
+          if (m.ghost) { takeOut(); dropFiles(); return; }
           // Never reached anyone: nothing to leave a mark for
           if (m.unsent) { takeOut(); return; }
           msgMakeGone(m);
           redraw();
           msgGoneRemote(convoId, was).then(res => {
+            if (res !== 'failed' && own.length) dropFiles();
             if (res === 'gone') return;
             if (res === 'removed') { takeOut(); return; }
             Object.assign(m, was);
@@ -7744,10 +7748,16 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           closeMessageActionSheet();
           if (convoId && msg) msgAskDelete(convoId, [msg], everyone);
         }
+        // The live files I made in this chat whose cards are in these messages: they go when their card is deleted for everyone
+        function convoOwnFiles(convoId, list){
+          const ids = [];
+          list.forEach(m => { if (m && m.from === 'me') (m.attachments || []).forEach(a => { if (a && a.type === 'stitch/livefile' && a.fileId && (m.ghost || m.localId === 'lf_' + a.fileId || (window.LW && LW.mineIn && LW.mineIn(a.fileId, convoId)))) ids.push({ id: a.fileId, kind: a.kind }); }); });
+          return ids;
+        }
         function msgAskDelete(convoId, sel, canAll){
           const everyone = canAll === undefined ? sel.every(m => canDeleteMessageForEveryone(m)) : canAll;
           const only = convoId === 'stittch-tutor';   // nobody else is in the chat with Festus
-          const n = sel.length;
+          const n = sel.length, own = everyone && !only ? convoOwnFiles(convoId, sel) : [];
           closeMsgSelDialog();
           msgDelTarget = { convoId, times: sel.map(m => m.time) };
           const d = document.createElement('div');
@@ -7755,7 +7765,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           d.innerHTML = `
             <div class="msg-sel-scrim" onclick="closeMsgSelDialog()"></div>
             <div class="msg-del" role="dialog" aria-modal="true" aria-labelledby="msg-del-t">
-              <div class="msg-del-t" id="msg-del-t">${n === 1 ? 'Delete message?' : `Delete ${n} messages?`}</div>
+              <div class="msg-del-t" id="msg-del-t">${n === 1 ? 'Delete message?' : `Delete ${n} messages?`}${own.length ? `<small>Delete for everyone also deletes the ${own.length > 1 ? 'files' : ({ sheet: 'spreadsheet', slides: 'slides' }[own[0].kind] || 'document')}.</small>` : ''}</div>
               ${everyone && !only ? `<button type="button" onclick="msgSelDelete(true)">Delete for everyone</button>` : ''}
               <button type="button" onclick="msgSelDelete(false)">${only ? 'Delete' : 'Delete for me'}</button>
               <button type="button" onclick="closeMsgSelDialog()">Cancel</button>

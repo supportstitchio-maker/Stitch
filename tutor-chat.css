@@ -825,3 +825,5 @@ html:not(#_):not(#__):not(#___) body.dark-mode .rq-c:not(.y){border-color:#8b909
 .cv-tags{position:absolute;margin:0;box-sizing:border-box;border:0;background:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;pointer-events:none;-webkit-user-select:none;user-select:none;z-index:1}
 .cv-tags .cv-mention,body.dark-mode .cv-tags .cv-mention{font-weight:inherit!important;font-family:inherit;letter-spacing:inherit}
 #convo-input.cv-tagging{color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:var(--cv-ink,#111827)!important}
+
+#msg-select-dialog .msg-del-t small{display:block;font-size:13.5px;line-height:1.45;margin:6px 14px 0 0;opacity:.85}
