@@ -1305,7 +1305,11 @@
           if (typeof refreshStoryStrip === 'function') refreshStoryStrip();
           blockedAccounts = Array.isArray(d.blockedAccounts) ? d.blockedAccounts : [];
           quizFriends = Array.isArray(d.quizFriends) ? d.quizFriends : [];
-          if (typeof feedPosts !== 'undefined') feedPosts = Array.isArray(d.feedPosts) ? d.feedPosts : [];
+          if (typeof feedPosts !== 'undefined') {
+            feedPosts = Array.isArray(d.feedPosts) ? d.feedPosts : [];
+            // The saved copy carries the like, comment and view numbers of the last visit: put the live ones back, then ask again
+            if (typeof keepLivePostCounts === 'function') keepLivePostCounts();
+          }
           if (typeof reportedPosts !== 'undefined') reportedPosts = new Set(Array.isArray(d.reportedPosts) ? d.reportedPosts : []);
           if (typeof deletedPostIds !== 'undefined') deletedPostIds = new Set(Array.isArray(d.deletedPostIds) ? d.deletedPostIds : []);
           if (typeof notifData !== 'undefined') {
@@ -5733,12 +5737,15 @@ html body.dark-mode #install-card{background:#1c1c1e;border-color:#343437;box-sh
   window.stitchCopied = function(el, done){
     if (!el) { if (done) done(); return; }
     if (el.__copiedT) clearTimeout(el.__copiedT);
-    else { el.__copiedHtml = el.innerHTML; el.style.minWidth = el.offsetWidth + 'px'; }
-    el.textContent = 'Copied';
+    else { el.__copiedHtml = el.innerHTML; el.style.minWidth = el.offsetWidth + 'px'; if (el.tagName !== 'SPAN') el.style.minHeight = el.offsetHeight + 'px'; }
+    // A plain green tick with a green "Copied" under it, no shape around them. A menu row already ticks its own icon, so there only the word changes; a short button gets a smaller tick so both still fit
+    var word = !!el.closest('[id^="post-menu-dropdown-"]') || el.tagName === 'SPAN' && !el.querySelector('svg') && el.offsetHeight < 30, low = el.offsetHeight < 42 && getComputedStyle(el).flexDirection.indexOf('column') < 0;
+    var tx = Array.prototype.slice.call(el.querySelectorAll('*')).filter(function(x){ return !x.closest('svg') && !x.children.length && x.textContent.trim(); }).pop() || el, f = getComputedStyle(tx), font = 'font-family:' + f.fontFamily.replace(/"/g, "'") + ';font-size:' + f.fontSize + ';font-weight:' + f.fontWeight;
+    el.innerHTML = word ? 'Copied' : '<span class="bc-in' + (low ? ' low' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.500L19 7.500"/></svg><span style="' + font + '">Copied</span></span>';
     el.classList.add('btn-copied');
     buzz(12);
     el.__copiedT = setTimeout(function(){
-      el.innerHTML = el.__copiedHtml; el.style.minWidth = ''; el.classList.remove('btn-copied'); el.__copiedT = null;
+      el.innerHTML = el.__copiedHtml; el.style.minWidth = ''; el.style.minHeight = ''; el.classList.remove('btn-copied'); el.__copiedT = null;
     }, 1400);
     if (done) setTimeout(done, 700);
   };

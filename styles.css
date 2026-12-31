@@ -12087,20 +12087,21 @@ body.dark-mode #study-fab-menu > button:active{ background:rgba(255,255,255,.08)
 .btn-busy::before{ content:""; display:inline-block; width:.95em; height:.95em; margin-right:.5em; vertical-align:-.12em; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; opacity:.85; animation:btnBusySpin .7s linear infinite; }
 @keyframes btnBusySpin{ to{ transform:rotate(360deg); } }
 
-/* Copied: check mark pops in, soft green so it reads as success */
-.btn-copied::before{ content:"\2713"; display:inline-block; margin-right:.4em; font-weight:800; animation:btnCheckPop .35s cubic-bezier(.34,1.56,.64,1) both; }
-.btn-copied{ background:#16a34a !important; color:#fff !important; border-color:#16a34a !important; }
-@keyframes btnCheckPop{ from{ transform:scale(0) rotate(-30deg); } to{ transform:none; } }
-
-/* Post menu rows: "Copied" is plain text in Gendy, like the rest of the panel. No green block and no second tick (the row icon already ticks) */
-[id^="post-menu-dropdown-"] .btn-copied{ background:transparent !important; border-color:transparent !important; color:inherit !important; font-family:'Gendy','Montserrat',sans-serif !important; }
-[id^="post-menu-dropdown-"] .btn-copied::before{ content:none !important; display:none !important; }
+/* Copied: a plain green tick with a green "Copied" under it. Never a shape behind them */
+html body .btn-copied.btn-copied.btn-copied:not(#_):not(#__){ background:none !important; border-color:transparent !important; box-shadow:none !important; outline:0 !important; color:#16a34a !important; }
+html body .btn-copied.btn-copied.btn-copied:not(#_):not(#__) :is(.bc-in,.bc-in *){ color:#16a34a !important; background:none !important; }
+html body.dark-mode .btn-copied.btn-copied.btn-copied:not(#_):not(#__), html body.dark-mode .btn-copied.btn-copied.btn-copied:not(#_):not(#__) :is(.bc-in,.bc-in *){ color:#4ade80 !important; }
+.btn-copied .bc-in{ display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; line-height:1.15; width:100%; }
+.btn-copied .bc-in svg{ width:22px; height:22px; flex:none; }
+.btn-copied .bc-in.low{ gap:0; line-height:1.05; }
+.btn-copied .bc-in.low svg{ width:15px; height:15px; }
+.btn-copied:has(.bc-in.low){ padding-top:0 !important; padding-bottom:0 !important; }
 
 /* Switch knob squishes a little while pressed, like a real one */
 button[style*="width:44px;height:24px"]:active > span{ width:24px !important; }
 
 @media (prefers-reduced-motion: reduce){
-  #study-fab-menu, #study-fab-menu > button, .btn-busy::before, .btn-copied::before{ animation:none !important; }
+  #study-fab-menu, #study-fab-menu > button, .btn-busy::before{ animation:none !important; }
 }
 
 /* ---- Slide to confirm ---- */

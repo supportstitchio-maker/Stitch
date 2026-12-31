@@ -11124,7 +11124,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         // One labelled round control. o: { id, onclick, icon, label, on, end, accent, title }
         function cuCtlInnerHTML(o){
-          return `<span class="cu-ctl-btn">${o.icon === 'dotsH' ? '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.35" fill="currentColor" stroke="none"/></svg>' : (o.icon === 'handRaised' ? cuIconSvg('handRaised', 'w-6 h-6') : Icon(o.icon, 'w-6 h-6'))}</span><span class="cu-ctl-label">${escapeHtml(o.label || '')}</span>`;
+          return `<span class="cu-ctl-btn">${o.icon === 'dotsH' ? '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.35" fill="currentColor" stroke="none"/></svg>' : (o.icon === 'handRaised' ? cuIconSvg('handRaised', 'w-6 h-6') : Icon(o.icon, 'w-6 h-6'))}</span><span class="cu-ctl-label">${escapeHtml(o.label || '')}</span>`;
         }
         function cuCtlClass(o){
           return 'cu-ctl' + (o.on ? ' on' : '') + (o.accent ? ' accent' : '') + (o.accept ? ' accept' : '') + (o.end ? ' end' : '');

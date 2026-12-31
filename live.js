@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261231o1';
+  var V = '20261231p1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -80,7 +80,7 @@
     trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>', crop:'<path d="M6 2.5V18h15.5M2.5 6H18v15.5"/>',
     zoom:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/>', zoomo:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5"/>',
     x:'<path d="M6 6l12 12M18 6L6 18"/>', share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
-    more:'<circle cx="12" cy="5" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.35" fill="currentColor" stroke="none"/>', chev:'<path d="M7 10l5 5 5-5"/>', chevR:'<path d="M10 7l5 5-5 5"/>', chevL:'<path d="M14 7l-5 5 5 5"/>',
+    more:'<circle cx="12" cy="3.2" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="20.8" r="1.9" fill="currentColor" stroke="none"/>', chev:'<path d="M7 10l5 5 5-5"/>', chevR:'<path d="M10 7l5 5-5 5"/>', chevL:'<path d="M14 7l-5 5 5 5"/>',
     present:'<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M12 16.5v3.5M8 20h8M10 8.5v4.5l4-2.25z"/>',
     file:'<path d="M14 3H8a2 2 0 00-2 2v14a2 2 0 002 2h8a2 2 0 002-2V7z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>',
     doc:'<path d="M6 3.5h9l4 4v13H6z"/><path d="M9 11h7M9 14.5h7M9 18h4"/>', sheetI:'<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9.3h17M3.5 14.6h17M9.5 4v16M15 4v16"/>',

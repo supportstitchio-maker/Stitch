@@ -5684,14 +5684,45 @@
           return { data: null };
         }
 
+        // Live numbers of every post as last read from the server. The account's saved copy of the feed is older than
+        // these, so when that copy is loaded again (coming back to the app, changing account) they are written over it.
+        let livePostCounts = new Map(), livePostCountsFor = null, livePostCountsTimer = null;
+        const myReactionAt = new Map();   // post id -> when I last tapped like or repost: an answer asked for before that is too old for it
+        function rememberLivePostCounts(uid){
+          livePostCountsFor = uid;
+          feedPosts.forEach(p => livePostCounts.set(String(p.id), { likes: p.likes, reposts: p.reposts, comments: p.comments, commentsList: p.commentsList, views: p.views, shares: p.shares, liked: p.liked, reposted: p.reposted, saved: p.saved }));
+        }
+        function keepLivePostCounts(){
+          try {
+            const uid = (typeof _cachedAuthUser !== 'undefined' && _cachedAuthUser) ? _cachedAuthUser.id : null, same = !!uid && uid === livePostCountsFor;
+            feedPosts.forEach(p => {
+              const n = livePostCounts.get(String(p.id)); if (!n) return;
+              ['likes', 'reposts', 'comments', 'commentsList', 'views', 'shares'].forEach(k => { if (n[k] !== undefined) p[k] = n[k]; });
+              if (same) { p.liked = n.liked; p.reposted = n.reposted; p.saved = n.saved; }   // these three belong to one person only
+            });
+            clearTimeout(livePostCountsTimer);
+            livePostCountsTimer = setTimeout(() => { loadPostInteractions(); }, 250);
+          } catch (e) {}
+        }
+
         async function loadPostInteractions(){
           const sb = getSupabaseClient();
           if (!sb || !feedPosts.length) return;
           const ids = feedPosts.map(p => String(p.id));
           try {
             const myId = await getCurrentUserId();
+            const askedAt = Date.now();
+            const tappedSince = pid => (myReactionAt.get(pid) || 0) > askedAt - 1500;
+            // Likes are shown the moment they arrive, without waiting for comments and views
+            const likesAsked = sb.from(POST_LIKES_TABLE).select('post_id,user_id').in('post_id', ids).then(r => {
+              if (r.error || !r.data) return r;
+              const by = {}; r.data.forEach(x => { (by[x.post_id] = by[x.post_id] || []).push(x.user_id); });
+              feedPosts.forEach(p => { const pid = String(p.id); if (tappedSince(pid) || ids.indexOf(pid) < 0) return; const u = by[pid] || []; p.likes = u.length; p.liked = !!(myId && u.includes(myId)); });
+              syncPostCountsToDom();
+              return r;
+            });
             const [likesRes, repostsRes, savesRes, commentsRes, viewsRes, sharesRes] = await Promise.all([
-              sb.from(POST_LIKES_TABLE).select('post_id,user_id').in('post_id', ids),
+              likesAsked,
               sb.from(POST_REPOSTS_TABLE).select('post_id,user_id').in('post_id', ids),
               myId
                 ? sb.from(POST_SAVES_TABLE).select('post_id').in('post_id', ids).eq('user_id', myId)
@@ -5703,9 +5734,10 @@
 
             // If the reply columns aren't in the database yet, fall back to plain comments so nothing
             // breaks
+            let commentsFailed = false;
             if (commentsRes.error) {
               const plain = await sb.from(POST_COMMENTS_TABLE).select('id,post_id,user_id,author_name,text,created_at').in('post_id', ids).order('created_at', { ascending: true });
-              commentsRes.data = plain.data || [];
+              commentsRes.data = plain.data || []; commentsFailed = !!plain.error || !plain.data;
             }
             // Likes / dislikes on those comments (also optional until the migration is run).
             const reactionsByComment = {};
@@ -5750,16 +5782,16 @@
               const likeUsers = likesByPost[pid] || [];
               const repostUsers = repostsByPost[pid] || [];
               const remoteComments = commentsByPost[pid] || [];
-              post.likes = likeUsers.length;
-              post.liked = !!(myId && likeUsers.includes(myId));
-              post.reposts = repostUsers.length;
-              post.reposted = !!(myId && repostUsers.includes(myId));
-              post.saved = savedSet.has(pid);
-              post.commentsList = remoteComments;
-              post.comments = remoteComments.length;
+              // An answer that failed changes nothing: it must never turn a real number into 0
+              if (ids.indexOf(pid) < 0) return;
+              if (likesRes.data && !tappedSince(pid)) { post.likes = likeUsers.length; post.liked = !!(myId && likeUsers.includes(myId)); }
+              if (repostsRes.data && !tappedSince(pid)) { post.reposts = repostUsers.length; post.reposted = !!(myId && repostUsers.includes(myId)); }
+              if (savesRes.data) post.saved = savedSet.has(pid);
+              if (!commentsFailed) { post.commentsList = remoteComments; post.comments = remoteComments.length; }
               if (viewsRes.data) post.views = viewsByPost[pid] || 0;
-              post.shares = sharesByPost[pid] || 0;
+              if (sharesRes.data) post.shares = sharesByPost[pid] || 0;
             });
+            rememberLivePostCounts(myId);
             rankFeedPosts();
             syncPostCountsToDom();
           } catch (e) {  }
@@ -5928,6 +5960,8 @@
               if (!post) return null;
               post.liked = !post.liked;
               post.likes += post.liked ? 1 : -1;
+              myReactionAt.set(String(id), Date.now());
+              { const n = livePostCounts.get(String(id)); if (n) { n.liked = post.liked; n.likes = post.likes; } }
               queueSaveUserState();
               const likedNow = post.liked;
               postLikeRemote(id, likedNow).then(ok => {
@@ -5946,6 +5980,8 @@
               if (!post) return null;
               post.reposted = !post.reposted;
               post.reposts += post.reposted ? 1 : -1;
+              myReactionAt.set(String(id), Date.now());
+              { const n = livePostCounts.get(String(id)); if (n) { n.reposted = post.reposted; n.reposts = post.reposts; } }
               queueSaveUserState();
               postRepostRemote(id, post.reposted); 
 
@@ -5967,6 +6003,7 @@
               const post = feedPosts.find(p => p.id === id);
               if (!post) return null;
               post.saved = !post.saved;
+              { const n = livePostCounts.get(String(id)); if (n) n.saved = post.saved; }
               queueSaveUserState();
               postSaveRemote(id, post.saved); 
               return post;
@@ -9297,11 +9334,12 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           const info = shareInfo(id); if (!info) { closeShareSheet(); return; }
           const link = info.link;
           info.count();
-          // The label under the button says "Copied", then the sheet closes
-          const label = (btn && btn.parentNode) ? btn.parentNode.lastElementChild : null;
+          // The button itself turns into a green tick with "Copied" under it, then the sheet closes
+          // (the button holds its own icon and word on the phone; on the older sheets the word sits beside it in a small box of its own)
+          const label = !btn ? null : btn.textContent.trim() ? btn : btn.parentNode;
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(link)
-              .then(() => { if (label && label !== btn) stitchCopied(label, closeShareSheet); else { openAppAlertModal('Link copied to clipboard'); closeShareSheet(); } })
+              .then(() => { if (label) stitchCopied(label, closeShareSheet); else { openAppAlertModal('Link copied to clipboard'); closeShareSheet(); } })
               .catch(() => { openAppAlertModal('Link: ' + link); closeShareSheet(); });
           } else {
             openAppAlertModal('Link: ' + link);
