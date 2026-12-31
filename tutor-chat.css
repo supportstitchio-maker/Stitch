@@ -835,3 +835,43 @@ html:not(#_):not(#__):not(#___):not(#_a) body.mr .app-toast:not(#delete-confirm-
 html:not(#_):not(#__):not(#___):not(#_a) body.mr .app-toast:not(#delete-confirm-toast) .text-sm,html:not(#_):not(#__):not(#___):not(#_a) body.mr .app-toast:not(#delete-confirm-toast) .text-sm:not(:only-child){font-size:13.5px!important;line-height:1.38!important}
 html:not(#_):not(#__):not(#___):not(#_a) body.mr .app-toast:not(#delete-confirm-toast) .text-xs{font-size:12px!important;line-height:1.38!important;margin-top:2px}
 .app-toast .text-xs:empty{display:none}
+/* What is attached sits in the top of the typing box, as one box with it */
+#convo-attach-strip:not(:empty){padding:8px 0 0}
+html body #convo-attach-strip .cv-pend{margin:0 var(--cvpr,71px) 0 var(--cvpl,12.75px);border:1px solid #cfe4fb;border-radius:20px;background:#fff;overflow:hidden}
+html body #convo-attach-strip:has(.cv-pend)+#convo-reply-bar:not([style*="flex"])+#convo-composer-wrap{padding-top:0!important}
+#convo-attach-strip:has(+#convo-reply-bar:not([style*="flex"])) .cv-pend{border-bottom:0;border-radius:20px 20px 0 0}
+html:not(#_):not(#__):not(#___) body #convo-attach-strip:has(.cv-pend)+#convo-reply-bar:not([style*="flex"])+#convo-composer-wrap .wa-pill{border-top:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
+.cv-pf{display:flex;align-items:center;gap:12px;padding:10px 6px 10px 14px}
+.cv-pf+.cv-pf{border-top:1px solid #eef1f5}
+.cv-pf .cv-pi{flex:none;width:30px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#6b7280;font-size:9.5px;font-weight:700;letter-spacing:.02em}
+.cv-pf .cv-pt{flex:1;min-width:0}
+.cv-pf .cv-pn{font-size:14px;font-weight:500;line-height:1.35;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-pf .cv-ps{font-size:12px;line-height:1.35;color:#6b7280}
+.cv-px{flex:none;width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:#6b7280;cursor:pointer}
+.cv-pp{display:flex;gap:8px;padding:10px 10px 6px;overflow-x:auto;scrollbar-width:none}
+.cv-pp::-webkit-scrollbar{display:none}
+.cv-pp>div{position:relative;flex:none;width:72px;height:72px;border-radius:13px;overflow:hidden}
+.cv-pp img{width:100%;height:100%;object-fit:cover;display:block}
+.cv-pp>div:after{content:"";position:absolute;inset:0 0 auto 0;height:34px;background:linear-gradient(rgba(0,0,0,.42),transparent);pointer-events:none}
+.cv-pp .cv-px{position:absolute;top:0;right:0;width:30px;height:30px;color:#fff;z-index:1}
+.cv-pp+.cv-pf{border-top:1px solid #eef1f5}
+body.dark-mode #convo-attach-strip .cv-pend{background:#1e1e1e;border-color:var(--cvpb,#2f3b46)}
+body.dark-mode .cv-pf .cv-pn{color:#f3f4f6}body.dark-mode .cv-pf .cv-ps,body.dark-mode .cv-pf .cv-pi,body.dark-mode .cv-pf .cv-px{color:#a1a1aa}
+body.dark-mode .cv-pf+.cv-pf,body.dark-mode .cv-pp+.cv-pf{border-color:#2f2f32}
+
+/* ================= Inside a chat ================= */
+html:not(#_):not(#__):not(#___):not(#____) body #overlay .cv-wa-head{border-bottom:1px solid #e9ecf0!important}html:not(#_):not(#__):not(#___):not(#____) body.dark-mode #overlay .cv-wa-head{border-bottom-color:#2a2a2d!important}
+/* plain page, no drawings behind the messages */
+html:not(#_):not(#__):not(#___):not(#____) body #overlay :is(#convo-log,#convo-composer-wrap){background-image:none!important}
+html:not(#_):not(#__):not(#___):not(#____) body #overlay #convo-log .cv-date-pill{background:none!important;color:#667080!important;font:400 12.5px Inter,system-ui,sans-serif!important;padding:2px 0!important}html:not(#_):not(#__):not(#___):not(#____) body.dark-mode #overlay #convo-log .cv-date-pill{color:#a1a1aa!important}
+html:not(#_):not(#__):not(#___):not(#____) body #overlay #convo-log .cv-bub[style*="20px 20px 20px 0"]{border-radius:19px 19px 19px 5px!important}html:not(#_):not(#__):not(#___):not(#____) body #overlay #convo-log .cv-bub[style*="20px 20px 0 20px"],html:not(#_):not(#__):not(#___):not(#____) body #overlay #convo-log .cv-bub[style*="20px 20px 0px"]{border-radius:19px 19px 5px 19px!important}
+/* Ask Festus_ai no longer sits on top of the messages in a group: it is in the paperclip menu, and @ still works */
+/* ================= Headings that were not in the header font ================= */
+#ob .ob-hd h2,html:not(#_):not(#__):not(#___):not(#____) body #su h2,html:not(#_):not(#__):not(#___):not(#____) body :is(.crs-name,.cx-detail-root :is(.cxs-sec,.cxs-learn h4,.cx-sec h3),.cu-sheet-title,.mshare-title,.cmt-sheet-title,.legal-app h3){font-family:Gendy,sans-serif!important}
+/* Dark: the messages I send are dark grey with white words */
+html body.dark-mode.dark-mode{--sent-bubble:#3b3f45!important;--sent-ink:#fff;--sent-sub:rgba(255,255,255,.72);--sent-wave:rgba(255,255,255,.35);--sent-soft:rgba(255,255,255,.14);--sent-quote:rgba(255,255,255,.1)}
+html body.dark-mode.dark-mode [style*="var(--sent-bubble)"],html body.dark-mode.dark-mode [style*="var(--sent-bubble)"] :is(.text-white,a){color:#fff!important}
+html body.dark-mode.dark-mode [style*="var(--sent-bubble)"] :is([style*="rgba(255,255,255,.18)"],[style*="rgba(255, 255, 255, 0.18)"]){background:rgba(255,255,255,.1)!important}
+html body.dark-mode.dark-mode .cv-meta-mine{color:rgba(255,255,255,.72)!important}html body.dark-mode.dark-mode .cv-mention.mine:not(#_){color:#7ec0ff!important}html body.dark-mode.dark-mode .vn-bub.mine .vn-mic{fill:#5cb0ff}html body.dark-mode.dark-mode .vn-bub.mine .vn-dot{background:#5cb0ff}
+/* Computer page titles */
+@media (min-width:1100px){html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz):not(#zzzzzzz):not(#zzzzzzzz):not(#zzzzzzzzz):not(#zzzzzzzzzz):not(#zzzzzzzzzzz) body .ws-crumb,html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz):not(#zzzzzzz):not(#zzzzzzzz):not(#zzzzzzzzz):not(#zzzzzzzzzz):not(#zzzzzzzzzzz) body .ws-crumb :is(b,button,span),html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz):not(#zzzzzzz):not(#zzzzzzzz):not(#zzzzzzzzz):not(#zzzzzzzzzz):not(#zzzzzzzzzzz) body .ws-hdr :is(h1,h2,b,.ws-t){font-family:Gendy,sans-serif!important}}

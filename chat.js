@@ -6276,30 +6276,23 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // file name, small x in the corner to remove. Photos show as a square thumbnail.
         function convoAttachStripHTML(){
           if (!pendingConvoAttachments.length) return '';
-          const xBtn = (i) => `<button type="button" class="cv-chip-x" onclick="removeConvoAttachment(${i})" aria-label="Remove file">${Icon('close','w-3 h-3')}</button>`;
-          return `
-            <div class="cv-chips">
-              ${pendingConvoAttachments.map((f,i) => {
-                const isImg = f.type && f.type.startsWith('image/');
-                if (isImg && f.dataUrl) {
-                  return `
-                    <div class="cv-thumb">
-                      <img src="${escapeHtml(safeChatUrl(String(f.dataUrl || '')))}" alt="">
-                      ${xBtn(i)}
-                    </div>`;
-                }
-                const nm = String(f.name || 'file');
-                const m = nm.match(/\.([A-Za-z0-9]{1,5})$/);
-                const ext = (m ? m[1] : (f.type && f.type.startsWith('image/') ? 'img' : 'file')).toLowerCase();
-                return `
-                  <div class="cv-chip">
-                    <span class="cv-chip-badge">${escapeHtml(ext)}</span>
-                    <span class="cv-chip-name">${escapeHtml(nm)}</span>
-                    ${xBtn(i)}
-                  </div>`;
-              }).join('')}
-            </div>`;
+          const xBtn = i => `<button type="button" class="cv-px" onclick="removeConvoAttachment(${i})" aria-label="Remove file"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>`;
+          const pics = [], files = [];
+          pendingConvoAttachments.forEach((f, i) => {
+            if (f.type && f.type.startsWith('image/') && f.dataUrl) { pics.push(`<div><img src="${escapeHtml(safeChatUrl(String(f.dataUrl)))}" alt="">${xBtn(i)}</div>`); return; }
+            const nm = String(f.name || 'File'), ext = String(convoDocExt(nm) || 'file').slice(0, 4).toUpperCase(), size = (f.file && f.file.size) || f.size || 0;
+            const big = size >= 1048576 ? (size / 1048576).toFixed(1) + ' MB' : size ? Math.max(1, Math.round(size / 1024)) + ' KB' : '';
+            files.push(`<div class="cv-pf"><span class="cv-pi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7.5A1.5 1.5 0 0 0 6 4.500v15A1.500 1.500 0 0 0 7.500 21h9a1.500 1.500 0 0 0 1.500-1.500V7z"/><path d="M14 3v4h4M9 12h6M9 16h4"/></svg>${escapeHtml(ext)}</span><div class="cv-pt"><div class="cv-pn">${escapeHtml(nm)}</div><div class="cv-ps">${escapeHtml([convoFileKind(f), big].filter(Boolean).join(', '))}</div></div>${xBtn(i)}</div>`);
+          });
+          return `<div class="cv-pend">${pics.length ? `<div class="cv-pp">${pics.join('')}</div>` : ''}${files.join('')}</div>`;
         }
+        // The box it sits in is as wide as the typing box under it, whatever the screen
+        function convoAttachFit(){
+          const s = document.getElementById('convo-attach-strip'), p = document.querySelector('#convo-composer-wrap .wa-pill'); if (!s || !p || !s.firstElementChild) return;
+          const a = s.getBoundingClientRect(), b = p.getBoundingClientRect(); if (!b.width) return;
+          s.style.setProperty('--cvpl', (b.left - a.left) + 'px'); s.style.setProperty('--cvpr', (a.right - b.right) + 'px'); s.style.setProperty('--cvpb', getComputedStyle(p).borderBottomColor);
+        }
+        window.addEventListener('resize', convoAttachFit);
 
         function openConvoAttachSheet(){
           if (window.CW && !CW.guard(activeConvoId, 'media')) return;
@@ -6332,14 +6325,14 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               reader.onload = () => {
                 entry.dataUrl = reader.result;
                 const strip = document.getElementById('convo-attach-strip');
-                if (strip) strip.innerHTML = convoAttachStripHTML();
+                if (strip) { strip.innerHTML = convoAttachStripHTML(); convoAttachFit(); setTimeout(convoAttachFit, 60); }
               };
               reader.readAsDataURL(f);
             }
           });
           event.target.value = '';
           const strip = document.getElementById('convo-attach-strip');
-          if (strip) strip.innerHTML = convoAttachStripHTML();
+          if (strip) { strip.innerHTML = convoAttachStripHTML(); convoAttachFit(); setTimeout(convoAttachFit, 60); }
           setTimeout(convoMainSync, 0);
         }
 
@@ -6347,7 +6340,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           pendingConvoAttachments.splice(i, 1);
           setTimeout(convoMainSync, 0);
           const strip = document.getElementById('convo-attach-strip');
-          if (strip) strip.innerHTML = convoAttachStripHTML();
+          if (strip) { strip.innerHTML = convoAttachStripHTML(); convoAttachFit(); setTimeout(convoAttachFit, 60); }
         }
 
         // ---- Voice notes: WhatsApp-style recorder ----
@@ -9758,7 +9751,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const log = document.getElementById('convo-log');
           if (log) { log.innerHTML = convoLogHTML(); log.scrollTop = log.scrollHeight; }
           const strip = document.getElementById('convo-attach-strip');
-          if (strip) strip.innerHTML = convoAttachStripHTML();
+          if (strip) { strip.innerHTML = convoAttachStripHTML(); convoAttachFit(); setTimeout(convoAttachFit, 60); }
           queueSaveUserState();
           const convoIdAtSend = activeConvoId;
           const isPhoto = attachments.length && attachments[0].type && attachments[0].type.startsWith('image/');

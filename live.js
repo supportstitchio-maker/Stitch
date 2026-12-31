@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20261231h1';
+  var V = '20261231k1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -192,12 +192,11 @@
     { n: 'Courier New', v: '"Courier New", Cousine, monospace', g: 'Cousine', office: 1 },
     { n: 'Garamond', v: 'Garamond, "EB Garamond", serif', g: 'EB Garamond', office: 1 },
     { n: 'Comic Sans MS', v: '"Comic Sans MS", "Comic Neue", cursive', g: 'Comic Neue', office: 1 },
-    { n: 'Gendy', v: 'Gendy, Montserrat, sans-serif' },
+    { n: 'Gabarito', v: 'Gabarito, Gendy, sans-serif', g: 'Gabarito' },
     { n: 'Inter', v: 'Inter, sans-serif', g: 'Inter' },
     { n: 'Roboto', v: 'Roboto, sans-serif', g: 'Roboto' },
     { n: 'Open Sans', v: '"Open Sans", sans-serif', g: 'Open Sans' },
     { n: 'Lato', v: 'Lato, sans-serif', g: 'Lato' },
-    { n: 'Montserrat', v: 'Montserrat, sans-serif', g: 'Montserrat' },
     { n: 'Poppins', v: 'Poppins, sans-serif', g: 'Poppins' },
     { n: 'Nunito', v: 'Nunito, sans-serif', g: 'Nunito' },
     { n: 'Raleway', v: 'Raleway, sans-serif', g: 'Raleway' },
@@ -214,8 +213,8 @@
   ];
   LW.FONTS = FONT_LIST;
   function fontFirst(v){ return String(v || '').split(',')[0].replace(/["']/g, '').trim(); }
-  LW.fontName = function(v){ return fontFirst(v); };
-  function fontEntry(v){ var f = fontFirst(v).toLowerCase(); if (!f) return null; return FONT_LIST.find(function(x){ return x.n.toLowerCase() === f || (x.g && x.g.toLowerCase() === f); }) || null; }
+  LW.fontName = function(v){ var f = fontFirst(v); return f === 'Gendy' ? 'Gabarito' : f === 'Montserrat' ? 'Inter' : f; };   // the old names
+  function fontEntry(v){ var f = LW.fontName(v).toLowerCase(); if (!f) return null; return FONT_LIST.find(function(x){ return x.n.toLowerCase() === f || (x.g && x.g.toLowerCase() === f); }) || null; }
   var fontLoaded = {};
   // Loads the real font file (only for fonts that are not on the device)
   LW.loadFont = function(v){

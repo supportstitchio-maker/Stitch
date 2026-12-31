@@ -576,7 +576,7 @@ var sxNewMode = '';   /* '' or 'call': which list the search space / New sheet i
   over('conversationHTML', function(old){
     if (activeConvoId === TID) { setTimeout(TUS.sync, 0); return pageHTML(); }
     var h = old(), m = activeConvoMetaSafe(activeConvoId);
-    if (m && m.icon === 'users' && !m.isMeeting) h = h.replace('<button id="convo-jump-latest-btn"', '<div class="tc-chips"><button type="button" class="tc-chip" onclick="TC.askInGroup()"><img src="' + AV + '" alt="">Ask ' + GN + '</button></div><button id="convo-jump-latest-btn"');
+    if (m && m.icon === 'users' && !m.isMeeting) h = h.replace('<div class="cv-attach-grid">', '<div class="cv-attach-grid"><button type="button" class="cv-attach-item cv-ask" style="order:9" onclick="closeConvoAttachSheet();setTimeout(TC.askInGroup,160)"><span class="cv-attach-tile"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.600"/><path d="M15.600 8.400v5a2.500 2.500 0 0 0 5 0V12a8.600 8.600 0 1 0-3.400 6.850"/></svg></span><span class="cv-attach-label">Ask ' + GN + '</span></button>');
     return h;
   });
   over('convoLogHTML', function(old){ return activeConvoId === TID ? logHTML() : old(); });

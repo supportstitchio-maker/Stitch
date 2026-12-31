@@ -532,7 +532,7 @@
     var P = window.LWX.PptxGenJS, pp = new P(), th = theme(), inch = function(px){ return px / 96; };
     pp.layout = 'LAYOUT_16x9'; pp.title = ctx.file.title;
     var hex = function(c, d){ c = String(c || d || '#000000'); if (/^#[0-9a-f]{3}$/i.test(c)) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; return /^#[0-9a-f]{6}$/i.test(c) ? c.slice(1).toUpperCase() : String(d || '#000000').slice(1); };
-    var fontName = function(f){ var n = LW.fontName(f); return /Gendy/.test(n) ? 'Century Gothic' : /Inter/.test(n) && /Arial/.test(f) ? 'Calibri' : (n || 'Calibri'); };
+    var fontName = function(f){ var n = LW.fontName(f); return /Gendy|Gabarito/.test(n) ? 'Century Gothic' : /Inter/.test(n) && /Arial/.test(f) ? 'Calibri' : (n || 'Calibri'); };
     for (var si = 0; si < ids().length; si++) {
       var id = ids()[si], s = pp.addSlide(), smap = sl(id);
       if (smap.get('bgImg')) { var bd = await toDataUrl(smap.get('bgImg')); if (bd) s.background = { data: bd }; } else s.background = { color: hex(smap.get('bg') || th.bg) };
@@ -576,7 +576,7 @@
   function printSlides(withNotes){
     var css = '.pg{width:277mm;height:156mm;position:relative;overflow:hidden;page-break-after:always;margin:0 auto}.pg .in{position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;transform-origin:0 0;transform:scale(' + (277 / 25.4 * 96 / W) + ')}.nt{font:11pt Arial,sans-serif;margin:4mm 0 8mm;white-space:pre-wrap}' + CSS.replace(/#lw-root /g, '');
     var html = ids().map(function(id){ return '<div class="pg"><div class="in">' + slideHTML(id) + '</div></div>' + (withNotes && sl(id).get('notes') ? '<div class="nt">' + esc(sl(id).get('notes')) + '</div>' : ''); }).join('');
-    LW.printHTML(html, { title: ctx.file.title, landscape: true, margin: '10mm', css: css + '@font-face{font-family:Gendy;src:url(' + location.origin + '/GendyThin.ttf)}' });
+    LW.printHTML('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600&display=swap">' + html, { title: ctx.file.title, landscape: true, margin: '10mm', css: css.replace(/Gendy/g, 'Gabarito') });
   }
 
   /* ---------- tools ---------- */

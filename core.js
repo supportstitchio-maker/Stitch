@@ -4216,8 +4216,8 @@ const EMOJI_LIST = [
     const range = 'U+231A,U+23F0-23F1,U+2600,U+2611,U+261D,U+2620,U+2639,U+26A0-26A1,U+26BD,U+2705,U+270A-270D,U+270F,U+2714,U+2728,U+274C,U+274E,U+2753-2755,U+2757,U+2763-2764,U+2B50,U+1F1EC-1F1ED,U+1F319-1F31A,U+1F31E-1F31F,U+1F338-1F33C,U+1F370,U+1F37B,U+1F37E,U+1F381-1F382,U+1F389-1F38A,U+1F393,U+1F3A7,U+1F3B5-1F3B6,U+1F3C5-1F3C6,U+1F3FB-1F3FF,U+1F440,U+1F446-1F44F,U+1F451,U+1F47B,U+1F47F-1F480,U+1F48B,U+1F490,U+1F493-1F49C,U+1F49E,U+1F4A1,U+1F4A4-1F4A7,U+1F4AA-1F4AB,U+1F4AF-1F4B0,U+1F4B5,U+1F4B8,U+1F4CC-1F4CD,U+1F4D2-1F4D3,U+1F4D5-1F4DA,U+1F4DD,U+1F4F7-1F4F8,U+1F525,U+1F550,U+1F590,U+1F5A4,U+1F600-1F637,U+1F641-1F644,U+1F64C,U+1F64F,U+1F680,U+1F90D-1F90E,U+1F911-1F915,U+1F917-1F91E,U+1F922-1F924,U+1F927-1F928,U+1F92A-1F92F,U+1F942,U+1F947,U+1F970-1F976,U+1F979-1F97A,U+1F9D0,U+1F9E1,U+1FA75,U+1FA77,U+1FAE0-1FAE1,U+1FAF6';
     const add = (family, weight) => { const f = new FontFace(family, buf, { weight: weight, unicodeRange: range }); document.fonts.add(f); f.load().catch(() => {}); };
     add('Stittch Emoji', '400');
-    ['Montserrat', 'Inter'].forEach(n => ['400', '500', '600', '700', '800'].forEach(w => add(n, w)));
-    add('Gendy', '100 900');
+    ['400', '500', '600', '700', '800'].forEach(w => add('Inter', w));
+    add('Montserrat', '100 900'); add('Gendy', '560 900');   // must be the same weights as in styles.css, or the real letters are skipped
     // Type boxes use the phone's own font, so they are given the emoji font as well
     document.addEventListener('focusin', e => {
       const t = e.target;
