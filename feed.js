@@ -263,7 +263,7 @@
         // Thin outline versions of icons that used to be solid. Icon() hands these back first so every screen picks them up.
         const OUTLINE_SWAP = {
           video: '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
-          comment: '<path d="M5.5 3.5h13A2.5 2.5 0 0121 6v9a2.5 2.5 0 01-2.5 2.5H11L6.5 21v-3.5h-1A2.5 2.5 0 013 15V6a2.5 2.5 0 012.5-2.5Z"/>',
+          comment: '<path d="M6 4.5h12A2.5 2.5 0 0120.5 7v8a2.5 2.5 0 01-2.5 2.5h-5.3l-3.6 3a.6.6 0 01-.98-.46V17.5H6A2.5 2.5 0 013.5 15V7A2.5 2.5 0 016 4.5z"/><path d="M7.8 9.4h8.4M7.8 12.8h5.2"/>',
           mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
           micOff: '<path d="m2 2 20 20"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/>',
           send: '<path fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" d="M2.9 20.6V14.2L14.4 12 2.9 9.8V3.4L21.2 12z"/>',
@@ -323,7 +323,7 @@
           personPlus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
           edit:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
           doc:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
-          comment:'<path d="M5.5 3.5h13A2.5 2.5 0 0121 6v9a2.5 2.5 0 01-2.5 2.5H11L6.5 21v-3.5h-1A2.5 2.5 0 013 15V6a2.5 2.5 0 012.5-2.5Z"/>',
+          comment:'<path d="M6 4.5h12A2.5 2.5 0 0120.5 7v8a2.5 2.5 0 01-2.5 2.5h-5.3l-3.6 3a.6.6 0 01-.98-.46V17.5H6A2.5 2.5 0 013.5 15V7A2.5 2.5 0 016 4.5z"/><path d="M7.8 9.4h8.4M7.8 12.8h5.2"/>',
           pin:'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
           check:'<path d="M20 6 9 17l-5-5"/>',
           help:'<path d="M8.6 9.2a3.5 3.5 0 1 1 5.7 2.7c-1.2.9-2.3 1.6-2.3 3.1"/><path d="M12 19.4h.01"/>',
@@ -508,7 +508,7 @@
             chartOutline: `<path stroke-linecap="round" stroke-linejoin="round" d="M6 20v-5M12 20V5M18 20v-9"/>`,
             uploadOutline: `<path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>`,
             bookOutline: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>`,
-            commentOutline: `<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h13A2.5 2.5 0 0121 6v9a2.5 2.5 0 01-2.5 2.5H11L6.5 21v-3.5h-1A2.5 2.5 0 013 15V6a2.5 2.5 0 012.5-2.5Z"/></g>`,
+            commentOutline: `<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5h12A2.5 2.5 0 0120.5 7v8a2.5 2.5 0 01-2.5 2.5h-5.3l-3.6 3a.6.6 0 01-.98-.46V17.5H6A2.5 2.5 0 013.5 15V7A2.5 2.5 0 016 4.5z"/><path d="M7.8 9.4h8.4M7.8 12.8h5.2"/></g>`,
             plusOutline: `<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>`,
             addGlimpseOutline: `<circle cx="12" cy="12" r="9" stroke-dasharray="2.6 2.6"/><path stroke-linecap="round" d="M12 7.75v8.5M7.75 12h8.5"/>`,
             bellOutline: `<path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>`,
@@ -570,7 +570,7 @@
           layers: `<path d="M12 2.5l9.5 5-9.5 5-9.5-5z"/><path d="M2.5 10.3L12 15.3l9.5-5V12L12 17l-9.5-5z"/><path d="M2.5 14.8l9.5 5 9.5-5v1.7l-9.5 5-9.5-5z"/>`,
           desk: `<path fill-rule="evenodd" d="M3.8 2.8h16.4a1.6 1.6 0 011.6 1.6v11.6a1.6 1.6 0 01-1.6 1.6H3.8A1.6 1.6 0 012.2 16v-.9h15V4.1h-.9v9.8H2.2V4.4a1.6 1.6 0 011.6-1.6zM5.75 6.35h7a0.65 0.65 0 0 1 0 1.3h-7a0.65 0.65 0 0 1 0 -1.3zM5.75 8.85h4.1a0.65 0.65 0 0 1 0 1.3h-4.1a0.65 0.65 0 0 1 0 -1.3zM18.3 5.1a.5.5 0 01.5.5v7.7a.5.5 0 01-1 0V5.6a.5.5 0 01.5-.5z"/><path d="M8.3 19.3h7.4a.8.8 0 01.8.8v1.1H7.5v-1.1a.8.8 0 01.8-.8z"/>`,
           briefcase: `<path fill-rule="evenodd" d="M7.5 5.25a3 3 0 013-3h3a3 3 0 013 3v.205c.933.085 1.857.197 2.774.334 1.454.218 2.476 1.483 2.476 2.917v3.033c0 1.211-.734 2.352-1.936 2.752A24.726 24.726 0 0112 15.75c-2.73 0-5.357-.442-7.814-1.259-1.202-.4-1.936-1.541-1.936-2.752V8.706c0-1.434 1.022-2.7 2.476-2.917A48.814 48.814 0 017.5 5.455V5.25zm7.5 0v.09a49.488 49.488 0 00-6 0v-.09a1.5 1.5 0 011.5-1.5h3a1.5 1.5 0 011.5 1.5zm-3 8.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd"/><path d="M3 18.4v-2.796a4.3 4.3 0 00.713.31A26.226 26.226 0 0012 17.25c2.892 0 5.68-.468 8.287-1.335.252-.084.49-.189.713-.311V18.4c0 1.452-1.047 2.728-2.523 2.923-2.12.282-4.282.427-6.477.427a49.19 49.19 0 01-6.477-.427C4.047 21.128 3 19.852 3 18.4z"/>`,
-          comment: `<path d="M5.5 3.5h13A2.5 2.5 0 0121 6v9a2.5 2.5 0 01-2.5 2.5H11L6.5 21v-3.5h-1A2.5 2.5 0 013 15V6a2.5 2.5 0 012.5-2.5Z"/>`,
+          comment: `<path d="M6 4.5h12A2.5 2.5 0 0120.5 7v8a2.5 2.5 0 01-2.5 2.5h-5.3l-3.6 3a.6.6 0 01-.98-.46V17.5H6A2.5 2.5 0 013.5 15V7A2.5 2.5 0 016 4.5z"/><path d="M7.8 9.4h8.4M7.8 12.8h5.2"/>`,
           edit: `<path d="M21.731 2.269a2.625 2.625 0 00-3.712 0l-1.157 1.157 3.712 3.712 1.157-1.157a2.625 2.625 0 000-3.712zM19.513 8.199l-3.712-3.712-8.4 8.4a5.25 5.25 0 00-1.32 2.214l-.8 2.685a.75.75 0 00.933.933l2.685-.8a5.25 5.25 0 002.214-1.32l8.4-8.4z"/><path d="M5.25 5.25a3 3 0 00-3 3v10.5a3 3 0 003 3h10.5a3 3 0 003-3V13.5a.75.75 0 00-1.5 0v5.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5V8.25a1.5 1.5 0 011.5-1.5h5.25a.75.75 0 000-1.5H5.25z"/>`
         };
         function navSolidIcon(type, cls){
@@ -642,7 +642,7 @@
             home: `<path d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
             briefcase: `<path d="M20.25 8.25v9a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25v-9M20.25 8.25A2.25 2.25 0 0018 6h-3V4.5A1.5 1.5 0 0013.5 3h-3A1.5 1.5 0 009 4.5V6H6a2.25 2.25 0 00-2.25 2.25M20.25 8.25v.373a4.505 4.505 0 01-1.988 3.737c-2.523 1.694-5.79 2.64-9.262 2.64s-6.74-.946-9.262-2.64A4.505 4.505 0 011.75 8.623V8.25M15 6V4.5A1.5 1.5 0 0013.5 3h-3A1.5 1.5 0 009 4.5V6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
             book: `<path d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
-            comment: `<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h13A2.5 2.5 0 0121 6v9a2.5 2.5 0 01-2.5 2.5H11L6.5 21v-3.5h-1A2.5 2.5 0 013 15V6a2.5 2.5 0 012.5-2.5Z"/></g>`,
+            comment: `<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5h12A2.5 2.5 0 0120.5 7v8a2.5 2.5 0 01-2.5 2.5h-5.3l-3.6 3a.6.6 0 01-.98-.46V17.5H6A2.5 2.5 0 013.5 15V7A2.5 2.5 0 016 4.5z"/><path d="M7.8 9.4h8.4M7.8 12.8h5.2"/></g>`,
             bell: `<path d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
             folder: `<path d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-19.5 0v6a2.25 2.25 0 002.25 2.25h15a2.25 2.25 0 002.25-2.25v-6m-19.5 0V6.75A2.25 2.25 0 014.5 4.5h4.379a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H19.5a2.25 2.25 0 012.25 2.25v.75" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
             edit: `<path d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
@@ -6788,7 +6788,7 @@
         // Like button icon: a thumbs-up outline. Grey when not liked, Dodger Blue once liked.
         function postLineIcon(kind, cls){
           const P = {
-            comment: '<path d="M6.5 17.5h-1A2.5 2.5 0 0 1 3 15V6a2.5 2.5 0 0 1 2.5-2.5h13A2.5 2.5 0 0 1 21 6v9a2.5 2.5 0 0 1-2.5 2.5H11.2L7.4 20.6"/>',
+            comment: '<path d="M6 4.5h12A2.5 2.5 0 0120.5 7v8a2.5 2.5 0 01-2.5 2.5h-5.3l-3.6 3a.6.6 0 01-.98-.46V17.5H6A2.5 2.5 0 013.5 15V7A2.5 2.5 0 016 4.5z"/><path d="M7.8 9.4h8.4M7.8 12.8h5.2"/>',
             repost:  '<path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 11v-1A4 4 0 0 1 7.5 6H20.5"/><path d="M7 21.5 3.5 18 7 14.5"/><path d="M20.5 13v1a4 4 0 0 1-4 4H3.5"/>',
             send:    '<path fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" d="M2.9 20.6V14.2L14.4 12 2.9 9.8V3.4L21.2 12z"/>',
             share:   '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/>'
