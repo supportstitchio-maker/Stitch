@@ -241,7 +241,7 @@
   }
   function editorEl(){ return editing ? (editing.input || ctx.body.querySelector('.ls-fx')) : null; }
   function commit(){
-    if (!editing) return;
+    if (!editing || !ctx) return;
     var ed = editorEl(), v = ed ? ed.value : '';
     var e = editing; editing = null;
     if (e.input) e.input.remove();
@@ -905,38 +905,40 @@
 
   /* ---------- tools ---------- */
   function T(id, icon, label, run, on, extra){ return Object.assign({ id: id, icon: icon, label: label, run: run, on: on }, extra || {}); }
-  var nfSel = { id: 's-nf', kind: 'select', label: 'Number format', w: 118, options: [['', 'General'], ['number', 'Number'], ['currency', 'Cedis ₵'], ['percent', 'Percent'], ['date', 'Date'], ['sci', 'Scientific']], value: function(){ return curStyle().nf || ''; }, set: function(v){ setStyle('nf', v); } };
+  var nfSel = { id: 's-nf', kind: 'select', icon: 'num', label: 'Number format', w: 130, options: [['', 'General'], ['number', 'Number'], ['currency', 'Cedis ₵'], ['percent', 'Percent'], ['date', 'Date'], ['sci', 'Scientific']], value: function(){ return curStyle().nf || ''; }, set: function(v){ setStyle('nf', v); } };
   var fontSel = { id: 's-font', kind: 'select', font: true, label: 'Font', w: 132, options: [], value: function(){ return curStyle().ff || ''; }, set: function(v){ setStyle('ff', v || null); } };
-  var fsSel = { id: 's-fs', kind: 'select', label: 'Size', w: 62, options: [['', '12'], ['8', '8'], ['9', '9'], ['10', '10'], ['11', '11'], ['13', '13'], ['14', '14'], ['16', '16'], ['18', '18'], ['20', '20'], ['22', '22'], ['26', '26'], ['28', '28'], ['36', '36']], value: function(){ return String(curStyle().fs || ''); }, set: function(v){ setStyle('fs', v ? +v : null); } };
+  var fsSel = { id: 's-fs', kind: 'select', label: 'Size', w: 74, options: [['', '12'], ['8', '8'], ['9', '9'], ['10', '10'], ['11', '11'], ['13', '13'], ['14', '14'], ['16', '16'], ['18', '18'], ['20', '20'], ['22', '22'], ['26', '26'], ['28', '28'], ['36', '36']], value: function(){ return String(curStyle().fs || ''); }, set: function(v){ setStyle('fs', v ? +v : null); } };
   var items = {
-    undo: T('s-undo', 'undo', 'Undo', function(){ um.undo(); }), redo: T('s-redo', 'redo', 'Redo', function(){ um.redo(); }, null, { small: true }),
-    copy: T('s-copy', 'copy', 'Copy', function(){ copyRange(null, false); }, null, { small: true }), cut: T('s-cut', 'x', 'Cut', function(){ copyRange(null, true); }, null, { small: true }), paste: T('s-paste', 'notes', 'Paste', pasteFromClipboard),
+    undo: T('s-undo', 'undo', 'Undo', function(){ um.undo(); }), redo: T('s-redo', 'redo', 'Redo', function(){ um.redo(); }),
+    copy: T('s-copy', 'copy', 'Copy', function(){ copyRange(null, false); }), cut: T('s-cut', 'cut', 'Cut', function(){ copyRange(null, true); }), paste: T('s-paste', 'paste', 'Paste', pasteFromClipboard),
     b: T('s-b', 'bold', 'Bold', function(){ toggleStyle('b'); }, function(){ return !!curStyle().b; }), i: T('s-i', 'ital', 'Italic', function(){ toggleStyle('i'); }, function(){ return !!curStyle().i; }), u: T('s-u', 'under', 'Underline', function(){ toggleStyle('u'); }, function(){ return !!curStyle().u; }),
-    col: T('s-col', 'color', 'Text colour', function(b){ swatches(b, COLORS, function(c){ setStyle('col', c); }); }), fill: T('s-fill', 'fill', 'Fill colour', function(b){ swatches(b, FILLS, function(c){ setStyle('bg', c); }); }),
+    col: T('s-col', 'color', 'Text colour', function(b){ swatches(b, COLORS, function(c){ setStyle('col', c); }); }, null, { tint: function(){ return curStyle().col; } }), fill: T('s-fill', 'fill', 'Fill colour', function(b){ swatches(b, FILLS, function(c){ setStyle('bg', c); }); }, null, { tint: function(){ return curStyle().bg; } }),
     bd: T('s-bd', 'border', 'Borders', function(){ toggleStyle('bd'); }, function(){ return !!curStyle().bd; }),
     al: T('s-al', 'al', 'Align left', function(){ setStyle('al', curStyle().al === 'left' ? null : 'left'); }, function(){ return curStyle().al === 'left'; }), ac: T('s-ac', 'ac', 'Centre', function(){ setStyle('al', curStyle().al === 'center' ? null : 'center'); }, function(){ return curStyle().al === 'center'; }), ar: T('s-ar', 'ar', 'Align right', function(){ setStyle('al', curStyle().al === 'right' ? null : 'right'); }, function(){ return curStyle().al === 'right'; }),
-    wrap: T('s-wrap', 'wrap', 'Wrap text', function(){ toggleStyle('wrap'); }, function(){ return !!curStyle().wrap; }), merge: T('s-merge', 'merge', 'Merge', toggleMerge, function(){ return !!mergeAt(sel.r, sel.c); }),
+    wrap: T('s-wrap', 'wrap', 'Wrap text', function(){ toggleStyle('wrap'); }, function(){ return !!curStyle().wrap; }), merge: T('s-merge', 'merge', 'Merge cells', toggleMerge, function(){ return !!mergeAt(sel.r, sel.c); }),
     cur: T('s-cur', 'cur', 'Cedis', function(){ setStyle('nf', curStyle().nf === 'currency' ? null : 'currency'); }, function(){ return curStyle().nf === 'currency'; }), pct: T('s-pct', 'pct', 'Percent', function(){ setStyle('nf', curStyle().nf === 'percent' ? null : 'percent'); }, function(){ return curStyle().nf === 'percent'; }),
-    comma: T('s-comma', 'count', 'Comma style', function(){ setStyle('nf', curStyle().nf === 'number' ? null : 'number'); }, function(){ return curStyle().nf === 'number'; }),
-    decp: T('s-decp', 'decp', 'More decimals', function(){ bumpDp(1); }), decm: T('s-decm', 'decm', 'Fewer decimals', function(){ bumpDp(-1); }),
-    insR: T('s-insr', 'insrow', 'Insert row', function(b){ LW.menu(Object.assign(b, { title: 'Insert', alignLeft: true }), [{ icon: 'insrow', label: 'Row above', run: function(){ insRows(false); } }, { icon: 'insrow', label: 'Row below', run: function(){ insRows(true); } }, { icon: 'inscol', label: 'Column left', run: function(){ insCols(false); } }, { icon: 'inscol', label: 'Column right', run: function(){ insCols(true); } }]); }),
+    comma: T('s-comma', 'comma', 'Comma style', function(){ setStyle('nf', curStyle().nf === 'number' ? null : 'number'); }, function(){ return curStyle().nf === 'number'; }),
+    decp: T('s-decp', 'decp', 'Increase decimal', function(){ bumpDp(1); }), decm: T('s-decm', 'decm', 'Decrease decimal', function(){ bumpDp(-1); }),
+    insR: T('s-insr', 'insrow', 'Insert', function(b){ LW.menu(Object.assign(b, { title: 'Insert', alignLeft: true }), [{ icon: 'rowabove', label: 'Row above', run: function(){ insRows(false); } }, { icon: 'rowbelow', label: 'Row below', run: function(){ insRows(true); } }, { icon: 'colleft', label: 'Column left', run: function(){ insCols(false); } }, { icon: 'colright', label: 'Column right', run: function(){ insCols(true); } }]); }),
     insC: T('s-insc', 'inscol', 'Insert column', function(){ insCols(false); }),
-    del: T('s-del', 'delrow', 'Delete', function(b){ LW.menu(Object.assign(b, { title: 'Delete', alignLeft: true }), [{ icon: 'delrow', label: 'Delete rows', run: delRows }, { icon: 'delrow', label: 'Delete columns', run: delCols }, { icon: 'clear', label: 'Clear contents', run: function(){ clearRange(false); } }, { icon: 'trash', label: 'Clear everything', run: function(){ clearRange(true); } }]); }),
-    freeze: T('s-freeze', 'freeze', 'Freeze', function(b){ freezeMenu(b); }, function(){ return !!(sm(cur).get('frozenR') || sm(cur).get('frozenC')); }),
-    sum: T('s-sum', 'sigma', 'AutoSum', function(b){ sumMenu(b); }), filld: T('s-filld', 'download', 'Fill down', fillDown), clear: T('s-clear', 'clear', 'Clear', function(){ clearRange(false); }),
-    find: T('s-find', 'find', 'Find', findDialog),
-    fx: T('s-fx', 'fx', 'Functions', functionsDialog),
-    chart: T('s-chart', 'chart', 'Chart', function(){ chartDialog(); }), cmt: T('s-cmt', 'cmt', 'Comment', cellComment), cmts: T('s-cmts', 'cmt', 'All comments', commentsSheet),
-    sheet: T('s-sheet', 'plus', 'New sheet', function(){ addSheet(); }),
-    sortA: T('s-sorta', 'sort', 'Sort A to Z', function(){ sortBy(sel.c, true); }), sortZ: T('s-sortz', 'sort', 'Sort Z to A', function(){ sortBy(sel.c, false); }), sort: T('s-sort', 'sort', 'Custom sort', sortDialog),
-    filter: T('s-filter', 'filter', 'Filter', filterDialog, function(){ return !!filters[cur]; }), unfilter: T('s-unfilter', 'x', 'Clear filters', function(){ filters[cur] = null; paintAll(); }),
-    rules: T('s-rules', 'cond', 'Highlight rules', rulesDialog), valid: T('s-valid', 'valid', 'Allowed values', validDialog), imp: T('s-imp', 'download', 'Import a file', importFile),
-    pivot: T('s-pivot', 'pivot', 'Pivot table', pivotDialog), reg: T('s-reg', 'regress', 'Regression', regressionDialog), stats: T('s-stats', 'stats', 'Statistics', statsDialog), corr: T('s-corr', 'table', 'Correlation', correlDialog),
-    showf: T('s-showf', 'fx', 'Show formulas', function(){ showF = !showF; paintAll(); }, function(){ return showF; }),
-    grid: T('s-grid', 'border', 'Gridlines', function(){ grid = !grid; var g = ctx.body.querySelector('.ls-grid'); if (g) g.classList.toggle('ls-nogrid', !grid); }, function(){ return grid; }),
+    del: T('s-del', 'delrow', 'Delete', function(b){ LW.menu(Object.assign(b, { title: 'Delete', alignLeft: true }), [{ icon: 'delrow', label: 'Delete rows', run: delRows }, { icon: 'delcol', label: 'Delete columns', run: delCols }, { icon: 'erase', label: 'Clear contents', run: function(){ clearRange(false); } }, { icon: 'trash', label: 'Clear everything', run: function(){ clearRange(true); } }]); }),
+    freeze: T('s-freeze', 'freeze', 'Freeze panes', function(b){ freezeMenu(b); }, function(){ return !!(sm(cur).get('frozenR') || sm(cur).get('frozenC')); }),
+    sum: T('s-sum', 'sigma', 'AutoSum', function(b){ sumMenu(b); }), filld: T('s-filld', 'filld', 'Fill down', fillDown), clear: T('s-clear', 'erase', 'Clear', function(){ clearRange(false); }),
+    find: T('s-find', 'find', 'Find and replace', findDialog),
+    fx: T('s-fx', 'fxi', 'Insert function', functionsDialog, null, { glyph: '<i class="lw-fxg">fx</i>', keys: 'functions formula' }),
+    chart: T('s-chart', 'chart', 'Chart', function(){ chartDialog(); }), cmt: T('s-cmt', 'cmt', 'New comment', cellComment), cmts: T('s-cmts', 'cmts', 'Show comments', commentsSheet),
+    sheet: T('s-sheet', 'sheetadd', 'New sheet', function(){ addSheet(); }),
+    sortA: T('s-sorta', 'sortA', 'Sort A to Z', function(){ sortBy(sel.c, true); }), sortZ: T('s-sortz', 'sortZ', 'Sort Z to A', function(){ sortBy(sel.c, false); }), sort: T('s-sort', 'sort', 'Custom sort', sortDialog),
+    filter: T('s-filter', 'filter', 'Filter', filterDialog, function(){ return !!filters[cur]; }), unfilter: T('s-unfilter', 'unfilter', 'Clear filters', function(){ filters[cur] = null; paintAll(); }),
+    rules: T('s-rules', 'cond', 'Conditional formatting', rulesDialog, null, { keys: 'highlight rules' }), valid: T('s-valid', 'valid', 'Data validation', validDialog, null, { keys: 'allowed values drop-down list' }), imp: T('s-imp', 'import', 'Import a file', importFile),
+    pivot: T('s-pivot', 'pivot', 'Pivot table', pivotDialog), reg: T('s-reg', 'regress', 'Regression', regressionDialog), stats: T('s-stats', 'stats', 'Statistics', statsDialog), corr: T('s-corr', 'corr', 'Correlation', correlDialog),
+    showf: T('s-showf', 'showf', 'Show formulas', function(){ showF = !showF; paintAll(); }, function(){ return showF; }),
+    grid: T('s-grid', 'grid', 'Gridlines', function(){ grid = !grid; var g = ctx.body.querySelector('.ls-grid'); if (g) g.classList.toggle('ls-nogrid', !grid); }, function(){ return grid; }),
     zin: T('s-zin', 'zoom', 'Zoom in', function(){ zoom = Math.min(200, zoom + 10); applyZoom(); }), zout: T('s-zout', 'zoomo', 'Zoom out', function(){ zoom = Math.max(50, zoom - 10); applyZoom(); }),
-    hist: T('s-hist', 'hist', 'Changes', function(){ LW.openChanges(); })
+    hist: T('s-hist', 'hist', 'Version history', function(){ LW.openChanges(); }, null, { keys: 'changes' })
   };
+  // these leave the phone's tools panel open, so several can be tapped in a row
+  ['b','i','u','bd','al','ac','ar','wrap','merge','cur','pct','comma','decp','decm'].forEach(function(k){ items[k].keepOpen = true; });
   function applyZoom(){ var t = ctx.body.querySelector('.ls-t'); if (t) t.style.zoom = zoom / 100; var o = ctx.body.querySelector('.ls-over'); if (o) o.style.zoom = zoom / 100; LW.setStatus(); }
   function findDialog(){
     var s = LW.sheet({ title: 'Find', html: '<label class="lw-field"><input data-f placeholder="Find in this sheet"></label><label class="lw-field">Replace with<input data-r></label><div style="font-size:12px;color:var(--lw-sub);margin:0 2px 10px" data-n></div><div class="lw-actions"><button class="lw-btn g" data-next>Find next</button><button class="lw-btn p" data-all>Replace all</button></div>' });
@@ -982,20 +984,23 @@
       setSel(0, 0);
       if (LW.isDesk()) focusGrid();
     },
+    finish: function(){ commit(); },
     destroy: function(){ try { ctx.ydoc.off('afterTransaction', ctx._at); ctx.aw.off('change', ctx._aw); ctx._unwire && ctx._unwire(); um && um.destroy(); } catch (e) {} ctx = null; },
     tabs: function(){
       return [
         { name: 'Home', groups: [
-          { name: 'Clipboard', items: [items.undo, items.redo, items.cut, items.copy, items.paste] },
-          { name: 'Font', rows: [[fontSel, fsSel], [items.b, items.i, items.u, items.col, items.fill, items.bd]] },
-          { name: 'Alignment', rows: [[items.al, items.ac, items.ar], [items.wrap, items.merge]] },
+          { name: 'Undo', desk: true, small: true, items: [items.undo, items.redo] },
+          { name: 'Clipboard', desk: true, small: true, big: [items.paste], items: [items.cut, items.copy] },
+          { name: 'Font', rows: [[fontSel, fsSel], [items.b, items.i, items.u, items.bd, items.fill, items.col]] },
+          { name: 'Alignment', rows: [[items.al, items.ac, items.ar, items.wrap, items.merge]] },
           { name: 'Number', rows: [[nfSel], [items.cur, items.pct, items.comma, items.decp, items.decm]] },
-          { name: 'Cells', items: [items.insR, items.del, items.freeze] },
-          { name: 'Editing', items: [items.sum, items.filld, items.clear, items.find] }
+          { name: 'Clipboard', phone: true, items: [items.paste, items.cut, items.copy] },
+          { name: 'Cells', items: [items.insR, items.del, items.clear, items.rules] },
+          { name: 'Editing', items: [items.sum, items.filld, items.filter, items.find] }
         ] },
         { name: 'Insert', groups: [
-          { name: 'Insert', items: [items.chart, items.fx, items.pivot, items.cmt, items.sheet] },
-          { name: 'Rows and columns', items: [items.insR, items.insC, items.del] }
+          { name: 'Insert', items: [items.chart, items.pivot, items.fx, items.cmt] },
+          { name: 'Rows, columns and sheets', items: [items.insR, items.del, items.sheet] }
         ] },
         { name: 'Formulas', groups: [
           { name: 'Function library', items: [items.fx, items.sum] },
@@ -1005,8 +1010,7 @@
         ] },
         { name: 'Data', groups: [
           { name: 'Sort and filter', items: [items.sortA, items.sortZ, items.sort, items.filter, items.unfilter] },
-          { name: 'Data tools', items: [items.rules, items.valid, items.freeze] },
-          { name: 'Get data', items: [items.imp] }
+          { name: 'Data tools', items: [items.valid, items.rules, items.pivot, items.imp] }
         ] },
         { name: 'Analyse', groups: [
           { name: 'Analyse', items: [items.chart, items.pivot, items.reg, items.stats, items.corr] }
@@ -1016,12 +1020,13 @@
           { name: 'History', items: [items.hist] }
         ] },
         { name: 'View', groups: [
-          { name: 'Show', items: [items.grid, items.showf, items.freeze] },
+          { name: 'Show', items: [items.freeze, items.grid, items.showf] },
           { name: 'Zoom', items: [items.zout, items.zin] }
         ] }
       ];
     },
-    quick: function(){ return [items.undo, items.fx, items.sum, items.b, items.fill, items.pct, items.sortA, items.chart, items.cmt]; },
+    selRect: function(){ var d = ctx && ctx.body.querySelector('.ls-sel,.ls-act,.ls-cur'); if (!d) return null; var b = d.getBoundingClientRect(); return b.height ? { el: d, top: b.top, bottom: b.bottom } : null; },
+    quick: function(){ return [items.undo, items.redo, items.sum, items.fx, items.b, items.fill, items.col, items.bd, items.cur, items.pct, items.sortA, items.filter, items.chart, items.cmt]; },
     statusbar: function(){ if (!ctx) return ''; var st = selStats(); return st && st.n > 1 ? '<span>Average ' + f2(st.avg) + '</span><span>Count ' + st.n + '</span><span>Sum ' + f2(st.sum) + '</span>' : '<span>Ready</span>'; },
     statusRight: function(){ return zoom + '%'; },
     exports: function(){ return [
