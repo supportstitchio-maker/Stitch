@@ -1,6 +1,6 @@
 // Runs Stittch's special addresses on Cloudflare Pages. Keep this file in the main folder of the repo, next to index.html.
 //   /p/<id>         shared post       /u/<username>   shared profile
-//   /o/<id>         shared opportunity
+//   /o/<id>         shared opportunity   /c/<id>     shared course
 //   /icon/<name>    home screen icons
 //   /               the app (or, when LANDING below is true, the landing page for new visitors and for Google)
 // _routes.json makes sure only these addresses come here. Everything else is served straight from the files.
@@ -187,6 +187,97 @@ async function oppPage(request, rawId) {
   });
 }
 
+// A shared course: the same kind of preview as an opportunity, with the course's own cover.
+// Where the words and the cover come from: the course's row (get_public_course_preview, see course-preview.sql), and for the
+// Academy courses course-covers.bin, which holds each one's title, description and drawn cover. The app names an Academy course
+// in the link (/c/<id>?l=study, see courseShareUrl in courses.js), so those work even when the row cannot be read.
+// course-covers.bin: 4 bytes (length of the list), the list as JSON { key: { title, org, description, at, size } }, then the JPEGs.
+async function courseCovers(env, origin) {
+  try {
+    const r = await env.ASSETS.fetch(new Request(`${origin}/course-covers.bin`));
+    if (!r.ok) return null;
+    const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0);
+    return { list: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), buf, from: 4 + n };
+  } catch (e) { return null; }
+}
+async function publicPreview(fn, id) {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_id: id }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (r.ok) { const j = await r.json(); return { read: true, row: (Array.isArray(j) ? j[0] : j) || null }; }
+  } catch (e) { /* fall back to what is known without it */ }
+  return { read: false, row: null };
+}
+async function courseInfo(env, origin, id, asked) {
+  const [{ read, row }, covers] = await Promise.all([id ? publicPreview('get_public_course_preview', id) : { read: false, row: null }, courseCovers(env, origin)]);
+  const key = row ? String(row.lib || '') : read ? '' : asked;   // the row was read and there is no such course: nothing to show
+  const lib = covers && Object.prototype.hasOwnProperty.call(covers.list, key) ? covers.list[key] : null;
+  return { row, lib, key, covers };
+}
+const PHOTO_IN_ROW = /^data:(image\/(?:jpeg|png|webp));base64,/i;   // a cover kept inside the course's row, not at an address of its own
+async function coursePage(request, env, rawId, rawKey) {
+  const raw = String(rawId || '').trim(), id = /^[A-Za-z0-9_-]{1,80}$/.test(raw) ? raw : '';
+  const asked = /^[a-z0-9_-]{1,40}$/i.test(rawKey || '') ? rawKey : '', origin = new URL(request.url).origin;
+  const { row, lib, key } = await courseInfo(env, origin, id, asked);
+  const name = String((row && row.title) || (lib && lib.title) || '').trim();
+  const by = String((row && row.org) || (lib && lib.org) || '').trim(), org = !by || /^stitt?ch(\s+(team|academy))?$/i.test(by) ? 'Stittch Academy' : by;
+  const title = name ? `${/^course\b/i.test(name) ? '' : 'Course: '}${name} | ${org}` : 'A course on Stittch';
+  const text = name ? String((row && row.description) || (lib && lib.description) || '').replace(/\*\*/g, '').split(/\r?\n/).map((l) => l.trim().replace(/^[~\u2022*\-\u2013]+\s*/, '')).filter(Boolean)
+    .join(', ').replace(/([.!?,:;]),\s/g, '$1 ').replace(/\s+/g, ' ').slice(0, 200) : '';
+  const desc = text || 'Free and paid courses on Stittch.';
+  const tail = key && lib ? '?l=' + encodeURIComponent(key) : '', here = `${origin}/c/${encodeURIComponent(id)}`;
+  const photo = String((row && row.photo) || ''), kept = photo.match(PHOTO_IN_ROW);
+  let image = `${origin}/icon/share.jpg?v=2`, type = 'image/jpeg', size = [1200, 630];
+  if (/^https:\/\//i.test(photo)) { image = photo; size = null; type = ''; }
+  else if (kept) { image = `${here}/cover${tail}`; size = null; type = kept[1].toLowerCase(); }
+  else if (lib) { image = `${here}/cover${tail}`; size = [960, 540]; }
+  else if (row && row.opportunity_id) {   // no cover of its own: the picture of the listing it was posted with, as in the app
+    const o = (await publicPreview('get_public_opportunity_preview', String(row.opportunity_id))).row;
+    if (o && /^https:\/\//i.test(o.image || '')) { image = o.image; size = null; type = ''; }
+  }
+  const url = here + tail, target = id ? `/?course=${encodeURIComponent(id)}` : '/';
+  const html = `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>${esc(title)}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Stittch">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(image)}">
+<meta property="og:image:secure_url" content="${esc(image)}">
+${type ? `<meta property="og:image:type" content="${type}">\n` : ''}${size ? `<meta property="og:image:width" content="${size[0]}">\n<meta property="og:image:height" content="${size[1]}">\n` : ''}<meta property="og:image:alt" content="${esc(title)}">
+<meta property="og:url" content="${esc(url)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(image)}">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+<script>location.replace(${JSON.stringify(target)});</script>
+</head><body style="font-family:sans-serif;padding:24px"><a href="${esc(target)}">Open this course on Stittch</a></body></html>`;
+  return new Response(request.method === 'HEAD' ? null : html, {
+    status: 200,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': name ? 'public, s-maxage=300, stale-while-revalidate=600' : 'no-store', 'X-Robots-Tag': 'noindex' },
+  });
+}
+// /c/<id>/cover: the cover itself, as a picture
+async function courseCover(request, env, rawId, rawKey) {
+  const url = new URL(request.url), raw = String(rawId || '').trim(), id = /^[A-Za-z0-9_-]{1,80}$/.test(raw) ? raw : '';
+  const { row, lib, covers } = await courseInfo(env, url.origin, id, String(rawKey || ''));
+  const photo = String((row && row.photo) || ''), kept = photo.match(PHOTO_IN_ROW);
+  let pic = null, type = 'image/jpeg';
+  if (kept) { try { pic = Uint8Array.from(atob(photo.slice(kept[0].length)), (c) => c.charCodeAt(0)); type = kept[1].toLowerCase(); } catch (e) { pic = null; } }
+  if (!pic && lib) { pic = new Uint8Array(covers.buf, covers.from + lib.at, lib.size); type = 'image/jpeg'; }
+  if (!pic) return new Response(null, { status: 302, headers: { Location: `${url.origin}/icon/share.jpg?v=2`, 'Cache-Control': 'no-store' } });
+  return new Response(request.method === 'HEAD' ? null : pic, { headers: { 'Content-Type': type, 'Content-Length': String(pic.length), 'Cache-Control': 'public, max-age=3600' } });
+}
+
 // ---- Receipt scan: a short flip animation (receipt card turns into the profile card), then on into the app ----
 // Only used when the link carries ?s=r (the QR on a Stittch receipt). Every other visit redirects straight away as before.
 const FLIP_HOLD_MS = 2300; // how long the page shows before opening the app (the flip itself takes ~0.9s)
@@ -353,7 +444,8 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
 
     if (url.pathname === '/') {
-      if (PREVIEW_READER.test(request.headers.get('user-agent') || '')) return linkCard(request);
+      // Course links shared before /c/ existed are /?course=<id>
+      if (PREVIEW_READER.test(request.headers.get('user-agent') || '')) return url.searchParams.get('course') ? coursePage(request, env, url.searchParams.get('course'), '') : linkCard(request);
       const uses = /(?:^|;\s*)stittch_app=1/.test(request.headers.get('cookie') || '');
       const res = await (!LANDING || uses || url.search ? env.ASSETS.fetch(request) : file('/welcome'));
       const out = new Response(res.body, res);
@@ -370,6 +462,8 @@ export default {
     const part = (s) => { try { return decodeURIComponent(s); } catch (e) { return ''; } };
     if ((m = url.pathname.match(/^\/p\/([^/]+)\/?$/))) return postPage({ request, params: { id: part(m[1]) } });
     if ((m = url.pathname.match(/^\/o\/([^/]+)\/?$/))) return oppPage(request, part(m[1]));
+    if ((m = url.pathname.match(/^\/c\/([^/]+)\/cover$/))) return courseCover(request, env, part(m[1]), url.searchParams.get('l'));
+    if ((m = url.pathname.match(/^\/c\/([^/]+)\/?$/))) return coursePage(request, env, part(m[1]), url.searchParams.get('l'));
     if ((m = url.pathname.match(/^\/u\/([^/]+)\/?$/))) return profilePage({ request, params: { username: part(m[1]) } });
     // The old receipt check page is gone: scanning a receipt only plays the receipt-to-profile animation (/u/<username>?s=r)
     if (/^\/(?:r(?:\/.*)?|receipt(?:\.html)?\/?)$/.test(url.pathname)) return new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store' } });

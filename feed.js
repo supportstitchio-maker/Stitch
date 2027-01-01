@@ -8468,9 +8468,19 @@
         let shareSheetReturnHTML = null;
         // The sheet also shares an opportunity: it then works on SHARE_OPP instead of a post id (opened by shareOpportunityLink in jobs.js)
         const SHARE_OPP = -1;
-        let shareOppId = null;
+        let shareOppId = null, shareCourseId = null;   // a course is shared from the same sheet (shareCourseLink in courses.js)
         // What is being shared: its link, the line that goes with it, and the card for a chat
         function shareInfo(id){
+          if (id === SHARE_OPP && shareCourseId) {
+            const c = allCourses.find(x => x.id === shareCourseId);
+            if (!c) return null;
+            const org = stitchOrgName(c.org);
+            return {
+              link: courseShareUrl(c), line: c.title + ' by ' + org, title: c.title,
+              preview: `Shared a course: "${String(c.title || '').slice(0, 60)}"`, count: () => {},
+              card: () => ({ type: 'stitch/post', oppId: String(c.id), isCourse: true, oppKind: 'Course', title: String(c.title || '').slice(0, 140), authorName: org.slice(0, 100), caption: courseShareText(c), thumbnail: courseCoverOf(c) || null }),
+            };
+          }
           if (id === SHARE_OPP) {
             const job = findJob(shareOppId);
             if (!job) return null;
@@ -8740,7 +8750,7 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
         // after the post is deleted or its media expires. Falls back to the original link.
         function postShareThumbSnapshot(url){
           return new Promise(resolve => {
-            if (!url || /^data:/i.test(url)) return resolve(url || null);
+            if (!url || (/^data:/i.test(url) && url.length < 60000)) return resolve(url || null);   // a course cover can be a big picture held in the page: that is made small too
             let done = false;
             const finish = v => { if (!done) { done = true; resolve(v); } };
             setTimeout(() => finish(url), 4000);

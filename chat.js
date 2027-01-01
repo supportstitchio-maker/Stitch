@@ -3463,7 +3463,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               if (mine) return first.taggedName ? `You tagged ${first.taggedName}` : 'You tagged them in a post';
               return first.authorName ? `${first.authorName} tagged you` : 'Tagged you in a post';
             }
-            if (first.oppId != null) return `Shared an opportunity: "${String(first.title || '').slice(0, 60)}"`;
+            if (first.oppId != null) return `Shared ${first.isCourse ? 'a course' : 'an opportunity'}: "${String(first.title || '').slice(0, 60)}"`;
             return first.caption ? `Shared a post: "${first.caption.slice(0,60)}"` : 'Shared a post';
           }
           // An answer from Festus: its first words, not a file
@@ -7919,7 +7919,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           return `
             <div class="flex flex-col gap-1.5">
               ${items.map(sp => sp.oppId != null ? `
-                <button type="button" onclick="openSharedOppFromChat('${escapeHtml(sp.oppId)}')" class="block text-left overflow-hidden bg-white" style="max-width:230px;width:100%;border-radius:16px;border:1px solid rgba(0,0,0,0.08);">
+                <button type="button" onclick="${sp.isCourse ? 'openSharedCourseFromChat' : 'openSharedOppFromChat'}('${escapeHtml(sp.oppId)}')" class="block text-left overflow-hidden bg-white" style="max-width:230px;width:100%;border-radius:16px;border:1px solid rgba(0,0,0,0.08);">
                   ${sp.thumbnail ? `<img src="${escapeHtml(sp.thumbnail)}" alt="" onerror="this.remove()" style="width:100%;height:130px;object-fit:cover;display:block;">` : ''}
                   <div style="padding:9px 12px 11px;">
                     ${sp.oppKind ? `<div class="text-[11px] font-semibold" style="color:${ROYAL};margin-bottom:2px;">${escapeHtml(sp.oppKind)}</div>` : ''}
@@ -12979,8 +12979,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (!sameSite) return true;
             const q = u.searchParams;
             let post = q.get('post'), meeting = q.get('meeting'), collab = q.get('joinCollab'), lecture = q.get('joinLecture'), glimpse = q.get('glimpse');
-            const joinClass = q.get('joinClass'), course = q.get('course'), challenge = q.get('joinChallenge'); let opp = q.get('opp');
+            const joinClass = q.get('joinClass'), challenge = q.get('joinChallenge'); let opp = q.get('opp'), course = q.get('course');
             const om = /^\/o\/([^/]+)\/?$/.exec(u.pathname); if (om && !opp) opp = decodeURIComponent(om[1]);
+            const cm = /^\/c\/([^/]+)\/?$/.exec(u.pathname); if (cm && !course) course = decodeURIComponent(cm[1]);
             // Shared post and profile links are /p/<id> and /u/<username>
             let uname = null;
             const pm = /^\/p\/([^/]+)\/?$/.exec(u.pathname); if (pm && !post) post = decodeURIComponent(pm[1]);

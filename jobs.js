@@ -4262,19 +4262,24 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         function oppShareCover(job){ return job.coverImage || (job.type === 'Course' && job.courseId && (allCourses.find(x => x.id === job.courseId) || {}).photo) || ''; }
         function shareOpportunityLink(id){
           const job = findJob(id); if (!job || document.getElementById('opp-share')) return;
+          openListingShareSheet({ oppId: id, cover: oppShareCover(job), kind: oppKindLabel(job), title: job.title, text: oppShareText(job) || job.org });
+        }
+        // The sheet itself, for an opportunity (oppId) or a course (courseId, see shareCourseLink in courses.js)
+        function openListingShareSheet(o){
           shareSelected = new Set();
-          shareOppId = id;
+          shareOppId = o.oppId || null; shareCourseId = o.courseId || null;
           const d = document.createElement('div');
           d.id = 'opp-share';
           d.innerHTML = shareSheetWrapperHTML({ id: SHARE_OPP });
-          const top = d.querySelector('.shx-top'), pic = oppShareCover(job), text = oppShareText(job);
-          top.insertAdjacentHTML('beforebegin', `<div class="opp-shp">${pic ? `<img src="${escapeHtml(pic)}" alt="" onerror="this.remove()">` : ''}<div><small>${escapeHtml(oppKindLabel(job))}</small><b>${escapeHtml(job.title)}</b><span>${escapeHtml(text || job.org || '')}</span></div></div>`);
+          const top = d.querySelector('.shx-top'), pic = o.cover;
+          top.insertAdjacentHTML('beforebegin', `<div class="opp-shp">${pic ? `<img src="${escapeHtml(pic)}" alt="" onerror="this.remove()">` : ''}<div><small>${escapeHtml(o.kind)}</small><b>${escapeHtml(o.title)}</b><span>${escapeHtml(o.text || '')}</span></div></div>`);
           document.body.appendChild(d);
           pushModalBackHandler(fromPop => closeShareSheet(fromPop));
         }
         function oppTopSaveIcon(on){ return `<svg viewBox="0 0 24 24" width="23" height="23" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 4h11A1.500 1.500 0 0 1 19 5.500V20.500l-7-4.700-7 4.700V5.500A1.500 1.500 0 0 1 6.500 4z"/></svg>`; }
-        function oppTopActions(job){
-          return `<span class="opp-top"><button type="button" class="opp-top-save" data-save-job="${job.id}" onclick="toggleSaveJob('${job.id}')" aria-label="${job.saved ? 'Saved' : 'Save'}" title="${job.saved ? 'Saved' : 'Save'}">${oppTopSaveIcon(job.saved)}</button><button type="button" onclick="shareOpportunityLink('${job.id}')" aria-label="Share" title="Share">${hdrIcon('share')}</button></span>`;
+        function oppTopActions(job){ return oppTopActionsHTML(job, `shareOpportunityLink('${job.id}')`); }
+        function oppTopActionsHTML(job, share){
+          return `<span class="opp-top">${job ? `<button type="button" class="opp-top-save" data-save-job="${job.id}" onclick="toggleSaveJob('${job.id}')" aria-label="${job.saved ? 'Saved' : 'Save'}" title="${job.saved ? 'Saved' : 'Save'}">${oppTopSaveIcon(job.saved)}</button>` : ''}<button type="button" onclick="${share}" aria-label="Share" title="Share">${hdrIcon('share')}</button></span>`;
         }
         // Tapping a shared listing in a chat
         function openSharedOppFromChat(id){

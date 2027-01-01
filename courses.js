@@ -2912,32 +2912,24 @@ try {
         }
 
         // ---- Course page for people who have not enrolled yet ----
-        // Copies text with the Clipboard API, falling back to a hidden textarea (works without HTTPS focus rules / on older browsers)
-        function copyCourseLinkText(text){
-          return new Promise(resolve => {
-            const legacy = () => {
-              try {
-                const ta = document.createElement('textarea');
-                ta.value = text; ta.setAttribute('readonly', '');
-                ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
-                document.body.appendChild(ta); ta.focus(); ta.select();
-                const ok = document.execCommand && document.execCommand('copy');
-                ta.remove(); resolve(!!ok);
-              } catch (e) { resolve(false); }
-            };
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => resolve(true)).catch(legacy);
-            else legacy();
-          });
-        }
+        // Sharing a course works like sharing an opportunity: the same sheet, with the course's own cover, title and description on top.
+        // /c/<id> is the address that shows that cover and text in WhatsApp and other apps (see coursePage in _worker.js).
+        // ?l= names an Academy course, whose cover and words are in course-covers.bin.
+        function courseShareUrl(c){ return location.origin + '/c/' + encodeURIComponent(c.id) + (c.lib ? '?l=' + encodeURIComponent(c.lib) : ''); }
+        function courseShareText(c){ return oppShareText({ description: String(c.description || '').replace(/\*\*/g, '') }); }
         function shareCourseLink(id){
-          const c = allCourses.find(x => x.id === id); if (!c) return;
-          const url = location.origin + location.pathname + '?course=' + encodeURIComponent(id);
-          const copy = () => copyCourseLinkText(url).then(ok => openAppAlertModal(ok ? 'Course link copied!' : 'Course link: ' + url));
-          // Desktop: the browser's share sheet is unreliable (often does nothing), so copy the link straight away.
-          const desktop = typeof isDesktopLayout === 'function' && isDesktopLayout();
-          if (!desktop && navigator.share) {
-            navigator.share({ title: c.title, text: c.title + ' on Stittch', url }).catch(err => { if (!err || err.name !== 'AbortError') copy(); });
-          } else copy();
+          const c = allCourses.find(x => x.id === id); if (!c || document.getElementById('opp-share')) return;
+          openListingShareSheet({ courseId: c.id, cover: courseCoverOf(c), kind: 'Course', title: c.title, text: courseShareText(c) || stitchOrgName(c.org) });
+        }
+        // Save and Share on the right of the course header, the same two as on an opportunity. A course that was also posted as a listing is saved as that listing.
+        function courseTopActions(c){
+          const job = (jobsData.courses || []).find(j => j.courseId === c.id && findJob(j.id)) || findJob(c.id);
+          return oppTopActionsHTML(job, `shareCourseLink('${escapeForJsAttr(c.id)}')`);
+        }
+        // Tapping a shared course in a chat
+        function openSharedCourseFromChat(id){
+          if (!id) return;
+          openCourseById(id, currentOverlayKind === 'conversation' ? 'conversation' : null);   // Back goes to the chat it was tapped in
         }
         // "What is inside" card state (per course): which cards are closed, and whether every module is shown
         const courseWiClosed = {}, courseWiAll = {};
@@ -3023,7 +3015,7 @@ try {
               <div class="flex-1 overflow-y-auto no-scrollbar" style="padding:0 20px 120px;">
                 <div class="ws-hdr ws-hdr-s ov-dcrumb-hdr" style="margin-left:-20px;margin-right:-20px;"><div class="ws-crumb">${courseDeskCrumb(c.id).map((x, i, a) => (i === a.length - 1 || !x[1]) ? `<b>${x[0]}</b>` : `<button type="button" onclick="${x[1]}">${x[0]}</button>`).join('<i>|</i>')}</div></div>
                 ${phone ? `
-                <div class="ov-sticky-wrap crs-top" style="margin:0 -20px;">${overlayHeader('', '20px', coursePreviewAsStudent ? 'exitCoursePreview()' : 'overlayGoBack()', null, { hideOnScroll: true })}</div>
+                <div class="ov-sticky-wrap crs-top" style="margin:0 -20px;">${overlayHeader('', '20px', coursePreviewAsStudent ? 'exitCoursePreview()' : 'overlayGoBack()', null, { hideOnScroll: true, actions: coursePreviewAsStudent ? '' : courseTopActions(c) })}</div>
                 <h1 class="crs-name">${escapeHtml(c.title)}</h1>
                 <div class="crs-by"><button type="button" onclick="openCourseEnrolledPeople('${c.id}')">${escapeHtml(stitchOrgName(c.org))}</button>
                   <span>${[mods.length + (mods.length === 1 ? ' module' : ' modules'), totMin ? courseMinutesLabel(totMin) : '', (c.enrolledCount || 0) + ' enrolled', coursePriceLabel(c), isLive ? 'Live sessions' : ''].filter(Boolean).map(x => escapeHtml(x)).join(', ')}</span></div>` : `
@@ -9515,13 +9507,13 @@ try {
           history.replaceState(null, '', window.location.pathname);
           openCourseById(id);
         }
-        function openCourseById(id){
+        function openCourseById(id, returnTo){
           if (!id) return;
           let tries = 0;
           const t = setInterval(() => {
             tries++;
             const c = (typeof allCourses !== 'undefined') ? allCourses.find(x => String(x.id) === String(id)) : null;
-            if (c) { clearInterval(t); openCourseDetail(c.id); }
+            if (c) { clearInterval(t); openCourseDetail(c.id); if (returnTo) overlayReturnTo = returnTo; }
             else if (tries > 40) { clearInterval(t); if (typeof openAppAlertModal === 'function') openAppAlertModal("This course isn't available anymore."); }
           }, 500);
         }
