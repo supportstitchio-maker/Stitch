@@ -16523,20 +16523,16 @@ html body #bottom-nav .nav-float-row > #nav-2{ pointer-events:auto !important; }
 html body .nt-new:not(#_){ font-family:'Gendy','Montserrat',sans-serif !important; font-weight:400 !important; font-size:16px !important; letter-spacing:.01em; height:50px !important; border-radius:18px !important; corner-shape:squircle; box-shadow:none !important; }
 html body:not(.dark-mode) .nt-new:not(#_){ background:#1e90ff !important; color:#fff !important; }
 /* Notifications: collaborations and groups show two of their people */
-.nav-av.nstk{position:relative;width:46px;height:46px}
-.nstk .nstk-f{position:absolute;width:30px;height:30px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;font-weight:700;line-height:1;box-sizing:content-box}
+.nav-av.nstk{position:relative;width:46px;height:46px;overflow:visible}
+.nstk .nstk-f{position:absolute;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:9.5px;font-weight:700;line-height:1;box-sizing:content-box}
 .nstk .nstk-f img{width:100%;height:100%;object-fit:cover;display:block}
-.nstk .nstk-a{left:-2px;top:-2px;z-index:1}
-.nstk .nstk-b{left:14px;top:14px;z-index:2}
-.nstk .nav-av-b{z-index:3}
-body.dark-mode .nstk .nstk-f,body.dark-mode .nstk .nav-av-b{border-color:#121212}
-.nstk .nstk-a{left:-3px;top:-1px}
-.nstk .nstk-b{left:11px;top:13px}
-.nstk .nav-av-b{width:17px;height:17px;right:-7px;bottom:-5px;background:#1e90ff !important;color:#fff !important}
-.nstk .nav-av-b svg{width:10px;height:10px}
-.nstk .nstk-a{left:-4px;top:-4px;width:24px;height:24px;padding:0 6px 6px 0}
-.nstk .nstk-b{left:14px;top:14px}
-html body.dark-mode .nav-av.nstk .nav-av-b,html body .nav-av.nstk .nav-av-b{background:#1e90ff !important;background-color:#1e90ff !important;color:#fff !important}
+.nstk .nstk-a{left:1px;top:1px;width:24px;height:24px;z-index:1;font-size:9px}
+.nstk .nstk-a:not(:has(img)){width:20px;height:21px;padding:0 4px 3px 0}
+.nstk .nstk-b{left:14px;top:14px;border:2px solid #fff;z-index:2}
+html body.mr.mr.mr .nstk .nav-av-b,html body .nstk .nav-av-b{width:15px !important;height:15px !important;right:-3px !important;bottom:-3px !important;box-sizing:border-box !important;z-index:3}
+html body.mr.mr.mr .nstk .nav-av-b svg,html body .nstk .nav-av-b svg{width:9px !important;height:9px !important}
+body.dark-mode .nstk .nstk-b,body.dark-mode .nstk .nav-av-b{border-color:#121212}
+html body.mr.mr.mr .nav-av.nstk .nav-av-b,html body.dark-mode .nav-av.nstk .nav-av-b,html body .nav-av.nstk .nav-av-b{background:#1e90ff !important;background-color:#1e90ff !important;color:#fff !important}
 /* While a voice note is being recorded in the tray, the typing box and mic are hidden (the tray takes their place) */
 #convo-composer-wrap:has(> #convo-rec-panel) > .wa-row{display:none !important}
 /* ===== Phone video calls: full screen ===== */
