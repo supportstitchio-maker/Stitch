@@ -89,8 +89,10 @@
   /* ---------- helpers ---------- */
   function sel(){ var r = quill.getSelection(); if (r) lastRange = r; return r || lastRange || { index: Math.max(0, quill.getLength() - 1), length: 0 }; }
   function fmt(){ try { var r = quill.getSelection() || lastRange; return r ? quill.getFormat(r) : {}; } catch (e) { return {}; } }
-  function toggle(name, val){ var f = fmt(); quill.focus(); if (lastRange) quill.setSelection(lastRange, 'silent'); quill.format(name, f[name] === (val || true) ? false : (val || true), 'user'); }
-  function setFmt(name, v){ quill.focus(); if (lastRange) quill.setSelection(lastRange, 'silent'); quill.format(name, v || false, 'user'); }
+  // On a phone with the tools panel open, selected text is formatted in place, so the keyboard does not jump up over the panel
+  function inPanel(){ return !LW.isDesk() && !!document.querySelector('.lw-tools') && !!(lastRange && lastRange.length); }
+  function toggle(name, val){ var f = fmt(); if (inPanel()) { quill.formatText(lastRange.index, lastRange.length, name, f[name] === (val || true) ? false : (val || true), 'user'); return; } quill.focus(); if (lastRange) quill.setSelection(lastRange, 'silent'); quill.format(name, f[name] === (val || true) ? false : (val || true), 'user'); }
+  function setFmt(name, v){ if (inPanel()) { quill.formatText(lastRange.index, lastRange.length, name, v || false, 'user'); return; } quill.focus(); if (lastRange) quill.setSelection(lastRange, 'silent'); quill.format(name, v || false, 'user'); }
   function lineFmt(name, v){ var r = sel(); quill.formatLine(r.index, Math.max(1, r.length), name, v || false, 'user'); }
   function insertEmbedAt(type, val){ var r = sel(); quill.insertEmbed(r.index, type, val, 'user'); quill.setSelection(r.index + 1, 0, 'user'); }
   function dark(){ return document.body.classList.contains('dark-mode'); }
@@ -436,7 +438,7 @@
     ed.spellcheck = meta.get('spell') !== false;
   }
   function renderSide(){
-    if (!ctx.side) return;
+    if (!ctx || !ctx.side) return;
     var heads = [];
     quill.getLines().forEach(function(l){ var f = (l.formats && l.formats()) || {}; if (f.header) heads.push({ t: l.domNode.textContent.trim(), h: f.header, l: l }); });
     var w = words(), target = +meta.get('target') || 0;
@@ -447,7 +449,7 @@
     var t = ctx.side.querySelector('[data-target]'); if (t) t.onclick = wordCount;
   }
   function renderRight(){
-    if (!ctx.rp) return;
+    if (!ctx || !ctx.rp) return;
     var c = commentsHTML(), list = refList(), st = meta.get('citeStyle') || 'APA';
     ctx.rp.innerHTML = '<h5>Comments and changes' + (meta.get('track') ? '<span class="lw-pill on" style="font-size:10.5px;padding:3px 8px">Tracking</span>' : '') + '</h5>' + c.html +
       '<h5 style="margin-top:20px">References <select class="lw-dd" data-style style="height:28px;font-size:12px">' + ['APA', 'Harvard', 'MLA'].map(function(x){ return '<option' + (x === st ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></h5>' +
@@ -481,13 +483,40 @@
   var styleList = [['', 'Normal', 'font-size:13px'], ['1', 'Heading 1', 'font-family:Gendy;font-size:17px'], ['2', 'Heading 2', 'font-family:Gendy;font-size:14px'], ['3', 'Heading 3', 'font-family:Gendy;font-size:12.5px'], ['q', 'Quote', 'font-style:italic;font-size:13px']];
   function curStyle(){ var f = fmt(); return f.blockquote ? 'q' : f.header ? String(f.header) : ''; }
   function setStyle(v){ var r = sel(); quill.formatLine(r.index, Math.max(1, r.length), { header: v === 'q' || !v ? false : +v, blockquote: v === 'q' }, 'user'); }
+  // Cut, copy and paste, for people who look for them in the toolbar
+  function clipCmd(cut){
+    if (!lastRange || !lastRange.length) { LW.toast('Select some text first'); return; }
+    quill.focus(); quill.setSelection(lastRange, 'silent');
+    var ok = false; try { ok = document.execCommand(cut && LW.can('edit') ? 'cut' : 'copy'); } catch (e) {}
+    LW.toast(ok ? (cut ? 'Cut' : 'Copied') : 'Hold the text, then choose ' + (cut ? 'Cut' : 'Copy'));
+  }
+  async function pasteCmd(){
+    if (!LW.can('edit')) { LW.noEdit(); return; }
+    var r = sel(), html = '', text = '';
+    try {
+      if (navigator.clipboard.read) { var its = await navigator.clipboard.read(); for (var i = 0; i < its.length; i++) { if (its[i].types.indexOf('text/html') >= 0) html = await (await its[i].getType('text/html')).text(); else if (its[i].types.indexOf('text/plain') >= 0) text = await (await its[i].getType('text/plain')).text(); } }
+      else text = await navigator.clipboard.readText();
+    } catch (e) { try { text = await navigator.clipboard.readText(); } catch (e2) {} }
+    if (!html && !text) { LW.toast('Hold on the page, then choose Paste'); return; }
+    if (r.length) quill.deleteText(r.index, r.length, 'user');
+    var n = quill.getLength();
+    if (html) quill.clipboard.dangerouslyPasteHTML(r.index, html, 'user'); else quill.insertText(r.index, text, 'user');
+    quill.setSelection(r.index + Math.max(0, quill.getLength() - n), 0, 'silent');
+  }
+  // Phones have no side panel, so the headings open in a sheet: tap one to jump to it
+  function headingsSheet(){
+    var heads = []; quill.getLines().forEach(function(l){ var f = (l.formats && l.formats()) || {}; if (f.header) heads.push({ t: l.domNode.textContent.trim(), h: f.header, l: l }); });
+    var s = LW.sheet({ title: 'Headings', html: heads.length ? '<div class="lw-list">' + heads.map(function(h, i){ return '<button class="lw-li" data-h="' + i + '" style="padding-left:' + (8 + (h.h - 1) * 18) + 'px"><span style="flex:1">' + esc(h.t || 'Untitled heading') + '</span></button>'; }).join('') + '</div>' : '<div class="lw-empty">Headings you add show here. Use Heading 1 and Heading 2 under Styles.</div>' });
+    s.body.querySelectorAll('[data-h]').forEach(function(b){ b.onclick = function(){ var h = heads[+b.dataset.h]; s.close(); jumpTo({ index: quill.getIndex(h.l), length: 0 }); }; });
+  }
   var items = {
+    cut: T('d-cut', 'cut', 'Cut', function(){ clipCmd(true); }), copy: T('d-copy', 'copy', 'Copy', function(){ clipCmd(false); }), paste: T('d-paste', 'paste', 'Paste', pasteCmd),
     undo: T('d-undo', 'undo', 'Undo', function(){ quill.history.undo(); }),
     redo: T('d-redo', 'redo', 'Redo', function(){ quill.history.redo(); }, null, { small: true }),
-    paint: T('d-paint', 'paint', 'Copy formatting', function(){ if (paintFmt) { paintFmt = null; return; } paintFmt = fmt(); LW.toast('Now select the text to format'); }, function(){ return !!paintFmt; }, { small: true }),
+    paint: T('d-paint', 'paint', 'Format painter', function(){ if (paintFmt) { paintFmt = null; return; } paintFmt = fmt(); LW.toast('Now select the text to format'); }, function(){ return !!paintFmt; }, { keys: 'copy formatting' }),
     font: { id: 'd-font', kind: 'select', font: true, label: 'Font', options: [], w: 150, value: function(){ return fmt().font || ''; }, set: function(v){ setFmt('font', v); } },
-    grow: T('d-grow', 'plus', 'Bigger text', function(){ stepSize(1); }, null, { small: true, glyph: '<span class="lw-aa">A<sup>+</sup></span>' }),
-    shrink: T('d-shrink', 'minus', 'Smaller text', function(){ stepSize(-1); }, null, { small: true, glyph: '<span class="lw-aa">A<sup>-</sup></span>' }),
+    grow: T('d-grow', 'grow', 'Increase font size', function(){ stepSize(1); }, null, { small: true, keys: 'bigger text' }),
+    shrink: T('d-shrink', 'shrink', 'Decrease font size', function(){ stepSize(-1); }, null, { small: true, keys: 'smaller text' }),
     size: { id: 'd-size', kind: 'select', label: 'Size', get options(){ return [['', meta && meta.get('face') === 'Inter' ? '11' : '12']].concat(SIZES.map(function(s){ return [s, s.replace('pt', '')]; })); }, w: 70, value: function(){ return fmt().size || ''; }, set: function(v){ setFmt('size', v); } },
     bold: T('d-b', 'bold', 'Bold', function(){ toggle('bold'); }, function(){ return !!fmt().bold; }),
     ital: T('d-i', 'ital', 'Italic', function(){ toggle('italic'); }, function(){ return !!fmt().italic; }),
@@ -495,8 +524,8 @@
     strike: T('d-s', 'strike', 'Strikethrough', function(){ toggle('strike'); }, function(){ return !!fmt().strike; }),
     sub: T('d-sub', 'sub', 'Subscript', function(){ toggle('script', 'sub'); }, function(){ return fmt().script === 'sub'; }),
     sup: T('d-sup', 'sup', 'Superscript', function(){ toggle('script', 'super'); }, function(){ return fmt().script === 'super'; }),
-    color: T('d-color', 'color', 'Text colour', function(b){ swatches(b, COLORS, function(c){ setFmt('color', c); }); }),
-    hl: T('d-hl', 'hl', 'Highlight', function(b){ swatches(b, HILITES, function(c){ setFmt('background', c); }); }),
+    color: T('d-color', 'color', 'Text colour', function(b){ swatches(b, COLORS, function(c){ setFmt('color', c); }); }, null, { tint: function(){ return fmt().color; } }),
+    hl: T('d-hl', 'hl', 'Highlight', function(b){ swatches(b, HILITES, function(c){ setFmt('background', c); }); }, null, { tint: function(){ return fmt().background; } }),
     clear: T('d-clear', 'clear', 'Clear formatting', function(){ var r = sel(); quill.removeFormat(r.index, r.length, 'user'); }),
     bul: T('d-bul', 'bul', 'Bullets', function(){ lineFmt('list', fmt().list === 'bullet' ? false : 'bullet'); }, function(){ return fmt().list === 'bullet'; }),
     num: T('d-num', 'num', 'Numbering', function(){ lineFmt('list', fmt().list === 'ordered' ? false : 'ordered'); }, function(){ return fmt().list === 'ordered'; }),
@@ -510,7 +539,7 @@
     spacing: T('d-sp', 'spacing', 'Line spacing', function(b){ LW.menu(Object.assign(b, { title: 'Line spacing', forceMenu: false }), ['1', '1.15', '1.5', '2', '2.5'].map(function(v){ return { icon: fmt().lh === v ? 'ok' : 'spacing', label: v, run: function(){ lineFmt('lh', v === '1.6' ? false : v); } }; })); }),
     styles: { id: 'd-styles', kind: 'html', label: 'Styles', children: function(){ return styleList.map(function(s){ return items['d-sty-' + (s[0] || 'n')]; }); }, html: function(){ var cur = curStyle(); return '<div style="display:flex;gap:6px">' + styleList.map(function(s){ return '<button class="lw-sty' + (s[0] === cur ? ' on' : '') + '" data-lw-run="d-sty-' + (s[0] || 'n') + '"><b style="' + s[2] + '">Aa</b>' + s[1] + '</button>'; }).join('') + '</div>'; }, mobileHtml: function(){ var cur = curStyle(); return '<div class="lw-styg">' + styleList.map(function(s){ return '<button class="lw-s sty-' + (s[0] || 'n') + (s[0] === cur ? ' on' : '') + '" data-lw-run="d-sty-' + (s[0] || 'n') + '">' + s[1] + '</button>'; }).join('') + '</div>'; } },
     find: T('d-find', 'find', 'Find and replace', findReplace),
-    assign: T('d-assign', 'users', 'Assign task', function(){ if (!LW.can('edit')) { LW.noEdit(); return; } LW.more().then(function(){ LW.assignTask(quill, sel()); }); }),
+    assign: T('d-assign', 'task', 'Assign task', function(){ if (!LW.can('edit')) { LW.noEdit(); return; } LW.more().then(function(){ LW.assignTask(quill, sel()); }); }),
     voice: T('d-voice', 'mic', 'Voice typing', function(){ if (!LW.can('edit')) { LW.noEdit(); return; } LW.more().then(function(){ LW.voiceType(quill); }); }),
     table: T('d-table', 'table', 'Table', insertTable),
     img: T('d-img', 'img', 'Picture', insertImage),
@@ -520,35 +549,41 @@
     sym: T('d-sym', 'sym', 'Symbol', insertSymbol),
     brk: T('d-brk', 'brk', 'Page break', function(){ insertEmbedAt('lwbreak', true); }),
     hr: T('d-hr', 'hr', 'Divider', function(){ insertEmbedAt('lwhr', true); }),
-    rowB: T('d-rowb', 'insrow', 'Row below', function(){ tableOp('insertRowBelow'); }),
-    colR: T('d-colr', 'inscol', 'Column right', function(){ tableOp('insertColumnRight'); }),
+    rowA: T('d-rowa', 'rowabove', 'Row above', function(){ tableOp('insertRowAbove'); }),
+    colL: T('d-coll', 'colleft', 'Column left', function(){ tableOp('insertColumnLeft'); }),
+    delCol: T('d-delc', 'delcol', 'Delete column', function(){ tableOp('deleteColumn'); }),
+    rowB: T('d-rowb', 'rowbelow', 'Row below', function(){ tableOp('insertRowBelow'); }),
+    colR: T('d-colr', 'colright', 'Column right', function(){ tableOp('insertColumnRight'); }),
     delRow: T('d-delr', 'delrow', 'Delete row', function(){ tableOp('deleteRow'); }),
-    delTab: T('d-delt', 'trash', 'Delete table', function(){ tableOp('deleteTable'); }),
-    margins: { id: 'd-margins', kind: 'select', label: 'Margins', options: [['narrow', 'Narrow margins'], ['normal', 'Normal margins'], ['wide', 'Wide margins']], w: 140, value: function(){ return meta.get('margins') || 'normal'; }, set: function(v){ meta.set('margins', v); } },
-    orient: { id: 'd-orient', kind: 'select', label: 'Orientation', options: [['portrait', 'Portrait'], ['landscape', 'Landscape']], w: 110, value: function(){ return meta.get('orient') || 'portrait'; }, set: function(v){ meta.set('orient', v); } },
-    psize: { id: 'd-psize', kind: 'select', label: 'Size', options: [['A4', 'A4'], ['Letter', 'Letter']], w: 80, value: function(){ return meta.get('size') || 'A4'; }, set: function(v){ meta.set('size', v); } },
-    cols: { id: 'd-cols', kind: 'select', label: 'Columns', options: [['1', 'One column'], ['2', 'Two columns']], w: 120, value: function(){ return String(meta.get('cols') || 1); }, set: function(v){ meta.set('cols', +v); } },
-    pnum: T('d-pnum', 'count', 'Page numbers', function(){ meta.set('pnum', !(meta.get('pnum') !== false)); LW.toast(meta.get('pnum') !== false ? 'Page numbers on when you export' : 'Page numbers off'); }, function(){ return meta.get('pnum') !== false; }),
-    cite: T('d-cite', 'cite', 'Citation', insertCitation),
+    delTab: T('d-delt', 'deltab', 'Delete table', function(){ tableOp('deleteTable'); }),
+    margins: { id: 'd-margins', kind: 'select', icon: 'margin', name2: 1, label: 'Margins', options: [['narrow', 'Narrow'], ['normal', 'Normal'], ['wide', 'Wide']], w: 140, value: function(){ return meta.get('margins') || 'normal'; }, set: function(v){ meta.set('margins', v); } },
+    orient: { id: 'd-orient', kind: 'select', icon: 'orient', name2: 1, label: 'Orientation', options: [['portrait', 'Portrait'], ['landscape', 'Landscape']], w: 110, value: function(){ return meta.get('orient') || 'portrait'; }, set: function(v){ meta.set('orient', v); } },
+    psize: { id: 'd-psize', kind: 'select', icon: 'psize', name2: 1, label: 'Paper size', options: [['A4', 'A4'], ['Letter', 'Letter']], w: 80, value: function(){ return meta.get('size') || 'A4'; }, set: function(v){ meta.set('size', v); } },
+    cols: { id: 'd-cols', kind: 'select', icon: 'cols', name2: 1, label: 'Columns', options: [['1', 'One'], ['2', 'Two']], w: 120, value: function(){ return String(meta.get('cols') || 1); }, set: function(v){ meta.set('cols', +v); } },
+    pnum: T('d-pnum', 'pnum', 'Page numbers', function(){ meta.set('pnum', !(meta.get('pnum') !== false)); LW.toast(meta.get('pnum') !== false ? 'Page numbers on when you export' : 'Page numbers off'); }, function(){ return meta.get('pnum') !== false; }),
+    cite: T('d-cite', 'cite', 'Insert citation', insertCitation),
     src: T('d-src', 'plus', 'Add source', function(){ sourceForm(); }),
-    bib: T('d-bib', 'toc', 'References list', insertBibliography),
+    bib: T('d-bib', 'bib', 'Bibliography', insertBibliography, null, { keys: 'references list' }),
     refs: T('d-refs', 'notes', 'Manage sources', openReferences),
     foot: T('d-foot', 'foot', 'Footnote', insertFootnote),
-    toc: T('d-toc', 'toc', 'Contents', insertContents),
-    cstyle: { id: 'd-cstyle', kind: 'select', label: 'Citation style', options: [['APA', 'APA'], ['Harvard', 'Harvard'], ['MLA', 'MLA']], w: 90, value: function(){ return meta.get('citeStyle') || 'APA'; }, set: function(v){ meta.set('citeStyle', v); } },
-    cmt: T('d-cmt', 'cmt', 'Comment', addComment),
-    cmts: T('d-cmts', 'cmt', 'Comments', openComments),
+    toc: T('d-toc', 'toc', 'Table of contents', insertContents),
+    cstyle: { id: 'd-cstyle', kind: 'select', icon: 'quote', label: 'Citation style', options: [['APA', 'APA'], ['Harvard', 'Harvard'], ['MLA', 'MLA']], w: 90, value: function(){ return meta.get('citeStyle') || 'APA'; }, set: function(v){ meta.set('citeStyle', v); } },
+    cmt: T('d-cmt', 'cmt', 'New comment', addComment),
+    cmts: T('d-cmts', 'cmts', 'Show comments', openComments),
     track: T('d-track', 'track', 'Track changes', function(){ var on = !meta.get('track'); meta.set('track', on); LW.toast(on ? 'Track changes is on for everyone' : 'Track changes is off'); LW.logChange('track', on ? 'turned on track changes' : 'turned off track changes', null, 1); }, function(){ return !!meta.get('track'); }),
-    acc: T('d-acc', 'ok', 'Accept all', function(){ settleAll(true); }),
-    rej: T('d-rej', 'x', 'Reject all', function(){ settleAll(false); }),
+    acc: T('d-acc', 'acc', 'Accept all', function(){ settleAll(true); }),
+    rej: T('d-rej', 'rej', 'Reject all', function(){ settleAll(false); }),
     spell: T('d-spell', 'spell', 'Spelling', function(){ meta.set('spell', meta.get('spell') === false); }, function(){ return meta.get('spell') !== false; }),
     count: T('d-count', 'count', 'Word count', wordCount),
-    hist: T('d-hist', 'hist', 'Changes', function(){ LW.openChanges(); }),
-    outline: T('d-outline', 'toc', 'Outline', function(){ sidebarOn = !sidebarOn; if (ctx.side) ctx.side.style.display = sidebarOn ? '' : 'none'; }, function(){ return sidebarOn; }),
+    hist: T('d-hist', 'hist', 'Version history', function(){ LW.openChanges(); }, null, { keys: 'changes' }),
+    outline: T('d-outline', 'outline', 'Headings', function(){ if (!LW.isDesk()) { headingsSheet(); return; } sidebarOn = !sidebarOn; if (ctx.side) ctx.side.style.display = sidebarOn ? '' : 'none'; }, function(){ return sidebarOn && LW.isDesk(); }, { keys: 'outline navigation' }),
     zin: T('d-zin', 'zoom', 'Zoom in', function(){ zoom = Math.min(200, zoom + 10); applyPage(); LW.setStatus(); }),
     zout: T('d-zout', 'zoomo', 'Zoom out', function(){ zoom = Math.max(50, zoom - 10); applyPage(); LW.setStatus(); }),
-    zfit: T('d-zfit', 'eye', '100%', function(){ zoom = 100; applyPage(); LW.setStatus(); })
+    zfit: T('d-zfit', 'zfit', '100%', function(){ zoom = 100; applyPage(); LW.setStatus(); })
   };
+  // these leave the phone's tools panel open, so several can be tapped in a row
+  ['bold','ital','under','strike','sub','sup','grow','shrink'].forEach(function(k){ items[k].keepOpen = function(){ return !!(lastRange && lastRange.length); }; });
+  ['bul','num','check','indent','outdent','al','ac','ar','aj'].forEach(function(k){ items[k].keepOpen = true; });
   styleList.forEach(function(s){ var id = 'd-sty-' + (s[0] || 'n'); items[id] = T(id, 'text', s[1], function(){ setStyle(s[0]); }); });
 
   /* ---------- exports ---------- */
@@ -754,6 +789,7 @@
     destroy: function(){ try { flushWords(); countTasks(); } catch (e) {} clearTimeout(wordT); clearTimeout(taskT); clearTimeout(outlineT); clearTimeout(footT); clearTimeout(refreshT); try { binding && binding.destroy(); } catch (e) {} binding = null; quill = null; },
     setMode: function(role){ if (!quill) return; quill.enable(role === 'edit'); if (role !== 'edit') quill.root.setAttribute('data-placeholder', ''); },
     quillNow: function(){ return quill; },
+    selRect: function(){ if (!quill || !lastRange) return null; var b = quill.getBounds(lastRange.index, lastRange.length), c = quill.container.getBoundingClientRect(), k = c.width / (quill.container.offsetWidth || c.width); return { el: quill.container, top: c.top + b.top * k, bottom: c.top + b.bottom * k }; },
     addComment: function(){ addComment(); },
     showComment: function(id){ var r = commentRange(id); if (r) jumpTo(r); if (!LW.isDesk()) openComments(); },
     // Turns HTML (from a Word file or a template) into document content
@@ -762,32 +798,33 @@
     tabs: function(){
       return [
         { name: 'Home', groups: [
-          { name: 'Clipboard', items: [items.undo, items.redo, items.paint] },
-          { name: 'Font', rows: [[items.font, items.size, items.grow, items.shrink], [items.bold, items.ital, items.under, items.strike, items.sub, items.sup, items.color, items.hl, items.clear]] },
+          { name: 'Undo', desk: true, small: true, items: [items.undo, items.redo] },
+          { name: 'Clipboard', desk: true, small: true, big: [items.paste], items: [items.cut, items.copy, items.paint] },
+          { name: 'Font', rows: [[items.font, items.size, items.grow, items.shrink, items.clear], [items.bold, items.ital, items.under, items.strike, items.sub, items.sup, items.hl, items.color]] },
           { name: 'Paragraph', rows: [[items.bul, items.num, items.check, items.outdent, items.indent], [items.al, items.ac, items.ar, items.aj, items.spacing]] },
-          { name: 'Tasks', items: [items.check, items.assign] },
           { name: 'Styles', items: [items.styles] },
-          { name: 'Editing', items: [items.find, items.voice] }
+          { name: 'Clipboard', phone: true, items: [items.paste, items.cut, items.copy, items.paint] },
+          { name: 'Editing', items: [items.find, items.voice, items.assign] }
         ] },
         { name: 'Insert', groups: [
-          { name: 'Insert', items: [items.table, items.img, items.chart, items.eq, items.link, items.sym] },
-          { name: 'Pages', items: [items.brk, items.hr] },
-          { name: 'Table', items: [items.rowB, items.colR, items.delRow, items.delTab] }
+          { name: 'Insert', items: [items.table, items.img, items.chart, items.link, items.cmt, items.foot, items.eq, items.sym] },
+          { name: 'Pages', items: [items.brk, items.pnum, items.hr] },
+          { name: 'Edit a table', items: [items.rowA, items.rowB, items.colL, items.colR, items.delRow, items.delCol, items.delTab] }
         ] },
         { name: 'Layout', groups: [
-          { name: 'Page', rows: [[items.margins, items.orient], [items.psize, items.cols]] },
-          { name: 'Paragraph', items: [items.spacing, items.indent, items.outdent] },
-          { name: 'When you export', items: [items.pnum, items.brk] }
+          { name: 'Page setup', rows: [[items.margins, items.orient], [items.psize, items.cols]] },
+          { name: 'Paragraph', items: [items.spacing, items.outdent, items.indent] },
+          { name: 'Breaks and numbers', items: [items.brk, items.pnum] }
         ] },
         { name: 'References', groups: [
-          { name: 'Citations', items: [items.cite, items.src, items.refs, items.bib] },
-          { name: 'Style', items: [items.cstyle] },
-          { name: 'Notes and contents', items: [items.foot, items.toc] }
+          { name: 'Contents and notes', items: [items.toc, items.foot] },
+          { name: 'Citations and bibliography', items: [items.cite, items.src, items.refs, items.bib] },
+          { name: 'Style', items: [items.cstyle] }
         ] },
         { name: 'Review', groups: [
+          { name: 'Proofing', items: [items.spell, items.count] },
           { name: 'Comments', items: [items.cmt, items.cmts] },
-          { name: 'Tracking', items: [items.track, items.acc, items.rej] },
-          { name: 'Proofing', items: [items.spell, items.count, items.hist] }
+          { name: 'Tracking', items: [items.track, items.acc, items.rej, items.hist] }
         ] },
         { name: 'View', groups: [
           { name: 'Show', items: [items.outline] },
@@ -795,7 +832,7 @@
         ] }
       ];
     },
-    quick: function(){ return [items.undo, items.redo, items.bold, items.ital, items.under, items.bul, items.check, items.voice, items.img, items.cmt, items.styles.id ? items['d-sty-1'] : null].filter(Boolean).map(function(x){ return x.id === 'd-sty-1' ? Object.assign({}, x, { glyph: '<b class="lw-g" style="font-size:15px">H</b>', title: 'Heading' }) : x; }); },
+    quick: function(){ return [items.undo, items.redo, items.bold, items.ital, items.under, items.hl, items.color, items.bul, items.num, items.check, items.al, items.ac, items.img, items.link, items.cmt, items.voice, items['d-sty-1']].map(function(x){ return x.id === 'd-sty-1' ? Object.assign({}, x, { glyph: '<b class="lw-g" style="font-size:16px">H</b>', title: 'Heading' }) : x; }); },
     statusbar: function(){
       if (!quill) return '';
       var w = words(), page = ctx.body.querySelector('.lw-page'), ph = (meta.get('orient') === 'landscape' ? 794 : 1123);
@@ -804,7 +841,7 @@
     },
     statusRight: function(){ return zoom + '%'; },
     exports: function(){ return [
-      { id: 'docx', icon: 'doc', label: 'Word document (.docx)', run: toDocx },
+      { id: 'docx', icon: 'docout', label: 'Word document (.docx)', run: toDocx },
       { id: 'pdf', icon: 'pdf', label: 'PDF', sub: 'Opens print, then choose Save as PDF', printOnly: true, run: function(){ printDoc(); return null; } },
       { id: 'txt', icon: 'file', label: 'Plain text (.txt)', run: function(){ return { blob: new Blob([quill.getText()], { type: 'text/plain' }), name: LW.safeName(ctx.file.title, 'txt') }; } },
       { id: 'print', icon: 'print', label: 'Print', printOnly: true, run: function(){ printDoc(); return null; } }

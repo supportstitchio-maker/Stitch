@@ -294,7 +294,7 @@
     LW.logChange('sl:' + cur + ':' + id, 'edited slide ' + idx(), t.slice(0, 140), Math.max(1, Math.abs(t.length - oldLen)));
   }
   function stopEdit(){
-    if (!editingEl) return;
+    if (!editingEl || !ctx) return;
     var id = editingEl, n = ctx.body.querySelector('.sd-el[data-id="' + id + '"] .sd-tx');
     clearTimeout(saveT); if (n) saveText(id, n);
     editingEl = null; setAw();
@@ -320,7 +320,7 @@
   function shapeMenu(b){ LW.menu(Object.assign(b, { title: 'Shapes', alignLeft: true }), [['rect', 'Rectangle', 'rect'], ['round', 'Rounded box', 'rect'], ['circle', 'Circle', 'circle'], ['tri', 'Triangle', 'tri'], ['arrow', 'Arrow', 'arrow'], ['line', 'Line', 'line']].map(function(x){ return { icon: x[2], label: x[1], run: function(){ addShape(x[0]); } }; })); }
   function iconPicker(){
     var names = ['icons','chart','users','ok','x','arrow','timer','theme','doc','sheetI','slide','cur','pct','stats','regress','find','cmt','link','eye','lock','calc','hist','send','plus','minus','play','img','video','table','diagram'];
-    var s = LW.sheet({ title: 'Icons', html: '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">' + names.map(function(n){ return '<button class="lw-t" style="min-height:54px" data-n="' + n + '">' + I(n, 26) + '</button>'; }).join('') + '</div>' });
+    var s = LW.sheet({ title: 'Icons', html: '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">' + names.map(function(n){ return '<button class="lw-t" style="min-height:54px" data-n="' + n + '">' + LW.lineIcon(n, 26) + '</button>'; }).join('') + '</div>' });
     s.body.querySelectorAll('[data-n]').forEach(function(b){ b.onclick = function(){ s.close(); addEl({ type: 'icon', icon: b.dataset.n, x: 430, y: 220, w: 100, h: 100 }, 'an icon'); }; });
   }
   async function addTable(){
@@ -581,29 +581,31 @@
 
   /* ---------- tools ---------- */
   function T(id, icon, label, run, on, extra){ return Object.assign({ id: id, icon: icon, label: label, run: run, on: on }, extra || {}); }
-  var fsSel = { id: 'p-fs', kind: 'select', label: 'Size', w: 64, options: [['', 'Size'], ['14', '14'], ['18', '18'], ['22', '22'], ['28', '28'], ['36', '36'], ['44', '44'], ['54', '54'], ['72', '72'], ['96', '96']], value: function(){ return String(styleOf().fs || ''); }, set: function(v){ setStyle('fs', v ? +v : null); } };
+  var fsSel = { id: 'p-fs', kind: 'select', label: 'Size', w: 80, options: [['', 'Size'], ['14', '14'], ['18', '18'], ['22', '22'], ['28', '28'], ['36', '36'], ['44', '44'], ['54', '54'], ['72', '72'], ['96', '96']], value: function(){ return String(styleOf().fs || ''); }, set: function(v){ setStyle('fs', v ? +v : null); } };
   var fontSel = { id: 'p-font', kind: 'select', font: true, themeLabel: 'Theme font', label: 'Font', w: 140, options: [], value: function(){ return styleOf().font || ''; }, set: function(v){ setStyle('font', v); } };
   var items = {
     newsl: T('p-new', 'newsl', 'New slide', function(b){ addSlideMenu(b); }), layout: T('p-layout', 'layout', 'Layout', function(b){ layoutMenu(b); }),
-    undo: T('p-undo', 'undo', 'Undo', function(){ um.undo(); }, null, { small: true }), redo: T('p-redo', 'redo', 'Redo', function(){ um.redo(); }, null, { small: true }),
+    undo: T('p-undo', 'undo', 'Undo', function(){ um.undo(); }), redo: T('p-redo', 'redo', 'Redo', function(){ um.redo(); }),
     b: T('p-b', 'bold', 'Bold', function(){ textCmd('bold', 'b'); }, function(){ return !!styleOf().b; }), i: T('p-i', 'ital', 'Italic', function(){ textCmd('italic', 'i'); }, function(){ return !!styleOf().i; }), u: T('p-u', 'under', 'Underline', function(){ textCmd('underline', 'u'); }, function(){ return !!styleOf().u; }),
-    col: T('p-col', 'color', 'Text colour', function(b){ textColor(b); }), fill: T('p-fill', 'fill', 'Fill', function(b){ fillColor(b); }),
+    col: T('p-col', 'color', 'Text colour', function(b){ textColor(b); }, null, { tint: function(){ return styleOf().col; } }), fill: T('p-fill', 'fill', 'Shape fill', function(b){ fillColor(b); }),
     al: T('p-al', 'al', 'Align left', function(){ setStyle('al', null); }, function(){ return !styleOf().al; }), ac: T('p-ac', 'ac', 'Centre', function(){ setStyle('al', 'center'); }, function(){ return styleOf().al === 'center'; }), ar: T('p-ar', 'ar', 'Align right', function(){ setStyle('al', 'right'); }, function(){ return styleOf().al === 'right'; }),
-    bul: T('p-bul', 'bul', 'Bullets', bullets), big: T('p-big', 'plus', 'Bigger text', function(){ fontSize(4); }), small: T('p-small', 'minus', 'Smaller text', function(){ fontSize(-4); }),
+    bul: T('p-bul', 'bul', 'Bullets', bullets), big: T('p-big', 'grow', 'Increase font size', function(){ fontSize(4); }), small: T('p-small', 'shrink', 'Decrease font size', function(){ fontSize(-4); }),
     text: T('p-text', 'text', 'Text box', addText), img: T('p-img', 'img', 'Picture', addImage), shape: T('p-shape', 'shape', 'Shapes', function(b){ shapeMenu(b); }), icon: T('p-icon', 'icons', 'Icons', iconPicker),
     table: T('p-table', 'table', 'Table', addTable), chart: T('p-chart', 'chart', 'Chart', addChart), diagram: T('p-diagram', 'diagram', 'Diagram', addDiagram), video: T('p-video', 'video', 'Video', addVideo), eq: T('p-eq', 'eq', 'Equation', addEq),
-    theme: T('p-theme', 'theme', 'Theme', function(b){ themeMenu(b); }), bg: T('p-bg', 'bg', 'Background', function(b){ bgMenu(b); }),
-    trans: T('p-trans', 'trans', 'Transition', function(b){ transMenu(b); }, function(){ return !!sl().get('transition') && sl().get('transition') !== 'none'; }), anim: T('p-anim', 'anim', 'Animate', function(b){ animMenu(b); }, function(){ var e = selected(); return !!(e && e.anim); }),
-    front: T('p-front', 'front', 'Bring forward', function(){ arrange('front'); }, null, { small: true }), back: T('p-back', 'back', 'Send back', function(){ arrange('back'); }, null, { small: true }),
-    aL: T('p-al2', 'alL', 'Align to the left', function(){ arrange('left'); }, null, { small: true }), aC: T('p-ac2', 'alC', 'Centre on the slide', function(){ arrange('center'); arrange('middle'); }, null, { small: true }), aR: T('p-ar2', 'alR', 'Align to the right', function(){ arrange('right'); }, null, { small: true }),
-    dup: T('p-dup', 'dup', 'Duplicate', dupEl, null, { small: true }), del: T('p-del', 'trash', 'Delete box', delEl, null, { small: true }),
-    fit: T('p-fit', 'crop', 'Fit picture', function(){ var e = selected(); if (!e || e.type !== 'image') { LW.toast('Tap a picture first'); return; } setStyle('fit', styleOf().fit === 'contain' ? null : 'contain'); }, null, { small: true }),
+    theme: T('p-theme', 'theme', 'Themes', function(b){ themeMenu(b); }), bg: T('p-bg', 'bg', 'Background', function(b){ bgMenu(b); }),
+    trans: T('p-trans', 'trans', 'Transitions', function(b){ transMenu(b); }, function(){ return !!sl().get('transition') && sl().get('transition') !== 'none'; }), anim: T('p-anim', 'anim', 'Animations', function(b){ animMenu(b); }, function(){ var e = selected(); return !!(e && e.anim); }),
+    front: T('p-front', 'front', 'Bring to front', function(){ arrange('front'); }, null, { small: true }), back: T('p-back', 'back', 'Send to back', function(){ arrange('back'); }, null, { small: true }),
+    aL: T('p-al2', 'alL', 'Align left', function(){ arrange('left'); }, null, { small: true }), aC: T('p-ac2', 'alC', 'Align centre', function(){ arrange('center'); arrange('middle'); }, null, { small: true }), aR: T('p-ar2', 'alR', 'Align right', function(){ arrange('right'); }, null, { small: true }),
+    dup: T('p-dup', 'dup', 'Duplicate', dupEl, null, { small: true }), del: T('p-del', 'trash', 'Delete', delEl, null, { small: true }),
+    fit: T('p-fit', 'fit', 'Fit picture', function(){ var e = selected(); if (!e || e.type !== 'image') { LW.toast('Tap a picture first'); return; } setStyle('fit', styleOf().fit === 'contain' ? null : 'contain'); }, null, { small: true }),
     poll: T('p-poll', 'poll', 'Live poll', function(){ if (!LW.can('edit')) { LW.noEdit(); return; } LW.more().then(function(){ LW.pollStart(null); }); }),
-    notes: T('p-notes', 'notes', 'Speaker notes', notesSheet), pres: T('p-pres', 'users', 'Who presents', presenterDialog),
-    play: T('p-play', 'play', 'From the start', function(){ present(true); }), playHere: T('p-playh', 'present', 'From this slide', function(){ present(false); }),
-    rehearse: T('p-reh', 'timer', 'Rehearse', function(){ present(true); setTimeout(function(){ var r = document.querySelector('.sd-pres'); if (r) { r.classList.add('sd-presenter'); window.dispatchEvent(new Event('resize')); } }, 60); }),
-    hist: T('p-hist', 'hist', 'Changes', function(){ LW.openChanges(); }), cmt: T('p-cmt', 'cmt', 'Note for the group', function(){ notesSheet(); })
+    notes: T('p-notes', 'notes', 'Speaker notes', notesSheet), pres: T('p-pres', 'who', 'Who presents', presenterDialog),
+    play: T('p-play', 'play', 'From beginning', function(){ present(true); }), playHere: T('p-playh', 'present', 'From current slide', function(){ present(false); }),
+    rehearse: T('p-reh', 'rehearse', 'Rehearse', function(){ present(true); setTimeout(function(){ var r = document.querySelector('.sd-pres'); if (r) { r.classList.add('sd-presenter'); window.dispatchEvent(new Event('resize')); } }, 60); }),
+    hist: T('p-hist', 'hist', 'Version history', function(){ LW.openChanges(); }, null, { keys: 'changes' }), cmt: T('p-cmt', 'cmt', 'Note for the group', function(){ notesSheet(); })
   };
+  // these leave the phone's tools panel open, so several can be tapped in a row
+  ['b','i','u','big','small','al','ac','ar','bul'].forEach(function(k){ items[k].keepOpen = true; });
 
   /* ---------- the module ---------- */
   var mod = {
@@ -629,32 +631,33 @@
       fit(); drawAll(); setAw();
       setTimeout(fit, 60);
     },
+    finish: function(){ stopEdit(); },
     destroy: function(){ try { ctx.ydoc.off('afterTransaction', ctx._at); ctx.aw.off('change', ctx._aw); document.removeEventListener('keydown', ctx._keys); ctx._unwire && ctx._unwire(); um && um.destroy(); if (presenting) presenting.remove(); } catch (e) {} presenting = null; ctx = null; },
     resize: function(){ fit(); renderThumbs(); },
     tabs: function(){
       return [
         { name: 'Home', groups: [
-          { name: 'Slides', items: [items.newsl, items.layout, items.undo, items.redo] },
-          { name: 'Font', rows: [[fontSel, fsSel], [items.b, items.i, items.u, items.col, items.fill, items.bul]] },
-          { name: 'Paragraph', rows: [[items.al, items.ac, items.ar], [items.big, items.small]] },
-          { name: 'Arrange', small: true, items: [items.front, items.back, items.aL, items.aC, items.aR, items.dup, items.del, items.fit] }
+          { name: 'Undo', desk: true, small: true, items: [items.undo, items.redo] },
+          { name: 'Slides', items: [items.newsl, items.layout, items.notes, items.playHere] },
+          { name: 'Font', rows: [[fontSel, fsSel, items.big, items.small], [items.b, items.i, items.u, items.col]] },
+          { name: 'Paragraph', rows: [[items.bul, items.al, items.ac, items.ar]] },
+          { name: 'Arrange', small: true, named: true, items: [items.front, items.back, items.fill, items.fit, items.aL, items.aC, items.aR, items.dup, items.del] }
         ] },
         { name: 'Insert', groups: [
-          { name: 'Insert', items: [items.text, items.img, items.shape, items.icon, items.table, items.chart, items.diagram, items.video, items.eq] }
+          { name: 'Insert', items: [items.newsl, items.text, items.img, items.shape, items.table, items.chart, items.diagram, items.icon, items.video, items.eq] }
         ] },
         { name: 'Design', groups: [
           { name: 'Design', items: [items.theme, items.bg, items.layout] }
         ] },
-        { name: 'Transitions', groups: [{ name: 'Motion', items: [items.trans, items.anim] }] },
+        { name: 'Transitions', groups: [{ name: 'Between slides', items: [items.trans] }, { name: 'On the slide', items: [items.anim] }] },
         { name: 'Slide show', groups: [
-          { name: 'Present', items: [items.play, items.playHere, items.rehearse] },
-          { name: 'Audience', items: [items.poll] },
-          { name: 'Group', items: [items.pres, items.notes] }
+          { name: 'Start the show', items: [items.play, items.playHere, items.rehearse] },
+          { name: 'Set up', items: [items.pres, items.notes, items.poll] }
         ] },
-        { name: 'Review', groups: [{ name: 'History', items: [items.hist, items.notes] }] }
+        { name: 'Review', groups: [{ name: 'Review', items: [items.hist, items.notes] }] }
       ];
     },
-    quick: function(){ return [items.undo, items.newsl, items.text, items.img, items.chart, items.shape, items.theme, items.anim, items.notes]; },
+    quick: function(){ return [items.undo, items.redo, items.newsl, items.text, items.img, items.shape, items.chart, items.table, items.theme, items.trans, items.anim, items.notes]; },
     statusbar: function(){ if (!ctx) return ''; return '<span>Slide ' + idx() + ' of ' + ids().length + '</span>'; },
     statusRight: function(){ return 'Theme: ' + theme().name; },
     exports: function(){ return [
