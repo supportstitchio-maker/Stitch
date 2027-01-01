@@ -10465,7 +10465,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
               ${loadingNote}
 
               <div class="flex gap-3">
-                ${actStatTile(A.myPosts.length, 'Total posts', ACT_COLORS.blue)}
+                ${embed ? '' : actStatTile(A.myPosts.length, 'Total posts', ACT_COLORS.blue)}
                 ${actStatTile(engagementTotal, 'Total reactions', ACT_COLORS.red)}
                 ${actStatTile(A.myPosts.length ? Math.round(engagementTotal / A.myPosts.length * 10) / 10 : 0, 'Avg per post', ACT_COLORS.green)}
               </div>

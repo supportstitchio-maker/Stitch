@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20270101k1';
+  var V = '20270101m1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -714,7 +714,7 @@
       (conversationMessages[convoId] = conversationMessages[convoId] || []).push(msg);
       try { queueSaveUserState(); } catch (e) {}
       try { refreshConvoLogIfOpen(convoId); } catch (e) {}
-      try { updateConvoPreview(convoId, 'Shared a ' + KIND[file.kind].noun + ': ' + file.title); renderInboxTab(); } catch (e) {}
+      try { updateConvoPreview(convoId, 'Shared ' + (file.kind === 'slides' ? '' : 'a ') + KIND[file.kind].noun + ': ' + file.title); renderInboxTab(); } catch (e) {}
       var ok = true;
       if (meta.otherUserId) {
         var id = await sendMessageRemote(convoId, meta.otherUserId, text, null, null, att, localId);
@@ -740,7 +740,7 @@
         '<span class="lw-cshare" role="button" aria-label="Share to another chat" onclick="event.stopPropagation();LW.shareFromCard(\'' + a.fileId + '\')">' + I('share', 18) + '</span><span class="lw-open">Open</span><span class="lw-cardx" data-lwcardx="' + a.fileId + '"></span></button>';
     }).join('');
   };
-  LW.previewText = function(a){ var k = KIND[a && a.kind] ? a.kind : 'doc'; return 'Shared a ' + KIND[k].noun + (a && a.name ? ': ' + a.name : ''); };
+  LW.previewText = function(a){ var k = KIND[a && a.kind] ? a.kind : 'doc'; return 'Shared ' + (k === 'slides' ? '' : 'a ') + KIND[k].noun + (a && a.name ? ': ' + a.name : ''); };
 
   // Ask for a name, make the file, post its card in the chat and open it
   LW.newFile = async function(convoId, k, btn, before){
