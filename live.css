@@ -73,9 +73,26 @@ body.dark-mode .lw-bb svg{color:#d6d9de}
 .lw-qt .lw-s{width:38px;height:38px}
 .lw-qt .lw-more{margin-left:auto;padding:0 12px;height:34px;border-radius:12px;corner-shape:squircle;background:var(--lw-on);color:var(--lw-onink);font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
 .lw-scrim{position:fixed;inset:0;background:rgba(10,14,22,.42);z-index:9100;animation:lwFade .18s ease}
-.lw-sheet{position:fixed;left:0;right:0;bottom:0;z-index:9110;background:var(--lw-bg);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(15,35,80,.15);padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 18px);max-height:78vh;display:flex;flex-direction:column;animation:lwUp .22s cubic-bezier(.2,.8,.2,1)}
+.lw-sheet{position:fixed;left:0;right:0;bottom:0;z-index:9110;background:var(--lw-bg);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(15,35,80,.15);padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 18px);max-height:78vh;display:flex;flex-direction:column;animation:lwUp .46s cubic-bezier(.22,1,.36,1)}
 @media (min-width:1100px){.lw-sheet{left:50%;right:auto;width:560px;transform:translateX(-50%);bottom:auto;top:50%;border-radius:26px;corner-shape:squircle;max-height:84vh;animation:lwPop .18s ease;transform:translate(-50%,-50%)}}
-@keyframes lwUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes lwUp{from{transform:translateY(calc(100% + 40px))}to{transform:none}}
+@keyframes lwDown{to{transform:translateY(calc(100% + 40px + var(--lw-b,0px)))}}
+@keyframes lwRise{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
+@keyframes lwBar{0%{transform:scaleX(.45)}60%{transform:scaleX(1.15)}100%{transform:none}}
+@keyframes lwGone{to{opacity:0}}
+.lw-scrim-out{position:fixed;inset:0;z-index:9100;pointer-events:none;animation:lwGone .24s ease forwards}
+/* phones: the sheet slides all the way up, its rows follow one after the other, and it slides back down when closed */
+@media (max-width:1099px){
+.lw-scrim{animation-duration:.32s}
+.lw-sheet.lw-out{pointer-events:none;animation:lwDown .26s cubic-bezier(.4,0,.75,.35) forwards}
+.lw-in .lw-grab{animation:lwBar .5s .14s cubic-bezier(.3,.7,.3,1) backwards}
+.lw-in .lw-sh,.lw-in .lw-sbody>*{animation:lwRise .42s .3s cubic-bezier(.22,1,.36,1) backwards}
+.lw-in .lw-sh{animation-delay:.07s}
+.lw-in .lw-sbody>:nth-child(1){animation-delay:.11s}.lw-in .lw-sbody>:nth-child(2){animation-delay:.14s}
+.lw-in .lw-sbody>:nth-child(3){animation-delay:.17s}.lw-in .lw-sbody>:nth-child(4){animation-delay:.2s}
+.lw-in .lw-sbody>:nth-child(5){animation-delay:.23s}.lw-in .lw-sbody>:nth-child(6){animation-delay:.26s}
+}
+@media (prefers-reduced-motion:reduce){.lw-sheet,.lw-scrim,.lw-in .lw-grab,.lw-in .lw-sh,.lw-in .lw-sbody>*{animation:none}}
 @keyframes lwPop{from{opacity:0;transform:translate(-50%,-48%)}to{opacity:1;transform:translate(-50%,-50%)}}
 @keyframes lwFade{from{opacity:0}to{opacity:1}}
 .lw-grab{width:40px;height:5px;border-radius:3px;background:#d9dce1;margin:0 auto 10px;flex-shrink:0}

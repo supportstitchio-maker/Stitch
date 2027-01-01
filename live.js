@@ -9,7 +9,7 @@
      first time a file of that kind opens, together with live-vendor.js (Yjs + Quill). */
 (function(){
   'use strict';
-  var V = '20270101m1';
+  var V = '20270101p1';
   var LW = window.LW = window.LW || {};
   LW.kinds = LW.kinds || {};
   var KIND = {
@@ -474,9 +474,21 @@
     el.setAttribute('role', 'dialog');
     el.innerHTML = '<div class="lw-grab"></div><div class="lw-sh"><h3>' + esc(o.title || '') + '</h3><button class="lw-ib" data-x aria-label="Close">' + I('x', 22, 2.1) + '</button></div><div class="lw-sbody">' + (o.html || '') + '</div>';
     var host = document.getElementById('lw-root') && o.inRoot !== false ? document.body : document.body;
+    // Phones: what is inside the sheet rises in just behind it. Only on opening, so changing tabs stays instant.
+    el.classList.add('lw-in'); setTimeout(function(){ el.classList.remove('lw-in'); }, 900);
     host.appendChild(scrim); host.appendChild(el);
     var api = { el: el, body: el.querySelector('.lw-sbody'), close: close, closed: false };
-    function close(){ if (api.closed) return; api.closed = true; unlift(); scrim.remove(); el.remove(); if (o.onClose) o.onClose(); }
+    function close(){ if (api.closed) return; api.closed = true; unlift(); leave(); if (o.onClose) o.onClose(); }
+    // Phones: slide back down, then go. A sheet already pulled off the screen by hand, and desktop, go at once.
+    function leave(){
+      if (isDesk() || !el.isConnected || el.style.translate || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches)) { scrim.remove(); el.remove(); return; }
+      if (el.contains(document.activeElement)) document.activeElement.blur();
+      scrim.style.setProperty('background', getComputedStyle(scrim).backgroundColor, 'important'); scrim.className = 'lw-scrim-out';   // no longer counts as an open sheet for the back button
+      el.style.setProperty('--lw-b', el.style.bottom || '0px'); el.classList.remove('lw-in'); el.classList.add('lw-out');
+      el.querySelectorAll('[id]').forEach(function(n){ n.removeAttribute('id'); });
+      el.addEventListener('click', function(e){ e.stopPropagation(); e.preventDefault(); }, true);
+      setTimeout(function(){ scrim.remove(); el.remove(); }, 270);
+    }
     scrim.onclick = close; el.querySelector('[data-x]').onclick = close;
     // Phones: the keyboard lies over the page, so the sheet moves up to sit on top of it and the box being typed in stays in view
     var vv = window.visualViewport, vk = navigator.virtualKeyboard, was = 0;
@@ -956,7 +968,7 @@
   window.addEventListener('popstate', function(e){
     if (swallowPop) { swallowPop = false; window.__lwSwallowPop = false; e.stopImmediatePropagation(); return; }
     if (document.querySelector('.sd-pres')) { e.stopImmediatePropagation(); try { history.pushState({ lw: 1 }, ''); } catch (x) {} return; }
-    var sh = document.querySelectorAll('.lw-sheet'); if (sh.length && S) { e.stopImmediatePropagation(); try { history.pushState({ lw: 1 }, ''); } catch (x) {} var sc = document.querySelectorAll('.lw-scrim'); if (sc.length) sc[sc.length - 1].click(); return; }
+    var sh = document.querySelectorAll('.lw-sheet:not(.lw-out)'); if (sh.length && S) { e.stopImmediatePropagation(); try { history.pushState({ lw: 1 }, ''); } catch (x) {} var sc = document.querySelectorAll('.lw-scrim'); if (sc.length) sc[sc.length - 1].click(); return; }
     if (S && !S.closed) { e.stopImmediatePropagation(); LW.closeFile(true); }
   }, true);
 
@@ -1049,7 +1061,7 @@
     if (sess.onResize) window.removeEventListener('resize', sess.onResize);
     try { if (sess.aw) sess.aw.destroy(); } catch (e) {}
     try { if (sess.ydoc) sess.ydoc.destroy(); } catch (e) {}
-    document.querySelectorAll('.lw-sheet,.lw-scrim,.lw-menu').forEach(function(n){ n.remove(); });
+    document.querySelectorAll('.lw-sheet,.lw-scrim,.lw-scrim-out,.lw-menu').forEach(function(n){ n.remove(); });
     if (sess.file) { delete listCache[sess.file.convo_id]; document.querySelectorAll('#lw-live-slot').forEach(function(s){ s.dataset.cid = ''; }); }
     var back = sess.fromConvo;
     var isOpen = function(){ return typeof currentOverlayKind !== 'undefined' && currentOverlayKind === 'conversation' && typeof activeConvoId !== 'undefined' && String(activeConvoId) === String(back); };
