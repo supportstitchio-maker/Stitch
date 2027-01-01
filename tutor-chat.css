@@ -889,3 +889,30 @@ html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz) body #inbox-
 html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz) body.dr #convo-log span[style*="font-size:10px"]{font-size:11.5px!important}html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz) body.dr #convo-log .text-\[10px\]{font-size:11.5px!important;line-height:1.35!important}
 html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz) body.dr #convo-log .cv-quote{font-size:13.5px!important}html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz) body.dr #convo-log .cw-ct{font-size:14.5px!important}html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz) body.dr #overlay :is(.cw-bar,.cw-bm) b{font-size:14.5px!important}html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz) body.dr #overlay :is(.cw-bar,.cw-bm) small{font-size:12.5px!important}
 html:not(#z):not(#zz):not(#zzz):not(#zzzz):not(#zzzzz):not(#zzzzzz) body.dark-mode #convo-log .msg-hov span.text-gray-400{color:#a1a1aa!important}
+
+
+/* ===== Lighter text (Jan 2027) =====
+   The display font (Gabarito, called 'Gendy') never goes below 560 by font-weight alone, so these rules also set
+   its 'wght' axis. Page titles, lead headlines, main buttons, badges and big numbers are left out on purpose: they stay bold.
+   To make something lighter, add its class to a list below. */
+/* Regular */
+html:not(#a1):not(#a2):not(#a3):not(#a4):not(#a5):not(#a6):not(#a7):not(#a8):not(#a9):not(#a10):not(#a11):not(#a12) body :is(
+  /* pills, chips, tabs */ .filter-pill,.cs-pill,.outline-pill,.auth-intent-chip,.class-choice-pill,.planner-chip,.sp-chip,.cx-pill,.cx-chip,.ds-chip,.op-pill,.pe-chip,.lw-pill,.cxs-pill,.fn-fp,.cd-chip,
+  .seg-btn,.mr-tab,.rcp-tab,.pay-tab,.lw-seg button,.lw-tab,.ws-seg button,.ws-tabs button,.ws-chips button,.mr-chips button,.mr-yn button,.lvs-ch button,#ch-tabs button,.fn-chips button,
+  /* small labels */ .uppercase.font-bold:not(h1):not([class*='text-[9px]']):not([class*='text-[10px]']),.uppercase.font-semibold:not(h1),
+  .stg-k,.stg-sub,.cs-lab,.cs-lab span,.pa-lab,.pa-w-kick,.op-lbl,.op-flab,.nm-lbl,.mr-lab,.ws-lab,.cd-k,.cd-tile-lab,.cx-form label,.aa-flow label,.pa-flow label,
+  /* notices and empty messages */ .app-toast .text-sm,.toast-desk .dt-title,.cw-empty-t,.mr-none,
+  /* secondary buttons */ .da-cancel,.flow-pill-back,.mr-b2,.dr-b2,.fc-ghost-cta,.fc-text-cta,.ws-btn-ghost,.cqi-ask .no,.cxs-done .acts .lnk,button.text-gray-400.font-semibold,
+  /* options in a list */ #overlay button:not(.pill-cta)>span.text-sm.font-semibold,#overlay [onclick*="careerCancelPick"],#overlay [onclick*="careerCancelPick"] *,#overlay button:not(.pill-cta) span.block.text-sm.font-semibold
+){font-weight:400!important;font-variation-settings:'wght' 400!important}
+/* Medium */
+html:not(#a1):not(#a2):not(#a3):not(#a4):not(#a5):not(#a6):not(#a7):not(#a8):not(#a9):not(#a10):not(#a11):not(#a12) body :is(
+  /* names */ .mg-row .mg-mid .font-semibold,.cmt-name,.fn-name,.sa-by-n,.ds-name,.ds-name span,.rcp-nm,.gv-name,.gq-name,.mt-name,.mr-gname,.mr-req b,
+  /* row titles */ .nrow-t,.mr-file b,.mr-task b,.mr-hist b,.mr-tiles b,.mr-remind b,.mr-best b,.mr-cpp b,.mr-shot b,.mr-st b,.mr-using b,.mr-tool span,.mr-drop b,.mr-node b,.mr-step b,.mr-facts b,.mr-app b,.op-row b,.mr-crow b,
+  .ws-tile b,.ws-cont b,.ws-st b,.ws-sp b,.ws-res b,.ws-prow b,.ws-path-row b,.lw-mcard b,.lw-acc b,.lw-tp-i b,.tc-file b,.cx-lrow b,.cxs-node b,.cam-part b,.rcp-it b,.pa-steptitle,.stg-title,.opp-row-title,
+  /* small headlines and the headline box */ #feed-list .fn-row .fn-hl,.ds-post-t b,.profile-thumb-grid .text-\[9px\],textarea.cs-hl,
+  /* text links */ .mr-sec button,.nsec button,.ch-sec button,.cx-sec a,.cx-sec button,.ds-sec button,.rcp-sec button,.sa-cs-all,.cmt-toggle,.cmt-reply-btn,.hdr-link,
+  /* sheet titles */ div.text-lg.font-display,.cu-sheet-title,.mshare-title,.cmt-sheet-title,.share-sheet-head-title
+){font-weight:500!important;font-variation-settings:'wght' 500!important}
+/* Count badges inside a pill or tab stay bold */
+html:not(#a1):not(#a2):not(#a3):not(#a4):not(#a5):not(#a6):not(#a7):not(#a8):not(#a9):not(#a10):not(#a11):not(#a12) body :is(.filter-pill,.seg-btn,.mr-tab,.rcp-tab,.ws-tabs button,.ws-seg button) :is(.rounded-full,em){font-weight:600!important;font-variation-settings:normal!important}
