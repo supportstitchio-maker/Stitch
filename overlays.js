@@ -526,6 +526,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           if (typeof stopGlimpsePlayback === 'function') stopGlimpsePlayback(); else clearStoryTimer();
           if (typeof stopChallengeScorePolling === 'function') stopChallengeScorePolling();
           const ov = document.getElementById('overlay');
+          if (window.sheetMotionOverlay) sheetMotionOverlay();
           if (ov) { ov.classList.add('hidden'); ov.classList.remove('share-sheet-open'); ov.removeAttribute('data-kind'); ov.innerHTML=''; ov.style.top = OVERLAY_TOP; ov.style.bottom = '0'; ov.style.paddingTop = ''; ov.style.transition = ''; ov.style.background = ''; }
           activeNavGapSyncEl = null;
           const navBackdropElClose = document.getElementById('nav-bottom-backdrop');
@@ -5329,7 +5330,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
         if (a.scrim) a.scrim.style.transition = 'opacity ' + ms + 'ms ease';
         setY(a, a.h);
         var done = false;
-        var fin = function(){ if (done) return; done = true; try { a.close(); } catch (err) {} clean(a); };
+        var fin = function(){ if (done) return; done = true; window.__sheetPulled = Date.now(); try { a.close(); } catch (err) {} clean(a); };
         setTimeout(fin, ms + 30);
       } else {
         a.sheet.style.transition = 'translate 260ms ' + EASE;
@@ -5452,3 +5453,156 @@ function examFocusShowNav(){
             openPersonProfile(row.user_id, { name: row.name || row.username, username: row.username, bio: row.bio || '', photo: row.photo || null });
           } catch (e) { /* best effort */ }
         }
+
+
+// ---- Pull-up sheets: one motion for all of them (phones) ----
+// Every sheet glides up from the bottom with its rows following, and glides back down when it closes, however it was closed.
+// The screens keep opening and closing their sheets as they always did: this watches the page and adds the motion.
+// The live Document, Spreadsheet and Slides sheets do the same by themselves (live.js, live.css).
+// Left alone: option menus that drop under their button (.m-drop), and sheets with their own slide both ways (comments, Workspace, CV, receipt).
+(function sheetMotion(){
+  if (window.sheetMotionOverlay) return;
+  var SEL = '.nb-sheet,.convo-sheet,.confirm-sheet,.share-sheet-panel,.rounded-t-3xl,.cc-sheet,.gc-sheet,.cu-bsheet,.fk-sheet,.planner-sheet,#sx-sheet,#ws-menu,.ph-b,#notifDetailModal > div,[style*="24px 24px 0 0"][style*="position:fixed"]';
+  var UP = 460, DOWN = 260, GLIDE = 'cubic-bezier(.22,1,.36,1)', DROP = 'cubic-bezier(.4,0,.75,.35)';
+  var open = new Map(), waiting = new Map(), ghosts = new Set(), raf = 0;
+  function off(){ return window.innerWidth >= 1100 || !Element.prototype.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); }
+  function pulled(){ return Date.now() - (window.__sheetPulled || 0) < 600; }                       // pulled down by hand: it is already off the screen
+  function slid(el){ return /translateY\(100%\)/.test(el.style.transform) || !!el.style.translate; }   // slid down by a tap on the dim area (core.js)
+  function keyOf(el){ return el.id || String(el.className).replace(/\bsheet-full\b/g, '').trim(); }
+  function find(n){ if (!n || n.nodeType !== 1) return []; var a = Array.prototype.slice.call(n.querySelectorAll(SEL)); if (n.matches(SEL)) a.unshift(n); return a; }
+  function settle(root){ root.getAnimations({ subtree: true }).forEach(function(a){ if (window.CSSAnimation && a instanceof CSSAnimation) { try { a.finish(); } catch (e) {} } }); }
+  function stops(el, top){ var out = []; for (var p = el; p && p !== top && p !== document.body; p = p.parentElement) out.push(p); return out; }
+
+  /* ----- opening ----- */
+  function rows(el){
+    var k = Array.prototype.slice.call(el.children, 0, 12), out = [];
+    k.forEach(function(c){
+      var r = c.getBoundingClientRect(); if (r.height < 14 || r.width < 60) return;                  // the little bar
+      if (out.length < 10 && r.height > window.innerHeight * 0.3 && c.children.length > 1) out = out.concat(Array.prototype.slice.call(c.children, 0, 8)); else out.push(c);
+    });
+    return out.slice(0, 10);
+  }
+  function rise(el){
+    if (el.classList.contains('m-drop')) return false;
+    var own = el.getAnimations().filter(function(a){ return window.CSSAnimation && a instanceof CSSAnimation; }), at = own.map(function(a){ return a.currentTime; });
+    own.forEach(function(a){ a.cancel(); });                                                          // its old slide would hold it below the screen while it is measured
+    var r = el.getBoundingClientRect();
+    if (r.height < 80 || r.top < 20 || Math.abs(r.bottom - window.innerHeight) > 8) { own.forEach(function(a, i){ a.play(); a.currentTime = at[i]; }); return false; }
+    if (getComputedStyle(el).transform !== 'none') return true;
+    el.animate([{ transform: 'translateY(' + Math.round(r.height + 30) + 'px)' }, { transform: 'none' }], { duration: UP, easing: GLIDE });
+    rows(el).forEach(function(c, i){ c.animate([{ opacity: 0, translate: '0 26px' }, { opacity: getComputedStyle(c).opacity, translate: '0 0' }], { duration: 420, delay: 70 + i * 30, easing: GLIDE, fill: 'backwards' }); });
+    return true;
+  }
+  function flush(){
+    raf = 0; var list = Array.from(waiting); waiting.clear();
+    list.forEach(function(x){
+      var el = x[0], again = x[1];
+      if (!el.isConnected || open.has(el) || off()) return;
+      if (again) { if (el.classList.contains('m-drop')) return; el.getAnimations().forEach(function(a){ if (window.CSSAnimation && a instanceof CSSAnimation) { try { a.finish(); } catch (e) {} } }); }   // the same sheet drawn again: no replay
+      else if (!rise(el)) return;
+      if (el.id === 'overlay') return;                                                                  // Notifications closes through sheetMotionOverlay
+      var prev = el.previousElementSibling, pr = prev && prev.getBoundingClientRect();
+      var scrim = pr && pr.width >= window.innerWidth - 4 && pr.height >= window.innerHeight * 0.8 && /fixed|absolute/.test(getComputedStyle(prev).position) ? prev : null;
+      var holder = null;                                                                                // a full-screen layer drawn just for this sheet
+      for (var p = el.parentElement, i = 0; p && p !== document.body && i < 3; p = p.parentElement, i++) { if (/^(overlay|screen|app|app-shell|call-screen)$/.test(p.id)) break; if (getComputedStyle(p).position === 'fixed') { holder = p; break; } }
+      if (!holder && !/fixed|absolute/.test(getComputedStyle(el).position) && !el.closest('#app-shell,#overlay,[class*="inset-0"]')) return;
+      open.set(el, { holder: holder, key: keyOf(el), scrim: scrim, scroll: new Map(), show: getComputedStyle(el).display, pos: getComputedStyle(el).position, viaOverlay: !!el.closest('#overlay.share-sheet-open') });
+    });
+  }
+  function expect(el, again){ if (!waiting.has(el) || again) waiting.set(el, again); if (!raf) raf = requestAnimationFrame(flush); }
+  document.addEventListener('scroll', function(e){ if (open.size && e.target.nodeType === 1) open.forEach(function(o, el){ if (el.contains(e.target)) o.scroll.set(e.target, e.target.scrollTop); }); }, true);
+
+  /* ----- closing ----- */
+  // While a closed sheet is still gliding away, the app must not find it and take it for an open one
+  function hideFromApp(){
+    if (ghosts.size) {
+      if (Object.prototype.hasOwnProperty.call(document, 'getElementById')) return;
+      document.getElementById = function(id){
+        var el = Document.prototype.getElementById.call(document, id); if (!el) return el;
+        var gone = function(n){ var g = false; ghosts.forEach(function(x){ if (x.contains(n)) g = true; }); return g; };
+        if (!gone(el)) return el;
+        var all = document.querySelectorAll('[id="' + String(id).replace(/["\\]/g, '\\$&') + '"]');
+        for (var i = 0; i < all.length; i++) if (!gone(all[i])) return all[i];
+        return null;
+      };
+    } else delete document.getElementById;
+  }
+  function glide(el, top, scrim){
+    var h = Math.max(60, window.innerHeight - el.getBoundingClientRect().top) + 30;
+    var anims = [el.animate([{ transform: 'none' }, { transform: 'translateY(' + h + 'px)' }], { duration: DOWN, easing: DROP, fill: 'forwards' })], undo = [];
+    if (scrim) anims.push(scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DOWN, fill: 'forwards' }));
+    stops(el.parentElement, top && top.parentElement).forEach(function(p){                              // a dim that is the sheet's own holder
+      var bg = getComputedStyle(p).backgroundColor; if (/, 0\)$|transparent/.test(bg)) return;
+      var was = ['background-color', 'transition', 'backdrop-filter'].map(function(k){ return [k, p.style.getPropertyValue(k), p.style.getPropertyPriority(k)]; });
+      undo.push(function(){ was.forEach(function(w){ if (w[1]) p.style.setProperty(w[0], w[1], w[2]); else p.style.removeProperty(w[0]); }); });
+      p.style.setProperty('background-color', bg, 'important'); p.style.setProperty('transition', 'background-color ' + DOWN + 'ms ease', 'important'); void p.offsetWidth;
+      p.style.setProperty('background-color', 'rgba(0,0,0,0)', 'important'); p.style.setProperty('backdrop-filter', 'none', 'important');
+    });
+    return function(){ anims.forEach(function(a){ a.cancel(); }); undo.forEach(function(f){ f(); }); };
+  }
+  // The sheet was taken off the page: put it back just long enough to glide away
+  function leaveRemoved(el, o, root, target){
+    var put = [target === document.body ? root : o.holder && !o.holder.isConnected && root.contains(o.holder) ? o.holder : el];
+    if (put[0] === el && !/fixed|absolute/.test(el.style.position || o.pos)) return;
+    if (o.scrim && !o.scrim.isConnected && !put[0].contains(o.scrim)) put.unshift(o.scrim);
+    if (!target.isConnected) target = document.body;
+    put.forEach(function(n){ n.inert = true; ghosts.add(n); target.appendChild(n); }); hideFromApp();
+    var done = function(){ put.forEach(function(n){ ghosts.delete(n); n.remove(); n.inert = false; }); hideFromApp(); };
+    if (el.getBoundingClientRect().height < 40) { done(); return; }
+    put.forEach(settle); o.scroll.forEach(function(top, n){ n.scrollTop = top; });
+    var stop = glide(el, put[put.length - 1], o.scrim && o.scrim.isConnected ? o.scrim : null);
+    setTimeout(function(){ done(); stop(); }, DOWN);
+  }
+  // The sheet was only hidden (class "hidden"): keep it showing until it has glided away
+  var hiding = new Map();
+  function leaveHidden(el, o, box){
+    var list = [box]; if (box === el && o.scrim && o.scrim.classList.contains('hidden')) list.push(o.scrim);
+    var was = list.map(function(n){ return n.style.getPropertyValue('display') ? [n.style.getPropertyValue('display'), n.style.getPropertyPriority('display')] : null; });
+    list.forEach(function(n){ n.inert = true; n.style.setProperty('display', n === el ? o.show : n === o.scrim ? 'block' : 'flex', 'important'); });
+    settle(box); var stop = glide(el, box, list[1]);
+    var end = function(){ if (!hiding.has(box)) return; clearTimeout(t); hiding.delete(box); list.forEach(function(n, i){ n.inert = false; if (was[i]) n.style.setProperty('display', was[i][0], was[i][1]); else n.style.removeProperty('display'); }); stop(); };
+    var t = setTimeout(end, DOWN); hiding.set(box, end);
+  }
+  // Share and Notifications are drawn inside the page holder (#overlay), which is used again at once: a copy glides away instead
+  window.sheetMotionOverlay = function(){
+    try {
+      var ov = document.getElementById('overlay'); if (!ov || off() || pulled() || ov.classList.contains('hidden')) return;
+      var notif = ov.getAttribute('data-kind') === 'notifications', share = ov.classList.contains('share-sheet-open') && ov.querySelector('.share-sheet-panel');
+      if ((!notif && !share) || slid(notif ? ov : share)) return;
+      var copy = ov.cloneNode(true), a = ov.querySelectorAll('*'), b = copy.querySelectorAll('*'), dim = null;
+      copy.inert = true; copy.querySelectorAll('video,audio,iframe').forEach(function(v){ v.removeAttribute('src'); v.removeAttribute('autoplay'); });
+      if (notif) { dim = document.createElement('div'); dim.style.cssText = 'position:absolute;inset:0;z-index:11000;background:rgba(0,0,0,.5);pointer-events:none'; ov.parentNode.insertBefore(dim, ov.nextSibling); }
+      ov.parentNode.insertBefore(copy, (dim || ov).nextSibling); ghosts.add(copy); hideFromApp();
+      settle(copy); for (var i = 0; i < a.length; i++) if (a[i].scrollTop && b[i]) b[i].scrollTop = a[i].scrollTop;
+      glide(notif ? copy : copy.querySelector('.share-sheet-panel'), copy, dim);
+      setTimeout(function(){ ghosts.delete(copy); copy.remove(); if (dim) dim.remove(); hideFromApp(); }, DOWN);
+    } catch (e) { console.warn('sheet motion', e); }
+  };
+
+  new MutationObserver(function(ms){
+    if (off()) { if (open.size) open.clear(); return; }
+    var fresh = [], i, j;
+    for (i = 0; i < ms.length; i++) {
+      var m = ms[i];
+      if (m.type === 'childList') { for (j = 0; j < m.addedNodes.length; j++) { var n = m.addedNodes[j]; if (n.nodeType === 1 && n.isConnected && !ghosts.has(n)) fresh = fresh.concat(find(n)); } continue; }
+      var t = m.target;
+      if (m.attributeName === 'data-kind') { if (t.id === 'overlay' && !ghosts.has(t) && m.oldValue !== 'notifications' && t.getAttribute('data-kind') === 'notifications') expect(t, false); continue; }
+      var was = /(^|\s)hidden(\s|$)/.test(m.oldValue || ''), now = t.classList.contains('hidden');
+      if (was === now || t.id === 'overlay') continue;
+      if (!now) { if (hiding.has(t)) hiding.get(t)(); if (t.matches(SEL + ',.confirm-sheet-wrap') || t.firstElementChild && t.firstElementChild.matches(SEL)) fresh = fresh.concat(find(t)); }
+      else if (!hiding.has(t)) open.forEach(function(o, el){ if (el !== t && el.parentElement !== t) return; open.delete(el); if (el.isConnected && !pulled() && !slid(el)) leaveHidden(el, o, t); });
+    }
+    var gone = []; open.forEach(function(o, el){ if (!el.isConnected) gone.push([el, o]); });
+    gone.forEach(function(g){
+      var el = g[0], o = g[1]; open.delete(el);
+      var same = fresh.filter(function(f){ return keyOf(f) === o.key; })[0];
+      if (same) { expect(same, true); return; }
+      if (o.viaOverlay || pulled() || slid(el)) return;
+      for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].removedNodes.length; j++) {
+        var root = ms[i].removedNodes[j];
+        if (root.nodeType === 1 && root.contains(el)) { try { leaveRemoved(el, o, root, ms[i].target); } catch (e) { console.warn('sheet motion', e); } return; }
+      }
+    });
+    fresh.forEach(function(el){ if (!open.has(el)) expect(el, false); });
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'data-kind'] });
+})();

@@ -6287,6 +6287,6 @@ html body.dark-mode #install-card{background:#1c1c1e;border-color:#343437;box-sh
     var nx = bd.nextElementSibling; if (nx && isSheet(nx)) sheet = nx;
     if (!sheet) { for (var i = 0; i < bd.children.length; i++) if (isSheet(bd.children[i])) { sheet = bd.children[i]; break; } }
     if (!sheet) return;
-    setTimeout(function(){ if (sheet.isConnected && sheet.offsetParent !== null && getComputedStyle(sheet).visibility !== 'hidden') closeSheet(sheet, true); }, 30);
+    setTimeout(function(){ if (sheet.isConnected && !sheet.closest('[inert]') && sheet.offsetParent !== null && getComputedStyle(sheet).visibility !== 'hidden') closeSheet(sheet, true); }, 30);
   });
 })();

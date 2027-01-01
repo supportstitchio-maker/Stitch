@@ -8520,6 +8520,7 @@
           const oppSheet = document.getElementById('opp-share');
           if (oppSheet) { oppSheet.remove(); return; }   // it lies over the open listing, which stays as it was
           const ov = document.getElementById('overlay');
+          if (window.sheetMotionOverlay) sheetMotionOverlay();
           const returnHTML = shareSheetReturnHTML;
           shareSheetReturnHTML = null;
           // Undo the dim-backdrop background from openShare so whatever shows next (a returned-to
