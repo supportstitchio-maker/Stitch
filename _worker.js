@@ -126,6 +126,14 @@ async function postPage(context) {
 }
 
 // A shared opportunity: WhatsApp and other apps read its picture, title and description here; people go straight on to the listing
+// The kind of listing comes first in the title: "Job opportunity: UI/UX Designer | System Coders".
+// The app puts the kind in the link (/o/<id>?t=job, see oppShareLink in jobs.js). Only the kinds below are ever shown.
+const OPP_KINDS = { job: 'Job opportunity', internship: 'Internship', 'part-time': 'Part-time job', scholarship: 'Scholarship', course: 'Course', other: 'Opportunity' };
+function oppKindOf(type, title) {
+  const k = String(type || '').trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(OPP_KINDS, k)) return '';
+  return k === 'other' && /\bvolunteer/i.test(title || '') ? 'Volunteer opportunity' : OPP_KINDS[k];
+}
 async function oppPage(request, rawId) {
   const raw = String(rawId || '').trim(), id = /^[A-Za-z0-9_-]{1,80}$/.test(raw) ? raw : '';
   const origin = new URL(request.url).origin;
@@ -140,13 +148,17 @@ async function oppPage(request, rawId) {
       if (r.ok) { const j = await r.json(); p = Array.isArray(j) ? j[0] : j; }
     } catch (e) { /* fall back to the generic card */ }
   }
-  const title = p && p.title ? p.title + (p.org ? ' | ' + p.org : '') : 'An opportunity on Stittch';
+  const asked = String(new URL(request.url).searchParams.get('t') || '').toLowerCase();
+  const kind = p && p.title ? oppKindOf(p.type, p.title) || oppKindOf(asked, p.title) : '';
+  const lead = kind && !String(p.title).trim().toLowerCase().startsWith(kind.toLowerCase()) ? kind + ': ' : '';
+  const title = p && p.title ? lead + p.title + (p.org ? ' | ' + p.org : '') : 'An opportunity on Stittch';
   // Headings in capitals and list marks are left out, so the preview reads as a sentence
   const text = p ? String(p.description || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !(l.length <= 42 && l === l.toUpperCase() && /[A-Z]/.test(l) && !/[.!?,:;]$/.test(l)))
     .map((l) => l.replace(/^[~\u2022*\-\u2013]+\s*/, '')).join(', ').replace(/([.!?,:;]),\s/g, '$1 ').replace(/\s+/g, ' ').slice(0, 200) : '';
   const desc = text || 'Jobs, internships and scholarships on Stittch.';
   const own = !!(p && /^https:\/\//i.test(p.image || '')), image = own ? p.image : `${origin}/icon/share.jpg?v=2`;
-  const url = `${origin}/o/${encodeURIComponent(id)}`, target = id ? `/?opp=${encodeURIComponent(id)}` : '/';
+  // Some apps read the address below again for the preview, so it keeps the kind
+  const url = `${origin}/o/${encodeURIComponent(id)}${oppKindOf(asked) ? '?t=' + asked : ''}`, target = id ? `/?opp=${encodeURIComponent(id)}` : '/';
   const html = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">

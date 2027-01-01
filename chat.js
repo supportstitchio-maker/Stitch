@@ -147,7 +147,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             c.type = typeof a.type === 'string' ? a.type.slice(0, 100) : '';
             if (c.type === 'stitch/post') {
               if (c.thumbnail != null) c.thumbnail = safeChatUrl(c.thumbnail) || undefined;
-              if (c.oppId != null) { c.oppId = /^[A-Za-z0-9_-]{1,80}$/.test(String(c.oppId)) ? String(c.oppId) : ''; c.title = String(a.title || '').slice(0, 140); }   // an opportunity
+              if (c.oppId != null) { c.oppId = /^[A-Za-z0-9_-]{1,80}$/.test(String(c.oppId)) ? String(c.oppId) : ''; c.title = String(a.title || '').slice(0, 140); c.oppKind = String(a.oppKind || '').slice(0, 40); }   // an opportunity
               out.push(c);
               return;
             }
@@ -7922,6 +7922,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 <button type="button" onclick="openSharedOppFromChat('${escapeHtml(sp.oppId)}')" class="block text-left overflow-hidden bg-white" style="max-width:230px;width:100%;border-radius:16px;border:1px solid rgba(0,0,0,0.08);">
                   ${sp.thumbnail ? `<img src="${escapeHtml(sp.thumbnail)}" alt="" onerror="this.remove()" style="width:100%;height:130px;object-fit:cover;display:block;">` : ''}
                   <div style="padding:9px 12px 11px;">
+                    ${sp.oppKind ? `<div class="text-[11px] font-semibold" style="color:${ROYAL};margin-bottom:2px;">${escapeHtml(sp.oppKind)}</div>` : ''}
                     <div class="text-gray-800" style="font-size:13.5px;font-weight:600;line-height:1.3;">${escapeHtml(sp.title || 'Opportunity')}</div>
                     ${sp.authorName ? `<div class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(sp.authorName)}</div>` : ''}
                     ${sp.caption ? `<div class="text-gray-700 mt-1" style="font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(sp.caption)}</div>` : ''}

@@ -4249,7 +4249,13 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
 
         // Share a listing: the same sheet as posts (your people, Share, Copy link, WhatsApp, Messages), with the listing's picture and
         // description on top. /o/<id> is the address that shows that picture and text in WhatsApp and other apps (see _worker.js).
-        function oppShareLink(id){ return location.origin + '/o/' + encodeURIComponent(id); }
+        // ?t= is the kind of listing, so the preview can start with "Job opportunity:", "Internship:" and so on.
+        function oppShareLink(id){ const job = findJob(id), t = String((job && job.type) || '').toLowerCase(); return location.origin + '/o/' + encodeURIComponent(id) + (t ? '?t=' + encodeURIComponent(t) : ''); }
+        // The same words as OPP_KINDS in _worker.js: change both together
+        function oppKindLabel(job){
+          if (job.type === 'Other' && /\bvolunteer/i.test(job.title || '')) return 'Volunteer opportunity';
+          return ({ Job: 'Job opportunity', Internship: 'Internship', 'Part-time': 'Part-time job', Scholarship: 'Scholarship', Course: 'Course' })[job.type] || 'Opportunity';
+        }
         function oppShareText(job){
           return oppDescSections(job.description).map(x => x.body).join('\n').split('\n').map(l => l.trim().replace(/^[~•*\-–]+\s*/, '')).filter(Boolean).join(', ').replace(/([.!?,:;]),\s/g, '$1 ').replace(/\s+/g, ' ').slice(0, 200);
         }
@@ -4262,7 +4268,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           d.id = 'opp-share';
           d.innerHTML = shareSheetWrapperHTML({ id: SHARE_OPP });
           const top = d.querySelector('.shx-top'), pic = oppShareCover(job), text = oppShareText(job);
-          top.insertAdjacentHTML('beforebegin', `<div class="opp-shp">${pic ? `<img src="${escapeHtml(pic)}" alt="" onerror="this.remove()">` : ''}<div><b>${escapeHtml(job.title)}</b><span>${escapeHtml(text || job.org || '')}</span></div></div>`);
+          top.insertAdjacentHTML('beforebegin', `<div class="opp-shp">${pic ? `<img src="${escapeHtml(pic)}" alt="" onerror="this.remove()">` : ''}<div><small>${escapeHtml(oppKindLabel(job))}</small><b>${escapeHtml(job.title)}</b><span>${escapeHtml(text || job.org || '')}</span></div></div>`);
           document.body.appendChild(d);
           pushModalBackHandler(fromPop => closeShareSheet(fromPop));
         }

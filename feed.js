@@ -8477,7 +8477,7 @@
             return {
               link: oppShareLink(job.id), line: job.title + (job.org ? ' at ' + job.org : ''), title: job.title,
               preview: `Shared an opportunity: "${String(job.title || '').slice(0, 60)}"`, count: () => {},
-              card: () => ({ type: 'stitch/post', oppId: String(job.id), title: String(job.title || '').slice(0, 140), authorName: String(job.org || '').slice(0, 100), caption: oppShareText(job), thumbnail: oppShareCover(job) || null }),
+              card: () => ({ type: 'stitch/post', oppId: String(job.id), oppKind: oppKindLabel(job), title: String(job.title || '').slice(0, 140), authorName: String(job.org || '').slice(0, 100), caption: oppShareText(job), thumbnail: oppShareCover(job) || null }),
             };
           }
           const post = findPost(id);
