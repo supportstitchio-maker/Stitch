@@ -868,7 +868,6 @@
   function dock(){
     var f = fab(); return f ? '<div id="study-fab-wrap" class="ws-dock ws-dock-fab">' + f + '</div>' : '';   /* the Workspace tabs are gone: only the Create a course button is left */
   }
-  function spaceName(){ return 'Workspace'; }
   /* Back stack: every page you open from another remembers where you came from, so the back arrow
      returns to the previous page, then to the Workspace home, and only then offers to leave. */
   var nav = [];
@@ -1304,11 +1303,8 @@
 
   /* ---------- Courses (real, creator-made courses, with illustrations) ---------- */
   var kFilter = 'all', kQuery = '';
-  function cHash(c){ var h = 0, k = String((c && c.id) || ''); for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h; }
   function allCrs(){ try { return visibleCourses(); } catch(e){ return []; } }
   function crsEnrolled(c){ try { return enrolledCourseIds.indexOf(c.id) > -1; } catch(e){ return false; } }
-  function crsMine(c){ try { return canManageCourse(c) && !isCurrentUserAdminOnly(); } catch(e){ return false; } }
-  function isCurrentUserAdminOnly(){ return false; }
   function crsList(){
     var q = kQuery.trim().toLowerCase();
     return allCrs().filter(function(c){
@@ -1671,10 +1667,6 @@
       return o;
     };
     var root = clean(d.root || { label: title, children: d.children || [] }, 1); return root && root.children.length ? { title: title, type: 'tree', root: root } : null;
-  }
-  function compareHTML(d){
-    var col = function(side, c){ return '<div style="flex:1;background:' + c + '1f;border-radius:16px;padding:12px"><b style="font-size:13px">' + E(side.label) + '</b><ul style="padding-left:16px;list-style:disc;font-size:12px;margin-top:6px">' + (side.items || []).map(function(x){ return '<li>' + E(x) + '</li>'; }).join('') + '</ul></div>'; };
-    return '<div style="display:flex;gap:10px">' + col(d.left || {}, '#1e90ff') + col(d.right || {}, '#f7774a') + '</div>' + ((d.shared || []).length ? '<div style="font-size:12px;margin-top:8px;color:var(--ws-sub)">Shared: ' + d.shared.map(E).join(', ') + '</div>' : '');
   }
   function diagHTML(d){
     try { d = normDiag(d); if (!d) return ''; if (isGraph(d)) return graphSVG(d); if (d.type === 'cycle') return cycleSVG(d.items); if (d.type === 'compare') return compareSVG(d); return treeSVG(d.root); } catch(e){ return ''; }
@@ -2188,7 +2180,6 @@
       if (fm) { fm.classList.remove('hidden'); fm.style.zIndex = '1200'; }
     } catch (e) { toast('Could not open flashcards', String((e && e.message) || e)); }
   };
-  function prepFlash(){ if (readable().length) makeAllMats(false); }
   function flashHTML(){
     var hd = subHeader('Flashcards'), h = '', l = matList(), c = counts();
     if (!l.length) return hd + '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">Add a source to make flashcards.</div><button class="ws-cta" onclick="wsSources()">Add sources</button>';
@@ -2215,8 +2206,6 @@
     }
     openMockTestForCourse(name);
   };
-  function lastScore(){ try { var h = mockTestScoreHistory && mockTestScoreHistory[0]; return h && h.total ? Math.round(h.correct / h.total * 100) + '%' : '--'; } catch(e){ return '--'; } }
-  function prepPractice(){ if (needSrc()) return; makeAllMats(false); }
 
   var qzs = document.createElement('style'); qzs.id = 'qz-style';
   qzs.textContent = `
@@ -2443,29 +2432,6 @@
       t.rows.map(function(r){ return '<tr>' + t.cols.map(function(_, i){ return '<td>' + E(r[i] || '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
   function readMin(s){ var w = [s.one].concat((s.points || []).map(function(p){ return p.t; }), (s.detailed || []).map(function(d){ return d.t; })).join(' ').split(/\s+/).length; return Math.max(1, Math.round(w / 200)); }
-  function summaryHTMLOld(){
-    var k = sumKey(), s = T.sums[k.key], n = readable().length, mode = T.sumMode === 'detailed' || T.sumMode === 'terms' || T.sumMode === 'exam' ? T.sumMode : 'short';
-    var seg = '<div class="ws-seg">' + [['short', 'Overview'], ['detailed', 'Detailed'], ['terms', 'Terms'], ['exam', 'Exam']].map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (mode === x[0] ? 'on' : '') + '" onclick="wsSum(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
-    var h = subHeaderT('Summary', 'Key points from your sources') + seg;
-    if (n > 1) h += '<div class="ws-chips"><button class="filter-pill flex-shrink-0 ' + (T.sumScope === 'all' ? 'on' : '') + '" onclick="wsSumScope(\'all\')">All sources</button>' + readable().map(function(x){ return '<button class="filter-pill flex-shrink-0 ' + (T.sumScope === x.id ? 'on' : '') + '" onclick="wsSumScope(\'' + x.id + '\')">' + E(lbl(nm(x), 20)) + '</button>'; }).join('') + '</div>';
-    if (!s || s.busy) return h + busyBox('Reading your sources and writing the summary\u2026');
-    if (s.err) return h + errBox(s.err, 'wsRegenSum()');
-    var tools = '<div style="margin-top:14px"><button class="filter-pill on" onclick="wsOpenSub(\'flashcards\')">Make flashcards</button><button class="filter-pill" onclick="wsOpenSub(\'practice\')">Practice quiz</button><button class="filter-pill ' + (isSaved(s) ? 'on' : '') + '" onclick="wsSaveSum()">' + (isSaved(s) ? 'Saved' : 'Save') + '</button><button class="filter-pill" onclick="wsDownloadSum(\'cur\')">' + I('dl', 14) + ' Download</button><button class="filter-pill" onclick="wsCopySum()">Copy</button><button class="filter-pill" onclick="wsRegenSum()">' + I('refresh', 14) + ' Regenerate</button></div>';
-    if (mode === 'short') {
-      h += '<div class="ws-h1" style="font-size:22px;margin:4px 0 4px">' + E(s.title || 'Summary') + '</div><div class="ws-sub" style="margin-bottom:12px">' + k.list.length + ' source' + (k.list.length === 1 ? '' : 's') + ' \u00b7 about ' + readMin(s) + ' min read</div>' +
-        '<div class="ws-stats"><div class="ws-stat"><b>' + (s.points || []).length + '</b><span>key points</span></div><div class="ws-stat"><b>' + (s.detailed || []).length + '</b><span>sections</span></div><div class="ws-stat"><b>' + (s.terms || []).length + '</b><span>key terms</span></div></div>' +
-        '<div class="ws-blk" style="background:rgba(30,144,255,.09)"><b style="color:#1e90ff;font-size:13px">In one minute</b><div style="font-size:14px;line-height:1.55;margin-top:6px">' + rich(s.one || '') + '</div></div><div class="ws-h2" style="margin-top:8px">Key points</div>' +
-        (s.points || []).map(function(p, i){ return '<div style="display:flex;gap:12px;margin-bottom:12px"><span style="width:26px;height:26px;border-radius:9px;background:var(--ws-card);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0">' + (i + 1) + '</span><div style="font-size:14px;line-height:1.5">' + E(p.t) + (p.s ? chip(p.s) : '') + '</div></div>'; }).join('');
-    } else if (mode === 'detailed') {
-      h += (s.detailed || []).map(function(d, i){ return '<div class="ws-blk"><div style="font-size:11px;font-weight:700;color:#1e90ff;margin-bottom:4px" class="ws-gx">SECTION ' + (i + 1) + '</div><b style="font-size:16px">' + E(d.h) + '</b><div class="ws-ans" style="margin:6px 0 0">' + E(d.t) + (d.s ? chip(d.s) : '') + '</div></div>'; }).join('');
-    } else if (mode === 'terms') {
-      h += (s.terms || []).map(function(x){ return '<div class="ws-blk"><b style="font-size:15px">' + E(x.t) + '</b>' + (x.d ? '<div style="font-size:13.5px;line-height:1.5;color:var(--ws-sub);margin-top:4px">' + E(x.d) + '</div>' : '') + '</div>'; }).join('') +
-        ((s.terms || []).some(function(x){ return x.d; }) ? '<button class="ws-cta" style="margin:6px 0" onclick="wsTermCards()">Study these as flashcards</button>' : '');
-    } else {
-      h += (s.exam && s.exam.length) ? '<div class="ws-sub">What to be ready for</div>' + s.exam.map(function(x, i){ return '<div class="ws-blk" style="display:flex;gap:12px;align-items:flex-start"><span style="width:26px;height:26px;border-radius:9px;background:rgba(30,144,255,.14);color:#1e90ff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0">' + (i + 1) + '</span><div style="font-size:14px;line-height:1.5">' + E(x) + '</div></div>'; }).join('') : '<div class="ws-blk" style="text-align:center;color:var(--ws-sub)">Regenerate to get exam focus topics.</div>';
-    }
-    return h + tools;
-  }
 
   /* ===== GrabLearn-style study pages: progress stages, read aloud, cheat sheet, worked examples, common mistakes ===== */
   var BS = String.fromCharCode(92), NL = String.fromCharCode(10);
@@ -2750,10 +2716,6 @@
   };
 
   /* Illustrations: build a standalone SVG (white page, title, footer), then turn it into PNG or PDF */
-  function wrapTxt(s, n){
-    var out = [], cur = ''; String(s || '').split(/\s+/).forEach(function(w){ if ((cur + ' ' + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); });
-    if (cur) out.push(cur); return out.length ? out : [''];
-  }
   function compareSVG(d){
     /* Two white columns with blue and royal blue headers, a VS badge between them and a shared strip underneath */
     var W = 340, CW = 160, GX = 20, cols = [[d.left || {}, DK.blue, 0], [d.right || {}, DK.royal, CW + GX]], bodies = [], hs = [];
@@ -3093,16 +3055,6 @@
   }
 
   /* Squircle outline as a polygon (r = corner size in px, n = squareness, k = points per corner), for browsers without corner-shape */
-  function sqPoly(r, n, k){
-    var e = 2 / n, p = [], L = function(x){ return x + 'px'; }, R = function(x){ return x ? 'calc(100% - ' + x + 'px)' : '100%'; };
-    function pt(a){ return [+(r * (1 - Math.pow(Math.cos(a), e))).toFixed(2), +(r * (1 - Math.pow(Math.sin(a), e))).toFixed(2)]; }
-    var i, a, q;
-    for (i = 0; i <= k; i++) { q = pt(i / k * Math.PI / 2); p.push(L(q[0]) + ' ' + L(q[1])); }                      /* top left */
-    for (i = k; i >= 0; i--) { q = pt(i / k * Math.PI / 2); p.push(R(q[0]) + ' ' + L(q[1])); }                      /* top right */
-    for (i = 0; i <= k; i++) { q = pt(i / k * Math.PI / 2); p.push(R(q[0]) + ' ' + R(q[1])); }                      /* bottom right */
-    for (i = k; i >= 0; i--) { q = pt(i / k * Math.PI / 2); p.push(L(q[0]) + ' ' + R(q[1])); }                      /* bottom left */
-    return 'polygon(' + p.join(',') + ')';
-  }
 
   /* ----- Voice bars: while the tutor speaks, the orb turns into bars that move with the voice -----
      Browser speech does not give out audio samples, so the bars follow the word timing the voice reports.
@@ -3533,9 +3485,6 @@
     var v = pool[Math.min(pos, pool.length - 1)] || null, only = pool.length < 2;
     return { v: v || all.filter(function(x){ return !vSex(x); })[0] || all[0] || null, ok: !!v, us: !!us.length, pitch: v ? (only ? t.pitch : 1 + (t.pitch - 1) * .35) : (t.g === 'm' ? 0.7 : t.pitch), rate: t.rate };
   }
-  function voiceByName(n){ if (!n) return null; var l = voiceList(); for (var i = 0; i < l.length; i++) if (l[i].name === n) return l[i]; return null; }
-  function vAccent(l){ l = String(l || '').toLowerCase().replace('_', '-'); return /-gb/.test(l) ? 'British' : /-au/.test(l) ? 'Australian' : /-in/.test(l) ? 'Indian' : /-za/.test(l) ? 'South African' : /-ie/.test(l) ? 'Irish' : /-ng|-gh|-ke/.test(l) ? 'African' : 'American'; }
-  function vName(x){ var n = String(x.name || '').replace(/^(Microsoft|Google)\s+/i, '').replace(/\s*[-(].*$/, '').replace(/\s+Online.*$/i, '').trim(); return n || x.name; }
   function sentences(txt){
     var parts = String(txt || '').replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*/g) || [String(txt || '')], out = [], cur = '';
     parts.forEach(function(p){ p = p.trim(); if (!p) return; if (cur && (cur + ' ' + p).length > 170) { out.push(cur); cur = p; } else cur = cur ? cur + ' ' + p : p; });

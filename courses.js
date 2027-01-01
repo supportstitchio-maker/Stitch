@@ -551,14 +551,6 @@ try {
           catch (e) { return null; }
         }
 
-        function currentAIRobotPose(){
-          const store = _aiRobotPoseStorage();
-          let id = null;
-          try { id = store && store.getItem(AI_ROBOT_POSE_KEY); } catch (e) {}
-          id = id || _aiRobotPoseFallback;
-          const found = AI_ROBOT_POSES.find(p => p.id === id);
-          return found || AI_ROBOT_POSES[0];
-        }
 
         function rollAIRobotPoseForNewLogin(){
           const pose = AI_ROBOT_POSES[Math.floor(Math.random() * AI_ROBOT_POSES.length)];
@@ -568,9 +560,6 @@ try {
           return pose;
         }
 
-        function aiRobotRandomPoseSrc(){
-          return currentAIRobotPose().src;
-        }
 
         function preloadAppImageAssets(){
           const srcs = [
@@ -1037,28 +1026,7 @@ try {
           a.remove();
         }
 
-        function copyAIUserMessage(id){
-          const msg = aiChatMessages[id];
-          const plain = String((msg && msg.text) || '').trim();
-          if (!plain) return;
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            (function(b){ return navigator.clipboard.writeText(plain)
-              .then(() => stitchCopiedOr(b, () => pushInAppNotification('Copied', 'Your message was copied to your clipboard.'))); })(window.stitchEventBtn && stitchEventBtn())
-              .catch(() => {});
-          }
-        }
 
-        function startEditAIUserMessage(id){
-          aiEditingMessageId = id;
-          refreshAIChatLog(false);
-          const ta = document.getElementById(`ai-edit-input-${id}`);
-          if (ta) {
-            ta.focus();
-            ta.selectionStart = ta.selectionEnd = ta.value.length;
-            ta.style.height = 'auto';
-            ta.style.height = ta.scrollHeight + 'px';
-          }
-        }
 
         function cancelEditAIUserMessage(){
           aiEditingMessageId = null;
@@ -1148,9 +1116,6 @@ try {
           }
         }
 
-        function aiTopicChip(label){
-          return `<button onclick="sendAIMessage('${label}')" class="bg-white border border-gray-200 rounded-2xl px-3 py-2 text-[11px] font-semibold text-[${NAVY}] text-left leading-snug min-w-0">${label}</button>`;
-        }
 
         async function sendAIMessage(preset, viaVoice){
           const inputEl = document.getElementById('ai-chat-input');
@@ -1562,15 +1527,6 @@ try {
         }
 
         // ---- AI fallback response (no-API mode) ----
-        function fallbackAIResponse(text){
-          const t = text.toLowerCase();
-          if (t.includes('summar')) return "Sure, open Resources and upload the slides or notes you want covered, and I'll pull out the key definitions, formulas, and examples into a short summary you can study from.";
-          if (t.includes('note')) return "Got it. Tell me which topic or which uploaded resource, and I'll turn it into structured notes with headings, key terms, and a quick recap at the end.";
-          if (t.includes('elastic')) return "Elasticity of Demand measures how much quantity demanded changes in response to a price change. A value above 1 means demand is elastic (responsive); below 1 means it's inelastic. Want a practice question on it?";
-          if (t.includes('comparative advantage')) return "Comparative Advantage is when a country or person can produce a good at a lower opportunity cost than another, even without an absolute advantage. Want an example worked out?";
-          if (t.includes('quiz') || t.includes('test') || t.includes('practice')) return "I can generate a few practice questions on any topic you're studying; just tell me the topic and how many questions you'd like.";
-          return "Good question: want me to explain the concept step by step, generate practice questions, or summarise/turn your uploaded materials into notes?";
-        }
 
         const courseItemTypes = [
           { key:'video', label:'Video' },
@@ -1593,10 +1549,6 @@ try {
           { key:'uploaded', label:'Uploaded', description:'Self-paced -- learners work through uploaded material on their own schedule.' },
           { key:'live', label:'Live Teaching', description:'Taught in real time on a schedule, like a live class.' },
         ];
-        function courseDeliveryTypeLabel(key){
-          const t = courseDeliveryTypes.find(t => t.key === key);
-          return t ? t.label : 'Uploaded';
-        }
 
         let classroomAreaTab = 'classes'; 
         let classroomAreaTabSlideDir = 'left';
@@ -1858,12 +1810,6 @@ try {
           if (input) input.click();
         }
 
-        function pickCourseCoverColor(key){
-          newCourseDraft.photo = coverPatternDataUrl(key);
-          window.__courseCoverErr = false;
-          try { if (window.haptic) window.haptic('light'); } catch (e) {}
-          rerenderNewCourseOverlay();
-        }
         function clearCourseCover(){ newCourseDraft.photo = null; delete newCourseDraft.coverMade; rerenderNewCourseOverlay(); }
 
         // A cover made from the course title: ground colour, letter colour, name. Drawn as a real picture, so it shows everywhere.
@@ -1925,22 +1871,7 @@ try {
 
         let courseCardMenuOpenId = null;
 
-        function toggleCourseCardMenu(id, event){
-          if (event) event.stopPropagation();
-          courseCardMenuOpenId = (courseCardMenuOpenId === id) ? null : id;
-          renderStudy();
-        }
 
-        function courseCardMenuHTML(courseId){
-          return `
-            <div onclick="event.stopPropagation();" class="absolute bg-white rounded-2xl border border-gray-100 py-2 z-20 menu-dropdown-inset" style="right:1.25rem;top:2.75rem;width:11rem;">
-              <button onclick="courseCardMenuOpenId=null; openEditCourse('${courseId}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('edit','w-4 h-4')} Edit Course</button>
-              <button onclick="courseCardMenuOpenId=null; openCourseEnrolledPeople('${courseId}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('personPlus','w-4 h-4')} People</button>
-              <button onclick="courseCardMenuOpenId=null; openCourseAnalytics('${courseId}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 menu-item-pill">${Icon('chartOutline','w-4 h-4')} Course analytics</button>
-              <button onclick="courseCardMenuOpenId=null; toggleCourseArchive('${courseId}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm menu-item-pill">${Icon('folder','w-4 h-4')} ${(allCourses.find(x => x.id === courseId) || {}).archived ? 'Restore' : 'Archive'}</button>
-              <button onclick="courseCardMenuOpenId=null; deleteCourse('${courseId}')" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-500 menu-item-pill">${Icon('trash','w-4 h-4')} Delete</button>
-            </div>`;
-        }
 
         function courseTotalItems(course){
           return course.modules.reduce((n, m) => n + m.items.length, 0) + (course.finalItems ? course.finalItems.length : 0);
@@ -1972,9 +1903,6 @@ try {
           return !!(c && c.createdBy && typeof currentUserId !== 'undefined' && currentUserId && c.createdBy === currentUserId);
         }
 
-        function totalCourseEnrollment(){
-          return allCourses.reduce((n, c) => n + (c.enrolledCount || 0), 0);
-        }
 
         // ---- Courses: discover screen ----
         const COURSE_FALLBACK_GRADS = [
@@ -2238,13 +2166,6 @@ try {
           const total = courseTotalItems(c);
           return total ? Math.round((courseCompletedItems(c) / total) * 100) : 0;
         }
-        function courseBadgesHTML(c, enrolled){
-          const t = 'class="text-[10px] font-bold uppercase" style="color:#fff;letter-spacing:.04em;text-shadow:0 1px 5px rgba(0,0,0,.55);"';
-          return `${c.deliveryType === 'live' ? `<span ${t}>Live</span>` : ''}${enrolled ? `<span ${t}>Enrolled</span>` : ''}`;
-        }
-        function courseAdminTrashHTML(c){
-          return canManageCourse(c) ? `<button onclick="event.stopPropagation(); deleteCourse('${c.id}')" title="Delete course" class="absolute w-7 h-7 rounded-full flex items-center justify-center" style="top:8px;right:8px;background:transparent;color:#fff;filter:drop-shadow(0 1px 4px rgba(0,0,0,.55));z-index:2;">${Icon('trash','w-4 h-4')}</button>` : '';
-        }
 
         // ---- Courses redesign helpers (tinted cards, green hero, floating pills) ----
         const CX_TINTS = ['blue', 'purple', 'orange', 'green'];
@@ -2286,10 +2207,6 @@ try {
           return `<svg width="${size || 20}" height="${size || 20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;display:block;">${CX_ICON_PATHS[name] || ''}</svg>`;
         }
         const CX_COURSE_ICONS = ['chart', 'pencil', 'code', 'chat'];
-        function cxCourseChip(c){
-          const p = courseCoverOf(c);
-          return `<div class="cx-chip">${p ? `<img src="${escapeHtml(p)}" alt="" loading="lazy">` : cxIcon(CX_COURSE_ICONS[(cxHash(c) >> 2) % 4], 20)}</div>`;
-        }
         function cxItemIcon(type){
           return ({ video: 'video', audio: 'mic', image: 'image', document: 'doc', reading: 'book', assignment: 'doc', project: 'target', practiceQuiz: 'quiz', gradedQuiz: 'quiz' })[type] || 'doc';
         }
@@ -3653,9 +3570,6 @@ try {
           rerenderCourseItemPage();
         }
 
-        function setCourseItemPageModule(value){
-          courseItemPageModuleIndex = parseInt(value, 10);
-        }
         // The app's own picker for the module (instead of the phone's dropdown)
         function openCourseModulePicker(){
           const c = courseForEditorPages(courseItemPageCourseId); if (!c) return;
@@ -4379,7 +4293,6 @@ try {
           } catch (e) {}
           return '';
         }
-        function courseQuizLocked(){ return !!quizLockKind(); }
         function courseQuizQuitKey(itemId){ return 'stx-qquit-' + (currentUserId || 'guest') + '-' + itemId; }
         // Hands in whatever quiz is running, with the answers picked so far
         function endLockedQuiz(kind){
@@ -4884,47 +4797,7 @@ try {
 `;
         }
 
-        function courseQuizSubmissionHTML(item){
-          return `
-            <div class="bg-white rounded-3xl p-5 shadow-sm mb-5">
-              <div class="font-semibold text-sm text-gray-800 mb-1">Send us your final work</div>
-              <div class="text-xs text-gray-500 mb-3">Upload the document, PDF, or file with your completed work for the team to review.</div>
-              <input type="file" id="quiz-submission-input-${item.id}" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,image/*" class="hidden" onchange="handleQuizSubmissionFile(event,'${item.id}')">
-              ${item.submissionUrl ? `
-                <div class="flex items-center gap-2.5 bg-gray-50 rounded-xl p-3">
-                  <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(30,144,255,0.12);color:#1E90FF;">${Icon('doc','w-4.5 h-4.5')}</div>
-                  <div class="flex-1 min-w-0 text-xs font-semibold text-gray-700 truncate">${escapeHtml(item.submissionFileName || 'Submitted file')}</div>
-                  <button onclick="document.getElementById('quiz-submission-input-${item.id}').click()" class="text-xs font-bold flex-shrink-0" style="color:#1E90FF;">Replace</button>
-                </div>
-                <div class="text-[11px] text-emerald-600 font-semibold mt-2">${item.submissionUploading ? 'Uploading...' : 'Sent to the team'}</div>` : `
-                <button onclick="document.getElementById('quiz-submission-input-${item.id}').click()" class="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 font-semibold text-xs border border-dashed border-gray-300 text-gray-500">
-                  ${Icon('camera','w-4 h-4')} ${item.submissionUploading ? 'Uploading...' : 'Upload your file'}
-                </button>`}
-            </div>`;
-        }
 
-        function handleQuizSubmissionFile(e, itemId){
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const { item } = findCourseItem();
-          if (!item || item.id !== itemId) return;
-          item.submissionFileName = file.name;
-          item.submissionUrl = URL.createObjectURL(file);
-          item.submissionUploading = true;
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = courseItemDetailHTML();
-          uploadCourseItemMediaToStorage(file, itemId + '-submission').then(remoteUrl => {
-            if (remoteUrl) {
-              item.submissionUrl = remoteUrl;
-            } else {
-              openAppAlertModal("This upload didn't reach the team's shared storage, so it may not be visible to them. Please try again in a moment, or send it another way if this keeps happening.");
-            }
-            item.submissionUploading = false;
-            const ov2 = document.getElementById('overlay');
-            if (ov2) ov2.innerHTML = courseItemDetailHTML();
-            queueSaveUserState();
-          });
-        }
 
         // ---- Course creation/editing (teacher side) ----
         function openNewCourse(){
@@ -4969,25 +4842,13 @@ try {
           rerenderNewCourseOverlay();
         }
 
-        function addCourseDraftResource(){
-          if (!newCourseDraft.resources) newCourseDraft.resources = [];
-          newCourseDraft.resources.push({ id:'res' + Date.now() + Math.random().toString(36).slice(2,6), title:'', type:'video', url:'', duration:'' });
-          rerenderNewCourseOverlay();
-        }
 
         function removeCourseDraftResource(ri){
           newCourseDraft.resources.splice(ri, 1);
           rerenderNewCourseOverlay();
         }
 
-        function updateCourseDraftResourceField(ri, field, value){
-          newCourseDraft.resources[ri][field] = value;
-        }
 
-        function setCourseDraftResourceType(ri, type){
-          newCourseDraft.resources[ri].type = type;
-          rerenderNewCourseOverlay();
-        }
 
         function courseDraftResourceHTML(r, ri){
           return `
@@ -5010,10 +4871,6 @@ try {
           newCourseDraft[field] = value;
         }
 
-        function addCourseDraftModule(){
-          newCourseDraft.modules.push({ id:'mod' + Date.now() + Math.random().toString(36).slice(2,6), title:'Module ' + (newCourseDraft.modules.length + 1), description:'', items:[] });
-          rerenderNewCourseOverlay();
-        }
 
         function removeCourseDraftModule(mi){
           newCourseDraft.modules.splice(mi, 1);
@@ -5034,184 +4891,23 @@ try {
           rerenderNewCourseOverlay();
         }
 
-        function removeCourseDraftFinalItem(ii){
-          newCourseDraft.finalItems.splice(ii, 1);
-          rerenderNewCourseOverlay();
-        }
 
         // ---- Course module/item drafting (add/edit/remove) ----
-        function openAddCourseItemForm(mi){
-          newCourseAddingItemModuleIndex = mi;
-          newCourseEditingItemIndex = null;
-          newCourseEditingItemOriginalPlacement = null;
-          newCourseAddingItemDraft = { title:'', type:'video', duration:'', description:'', questions:[], mediaUrl:null, mediaType:null, mediaFileName:null, mediaUploading:false };
-          rerenderNewCourseOverlay();
-        }
 
-        function openAddFinalItemForm(){
-          newCourseAddingItemModuleIndex = 'final';
-          newCourseEditingItemIndex = null;
-          newCourseEditingItemOriginalPlacement = null;
-          newCourseAddingItemDraft = { title:'', type:'project', duration:'', description:'', questions:[], mediaUrl:null, mediaType:null, mediaFileName:null, mediaUploading:false };
-          rerenderNewCourseOverlay();
-        }
 
-        function openEditCourseItemForm(mi, ii){
-          if (!canCreateCourses()) return;
-          const it = newCourseDraft.modules[mi].items[ii];
-          newCourseAddingItemModuleIndex = mi;
-          newCourseEditingItemIndex = ii;
-          newCourseEditingItemOriginalPlacement = mi;
-          newCourseAddingItemDraft = {
-            title: it.title || '',
-            type: it.type || 'video',
-            duration: it.duration || '',
-            description: it.description || '',
-            questions: (it.questions || []).map(q => ({ text:q.text || '', options:(q.options || ['', '', '', '']).slice(), correct:q.correct || 0 })),
-            mediaUrl: it.mediaUrl || null,
-            mediaType: it.mediaType || null,
-            mediaFileName: it.mediaFileName || null,
-            mediaUploading: false,
-          };
-          rerenderNewCourseOverlay();
-        }
 
-        function openEditFinalItemForm(ii){
-          if (!canCreateCourses()) return;
-          const it = newCourseDraft.finalItems[ii];
-          newCourseAddingItemModuleIndex = 'final';
-          newCourseEditingItemIndex = ii;
-          newCourseEditingItemOriginalPlacement = 'final';
-          newCourseAddingItemDraft = {
-            title: it.title || '',
-            type: it.type || 'project',
-            duration: it.duration || '',
-            description: it.description || '',
-            questions: (it.questions || []).map(q => ({ text:q.text || '', options:(q.options || ['', '', '', '']).slice(), correct:q.correct || 0 })),
-            mediaUrl: it.mediaUrl || null,
-            mediaType: it.mediaType || null,
-            mediaFileName: it.mediaFileName || null,
-            mediaUploading: false,
-          };
-          rerenderNewCourseOverlay();
-        }
 
-        function setAddingItemPlacement(value){
-          newCourseAddingItemModuleIndex = value === 'final' ? 'final' : parseInt(value, 10);
-          rerenderNewCourseOverlay();
-        }
 
-        function cancelAddCourseItem(){
-          newCourseAddingItemModuleIndex = null;
-          newCourseEditingItemIndex = null;
-          newCourseEditingItemOriginalPlacement = null;
-          newCourseAddingItemDraft = null;
-          rerenderNewCourseOverlay();
-        }
 
-        function updateAddingItemField(field, value){
-          newCourseAddingItemDraft[field] = value;
-        }
 
-        function setAddingItemType(type){
-          newCourseAddingItemDraft.type = type;
-          rerenderNewCourseOverlay();
-        }
 
-        function handleAddingItemMediaSelected(e){
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const d = newCourseAddingItemDraft;
-          if (!d) return;
-          d.mediaType = d.type === 'video' ? 'video' : 'image';
-          d.mediaFileName = file.name;
-          d.mediaUrl = URL.createObjectURL(file);
-          d.mediaUploading = true;
-          rerenderNewCourseOverlay();
-          const itemId = 'item' + Date.now() + Math.random().toString(36).slice(2,6);
-          d.pendingItemId = itemId;
-          uploadCourseItemMediaToStorage(file, itemId).then(remoteUrl => {
-            if (newCourseAddingItemDraft !== d) return; 
-            if (remoteUrl) {
-              d.mediaUrl = remoteUrl;
-            } else {
-              openAppAlertModal("This file uploaded to your device but couldn't reach shared storage, so it will only play for you and will look broken to students. Ask whoever set up the app's backend to create the \"course-media\" storage bucket, then re-upload this file.");
-            }
-            d.mediaUploading = false;
-            rerenderNewCourseOverlay();
-          });
-        }
 
-        function removeAddingItemMedia(){
-          const d = newCourseAddingItemDraft;
-          if (!d) return;
-          d.mediaUrl = null;
-          d.mediaType = null;
-          d.mediaFileName = null;
-          d.mediaUploading = false;
-          rerenderNewCourseOverlay();
-        }
 
-        function addAddingItemQuestion(){
-          newCourseAddingItemDraft.questions.push({ text:'', options:['', '', '', ''], correct:0 });
-          rerenderNewCourseOverlay();
-        }
 
-        function removeAddingItemQuestion(qi){
-          newCourseAddingItemDraft.questions.splice(qi, 1);
-          rerenderNewCourseOverlay();
-        }
 
-        function updateAddingItemQuestionText(qi, value){
-          newCourseAddingItemDraft.questions[qi].text = value;
-        }
 
-        function updateAddingItemOption(qi, oi, value){
-          newCourseAddingItemDraft.questions[qi].options[oi] = value;
-        }
 
-        function setAddingItemCorrect(qi, oi){
-          newCourseAddingItemDraft.questions[qi].correct = oi;
-          rerenderNewCourseOverlay();
-        }
 
-        function confirmAddCourseItem(){
-          const d = newCourseAddingItemDraft;
-          if (!d.title.trim()) { openAppAlertModal('Please add a title for this item.'); return; }
-          if (d.mediaUploading) { openAppAlertModal('Still uploading the file -- give it a moment and try again.'); return; }
-          const isQuiz = courseItemIsQuiz(d.type);
-          if (isQuiz && !d.questions.length) { openAppAlertModal('Add at least one question to this quiz.'); return; }
-          const item = {
-            id: 'item' + Date.now() + Math.random().toString(36).slice(2,6),
-            title: d.title.trim(),
-            type: d.type,
-            duration: d.duration.trim(),
-            description: d.description.trim(),
-            mediaUrl: (d.type === 'video' || d.type === 'image') ? (d.mediaUrl || null) : null,
-            mediaType: (d.type === 'video' || d.type === 'image') ? d.mediaType : null,
-            mediaFileName: (d.type === 'video' || d.type === 'image') ? (d.mediaFileName || null) : null,
-          };
-          if (isQuiz) item.questions = d.questions.map(q => ({ text:q.text.trim(), options:q.options.map(o => o.trim()), correct:q.correct }));
-          const targetList = newCourseAddingItemModuleIndex === 'final' ? newCourseDraft.finalItems : newCourseDraft.modules[newCourseAddingItemModuleIndex].items;
-          if (newCourseEditingItemIndex !== null) {
-            const originalList = newCourseEditingItemOriginalPlacement === 'final' ? newCourseDraft.finalItems : newCourseDraft.modules[newCourseEditingItemOriginalPlacement].items;
-            const existing = originalList[newCourseEditingItemIndex];
-            item.id = existing.id;
-            if (originalList === targetList) {
-              targetList[newCourseEditingItemIndex] = item;
-            } else {
-              originalList.splice(newCourseEditingItemIndex, 1);
-              targetList.push(item);
-            }
-          } else {
-            targetList.push(item);
-          }
-          newCourseAddingItemModuleIndex = null;
-          newCourseEditingItemIndex = null;
-          newCourseEditingItemOriginalPlacement = null;
-          newCourseAddingItemDraft = null;
-          rerenderNewCourseOverlay();
-        }
 
         // 0 = free. The number saved here is only what is SHOWN
         function coursePriceFromDraft(d){
@@ -5849,7 +5545,7 @@ try {
         }
 
         let coursesChannel = null;
-        let coursesSubscribedForUserId = null;
+        let coursesSubscribedForUserId = null, __coursesChanSeq = 0;
         async function subscribeToCoursesRealtime(){
           const sb = getSupabaseClient();
           if (!sb) return;
@@ -5858,7 +5554,7 @@ try {
           if (coursesChannel && coursesSubscribedForUserId === myId) return;
           if (coursesChannel) { try { sb.removeChannel(coursesChannel); } catch (e) {  } coursesChannel = null; }
           coursesSubscribedForUserId = myId;
-          coursesChannel = sb.channel('courses-catalog')
+          coursesChannel = sb.channel('courses-catalog:' + (++__coursesChanSeq))
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: COURSES_TABLE }, (payload) => applyRemoteCourseChange(payload))
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: COURSES_TABLE }, (payload) => applyRemoteCourseChange(payload))
             .on('postgres_changes', { event: 'DELETE', schema: 'public', table: COURSES_TABLE }, (payload) => applyRemoteCourseChange(payload))
@@ -5869,10 +5565,17 @@ try {
         // ---- Realtime course sync + course deletion ----
         function startCoursesPolling(){
           if (coursesPollInterval) return;
+          // Changes arrive live. Reading the whole list again is only the safety net: every 5 minutes while live
+          // is healthy, every minute when it is not (it used to be every 20 seconds).
+          let lastRead = Date.now();
           coursesPollInterval = setInterval(async () => {
             if (document.hidden) return;
             const sb = getSupabaseClient();
             if (!sb) return;
+            const live = !!(coursesChannel && coursesChannel.state === 'joined');
+            if (Date.now() - lastRead < (live ? 300000 : 60000)) return;
+            lastRead = Date.now();
+            if (!live) { coursesSubscribedForUserId = null; try { subscribeToCoursesRealtime(); } catch (e) {} }
             const before = JSON.stringify(allCourses.map(c => [c.id, c.archived ? 1 : 0, (c.announcements || []).length, JSON.stringify(c.modules)]));
             await loadCoursesRemote();
             const after = JSON.stringify(allCourses.map(c => [c.id, c.archived ? 1 : 0, (c.announcements || []).length, JSON.stringify(c.modules)]));
@@ -5911,14 +5614,6 @@ try {
           } catch (e) { console.warn('Refreshing course surfaces failed:', e); }
         }
 
-        async function deleteCourseRemote(id){
-          const sb = getSupabaseClient();
-          if (!sb) return false;
-          try {
-            const { error } = await sb.from(COURSES_TABLE).delete().eq('id', id);
-            return !error;
-          } catch (e) { return false; }
-        }
 
         // Soft-deletes a course: it disappears from the catalog for everyone who isn't enrolled,
         // but students who already enrolled keep full access to it in their courses
@@ -6139,114 +5834,8 @@ try {
             </div>`;
         }
 
-        function courseDraftFinalItemsHTML(){
-          const items = newCourseDraft.finalItems || [];
-          return `
-            <div class="bg-white rounded-3xl p-4 shadow-sm mb-3 border border-gray-100">
-              <div class="flex items-center gap-2 mb-3">
-                <span class="text-[9px] font-bold uppercase tracking-wide px-2 py-1 rounded-full bg-gray-100 flex-shrink-0 text-gray-500">Final Project</span>
-                <div class="text-xs text-gray-400">Not part of any specific module</div>
-              </div>
-              ${items.map((it, ii) => `
-                <div class="flex items-center justify-between gap-2 bg-gray-50 rounded-xl px-3 py-2 mb-2" style="border:1px solid rgba(107,114,128,0.18);">
-                  <div class="min-w-0 flex items-center gap-2">
-                    ${(it.mediaType === 'image') ? `<img alt="Post image" src="${it.mediaUrl}" class="w-8 h-8 rounded-lg object-cover flex-shrink-0">` : ''}
-                    ${(it.mediaType === 'video') ? `<div class="w-8 h-8 rounded-lg bg-black flex items-center justify-center flex-shrink-0 text-white">${Icon('video','w-3.5 h-3.5')}</div>` : ''}
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-gray-200 text-gray-500 flex-shrink-0">Item</span>
-                        <div class="text-sm font-semibold text-gray-700 truncate">${escapeHtml(it.title)}</div>
-                      </div>
-                      <div class="text-xs text-gray-400">${courseItemTypeLabel(it.type)}${it.duration ? ', ' + escapeHtml(it.duration) : ''}</div>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-1 flex-shrink-0">
-                    <button onclick="openEditFinalItemForm(${ii})" class="text-gray-400" style="padding:2px;">${Icon('edit','w-4 h-4')}</button>
-                    <button onclick="removeCourseDraftFinalItem(${ii})" class="text-red-500" style="padding:2px;">${Icon('close','w-4 h-4')}</button>
-                  </div>
-                </div>`).join('')}
-              ${newCourseAddingItemModuleIndex === 'final' ? addCourseItemFormHTML() : `
-                <button onclick="openAddFinalItemForm()" class="w-full flex items-center justify-center gap-2 rounded-xl py-2 font-semibold text-xs border border-dashed border-gray-300 text-gray-500">
-                  ${Icon('plus','w-3.5 h-3.5')} Add Assignment, Project, or Quiz <span class="normal-case font-medium text-gray-400">(applies to the whole course)</span>
-                </button>`}
-            </div>`;
-        }
 
-        function addCourseItemFormHTML(){
-          const d = newCourseAddingItemDraft;
-          const isEditing = newCourseEditingItemIndex !== null;
-          const isQuiz = courseItemIsQuiz(d.type);
-          const isMedia = d.type === 'video' || d.type === 'image';
-          const isPlaceable = d.type === 'assignment' || d.type === 'project' || isQuiz;
-          const isFinal = newCourseAddingItemModuleIndex === 'final';
-          const badgeText = isFinal
-            ? (isEditing ? 'Editing this item, under Final Project' : 'This item will be placed under Final Project')
-            : (isEditing ? 'Editing this Part, inside the Module above' : 'This is a Part, inside the Module above');
-          return `
-            <div class="bg-blue-50 rounded-2xl p-3 mb-2">
-              <div class="flex items-center gap-1.5 mb-2">
-                <span class="text-[8px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-white text-gray-500">${badgeText}</span>
-              </div>
-              <input type="text" value="${escapeHtml(d.title)}" oninput="updateAddingItemField('title', this.value)" placeholder="Part title" class="w-full bg-white rounded-xl px-3 py-2 text-sm outline-none mb-2">
-              <div class="flex gap-1.5 overflow-x-auto no-scrollbar mb-2">
-                ${courseItemTypes.map(t => `
-                  <button onclick="setAddingItemType('${t.key}')" class="flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${d.type === t.key ? 'text-white' : 'bg-white text-gray-500'}" style="${d.type === t.key ? `background:${NAVY};` : ''}">${t.label}</button>`).join('')}
-              </div>
-              ${isPlaceable ? `
-                <div class="mb-2">
-                  <label class="text-[10px] font-bold uppercase tracking-wide text-gray-400 mb-1 block">Where should this go?</label>
-                  <select onchange="setAddingItemPlacement(this.value)" class="w-full bg-white rounded-xl px-3 py-2 text-sm outline-none border border-gray-200">
-                    ${newCourseDraft.modules.map((m, mi) => `<option value="${mi}" ${newCourseAddingItemModuleIndex === mi ? 'selected' : ''}>${escapeHtml(m.title || 'Module ' + (mi + 1))}</option>`).join('')}
-                    <option value="final" ${isFinal ? 'selected' : ''}>Final Project (not part of a module)</option>
-                  </select>
-                </div>
-              ` : ''}
-              ${isMedia ? `
-                <input type="file" id="adding-item-media-input" accept="${d.type === 'video' ? 'video/*' : 'image/*'}" class="hidden" onchange="handleAddingItemMediaSelected(event)">
-                ${d.mediaUrl ? `
-                  <div class="relative rounded-xl overflow-hidden mb-2 bg-black" style="aspect-ratio:16/9;">
-                    ${d.mediaType === 'image'
-                      ? `<img alt="Post image" src="${d.mediaUrl}" class="w-full h-full object-cover">`
-                      : `<video src="${d.mediaUrl}#t=1" data-thumb="1" class="w-full h-full object-cover" controls controlsList="nodownload noplaybackrate" playsinline preload="metadata"></video>`}
-                    ${d.mediaUploading ? `<div class="absolute inset-0 bg-black/50 flex items-center justify-center gap-2 text-white text-xs font-semibold"><span class="cx-btn-spin"></span>Uploading...</div>` : ''}
-                    <button onclick="removeAddingItemMedia()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center">${IconBold('close','w-4 h-4')}</button>
-                  </div>` : `
-                  <button onclick="document.getElementById('adding-item-media-input').click()" class="w-full flex items-center justify-center gap-2 rounded-xl py-3 font-semibold text-xs border border-dashed border-gray-300 text-gray-500 bg-white mb-2">
-                    ${Icon('camera','w-4 h-4')} Upload ${d.type === 'video' ? 'a video' : 'a picture'}
-                  </button>`}
-              ` : ''}
-              <input type="text" value="${escapeHtml(d.duration)}" oninput="updateAddingItemField('duration', this.value)" placeholder="Duration, e.g. 5 min" class="w-full bg-white rounded-xl px-3 py-2 text-sm outline-none mb-2">
-              ${!isQuiz ? `
-                <textarea oninput="updateAddingItemField('description', this.value)" placeholder="${isMedia ? 'Describe this ' + (d.type === 'video' ? 'video' : 'picture') + ' (optional)' : 'Content / instructions'}" rows="2" class="w-full bg-white rounded-xl px-3 py-2 text-sm outline-none resize-none mb-2">${escapeHtml(d.description)}</textarea>` : `
-                <div class="mb-2">
-                  ${d.questions.map((q, qi) => addCourseItemQuestionHTML(q, qi)).join('')}
-                  <button onclick="addAddingItemQuestion()" class="w-full flex items-center justify-center gap-1.5 rounded-xl py-2 font-semibold text-xs border border-dashed border-gray-300 text-gray-500 bg-white">
-                    ${Icon('plus','w-3.5 h-3.5')} Add Question
-                  </button>
-                </div>`}
-              <div class="flex gap-2">
-                <button onclick="cancelAddCourseItem()" class="flex-1 rounded-xl py-2 font-semibold text-xs text-gray-500 bg-white">Cancel</button>
-                <button onclick="confirmAddCourseItem()" class="flex-1 rounded-full py-2 font-semibold text-xs text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;">${d.mediaUploading ? 'Uploading...' : (isEditing ? 'Save Changes' : 'Add')}</button>
-              </div>
-            </div>`;
-        }
 
-        function addCourseItemQuestionHTML(q, qi){
-          return `
-            <div class="bg-white rounded-xl p-2.5 mb-2">
-              <div class="flex items-center gap-2 mb-3">
-                <input type="text" value="${escapeHtml(q.text)}" oninput="updateAddingItemQuestionText(${qi}, this.value)" placeholder="Question ${qi + 1}" class="flex-1 min-w-0 bg-gray-100 rounded-lg px-2.5 py-1.5 text-xs outline-none">
-                <button onclick="removeAddingItemQuestion(${qi})" class="text-red-500 flex-shrink-0">${Icon('close','w-3.5 h-3.5')}</button>
-              </div>
-              ${q.options.map((opt, oi) => `
-                <div class="flex items-center gap-2 mb-2">
-                  <button onclick="setAddingItemCorrect(${qi},${oi})" class="flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center ${q.correct === oi ? 'border-emerald-600' : 'border-gray-300'}">
-                    ${q.correct === oi ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>' : ''}
-                  </button>
-                  <input type="text" value="${escapeHtml(opt)}" oninput="updateAddingItemOption(${qi},${oi}, this.value)" placeholder="Option ${oi + 1}" class="flex-1 min-w-0 bg-gray-100 rounded-lg px-2.5 py-1.5 text-xs outline-none">
-                </div>`).join('')}
-            </div>`;
-        }
 
 
         // ---- Realtime class sync (join/update/delete) ----
@@ -7196,14 +6785,6 @@ try {
           updateLectureSheetsRegion();
         }
 
-        function toggleLectureCommentSheet(){
-          lecturePeopleSheetOpen = false;
-          lectureReactionsSheetOpen = false;
-          lectureMoreSheetOpen = false;
-          lectureCommentSheetOpen = !lectureCommentSheetOpen;
-          updateLectureSheetsRegion();
-          if (lectureCommentSheetOpen) setTimeout(() => { const el = document.getElementById('lecture-comment-input'); if (el) el.focus(); }, 0);
-        }
 
         function closeLectureSheets(){
           lecturePeopleSheetOpen = false;
@@ -8830,7 +8411,6 @@ try {
           return { x: e.clientX - rect.left, y: e.clientY - rect.top };
         }
         function wbToWorld(sp){ return { x: (sp.x - wbView.x) / wbView.k, y: (sp.y - wbView.y) / wbView.k }; }
-        function wbCanvasPoint(e){ return wbToWorld(wbScreenPoint(e)); }
 
         function wbDistToSeg(px, py, ax, ay, bx, by){
           const dx = bx - ax, dy = by - ay;
@@ -9171,7 +8751,6 @@ try {
           wbSel = null;
           redrawWhiteboard(); wbSyncStrokes();
         }
-        function wbClear(){ openAppConfirmModal('Clear the whiteboard?', '', 'Clear', function(){ whiteboardStrokes = []; wbSel = null; wbActions = []; redrawWhiteboard(); wbSyncStrokes(); }); }
 
         function wbToggleDeleteSelect(){
           if (whiteboardTool === 'delete') {
@@ -9413,16 +8992,6 @@ try {
             </div>`;
         }
 
-        function lectureCommentSheetHTML(){
-          // Fixed (not absolute) so its position is computed against the real viewport rather than
-          // the lecture screen's inner wrapper
-          return `
-            <div id="lecture-comment-sheet" class="fixed z-30 flex items-center gap-2 rounded-full shadow-lg bg-white" style="bottom:calc(124px + env(safe-area-inset-bottom,0px));left:10px;right:10px;max-width:380px;margin:0 auto;padding:10px;transition:bottom 0.15s ease-out;">
-              ${emojiButtonHTML('lecture-comment-input', 'w-8 h-8 rounded-full', 'background:rgba(10,37,64,0.06);color:'+NAVY+';')}
-              <input id="lecture-comment-input" type="text" placeholder="Type a comment..." maxlength="200" class="flex-1 min-w-0 text-sm outline-none bg-transparent" onkeydown="if(event.key==='Enter'){event.preventDefault();sendLectureComment();}" onfocus="handleLectureCommentFocus()" onblur="handleLectureCommentBlur()">
-              <button onclick="sendLectureComment()" title="Send" class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-white" style="background:rgba(30,144,255,.72);">${Icon('send','w-4 h-4')}</button>
-            </div>`;
-        }
 
         let lectureCommentInputFocused = false;
         function syncLectureCommentKeyboardInset(){
@@ -9440,14 +9009,6 @@ try {
             lectureCommentInsetRAF = null;
             syncLectureCommentKeyboardInset();
           });
-        }
-        function handleLectureCommentFocus(){
-          lectureCommentInputFocused = true;
-          scheduleLectureCommentKeyboardInsetSync();
-        }
-        function handleLectureCommentBlur(){
-          lectureCommentInputFocused = false;
-          scheduleLectureCommentKeyboardInsetSync();
         }
         if (window.visualViewport) {
           window.visualViewport.addEventListener('resize', scheduleLectureCommentKeyboardInsetSync);
@@ -9517,11 +9078,6 @@ try {
           if (input) input.click();
         }
 
-        function lectureAttachMedia(){
-          closeLectureSheets();
-          const input = document.getElementById('lecture-media-input');
-          if (input) input.click();
-        }
 
         function handleLectureDocAttach(event){
           const file = event.target.files[0];
@@ -9975,9 +9531,6 @@ try {
         const PLANNER_DAY_ORDER = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
         let plannerTimetableDay = null;
 
-        function plannerIcon(name, cls){
-          return `<span class="stg-ico flex items-center justify-center flex-shrink-0">${Icon(name, cls || 'w-5 h-5')}</span>`;
-        }
 
         function plannerDurationText(start, end){
           if (!start || !end) return '';

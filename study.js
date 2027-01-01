@@ -35,28 +35,7 @@ let studyFabMenuOpen = false;
         }
 
         // ---- Study plan cards + tab/limit helpers ----
-        function studyCard(icon,title,sub,onclick){
-          return `
-            <div onclick="${onclick}" class="bg-white rounded-3xl p-4 flex items-center gap-4 mb-4 cursor-pointer shadow-sm">
-              <div class="w-12 h-12 flex items-center justify-center text-gray-600 flex-shrink-0">${Icon(icon,'w-6 h-6')}</div>
-              <div class="flex-1">
-                <div class="font-semibold text-sm">${title}</div>
-                <div class="text-xs text-gray-500">${sub}</div>
-              </div>
-              <div class="text-gray-300">›</div>
-            </div>`;
-        }
 
-        function studyCardStatic(icon,title,sub){
-          return `
-            <div class="bg-white rounded-3xl p-4 flex items-center gap-4 mb-4 shadow-sm">
-              <div class="w-12 h-12 flex items-center justify-center text-gray-600 flex-shrink-0">${Icon(icon,'w-6 h-6')}</div>
-              <div class="flex-1">
-                <div class="font-semibold text-sm">${title}</div>
-                <div class="text-xs text-gray-500">${sub}</div>
-              </div>
-            </div>`;
-        }
 
         // Study Planner hub: what is next, then Timetable and Reminders as call-card rows
         // ---- Workspace tools: next class (call card) + Upload / Timetable / Reminders ----
@@ -96,27 +75,8 @@ let studyFabMenuOpen = false;
         }
 
 
-        function plannerHubRow(icon,title,sub,onclick){
-          return `
-            <button onclick="${onclick}" class="stg-card w-full flex items-center text-left" style="gap:12px;padding:13px 16px;margin-bottom:10px;">
-              <span class="stg-ico flex items-center justify-center flex-shrink-0">${Icon(icon,'w-5 h-5')}</span>
-              <div class="flex-1 min-w-0">
-                <div class="stg-title font-semibold" style="font-size:15px;">${title}</div>
-                <div class="stg-sub" style="font-size:12px;margin-top:1px;">${sub}</div>
-              </div>
-              <div class="flex-shrink-0" style="color:#9ca3af;">${RowArrow('w-4 h-4')}</div>
-            </button>`;
-        }
 
 
-        function statCard(icon,label,count,bg,onclick){
-          return `
-            <div ${onclick ? `onclick="${onclick}"` : ''} class="bg-white rounded-3xl p-5 flex flex-col items-center text-center shadow-sm ${onclick ? 'cursor-pointer' : ''}">
-              <div class="w-12 h-12 flex items-center justify-center text-gray-600 mb-3">${Icon(icon,'w-6 h-6')}</div>
-              <div class="text-[10px] font-bold uppercase tracking-wide text-gray-400 mb-1">${label}</div>
-              <div class="text-lg font-bold text-[${NAVY}]">${count}</div>
-            </div>`;
-        }
 
         function studySubTab(key){
           studySub = key;
@@ -137,33 +97,14 @@ let studyFabMenuOpen = false;
         }
 
         // ---- Plan tiers + usage limits ----
-        function currentPlanName(){
-          return 'free';
-        }
 
-        function currentPlanFeatures(){
-          return { unlimitedPrompts: false, cvAi: false, cvRecommendations: false };
-        }
 
         function currentPlanLimit(category){
           return Infinity;
         }
 
-        function todayDateKey(){
-          return new Date().toISOString().slice(0, 10);
-        }
         function currentMonthKey(){
           return new Date().toISOString().slice(0, 7);
-        }
-        // ISO week key (year + week number) so the weekly Stittch Bot cap resets on a consistent
-        // Mon-Sun boundary rather than a rolling 7-day window
-        function currentWeekKey(){
-          const d = new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
-          const dayNum = (d.getUTCDay() + 6) % 7; // Mon=0..Sun=6
-          d.setUTCDate(d.getUTCDate() - dayNum + 3);
-          const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
-          const week = 1 + Math.round(((d - firstThursday) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
-          return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
         }
 
         // ---- How many questions are left for Festus today (the server keeps the count; see payLimit in payments.js) ----
@@ -509,35 +450,6 @@ let studyFabMenuOpen = false;
           }
         }
 
-        async function requestAIImage(prompt){
-          checkAiRateLimit();
-          try {
-            const accessToken = await getAuthAccessToken();
-            if (!accessToken) throw new Error('Please log in again to use Festus.');
-            const res = await fetch(`https://${SUPABASE_PROJECT_REF}.supabase.co/functions/v1/ai-proxy`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + accessToken,
-                'apikey': SUPABASE_ANON_KEY
-              },
-              body: JSON.stringify({ userPrompt: prompt, task: 'image' })
-            });
-            if (res.status === 401) throw new Error('Your session expired. Please log in again.');
-            let data;
-            try { data = await res.json(); } catch { data = null; }
-            if (!res.ok) throw new Error((data && data.error) || "Stittch can't create pictures. It can draw graphs, charts and diagrams instead.");
-            if (data && data.error) throw new Error(data.error);
-            if (!data || !data.image) throw new Error("Stittch can't create pictures. It can draw graphs, charts and diagrams instead.");
-            return { image: data.image, mediaType: data.mediaType || 'image/png' };
-          } catch (err) {
-            if (err instanceof TypeError && /fetch/i.test(err.message)) {
-              err = new Error(AI_OFFLINE_TEXT);
-            }
-            window.reportError(err, { call: 'requestAIImage', promptLength: (prompt || '').length });
-            throw aiFriendlyErr(err);
-          }
-        }
 
         async function extractPdfText(file){
           const buf = await file.arrayBuffer();
@@ -1027,27 +939,6 @@ let studyFabMenuOpen = false;
           queueSaveUserState();
         }
 
-        async function retryAIScreening(id){
-          const resource = uploadedResources.find(r => r.id === id);
-          if (!resource || !resource.text || resource.retrying) return;
-          resource.retrying = true;
-          refreshResourcesUI();
-          try {
-            const material = await generateStudyMaterials(resource.text, resource.name);
-            unregisterResource(resource);
-            resource.flashcards = material.flashcards;
-            resource.questions = material.questions;
-            resource.usedFallback = false;
-            registerResourceDeck(resource);
-            registerResourceCourse(resource);
-            pushInAppNotification('AI screening complete', resource.name + ' now has AI-generated flashcards and questions.');
-          } catch (err) {
-            pushInAppNotification('AI screening still unavailable', (err && err.message) ? err.message : 'Please try again later.');
-          }
-          resource.retrying = false;
-          refreshResourcesUI();
-          queueSaveUserState();
-        }
 
         function handleResourceFileSelect(event){
           const files = Array.from(event.target.files || []);
@@ -1464,8 +1355,6 @@ let studyFabMenuOpen = false;
           else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || ((e.key === ' ' || e.key === 'Enter') && !onBtn)) { flipStudyCard(); e.preventDefault(); }
         }
 
-        // Kept for any older callers: "next" now means "got it", "prev" undoes the last card.
-        function nextStudyCard(){ fcMark(true); }
 
         function prevStudyCard(){
           if (fcBusy || !fcHistory.length) return;

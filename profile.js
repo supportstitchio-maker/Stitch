@@ -184,12 +184,6 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           } catch (e) { return false; }
         }
 
-        function clearProfileCacheSnapshot(userId){
-          try {
-            const key = profileCacheKeyForUser(userId);
-            if (key && typeof localStorage !== 'undefined') localStorage.removeItem(key);
-          } catch (e) {}
-        }
 
         // Belt-and-suspenders sweep for sign-out on a shared/public device, matching
         // clearAllFeedCaches in feed.js
@@ -228,9 +222,6 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           return !(profileData.name || '').trim() && !(profileData.username || '').trim();
         }
         function profileLoadBannerHTML(){ return ''; }
-        function retryLoadProfile(){
-          if (typeof reloadProfileNow === 'function') reloadProfileNow(true);
-        }
 
         // Display-only fallback (never saved or published): the name on the login account, and the
         // email prefix as a handle, so the header is never blank while the profile loads
@@ -551,37 +542,7 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         const RP_MAX_WIDTH = 760;
         const RP_DEFAULT_WIDTH = 480;
 
-        function setRPWidth(px){
-          const clamped = Math.max(RP_MIN_WIDTH, Math.min(RP_MAX_WIDTH, Math.round(px)));
-          document.documentElement.style.setProperty('--rp-width', clamped + 'px');
-          return clamped;
-        }
 
-        function rpStartDrag(e){
-          if (e.cancelable) e.preventDefault();
-          const panel = document.getElementById('desktop-right-panel');
-          const resizer = document.getElementById('rp-resizer');
-          if (panel) panel.classList.add('rp-dragging');
-          if (resizer) resizer.classList.add('rp-dragging');
-          document.body.style.userSelect = 'none';
-          const move = (ev) => {
-            const x = ev.touches ? ev.touches[0].clientX : ev.clientX;
-            setRPWidth(window.innerWidth - x);
-          };
-          const up = () => {
-            if (panel) panel.classList.remove('rp-dragging');
-            if (resizer) resizer.classList.remove('rp-dragging');
-            document.body.style.userSelect = '';
-            window.removeEventListener('mousemove', move);
-            window.removeEventListener('mouseup', up);
-            window.removeEventListener('touchmove', move);
-            window.removeEventListener('touchend', up);
-          };
-          window.addEventListener('mousemove', move);
-          window.addEventListener('mouseup', up);
-          window.addEventListener('touchmove', move, { passive: true });
-          window.addEventListener('touchend', up);
-        }
 
         function rightPanelTitle(){
           if (rightPanelMode === 'profile') return 'Profile';
@@ -1192,13 +1153,6 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         }
 
         // ---- Bio/field editing + profile links ----
-        function editField(id, label, value, placeholder){
-          return `
-            <div class="mb-4">
-              <label class="text-sm font-bold text-gray-700 block mb-2">${label}</label>
-              <input id="${id}" type="text" value="${value||''}" placeholder="${placeholder||''}" class="w-full text-[15px] border border-gray-200 bg-gray-50 rounded-2xl px-4 py-3" style="outline:none;">
-            </div>`;
-        }
 
         function editBioField(id, label, value, placeholder){
           return `
@@ -1334,14 +1288,6 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         }
 
         // ---- Full "Edit Profile" modal ----
-        function captureEditProfileFieldDraft(){
-          const nameEl = document.getElementById('edit-name');
-          const usernameEl = document.getElementById('edit-username');
-          const bioEl = document.getElementById('edit-bio');
-          if (nameEl) profileData.name = nameEl.value;
-          if (usernameEl) profileData.username = usernameEl.value;
-          if (bioEl) profileData.bio = bioEl.value;
-        }
 
         function renderEditProfileForm(){
           const content = document.getElementById('editProfileModalContent');
@@ -1683,47 +1629,12 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           });
         }
 
-        function toggleEditProfileAvatarPicker(){
-          captureEditProfileFieldDraft();
-          editProfileAvatarPickerOpen = !editProfileAvatarPickerOpen;
-          renderEditProfileForm();
-        }
 
-        function selectEditProfileAvatar(src){
-          profileData.photo = src;
-          profileData.photoCleared = false;
-          profileData.updatedAt = Date.now();
-          editProfilePendingPhotoDelete = false;
-          editProfileAvatarPickerOpen = false;
-          renderEditProfileForm();
-        }
 
         // ---- Gender/pronouns pickers + username/name validation ----
-        function toggleGenderMenu(){
-          captureEditProfileFieldDraft();
-          genderMenuOpen = !genderMenuOpen;
-          renderEditProfileForm();
-        }
 
-        function setGender(g){
-          captureEditProfileFieldDraft();
-          profileData.gender = g;
-          genderMenuOpen = false;
-          renderEditProfileForm();
-        }
 
-        function togglePronounsMenu(){
-          captureEditProfileFieldDraft();
-          pronounsMenuOpen = !pronounsMenuOpen;
-          renderEditProfileForm();
-        }
 
-        function setPronouns(v){
-          captureEditProfileFieldDraft();
-          profileData.pronouns = v;
-          pronounsMenuOpen = false;
-          renderEditProfileForm();
-        }
 
         const USERNAME_ALLOWED_RE = /[^A-Za-z0-9._]/g;
         const USERNAME_INVALID_RE = /[^A-Za-z0-9._]/;
@@ -1910,47 +1821,9 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
         }
 
         // ---- Settings list rows (used by the profile menu) ----
-        function settingsRow(icon, label, sub, onclick, danger, hideArrow, id){
-          return `
-            <button ${id ? `id="${id}"` : ''} onclick="${onclick}" class="w-full flex items-center gap-3 py-3 text-left">
-              <div class="w-9 h-9 flex items-center justify-center ${danger ? 'text-red-500' : 'text-[#1e90ff]'} flex-shrink-0">${Icon(icon,'w-4 h-4')}</div>
-              <div class="flex-1 min-w-0">
-                <div class="text-[15px] ${danger ? 'text-red-500 font-medium' : 'text-gray-900'}">${label}</div>
-                ${sub ? `<div class="text-xs text-gray-400 mt-0.5">${sub}</div>` : ''}
-              </div>
-              ${hideArrow ? '' : `<div class="flex-shrink-0" style="color:${NAVY}">${RowArrow('w-4 h-4')}</div>`}
-            </button>`;
-        }
 
-        function settingsSection(title, rowsHtml){
-          return `
-            <div class="mb-5">
-              <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">${title}</div>
-              <div class="rounded-2xl divide-y px-4" style="border:1px solid rgba(30,144,255,0.09);background-image:linear-gradient(rgba(30,144,255,0.09),rgba(30,144,255,0.09));background-color:#ffffff;">${rowsHtml}</div>
-            </div>`;
-        }
 
-        function settingsToggleRow(icon, label, sub, checked, onclick){
-          return `
-            <div class="w-full flex items-center gap-3 py-3">
-              <div class="w-9 h-9 flex items-center justify-center text-[#1e90ff] flex-shrink-0">${Icon(icon,'w-4 h-4')}</div>
-              <div class="flex-1 min-w-0">
-                <div class="text-[15px] text-gray-900">${label}</div>
-                ${sub ? `<div class="text-xs text-gray-400 mt-0.5">${sub}</div>` : ''}
-              </div>
-              <button onclick="${onclick}" class="relative flex-shrink-0" style="width:44px;height:24px;border-radius:9999px;border:1px solid ${checked ? 'transparent' : '#d1d5db'};background:${checked ? `linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%)` : '#e5e7eb'};box-shadow:inset 0 1px 2px rgba(0,0,0,0.08);transition:background .15s ease;">
-                <span data-sw="${checked ? 1 : 0}" data-swx="20" style="position:absolute;top:1px;left:1px;width:20px;height:20px;border-radius:9999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.35);transform:translateX(${checked ? '20px' : '0'});transition:transform .5s cubic-bezier(.34,1.56,.64,1);"></span>
-              </button>
-            </div>`;
-        }
 
-        function dangerZoneSection(rowsHtml){
-          return `
-            <div class="mb-3">
-              <div class="text-xs font-semibold text-red-500 uppercase tracking-wide mb-2 flex items-center gap-1">${Icon('alertTriangle','w-3.5 h-3.5')} Danger zone</div>
-              <div class="rounded-2xl border border-red-100 divide-y divide-red-100 px-4" style="background-image:linear-gradient(135deg, rgba(220,38,38,0.16) 0%, rgba(220,38,38,0.03) 100%);">${rowsHtml}</div>
-            </div>`;
-        }
 
         // ---- Profile QR code (generate/share/download) ----
         function profileQRLink(){
@@ -2209,13 +2082,6 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           return qrScreenHTML('profile-qr-code', photoHTML, '@' + escapeHtml(profileData.username), 'shareProfileQR()', 'copyProfileQRLink()', 'downloadProfileQR()');
         }
 
-        function qrActionButton(icon,label,onclick){
-          return `
-            <button onclick="${onclick}" class="flex flex-col items-center gap-1 flex-shrink-0" style="color:${qrTheme().text};">
-              ${Icon(icon,'w-4 h-4')}
-              <span class="text-[10px] font-medium" style="color:${qrTheme().sub};">${label}</span>
-            </button>`;
-        }
 
         function initProfileQRCode(){
           const el = document.getElementById('profile-qr-code');
@@ -2264,9 +2130,6 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
           ctx.closePath();
         }
 
-        function settingsRowPush(){
-          return settingsRow('bell','Push notifications', `<span id="profile-menu-push-sub">${(typeof pushSettingsSub === 'function') ? pushSettingsSub() : ''}</span>`, "pushSettingsTap()");
-        }
 
         // ---- Profile overflow menu ("Settings and activity") ----
         // Grouped white cards, one tinted icon tile per row (see .stg-* in styles.css)
@@ -2324,30 +2187,6 @@ const PUBLIC_PROFILES_TABLE = 'public_profiles';
             <div style="margin-top:16px;">
               <div class="stg-k" style="font-family:'Montserrat',system-ui,sans-serif;font-weight:600;font-size:13px;color:#6b7280;margin:0 4px 8px;">${title}</div>
               <div class="stg-card stg-plain">${rowsHtml}</div>
-            </div>`;
-        }
-        function stgTile(icon, title, sub, onclick){
-          return `
-            <button onclick="${onclick}" class="stg-tg text-left" style="min-width:0;width:100%;height:100%;">
-              <span class="stg-tg-ico">${stgOutline(icon, 22)}</span>
-              <div class="stg-title stg-tg-t">${title}</div>
-              <div class="stg-sub stg-tg-s truncate">${sub}</div>
-            </button>`;
-        }
-        function stgProfileCardHTML(){
-          const name = escapeHtml(profileShownName() || '');
-          const uname = (typeof profileShownUsername === 'function' ? profileShownUsername() : '') || '';
-          const photo = profileData && profileData.photo;
-          const avatar = photo
-            ? `<img alt="Profile photo" src="${photo}" class="w-full h-full object-cover">`
-            : (avInitialsHTML(avMe()) || `<span class="stg-avatar-ico">${Icon('user','w-6 h-6')}</span>`);
-          return `
-            <div class="flex items-center" style="gap:14px;margin:14px 0 16px;">
-              <div class="stg-avatar rounded-full overflow-hidden flex items-center justify-center flex-shrink-0" style="width:56px;height:56px;">${avatar}</div>
-              <div class="flex-1 min-w-0">
-                <div class="stg-title font-bold truncate" style="font-size:16px;">${name || 'Your profile'}</div>
-                ${uname ? `<div class="stg-sub truncate" style="font-size:13px;">@${escapeHtml(uname)}</div>` : ''}
-              </div>
             </div>`;
         }
         function stgProRowHTML(){

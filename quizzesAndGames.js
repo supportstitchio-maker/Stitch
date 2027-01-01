@@ -276,18 +276,6 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           return shuffleArray(pool).slice(0, Math.min(currentPlanLimit('challenge'), challengeWantedCount())).map(shuffleMcqOptions);
         }
 
-        function openInviteFriendModal(){
-          if (typeof blockIfOffline === 'function' && blockIfOffline()) return;
-          const questions = buildChallengeQuestionPool();
-          if (!questions.length) {
-            pushInAppNotification('No questions yet', 'Upload a resource before inviting a friend.');
-            return;
-          }
-          const code = generateChallengeCode();
-          pendingChallengeInvites[code] = { subject: 'All Resources', timePerQ: challengeConfig.timePerQ, questions, joined: false };
-          // The code is only saved to the server (and counted as an Arena game) once it is copied or sent: see ensureChallengeInviteSaved().
-          openChallengeModal(inviteFriendHTML(code));
-        }
 
         function challengeCodeBoxHTML(code){
           return `
@@ -484,10 +472,6 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           closeChallengeModal();
         }
 
-        function openJoinChallengeCodeModal(){
-          if (typeof blockIfOffline === 'function' && blockIfOffline()) return;
-          openChallengeModal(joinChallengeCodeHTML());
-        }
 
         function joinChallengeCodeHTML(err){
           return `
@@ -559,19 +543,6 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           pushInAppNotification('Code copied', code + ' copied to your clipboard.');
         }
 
-        function startChallengeNow(){
-          if (typeof blockIfOffline === 'function' && blockIfOffline()) return;
-          const questions = buildChallengeQuestionPool();
-          if (!questions.length) {
-            pushInAppNotification('No questions yet', 'Upload a resource to start a challenge.');
-            closeChallengeModal();
-            return;
-          }
-          activeChallengeCode = null;
-          activeChallengeRole = null;
-          dismissChallengeModalForExam();
-          startChallengeWithQuestions(questions, 'All Resources', challengeConfig.timePerQ);
-        }
 
         function startChallengeWithQuestions(questions, subject, timePerQ){
           if (!questions || !questions.length) {
@@ -621,13 +592,6 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
         }
 
 
-        function courseListRow(label, onclick, sub){
-          return `
-            <button onclick="${onclick}" class="w-full text-left px-4 py-4 rounded-2xl border border-gray-200">
-              <div class="font-semibold text-base text-gray-900 break-words" style="overflow-wrap:break-word;">${label}</div>
-              ${sub ? `<div class="text-sm text-gray-400 mt-0.5 break-words" style="overflow-wrap:break-word;">${sub}</div>` : ''}
-            </button>`;
-        }
 
         const MT_TINTS = [['#e8f0ff', '#4169e1'], ['#e0f4ff', '#0a8ad6'], ['#ece8ff', '#6a4fd8'], ['#e2f7ee', '#13875a']];
         function mockCourseTile(label, onclick, sub, i, isAll){
@@ -724,21 +688,6 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           if (kind === 'mcq') return arr.filter(q => q.type !== 'written');
           if (kind === 'written') return arr.filter(q => q.type === 'written');
           return arr;
-        }
-        function mockPlannedCount(){
-          const pool = mockKindFilter(mockSelectedPool(), mockConfig.kind).length;
-          const want = mockConfig.count === 'All' ? Infinity : parseInt(mockConfig.count, 10);
-          return Math.min(pool, want, currentPlanLimit('questions'));
-        }
-        function mockLastScoreText(){
-          const h = (typeof mockTestScoreHistory !== 'undefined' && mockTestScoreHistory[0]) || null;
-          return h && h.total ? Math.round(h.correct / h.total * 100) + '%' : '--';
-        }
-        function mockStatsHTML(){
-          const n = mockPlannedCount();
-          return `<div class="ar-stat"><b>${n}</b><span>question${n === 1 ? '' : 's'}</span></div>
-            <div class="ar-stat"><b>${Math.max(1, Math.round(n * examTimerSeconds / 60))}</b><span>min if timed</span></div>
-            <div class="ar-stat"><b>${mockLastScoreText()}</b><span>last score</span></div>`;
         }
         function setMockCount(btn){
           mockConfig.count = btn.getAttribute('data-v');
@@ -864,7 +813,6 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           const headerBtn = document.getElementById('header-volume-btn');
           if (headerBtn) headerBtn.innerHTML = Icon(soundMuted ? 'volumeOff' : 'volume', 'w-6 h-6');
         }
-        function toggleQuizMusicMute(){ toggleAppSound(); }
 
         let sfxAudioCtx = null;
         function getSfxAudioCtx(){
@@ -1315,17 +1263,9 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           examLocked = {};
           quizOpponentScore = oppCorrect;
         }
-        function toggleFlashcardMark(i){
-          examMarked[i] = !examMarked[i];
-          renderExamTake();
-        }
 
         // ---- Exam-taking screen (navigation, answers, marking) ----
 
-        function toggleExamQuestionPicker(){
-          examQuestionPickerOpen = !examQuestionPickerOpen;
-          renderExamTake();
-        }
 
         function examJumpTo(i){
           examQuestionPickerOpen = false;
@@ -1362,7 +1302,6 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
           if (rightPanelMode === 'notebook') renderRightPanelBody();
         }
 
-        function toggleExamDirections(){ examDirectionsOpen = !examDirectionsOpen; renderExamTake(true); }
         // Only the timer pill and its button change; nothing else on the page is re-rendered, so no blink.
         // ---- Timer pill: the time in Gendy with an eye to hide or show it (practice, course and space quizzes) ----
         const TQ_EYE = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -1731,19 +1670,6 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
         })();
 
         // ---- Chart helpers (inline SVG / CSS) ----
-        function arDonut(parts, big, small){
-          const R = 52, C = 2 * Math.PI * R, tot = parts.reduce((a, p) => a + p.v, 0);
-          let off = 0;
-          const segs = tot ? parts.filter(p => p.v > 0).map(p => {
-            const len = p.v / tot * C;
-            const el = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${p.c}" stroke-width="15" stroke-dasharray="${Math.max(len - 2, 0.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)" stroke-linecap="round"/>`;
-            off += len; return el;
-          }).join('') : '';
-          return `<svg viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="${escapeHtml(big)} ${escapeHtml(small || '')}">
-            <circle cx="70" cy="70" r="${R}" fill="none" stroke="rgba(148,163,184,.22)" stroke-width="15"/>${segs}
-            <text x="70" y="70" text-anchor="middle" font-size="28" font-weight="800" fill="currentColor">${escapeHtml(big)}</text>
-            <text x="70" y="90" text-anchor="middle" font-size="10" font-weight="700" fill="#94a3b8">${escapeHtml(small || '')}</text></svg>`;
-        }
 
         function arLine(vals, labels){
           const W = 340, H = 150, px = 28, py = 14, n = vals.length;
@@ -1823,9 +1749,6 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
             <text x="50" y="22" text-anchor="middle" font-size="22" font-weight="800" fill="${color}">${escapeHtml(bigText)}</text>${dots}</svg>`;
         }
 
-        function arStatTile(label, value, color){
-          return `<div class="ar-card" style="padding:14px;text-align:center;"><div style="font-size:1.7rem;font-weight:800;color:${color};line-height:1.1;">${value}</div><div class="ar-h" style="margin:6px 0 0;">${label}</div></div>`;
-        }
 
         function arTopicStats(){
           const m = {};

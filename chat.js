@@ -591,19 +591,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         let newMessageSearchActive = false;
         let newMessageSearchQuery = '';
 
-        function activateNewMessageSearch(){
-          newMessageSearchActive = true;
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = newMessageHTML();
-          const inp = document.getElementById('new-message-search-input');
-          if (inp) inp.focus();
-        }
-        function deactivateNewMessageSearch(){
-          newMessageSearchActive = false;
-          newMessageSearchQuery = '';
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = newMessageHTML();
-        }
         function onNewMessageSearchInput(val){
           newMessageSearchQuery = val;
           const list = document.getElementById('new-message-contacts-list');
@@ -2650,6 +2637,9 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         let connectionUpdatesChannel = null;
+        // A closing channel keeps its name for a moment, and asking for that name again hands back the dying one.
+        // So every new live channel gets its own number.
+        let __liveChanSeq = 0;
         let connectionUpdatesSubscribedForUserId = null;
         async function subscribeToConnectionUpdates(){
           const sb = getSupabaseClient();
@@ -2683,7 +2673,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             const mine = convoArrays().flat().some(c => c.connectionRequestId === oldRow.id || c.id === oldRow.id);
             if (mine) onConnectionChange();
           };
-          const __connCh = connectionUpdatesChannel = sb.channel('connections:' + myId)
+          const __connCh = connectionUpdatesChannel = sb.channel('connections:' + myId + ':' + (++__liveChanSeq))
             .on('postgres_changes', { event: '*', schema: 'public', table: CONNECTION_REQUESTS_TABLE, filter: `to_user=eq.${myId}` }, onConnectionChange)
             .on('postgres_changes', { event: '*', schema: 'public', table: CONNECTION_REQUESTS_TABLE, filter: `from_user=eq.${myId}` }, onConnectionChange)
             .on('postgres_changes', { event: 'DELETE', schema: 'public', table: CONNECTION_REQUESTS_TABLE }, onConnectionDeleted)
@@ -2691,6 +2681,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               // Ignore status events from a channel we already replaced/removed on purpose, otherwise
               // removing it fires CLOSED, which resubscribes, which removes the new one... forever
               if (__connCh !== connectionUpdatesChannel) return;
+              if (status === 'SUBSCRIBED') stitchLiveSettled();
               if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
                 stitchResubscribeLive('connections');
               }
@@ -3729,7 +3720,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (messagesChannel && messagesSubscribedForUserId === myId) return;
           if (messagesChannel) { try { sb.removeChannel(messagesChannel); } catch (e) {  } messagesChannel = null; }
           messagesSubscribedForUserId = myId;
-          const __msgCh = messagesChannel = sb.channel('messages:' + myId)
+          const __msgCh = messagesChannel = sb.channel('messages:' + myId + ':' + (++__liveChanSeq))
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: MESSAGES_TABLE, filter: `recipient_id=eq.${myId}` }, (payload) => {
               handleIncomingMessage(payload.new);
             })
@@ -3751,6 +3742,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             })
             .subscribe((status) => {
               if (__msgCh !== messagesChannel) return;
+              if (status === 'SUBSCRIBED') stitchLiveSettled();
               if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
                 stitchResubscribeLive('messages');
               }
@@ -3758,11 +3750,24 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         // ---- Keep realtime alive: resubscribe when a channel drops, and catch up immediately ----
-        let __liveResubTimer = null;
+        let __liveResubTimer = null, __liveResubWhich = '', __liveResubFails = 0, __liveResubAt = 0;
+        // Only call it fixed once both live channels have held for 20 seconds
+        function stitchLiveSettled(){
+          clearTimeout(window.__liveSettleTimer);
+          window.__liveSettleTimer = setTimeout(() => {
+            const ok = (ch) => !!ch && ch.state === 'joined';
+            if (ok(messagesChannel) && ok(connectionUpdatesChannel)) __liveResubFails = 0;
+          }, 20000);
+        }
         function stitchResubscribeLive(which){
-          if (__liveResubTimer) return;
+          if (__liveResubTimer) { if (__liveResubWhich !== which) __liveResubWhich = 'all'; return; }
+          __liveResubWhich = which;
+          // Wait longer after each failed try (1.5s, 5s, 15s, 30s, then every minute) instead of hammering the server
+          const wait = [1500, 5000, 15000, 30000, 60000][Math.min(__liveResubFails, 4)];
+          __liveResubFails++;
           __liveResubTimer = setTimeout(async () => {
-            __liveResubTimer = null;
+            __liveResubTimer = null; __liveResubAt = Date.now();
+            which = __liveResubWhich;
             const sb = getSupabaseClient();
             if (!sb) return;
             try {
@@ -3775,12 +3780,13 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
                 await subscribeToConnectionUpdates();
               }
             } catch (e) {}
-            try { pollForNewMessages(); } catch (e) {}
+            try { pollForNewMessages(true); } catch (e) {}
             try { stitchPollConnectionsNow(true); } catch (e) {}
-          }, 1500);
+          }, wait);
         }
         function stitchLiveHealthCheck(){
-          const bad = (ch) => !ch || ch.state !== 'joined';
+          // A channel that is still joining gets 15 seconds before it counts as broken
+          const bad = (ch) => !ch || (ch.state !== 'joined' && !(ch.state === 'joining' && Date.now() - __liveResubAt < 15000));
           const sb = getSupabaseClient();
           if (!sb) return;
           try {
@@ -3798,6 +3804,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         ['visibilitychange','online','focus','pageshow'].forEach(ev => {
           (ev === 'visibilitychange' ? document : window).addEventListener(ev, () => {
             if (ev === 'visibilitychange' && document.hidden) return;
+            if (ev === 'online') __liveResubFails = 0;
             // focus + visibilitychange + pageshow fire together: run one check, not three
             if (window.__liveHealthDebounce) clearTimeout(window.__liveHealthDebounce);
             window.__liveHealthDebounce = setTimeout(stitchLiveHealthCheck, 400);
@@ -3810,13 +3817,18 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // or it would treat the whole message history as brand new (a flood of banners on sign-in).
         let messagePollPrimed = false;
 
-        async function pollForNewMessages(){
+        // Live delivery does the real work. This is only the safety net: every 45 seconds while live is healthy, every 9 when it is not.
+        let __msgPollBusy = false, __msgPollLast = 0;
+        async function pollForNewMessages(force){
           if (isStitchTestAccount()) return;
           if (!messagePollPrimed) return;
+          const live = !!(messagesChannel && messagesChannel.state === 'joined');
+          if (__msgPollBusy || Date.now() - __msgPollLast < (force === true ? 3000 : (live ? 45000 : 9000))) return;
           const sb = getSupabaseClient();
           if (!sb) return;
           const myId = await getCurrentUserId();
-          if (!myId) return;
+          if (!myId || __msgPollBusy) return;
+          __msgPollBusy = true; __msgPollLast = Date.now();
           try {
             const { data, error } = await sb.from(MESSAGES_TABLE)
               .select('id,convo_id,sender_id,recipient_id,text,voice_url,voice_duration,attachments,created_at')
@@ -3829,7 +3841,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
               if (row.id > lastPolledMessageId) lastPolledMessageId = row.id;
               handleIncomingMessage(row);
             });
-          } catch (e) {  }
+          } catch (e) {  } finally { __msgPollBusy = false; }
         }
 
         async function startMessagePolling(){
@@ -3847,7 +3859,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           } catch (e) {  }
           // Realtime delivers messages instantly
           messagePollTimer = setInterval(() => { if (!document.hidden) pollForNewMessages(); }, 10000);
-          document.addEventListener('visibilitychange', () => { if (!document.hidden) pollForNewMessages(); });
+          document.addEventListener('visibilitychange', () => { if (!document.hidden) pollForNewMessages(true); });
         }
 
         // ---- Realtime message/collab event handlers ----
@@ -4431,22 +4443,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
         const outboundCallQueue = {};
 
-        // Someone who isn't a connection never gets a ringing phone: they get a silent notice instead
-        async function sendCallAttempt(otherUserId, type, convoId){
-          const myId = await getCurrentUserId();
-          if (!myId || !otherUserId) return;
-          const callerName = (typeof profileData !== 'undefined' && (profileData.name || profileData.username)) || 'Someone';
-          broadcastToUserChannel(otherUserId, 'attempt', {
-            fromUserId: myId, type, convoId, callerName,
-            callerPhoto: (typeof profileData !== 'undefined' && profileData.photo) || null,
-          });
-          sendPushTo(otherUserId, {
-            title: `${callerName} tried to reach you`,
-            body: 'Accept their connection request to talk',
-            tag: 'call-attempt-' + myId,
-            data: { kind: 'notification', type: 'connect_request' },
-          });
-        }
         function handleCallAttempt(payload){
           if (!payload || !payload.fromUserId) return;
           const kind = payload.type === 'video' ? 'video' : 'voice';
@@ -5124,27 +5120,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           startCall(activeConvoId, type, false, { ringUserIds: ids });
         }
 
-        // Creates a live meeting and drops its link into the collaboration chat
-        async function groupSendCallLink(){
-          closeGroupCallMenu();
-          const convoId = activeConvoId;
-          const meta = convoMeta[convoId] || {};
-          const isGroupChat = meta.icon === 'users' && !meta.isMeeting;
-          const sb = getSupabaseClient();
-          if (!sb) { openAppAlertModal("Couldn't create the call link right now. Check your connection and try again."); return; }
-          try {
-            const { data, error } = await sb.rpc('create_meeting', {
-              p_title: isGroupChat ? ((meta.name || 'Group') + ' call') : 'Call', p_description: null, p_kind: 'live',
-              p_starts_at: null, p_duration_min: 60, p_admin_ids: [],
-            });
-            const created = error ? null : normalizeMeeting(data);
-            if (!created) { console.warn('create_meeting failed:', error || data); openAppAlertModal("Couldn't create the call link. Please try again."); return; }
-            postTextToConvo(convoId, (isGroupChat ? 'Join our group call: ' : 'Join my call: ') + buildMeetingLink(created.code));
-          } catch (e) {
-            console.warn('groupSendCallLink threw:', e);
-            openAppAlertModal("Couldn't create the call link. Please try again.");
-          }
-        }
 
         // Opens the Schedule meeting form with this collaboration's name filled in
         function groupScheduleCall(){
@@ -5294,18 +5269,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const m = __csHits[__csIdx]; if (m && m.scrollIntoView) m.scrollIntoView({ block: 'center', behavior: 'smooth' });
         }
 
-        function closeConvoOptionsMenuThen(fn){
-          const menu = document.getElementById('convo-options-menu');
-          const backdrop = document.getElementById('convo-options-menu-backdrop');
-          if (menu) menu.classList.add('hidden');
-          if (backdrop) backdrop.classList.add('hidden');
-          const log = document.getElementById('convo-log');
-          if (log && log._convoOptionsScrollCloser) {
-            log.removeEventListener('scroll', log._convoOptionsScrollCloser);
-            log._convoOptionsScrollCloser = null;
-          }
-          if (fn) fn();
-        }
 
         let favoriteConvos = new Set();
         let mutedConvoNotifs = new Set();
@@ -5494,17 +5457,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         // ---- Conversation profile screen (shared media, report) ----
-        function convoProfileRow(icon, iconBg, iconColor, label, sub, onclick, danger){
-          return `
-            <button onclick="${onclick}" class="w-full flex items-center gap-3 py-3 text-left cp-press">
-              <div class="w-11 h-11 flex items-center justify-center ${iconColor} flex-shrink-0">${Icon(icon,'w-5 h-5')}</div>
-              <div class="flex-1 min-w-0">
-                <div class="text-[15px] font-semibold ${danger ? 'text-red-500' : 'text-gray-900'}">${label}</div>
-                ${sub ? `<div class="text-xs text-gray-400 mt-0.5">${sub}</div>` : ''}
-              </div>
-              ${danger ? '' : RowArrow('w-4 h-4 text-gray-300 flex-shrink-0')}
-            </button>`;
-        }
 
         // Full name, username, bio and links of the other person, like on their profile.
         function ensureConvoContactDetails(){
@@ -5827,7 +5779,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (name === 'shareNet') return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>`;
           return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CP_PATHS[name] || ''}</svg>`;
         }
-        function cpTgIcon(name){ return cpIcon(name); }
         function cpProfileUsername(){
           try {
             const meta = activeConvoMetaSafe(activeConvoId);
@@ -5848,7 +5799,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           }
         }
         function cpOpenSearch(){ closeConvoProfile(); setTimeout(() => { try { openConvoSearch(); } catch (e) {} }, 60); }
-        function cpOpenStarred(){ closeConvoProfile(); setTimeout(() => { try { openStarredMessages(); } catch (e) {} }, 60); }
         function cpRow(icon, label, val, onclick, danger){
           return `
             <button onclick="${onclick}" class="cp-row cp-press w-full flex items-center text-left${danger ? ' cp-row-danger' : ''}" style="gap:14px;padding:13px 0;">
@@ -5880,75 +5830,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           } catch (e) {}
         }
         // ---- Add this person to a collaboration you are already in ----
-        function cpAddTargets(dmId){
-          const meta = convoMeta[dmId] || {};
-          const uid = meta.otherUserId;
-          return collabConvos.filter(c => {
-            const m = convoMeta[c.id] || {};
-            const canAdd = m.createdBy === 'me' || (typeof isMe === 'function' && isMe(m.createdBy)) || !!m.membersCanAdd;
-            const already = (m.members || []).some(x => (uid && x.otherUserId === uid) || (!uid && x.name === meta.name));
-            return canAdd && !already;
-          });
-        }
-        function cpAddToCollabs(){
-          const dmId = activeConvoId;
-          const meta = convoMeta[dmId];
-          if (!dmId || !meta) return;
-          if (!meta.otherUserId) { openAppAlertModal('This contact cannot be added to a collaboration yet.'); return; }
-          window.__cpAddDm = dmId;
-          const list = cpAddTargets(dmId);
-          const ov = document.getElementById('overlay');
-          if (!ov) return;
-          ov.innerHTML = `
-            <div class="px-5 pb-3 flex-shrink-0 border-b border-gray-100" style="padding-top:var(--top-safe-pad);">
-              <div class="flex items-center gap-4">
-                <button onclick="activeConvoId='${dmId}'; renderConvoProfile()" class="flex-shrink-0">${gradIcon(IconBold('back','w-5 h-5'))}</button>
-                <div class="flex-1 min-w-0">
-                  <div class="font-semibold text-lg font-display truncate grad-text">Add to collaborations</div>
-                  <div class="text-xs text-gray-400 truncate">Choose where to add ${escapeHtml(meta.name)}</div>
-                </div>
-              </div>
-            </div>
-            <div class="flex-1 overflow-y-auto px-5">
-              <div class="flat-list cp-list">
-                ${list.length ? list.map(c => `
-                  <button onclick="cpAddPersonToCollab('${c.id}')" class="w-full flex items-center gap-3 py-3 text-left cp-press">
-                    <div class="w-11 h-11 rounded-full ${c.avatarBg} flex items-center justify-center text-gray-600 flex-shrink-0 overflow-hidden">${avatarInnerHTML(c,'w-5 h-5')}</div>
-                    <div class="flex-1 min-w-0 text-[15px] truncate" style="color:inherit;">${escapeHtml(c.name)}</div>
-                    ${RowArrow('w-4 h-4 text-gray-300 flex-shrink-0')}
-                  </button>`).join('') : `<div class="text-center text-gray-400 text-sm py-10">No collaborations to add ${escapeHtml(meta.name)} to. They may already be in all of yours, or only the creator can add people.</div>`}
-              </div>
-            </div>`;
-        }
-        function cpAddPersonToCollab(collabId){
-          const dmId = window.__cpAddDm;
-          const dm = convoMeta[dmId], gm = convoMeta[collabId];
-          if (!dm || !gm || !dm.otherUserId) return;
-          if ((gm.members || []).some(x => x.otherUserId === dm.otherUserId)) { openAppAlertModal(dm.name + ' is already in ' + gm.name + '.'); return; }
-          const contact = { otherUserId: dm.otherUserId, name: dm.name, avatarBg: dm.avatarBg, icon: dm.icon, photo: dm.photo || null };
-          gm.members = (gm.members || []).concat([Object.assign({ mine: false }, contact)]);
-          queueSaveUserState();
-          activeConvoId = dmId;
-          renderConvoProfile();
-          const myName = (typeof profileData !== 'undefined' && profileData.name) || 'Someone';
-          collabAddMembersRemote(collabId, gm.name, [contact]).then(ok => {
-            if (!ok) {
-              gm.members = (gm.members || []).filter(x => x.otherUserId !== contact.otherUserId);
-              queueSaveUserState();
-              openAppAlertModal('Could not add ' + dm.name + ' to ' + gm.name + '. Check your connection and try again.');
-              return;
-            }
-            openAppAlertModal(dm.name + ' was added to ' + gm.name + '.');
-            sendGroupSystemEvent(collabId, `${myName} added ${dm.name} to the group`, { excludeUserIds: new Set([dm.otherUserId]) });
-            sendPushTo(dm.otherUserId, { title: 'Added to a group', body: `${myName} added you to "${gm.name}"`, tag: 'collab-add-' + collabId, data: { kind: 'collab_add', convoId: collabId } });
-          });
-        }
-        function openConvoManageStorage(){
-          const { images, docs } = collectConvoMedia(activeConvoId);
-          const bytes = images.concat(docs).reduce((n, f) => n + (Number(f.size) || 0), 0);
-          const mb = bytes ? (bytes / 1048576).toFixed(1) + ' MB' : 'no files';
-          openAppAlertModal('Files shared in this chat: ' + (images.length + docs.length) + ' (' + mb + '). Open Media, links and docs to view them.');
-        }
         function clearConvoChatConfirm(){
           if (!activeConvoId) return;
           const id = activeConvoId;
@@ -7106,14 +6987,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           msgSelExit();
           convoSetReply(convoId + '|' + time);
         }
-        function msgMenuToggleStar(){
-          const { convoId, msg } = msgActionTarget();
-          closeMessageActionSheet();
-          if (!msg) return;
-          msg.starred = !msg.starred;
-          queueSaveUserState();
-          convoRerenderKeepScroll(convoId);
-        }
         function msgMenuTogglePin(){
           if (window.CW && !CW.guard(activeConvoId, 'pin')) return;
           const { convoId, time, msg } = msgActionTarget();
@@ -7195,33 +7068,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         }
 
         // ---- Starred messages list (this chat) ----
-        function openStarredMessages(){ openOverlayFrom('conversation', 'starredMessages'); }
-        function starredMessagesHTML(){
-          const convoId = activeConvoId;
-          const meta = convoMeta[convoId] || {};
-          const list = (conversationMessages[convoId] || []).filter(m => m && m.starred && m.from !== 'system');
-          const rows = list.map(m => {
-            const who = m.from === 'me' ? 'You' : (meta.name || 'Them');
-            return `
-              <button type="button" onclick="starredMessageJump(${Number(m.time)})" class="w-full text-left border-b border-gray-100" style="padding:14px 20px;">
-                <div class="flex items-center justify-between"><span class="text-xs font-semibold" style="color:#1e90ff;">${escapeHtml(who)}</span><span class="text-[11px] text-gray-400">${escapeHtml(new Date(m.time).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</span></div>
-                <div class="text-sm text-gray-700 mt-1" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;">${escapeHtml(convoMessageLabel(m))}</div>
-              </button>`;
-          }).join('');
-          return `
-            <div class="flex-1 overflow-y-auto no-scrollbar">
-              ${overlayHeader('Starred messages', '20px', null, null, { hideOnScroll:true })}
-              ${rows || '<div class="text-sm text-gray-400 text-center" style="padding:60px 24px;line-height:1.5;">No starred messages in this chat.<br>Hold a message and choose Star.</div>'}
-            </div>`;
-        }
-        function starredMessageJump(time){
-          overlayGoBack();
-          setTimeout(() => {
-            const log = document.getElementById('convo-log');
-            if (log) log.scrollTop = log.scrollHeight;
-            convoJumpToMessage(time);
-          }, 120);
-        }
 
         // ---- Edit a message ----
         let editMsgTarget = null;
@@ -8118,21 +7964,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         // The small glimpse thumbnail that travels with a reply to a glimpse
         // Glimpse cards currently on screen, so a tap can open the right one in the viewer
         let convoGlimpseCards = [];
-        function convoGlimpseReplyAttachmentsHTML(items, mine){
-          if (!items || !items.length) return '';
-          return items.map(g => {
-            const label = mine ? `You replied to ${escapeHtml(g.authorName ? g.authorName + "'s" : 'a')} glimpse` : 'Replied to your glimpse';
-            const idx = convoGlimpseCards.push(g) - 1;
-            let media;
-            if (g.thumbnail) media = `<img src="${escapeHtml(g.thumbnail)}" alt="" class="grc-media" draggable="false">`;
-            else if (g.mediaType === 'video' && g.mediaUrl) media = `<video src="${escapeHtml(g.mediaUrl)}#t=0.1" class="grc-media" muted playsinline preload="metadata" style="pointer-events:none;"></video>`;
-            else if (g.mediaUrl) media = `<img src="${escapeHtml(g.mediaUrl)}" alt="" class="grc-media" draggable="false">`;
-            else media = `<div class="grc-text bg-${escapeHtml(g.bg || 'brand')}">${escapeHtml((g.caption || '').slice(0, 90))}</div>`;
-            const hasMedia = g.thumbnail || g.mediaUrl;
-            const cap = (hasMedia && g.caption) ? `<div class="grc-cap">${escapeHtml(g.caption)}</div>` : '';
-            return `<div class="glimpse-reply-card${cgvIsExpired(g) ? ' gq-expired' : ''}" data-gidx="${idx}" role="button" tabindex="0" style="cursor:pointer;" onclick="openGlimpseCardViewer(${idx})"><div class="grc-label">${label}</div>${media}${cap}</div>`;
-          }).join('');
-        }
 
         // Tap a glimpse card in a chat to see the glimpse full screen (drag down slowly to close)
         function closeGlimpseCardViewer(fromPopState){
@@ -8143,41 +7974,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           const v = modal.querySelector('video'); if (v) { try { v.pause(); } catch (e) {} }
           modal.remove();
           if (typeof popModalBackHandler === 'function') popModalBackHandler(fromPopState);
-        }
-        function openGlimpseCardViewerPlain(idx){
-          const g = convoGlimpseCards[idx];
-          if (!g) return;
-          closeGlimpseCardViewer();
-          const modal = document.createElement('div');
-          modal.id = 'convoGlimpseViewerModal';
-          modal.className = 'fixed inset-0 z-50 flex flex-col';
-          const light = !g.mediaUrl && !g.thumbnail && g.bg === 'light';
-          const fg = light ? '#0a2540' : '#ffffff';
-          const bgCss = (g.mediaUrl || g.thumbnail) ? '#000' : (g.bg === 'light' ? '#ffffff' : g.bg === 'dark' ? '#000000' : `linear-gradient(135deg, ${NAVY}, ${ROYAL})`);
-          modal.style.background = bgCss;
-          modal.style.color = fg;
-          let body;
-          if (g.mediaType === 'video' && g.mediaUrl) {
-            body = `<video src="${escapeHtml(g.mediaUrl)}" ${g.thumbnail ? `poster="${escapeHtml(g.thumbnail)}"` : ''} class="max-w-full max-h-full" autoplay controls playsinline ontimeupdate="if(this.currentTime>=60){this.pause();this.currentTime=0;}" style="max-width:100%;max-height:100%;"></video>`;
-          } else if (g.mediaUrl || g.thumbnail) {
-            body = `<img src="${escapeHtml(g.mediaUrl || g.thumbnail)}" alt="" draggable="false" style="max-width:100%;max-height:100%;object-fit:contain;">`;
-          } else {
-            body = `<div class="px-8 text-center text-lg font-medium" style="color:${fg};">${escapeHtml(g.caption || '')}</div>`;
-          }
-          modal.innerHTML = `
-            <div id="convo-glimpse-viewer-screen" class="flex flex-col h-full w-full" style="background:${bgCss};"
-                 ontouchstart="glimpsePullStart(event,{screenId:'convo-glimpse-viewer-screen',onClose:closeGlimpseCardViewer})" ontouchmove="glimpsePullMove(event)" ontouchend="glimpsePullEnd(event)" ontouchcancel="glimpsePullEnd(event)">
-              <div class="flex items-center gap-3 px-4 flex-shrink-0" style="padding-top:calc(env(safe-area-inset-top, 12px) + 12px);padding-bottom:10px;z-index:2;">
-                <button onclick="closeGlimpseCardViewer()" aria-label="Back" class="w-9 h-9 flex items-center justify-center" style="color:${fg};">${IconBold('back','w-5 h-5')}</button>
-                <div class="min-w-0 flex-1">
-                  <div class="text-sm font-semibold truncate">${escapeHtml(g.authorName ? g.authorName + "'s glimpse" : 'Glimpse')}</div>
-                </div>
-              </div>
-              <div class="flex-1 flex items-center justify-center overflow-hidden min-h-0">${body}</div>
-              ${(g.caption && (g.mediaUrl || g.thumbnail)) ? `<div class="px-6 py-4 text-sm text-white text-center" style="background:linear-gradient(to top, rgba(0,0,0,0.55), transparent);padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 16px);">${escapeHtml(g.caption)}</div>` : '<div style="height:calc(env(safe-area-inset-bottom, 0px) + 16px);"></div>'}
-            </div>`;
-          document.body.appendChild(modal);
-          if (typeof pushModalBackHandler === 'function') pushModalBackHandler(fromPopState => closeGlimpseCardViewer(fromPopState));
         }
 
         // Opens the person's glimpses like the normal glimpse viewer (progress bars, tap to move, all of
@@ -8504,12 +8300,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (top) { top.style.opacity = g.barsHidden ? '0' : '1'; top.style.pointerEvents = g.barsHidden ? 'none' : ''; }
           if (th) { th.style.opacity = g.barsHidden ? '0' : '1'; th.style.pointerEvents = g.barsHidden ? 'none' : ''; th.style.transition = 'opacity .2s'; }
         }
-        function stitchGalleryToggleMenu(e){
-          if (e) e.stopPropagation();
-          const g = stitchGallery; if (!g) return;
-          const m = g.modal.querySelector('#sg-menu');
-          if (m) m.style.display = m.style.display === 'none' ? 'block' : 'none';
-        }
         function stitchGalleryCurrent(){ return stitchGallery ? (stitchGallery.items[stitchGallery.index] || null) : null; }
         async function stitchGalleryShare(){
           const it = stitchGalleryCurrent(); if (!it) return;
@@ -8534,11 +8324,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             if (navigator.share) { await navigator.share({ title, text, url: link }); return; }
           } catch (err) { if (err && err.name === 'AbortError') return; }
           try { await navigator.clipboard.writeText(link); if (typeof toast === 'function') toast('Link copied', 'Paste it anywhere to share.'); } catch (err) {}
-        }
-        function stitchGalleryOpenTab(){
-          const it = stitchGalleryCurrent(); if (!it) return;
-          const m = stitchGallery.modal.querySelector('#sg-menu'); if (m) m.style.display = 'none';
-          try { window.open(chatMediaSrc(it.src), '_blank'); } catch (e) {}
         }
         function closeImageGallery(fromPopState){
           const g = stitchGallery;
@@ -8799,18 +8584,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             try { pushInAppNotification('Saved', (/^video\//i.test(blob.type || '') ? 'Video' : 'Photo') + ' saved to your media'); } catch (e) {}
           }
           return true;
-        }
-        // Feed posts: fetch the picture/video and save it to the phone
-        async function saveMediaFromUrl(url, name){
-          try {
-            const res = await fetch(await chatMediaResolve(url));
-            if (!res.ok) throw new Error('Download failed (' + res.status + ')');
-            return await saveMediaToDevice(await res.blob(), name);
-          } catch (err) {
-            console.warn('Saving media failed, opening the file directly instead:', err);
-            try { window.open(url, '_blank'); } catch (e) {}
-            return false;
-          }
         }
 
         // Browsers can only render a handful of types inline -- PDFs, images, plain text
@@ -11920,11 +11693,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' }) + ' at ' + time;
         }
 
-        function meetingLocalDateParts(iso){
-          const d = new Date(iso);
-          const p = n => String(n).padStart(2, '0');
-          return { date: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()), time: p(d.getHours()) + ':' + p(d.getMinutes()) };
-        }
 
         // ---- Step 1: "+" -> Post or Meeting ----
         // "New meeting" goes back to the Meetings page when it was opened from there,
@@ -11950,11 +11718,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (meetingInline) { meetingInline = false; closeOverlay(); if (typeof renderInboxTab === 'function') renderInboxTab(); }
           else openOverlay('meetingKind');
         }
-        function pickInlineMeeting(kind){
-          meetingKindFromMeetings = false;
-          meetingInline = true;
-          chooseMeetingKind(kind);
-        }
 
         // Header + cards share the look of the "New collaboration" screen
         function meetingScreenHeader(title, backAction){
@@ -11976,96 +11739,7 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             </button>`;
         }
 
-        function meetingsListHTML(){
-          const upcoming = (myUpcomingMeetings || []);
-          if (upcoming.length) setTimeout(startMeetingCountdownTicker, 0);
-          return `
-              ${upcoming.length ? `
-                <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mt-6 mb-2">Your meetings</div>
-                ${upcoming.map(m => `
-                  <div class="w-full rounded-2xl border border-gray-200 bg-white mb-3 overflow-hidden" style="box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-                    <button onclick="openMeetingByCode('${escapeHtml(m.code)}')" class="w-full p-4 text-left">
-                      <div class="font-semibold text-sm text-gray-800 truncate">${escapeHtml(m.title)}</div>
-                      <div class="text-xs text-gray-400"><span data-meeting-countdown="${escapeHtml(m.starts_at)}" style="font-variant-numeric:tabular-nums;">${escapeHtml(meetingCountdownText(m.starts_at))}</span>${m.is_host ? '' : (m.is_admin ? ' · Admin' : ' · Reminder on')}</div>
-                    </button>
-                    <div class="flex border-t border-gray-100">
-                      <button onclick="copyMeetingLink('${escapeHtml(m.code)}')" class="flex-1 py-2.5 text-xs font-semibold" style="color:${NAVY};">Copy link</button>
-                      <button onclick="shareMeetingLink('${escapeHtml(m.code)}', '${escapeHtml(m.title).replace(/'/g, '&#39;')}')" class="flex-1 py-2.5 text-xs font-semibold border-l border-gray-100" style="color:${NAVY};">Share</button>
-                    </div>
-                    ${m.is_admin ? `<button onclick="confirmEndMeetingFromList('${escapeHtml(m.code)}')" class="w-full py-2.5 text-xs font-semibold border-t border-gray-100" style="color:#ef4444;">${m.state === 'live' ? 'End meeting' : 'Cancel meeting'}</button>` : ''}
-                  </div>`).join('')}` : ''}
-`;
-        }
 
-        // Inbox "Meetings" tab: start a meeting, join with a code, your upcoming meetings, schedule
-        function meetingMonthDay(iso){
-          const d = new Date(iso);
-          if (!isFinite(d.getTime())) return { day: '', mon: '' };
-          return { day: String(d.getDate()), mon: d.toLocaleString(undefined, { month: 'short' }).toUpperCase() };
-        }
-        function meetingCodeFromTyped(v){
-          v = String(v || '').trim();
-          if (!v) return '';
-          const q = /[?&]meeting=([^&#\s]+)/i.exec(v);
-          if (q) return decodeURIComponent(q[1]);
-          const seg = v.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop();
-          return seg || '';
-        }
-        function joinMeetingFromTypedCode(){
-          const el = document.getElementById('meetings-code-input');
-          const code = meetingCodeFromTyped(el ? el.value : '');
-          if (!code) { if (el) el.focus(); return; }
-          openMeetingByCode(code);
-        }
-        function meetingsHomeCardsHTML(){
-          const upcoming = (myUpcomingMeetings || []);
-          if (upcoming.length) setTimeout(startMeetingCountdownTicker, 0);
-          if (!upcoming.length) return `<div class="mh-empty"><b>Nothing scheduled</b>Meetings you schedule or ask to be reminded about show up here.<br><button onclick="pickInlineMeeting('scheduled')" class="mh-empty-btn filter-pill on">Schedule one</button></div>`;
-          return `<div class="mh-tl">` + upcoming.map(m => {
-            const dp = meetingMonthDay(m.starts_at);
-            const _d = new Date(m.starts_at);
-            const _ok = isFinite(_d.getTime());
-            const tmMain = m.state === 'live' ? 'Now' : (_ok ? _d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?(AM|PM)$/i, '') : dp.day);
-            const tmSub = m.state === 'live' ? 'Live' : (_ok ? (/PM/i.test(_d.toLocaleTimeString(undefined, { hour: 'numeric', hour12: true })) ? 'PM' : 'AM') : dp.mon);
-            const act = (m.is_admin || m.state === 'live') ? (m.state === 'live' ? 'Join' : 'Start') : 'Details';
-            const sub = `<span data-meeting-countdown="${escapeHtml(m.starts_at)}" style="font-variant-numeric:tabular-nums;">${escapeHtml(meetingCountdownText(m.starts_at))}</span>${m.is_host ? '' : (m.is_admin ? ' \u00b7 Admin' : ' \u00b7 Reminder on')}`;
-            return `
-              <div class="mh-card${m.state === 'live' ? ' live' : ''}">
-                <span class="mh-date"><b>${tmMain}</b><small>${tmSub}</small></span>
-                <button onclick="openMeetingByCode('${escapeHtml(m.code)}')" class="mh-main">
-                  <span class="mh-info"><b>${escapeHtml(m.title)}</b><small>${sub}</small></span>
-                  <span class="mh-act filter-pill">${act}</span>
-                </button>
-                <div class="mh-links">
-                  <button onclick="copyMeetingLink('${escapeHtml(m.code)}')">${Icon('copy', 'w-4 h-4')}<span>Copy link</span></button>
-                  <button onclick="shareMeetingLink('${escapeHtml(m.code)}', '${escapeHtml(m.title).replace(/'/g, '&#39;')}')">${Icon('share', 'w-4 h-4')}<span>Share</span></button>
-                  ${m.is_admin ? `<button class="red" onclick="confirmEndMeetingFromList('${escapeHtml(m.code)}')">${Icon('phoneHangup', 'w-4 h-4')}<span>${m.state === 'live' ? 'End' : 'Cancel'}</span></button>` : ''}
-                </div>
-              </div>`;
-          }).join('') + `</div>`;
-        }
-        // "Invite link": copy the link of a meeting you host, or start one so you get a link to share
-        function meetingsInviteLink(){
-          const mine = (myUpcomingMeetings || []).find(m => m.is_host);
-          if (mine) { copyMeetingLink(mine.code); return; }
-          pickInlineMeeting('live');
-        }
-        function inlineMeetingsHTML(){
-          return `
-            <div class="meetings-fill mh-wrap">
-              <div class="mh-code">
-                <input id="meetings-code-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Enter a meeting code or link" onkeydown="if(event.key==='Enter'){event.preventDefault();joinMeetingFromTypedCode();}">
-                <button onclick="joinMeetingFromTypedCode()" class="mh-join">Join</button>
-              </div>
-              <div class="mh-acts">
-                <button onclick="pickInlineMeeting('live')" class="mh-tile">${Icon('video', 'w-6 h-6')}<span>New meeting</span></button>
-                <button onclick="pickInlineMeeting('scheduled')" class="mh-tile">${Icon('calendar', 'w-6 h-6')}<span>Schedule</span></button>
-                <button onclick="meetingsInviteLink()" class="mh-tile">${Icon('link', 'w-6 h-6')}<span>Invite link</span></button>
-              </div>
-              <div class="mh-label">Upcoming</div>
-              <div id="meetings-home-cards">${meetingsHomeCardsHTML()}</div>
-            </div>`;
-        }
 
         function createMenuHTML(){
           const upcoming = (myUpcomingMeetings || []);
@@ -12419,44 +12093,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
             </div>`;
         }
 
-        function addMeetingToCalendar(){
-          const m = meetingCreated || pendingMeetingInfo;
-          if (!m || !m.starts_at) return;
-          const start = new Date(m.starts_at);
-          if (isNaN(start.getTime())) return;
-          const end = new Date(start.getTime() + 60 * 60 * 1000);
-          const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-          const link = buildMeetingLink(m.code);
-          const title = m.title || 'Meeting';
-          const details = 'Join on Stittch: ' + link;
-          const enc = encodeURIComponent;
-          const ua = navigator.userAgent || '';
-          const isAndroid = /Android/i.test(ua);
-          const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-          const gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + enc(title)
-            + '&dates=' + f(start) + '/' + f(end) + '&details=' + enc(details) + '&location=' + enc(link);
-
-          if (isAndroid) {
-            // Opens the phone's own calendar on a pre-filled new event (nothing is downloaded);
-            // falls back to Google Calendar if no calendar app answers.
-            window.location.href = 'intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.dir/event;'
-              + 'S.title=' + enc(title) + ';S.description=' + enc(details) + ';S.eventLocation=' + enc(link) + ';'
-              + 'l.beginTime=' + start.getTime() + ';l.endTime=' + end.getTime() + ';'
-              + 'S.browser_fallback_url=' + enc(gcal) + ';end';
-            return;
-          }
-          if (isIOS) {
-            // Safari shows the native "Add to Calendar" sheet for a calendar file opened in the page
-            const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
-            const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Stittch//Meetings//EN','BEGIN:VEVENT',
-              'UID:' + (m.code || Date.now()) + '@stitch','DTSTAMP:' + f(new Date()),'DTSTART:' + f(start),'DTEND:' + f(end),
-              'SUMMARY:' + esc(title),'DESCRIPTION:' + esc(details),'URL:' + link,
-              'BEGIN:VALARM','TRIGGER:-PT10M','ACTION:DISPLAY','DESCRIPTION:Meeting starting soon','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
-            window.location.href = 'data:text/calendar;charset=utf-8,' + enc(ics);
-            return;
-          }
-          window.open(gcal, '_blank', 'noopener');
-        }
 
         function copyMeetingLink(code){
           const link = buildMeetingLink(code);
@@ -12981,11 +12617,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
           if (ov && currentOverlayKind === 'meetingJoin') ov.innerHTML = meetingJoinHTML();
         }
 
-        function setMeetingJoinStep(step){
-          meetingJoinStep = step;
-          const ov = document.getElementById('overlay');
-          if (ov && currentOverlayKind === 'meetingJoin') ov.innerHTML = meetingJoinHTML();
-        }
 
         // camOn: true = join with the camera on, false = join with it off
         async function joinPendingMeeting(camOn){
@@ -13167,16 +12798,6 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
 
         // Keep the message box above the on-screen keyboard
         let meetingCommentFocused = false;
-        function meetingCommentFocus(on){ meetingCommentFocused = on; syncMeetingCommentInset(); }
-        function syncMeetingCommentInset(){
-          return;
-          const sheet = document.getElementById('meeting-comment-sheet');
-          if (!sheet) return;
-          if (!meetingCommentFocused) { sheet.style.bottom = 'calc(132px + env(safe-area-inset-bottom,0px))'; return; }
-          const vv = window.visualViewport;
-          const inset = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
-          sheet.style.bottom = (inset + 10) + 'px';
-        }
 
         function addMeetingFloatReaction(id, icon, name){
           const def = MEETING_REACTIONS.find(r => r.icon === icon);
@@ -13487,8 +13108,8 @@ const inboxFilters = [['general','All',0],['collaborations','Collaborations',0],
         function convoShowReply(){
           const bar = document.getElementById('convo-reply-bar');
           if (!bar) return;
-          if (!convoReply || convoReply.convoId !== activeConvoId) { convoReply = null; bar.style.display = 'none'; bar.innerHTML = ''; return; }
-          bar.style.display = 'flex';
+          if (!convoReply || convoReply.convoId !== activeConvoId) { convoReply = null; bar.classList.remove('rb-on'); bar.style.display = 'none'; bar.innerHTML = ''; return; }
+          bar.classList.add('rb-on'); bar.style.display = 'flex';
           bar.innerHTML = `<div style="min-width:0;flex:1;padding-left:4px;"><div style="font-size:12.5px;font-weight:700;color:#1e90ff;" class="truncate">${escapeHtml(convoReply.name)}</div><div style="font-size:13px;color:#6b7280;" class="${convoReply.src && convoFileOf(convoReply.src) ? '' : 'truncate'}">${convoQuoteWhatHTML(convoReply.text, convoReply.src)}</div></div><button type="button" onclick="convoClearReply()" aria-label="Cancel reply" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#6b7280;flex-shrink:0;font-size:18px;line-height:1;">&times;</button>`;
         }
         function convoClearReply(){ convoReply = null; convoShowReply(); }

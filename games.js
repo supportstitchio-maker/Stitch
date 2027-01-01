@@ -54,16 +54,7 @@ let userPoints = 0;
         ];
         leaderboard.sort((a, b) => b.pts - a.pts);
 
-        function getProgressSnapshot(){
-          return {
-            userPoints, userCoins, userStreak, quizzesWon, quizWasPerfect,
-            lastDailyQuizDate,
-          };
-        }
 
-        function applyProgressSnapshot(data){
-          applyUserState(data);
-        }
 
         async function saveProgress(){
           queueSaveUserState();
@@ -76,17 +67,6 @@ let userPoints = 0;
 
 
         // ---- Badges + daily quiz status ----
-        function getBadges(){
-          const myRank = leaderboard.findIndex(p => p.me);
-          return [
-            { icon: 'flame', label: '7-day streak', desc: "Complete the Daily Quiz 7 days in a row.", earned: userStreak >= 7 },
-            { icon: 'target', label: 'Perfect score', desc: "Answer every question right in a quiz.", earned: quizWasPerfect },
-            { icon: 'bolt', label: 'Speed runner', desc: "Pass a timed quiz with a 70%+ score.", earned: quizzesWon > 0 },
-            { icon: 'trophy', label: 'Top 10', desc: "Reach the top 10 on the leaderboard.", earned: myRank !== -1 && myRank < 10 },
-            { icon: 'crown', label: 'Quiz champion', desc: "Take the #1 spot on the leaderboard.", earned: myRank === 0 },
-            { icon: 'gem', label: 'Point collector', desc: "Earn 2,000 points.", earned: userPoints >= 2000 },
-          ];
-        }
 
         function todayStr(){ return new Date().toDateString(); }
         function yesterdayStr(){
@@ -94,7 +74,6 @@ let userPoints = 0;
           d.setDate(d.getDate() - 1);
           return d.toDateString();
         }
-        function isDailyQuizDoneToday(){ return lastDailyQuizDate === todayStr(); }
 
         const dailyQuizBank = [
           { text: "What's the best first step when solving a problem you don't fully understand?", options: ['Guess an answer immediately','Break it into smaller, clearer parts','Ignore it and move on','Wait for someone else to solve it'], correct: 1 },
@@ -303,47 +282,9 @@ let userPoints = 0;
         const hardQuizBank = dailyQuizBank.filter(q => q.hard);
 
         // ---- Daily quiz flow ----
-        function buildDailyQuizQuestions(){
-          return shuffleArray(hardQuizBank).slice(0, 16);
-        }
 
-        function startDailyQuiz(){
-          if (isDailyQuizDoneToday()) {
-            pushInAppNotification("Already done for today", "You've completed today's Daily Quiz. Come back tomorrow for a new one!");
-            return;
-          }
-          startQuizSession('dailyQuiz', 'Daily Quiz', 16, buildDailyQuizQuestions());
-        }
 
-        function openDailyQuizIntro(){
-          if (isDailyQuizDoneToday()) {
-            pushInAppNotification("Already done for today", "You've completed today's Daily Quiz. Come back tomorrow for a new one!");
-            return;
-          }
-          openChallengeModal(dailyQuizIntroHTML());
-        }
 
-        function dailyQuizIntroHTML(){
-          return `
-            <div class="text-2xl font-bold text-gray-900 mb-2">Daily Quiz</div>
-            <div class="text-sm text-gray-500 mb-5">Test what you know before it resets tomorrow.</div>
-            <div class="w-full flex items-center gap-3 rounded-2xl p-4 mb-3" style="background:rgba(65,105,225,0.06);">
-              <div class="w-11 h-11 rounded-full flex items-center justify-center text-white flex-shrink-0" style="background:#16a34a;">${Icon('target','w-5 h-5')}</div>
-              <div class="flex-1 min-w-0">
-                <div class="font-bold text-gray-900 text-sm">You Choose 10</div>
-                <div class="text-xs text-gray-500">Flip any 10 of the 16 cards to answer them</div>
-              </div>
-            </div>
-            <div class="w-full flex items-center gap-3 rounded-2xl p-4 mb-5" style="background:rgba(245,158,11,0.1);">
-              <div class="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(30,144,255,0.15);color:${NAVY};">${Icon('coin','w-5 h-5')}</div>
-              <div class="flex-1 min-w-0">
-                <div class="font-bold text-gray-900 text-sm">20 Coins per Correct Answer</div>
-                <div class="text-xs text-gray-500">Coins you can stake later in the Join Quiz</div>
-              </div>
-            </div>
-            <button onclick="closeChallengeModal(); startDailyQuiz();" class="sheet-pill sheet-pill-go w-full text-center py-3 rounded-2xl text-sm mb-3">Start Quiz</button>
-            <button onclick="closeChallengeModal()" class="sheet-pill w-full text-center py-3 rounded-2xl text-sm">Cancel</button>`;
-        }
 
         let quizInviteTarget = null;
         let quizInviteWaitTimer = null;
@@ -719,12 +660,6 @@ let userPoints = 0;
           saveProgress();
         }
 
-        function coinBadgeHTML(){
-          return `
-            <div class="flex items-center gap-1 font-bold text-white flex-shrink-0" style="background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:9999px;padding:0.3rem 0.6rem;font-size:0.7rem;">
-              <span class="text-amber-400">${Icon('coin','w-3.5 h-3.5')}</span> ${userCoins.toLocaleString()}
-            </div>`;
-        }
 
 
 
@@ -1000,7 +935,6 @@ let userPoints = 0;
           bar.classList.add('show', 'seg');
           bar.setAttribute('aria-valuenow', String(Math.round(cur / total * 100)));
         }
-        function authOnboardingTotal(){ return 1; }
         function authShowLogin(){
           if (window.__stitchInApp) return;
           authHideAllPanels();
@@ -1009,7 +943,7 @@ let userPoints = 0;
           if (loginErr) loginErr.classList.remove('show');
           document.getElementById('authHeadTitle').textContent = 'Get Started';
           document.getElementById('authHeadSub').textContent = 'Welcome to the Stittch community';
-          document.getElementById('authBackBtn').style.display = 'none';
+          document.getElementById('authBackBtn').style.display = 'none'; document.getElementById('auth-gate').classList.remove('auth-back-on');
           document.getElementById('authBackToLandingBtn').style.display = 'flex';
           document.getElementById('auth-gate').classList.remove('auth-compact-mode');
           document.getElementById('auth-gate').classList.remove('auth-verify-mode');
@@ -1061,7 +995,7 @@ let userPoints = 0;
           if (err) err.classList.remove('show');
           document.getElementById('authHeadTitle').textContent = 'Almost there';
           document.getElementById('authHeadSub').textContent = "Tell us a little about you to set up your profile.";
-          document.getElementById('authBackBtn').style.display = 'flex';
+          document.getElementById('authBackBtn').style.display = 'flex'; document.getElementById('auth-gate').classList.add('auth-back-on');
           document.getElementById('authBackToLandingBtn').style.display = 'none';
           document.getElementById('auth-gate').classList.add('auth-compact-mode'); document.getElementById('auth-gate').classList.remove('auth-photo-stage');
           document.getElementById('auth-gate').classList.remove('auth-verify-mode');
@@ -1360,12 +1294,6 @@ let userPoints = 0;
           const skipPhotoBtn = document.getElementById('auth-photo-skip-btn');
           if (skipPhotoBtn) skipPhotoBtn.style.display = stage === 'photo' ? 'block' : 'none';
         }
-        function authSetPosterAppIntent(intent){
-          posterAppDraft.intent = intent;
-          // Changing intent changes which stage list applies
-          authPosterAppStageIdx = 0;
-          authRenderPosterAppStage();
-        }
         function authSetPosterAppRole(role){
           posterAppDraft.role = role;
           authRenderPosterAppStage();
@@ -1501,22 +1429,6 @@ let userPoints = 0;
           };
           reader.readAsDataURL(file);
           try { input.value = ''; } catch (e) {}
-        }
-        function authPosterAppBack(){
-          if (authPosterAppStageIdx > 0) {
-            authPosterAppStageIdx--;
-            authRenderPosterAppStage();
-          }
-        }
-        // "Skip for now" on the photo step: turns solid blue with a spinner so people can see it's working
-        async function authSkipPhoto(){
-          const btn = document.getElementById('auth-photo-skip-btn');
-          if (btn && btn.classList.contains('loading')) return;
-          if (btn) { btn.classList.add('loading'); btn.textContent = 'Skipping…'; }
-          try { await authPosterAppNext(); }
-          finally {
-            if (btn) { btn.classList.remove('loading'); btn.textContent = 'Skip for now'; }
-          }
         }
         async function authPosterAppNext(){
           const stages = authPosterAppPages();
@@ -2445,17 +2357,6 @@ let userPoints = 0;
           document.getElementById("appConfirmModalCancelBtn")?.style.setProperty("display","none");
           yes.insertAdjacentHTML('beforebegin', String.raw`<button id="appConfirmHoldBtn" class="hold-btn hold-danger text-center" style="flex:1;min-width:0;align-self:stretch" data-hold-label="Keep holding…" data-hold-done="Deleting…" aria-label="Delete account. Press and hold to confirm" onpointerdown="stitchHoldStart(event,this,1200,function(){closeAppConfirmModal();authDeleteAccountNow()})" onpointerup="stitchHoldEnd(this)" onpointerleave="stitchHoldEnd(this)" onpointercancel="stitchHoldEnd(this)" onkeydown="stitchHoldKey(event,this,1200,function(){closeAppConfirmModal();authDeleteAccountNow()})" onkeyup="stitchHoldEnd(this)" oncontextmenu="return false"><span>Hold to delete account</span></button>`);
         }
-        function deleteAccountSheetInput(v){
-          const ok = String(v || '').trim().toUpperCase() === 'DELETE';
-          const btn = document.getElementById('delete-account-confirm');
-          if (btn) { btn.style.background = ok ? '#dc2626' : '#fca5a5'; btn.dataset.ok = ok ? '1' : '0'; }
-        }
-        function deleteAccountSheetConfirm(){
-          const btn = document.getElementById('delete-account-confirm');
-          if (!btn) return;
-          closeDeleteAccountSheet();
-          authDeleteAccountNow();
-        }
         // Decides whether the signed-in account still has to go through sign-up/onboarding
         async function authCheckNeedsProfileSetup(){
           const sb = getSupabaseClient();
@@ -2525,13 +2426,6 @@ let userPoints = 0;
             const sb = getSupabaseClient();
             if (sb && user && user.user_metadata && user.user_metadata.stitch_onboarded) sb.auth.updateUser({ data: { stitch_onboarded: false } }).catch(() => {});
           } catch (e) {}
-        }
-        function authIsOnboardedFlagSet(user){
-          try {
-            if (user && user.user_metadata && user.user_metadata.stitch_onboarded) return true;
-            if (user && user.id && localStorage.getItem('stitchOnboarded:' + user.id) === '1') return true;
-          } catch (e) {}
-          return false;
         }
         // Records (on the account and on this device) that onboarding is finished, so signing back
         // in later never shows it again

@@ -1,11 +1,4 @@
 // ---- Feed render + tap-to-refresh ----
-        // Desktop loading cover: the whole app shell (left menu, feed, right panel) in grey placeholders
-        // Desktop loading cover: mirrors the real desktop shell (top strip, labelled left menu, feed resting on
-        // the page, right Discover panel) in grey placeholders. The shell pieces come from stitchDeskSkel
-        // (index.html) so every desktop skeleton draws the same menu, top strip and panel.
-        function desktopShellSkeletonHTML(){
-          return window.stitchDeskSkel.home(skeletonStoryRowHTML(5), window.stitchSkel.feed());
-        }
         function isDesktopLayout(){ return !!(window.matchMedia && window.matchMedia('(min-width:1100px)').matches); }
 
         // The Home skeleton is the real Home with stand-in posts, turned grey by stitchGrey (core.js). A change to the
@@ -1205,19 +1198,6 @@
           t.style.display = 'none';
           if (!skipResume) resumeCurrentStoryTimer();
         }
-        function toggleStoryReactTray(){
-          const t = document.getElementById('story-react-tray');
-          if (!t) return;
-          if (t.style.display === 'none') { t.style.display = 'flex'; pauseStoryTimer(); } else closeStoryReactTray();
-        }
-        function storyQuickReact(ch, btn){
-          const s = stories.find(x => x.id === currentStoryId);
-          if (!s) return;
-          const item = storyItems(s)[currentItemIndex] || storyItems(s)[0];
-          sendGlimpseReply(s, item, ch);
-          if (btn) { btn.style.transition = 'transform .15s'; btn.style.transform = 'scale(1.6)'; }
-          setTimeout(() => closeStoryReactTray(), 260);
-        }
 
         function updateStoryReplySendIcon(){
           const input = document.getElementById('story-reply-input');
@@ -1258,28 +1238,6 @@
           }, 200);
         }
 
-        function handleStoryReplyFileSelect(event){
-          const files = Array.from(event.target.files || []);
-          event.target.value = '';
-          if (!files.length) return;
-          const s = stories.find(x => x.id === currentStoryId);
-          if (!s) return;
-          const convo = ensureConvoForStory(s);
-          files.forEach(f => {
-            conversationMessages[convo.id].push({ from: 'me', text: String(f.name || 'Attachment') });
-          });
-          const summary = files.length > 1 ? `${files.length} files sent` : `Sent ${files[0].name}`;
-          convo.preview = summary;
-          convo.time = 'now';
-          convo.unread = false;
-          bumpConvoToTop(convo);
-          const input = document.getElementById('story-reply-input');
-          if (input) {
-            const prevPlaceholder = input.placeholder;
-            input.placeholder = summary + '!';
-            setTimeout(() => { if (input) input.placeholder = prevPlaceholder === 'Listening...' ? 'Reply' : prevPlaceholder; }, 1500);
-          }
-        }
 
         function handleStoryReplyTyping(){
           pauseStoryTimer();
@@ -2393,9 +2351,6 @@
           return changed;
         }
 
-        function glimpseComposeBg(){
-          return document.body.classList.contains('dark-mode') ? '#000000' : '#ffffff';
-        }
         const GLIMPSE_COMPOSE_FONTS = [
           "'Montserrat', system-ui, -apple-system, sans-serif",
           "'Gendy', 'Montserrat', sans-serif",
@@ -2946,77 +2901,11 @@
         })();
 
         // ---- Glimpse composer (text) ----
-        function composeGlimpseText(){
-          glimpseComposeText = '';
-          glimpseComposeFontIndex = 0;
-          const ov = document.getElementById('overlay');
-          ov.classList.remove('hidden');
-          ov.style.top = '0';
-          ov.style.paddingTop = '';
-          ov.style.bottom = '0';
-          ov.innerHTML = glimpseComposeHTML();
-          const el = document.getElementById('glimpse-compose-input');
-          if (el) el.focus();
-        }
 
-        function glimpseComposeHTML(){
-          const bg = glimpseComposeBg();
-          const isLight = bg === '#ffffff';
-          const fg = isLight ? '#0a0a0a' : '#ffffff';
-          const btnBg = isLight ? 'rgba(10,37,64,0.10)' : 'rgba(255,255,255,0.18)';
-          const placeholderColor = isLight ? 'rgba(10,37,64,0.45)' : 'rgba(255,255,255,0.6)';
-          const hasText = glimpseComposeText.trim().length > 0;
-          return `
-            <style>#glimpse-compose-input::placeholder{color:${placeholderColor};}</style>
-            <div id="glimpse-compose-screen" class="flex flex-col h-full" style="background:${bg}; color:${fg};">
-              <div class="flex items-center justify-between px-4 flex-shrink-0" style="padding-top:var(--top-safe-pad);">
-                <button onclick="closeGlimpseCompose()" class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style="background:${btnBg}; color:${fg};">${IconBold('close','w-5 h-5')}</button>
-                <button onclick="cycleGlimpseComposeFont()" title="Font" class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0" style="background:${btnBg}; color:${fg};">Aa</button>
-              </div>
-              <div class="flex-1 flex items-center justify-center px-8 overflow-y-auto">
-                <textarea id="glimpse-compose-input" oninput="handleGlimpseComposeInput()" placeholder="Type a status" rows="1"
-                  class="w-full bg-transparent text-center font-semibold"
-                  style="font-size:${GLIMPSE_COMPOSE_FONT_SIZE}; font-family:${GLIMPSE_COMPOSE_FONTS[glimpseComposeFontIndex]}; line-height:1.4; color:${fg}; caret-color:${fg}; outline:none; resize:none;">${glimpseComposeText}</textarea>
-              </div>
-              <div id="glimpse-compose-bar" class="flex items-center gap-2 px-4 flex-shrink-0" style="justify-content:flex-end;padding-bottom:calc(env(safe-area-inset-bottom, 16px) + 16px);">
-                ${emojiButtonHTML('glimpse-compose-input', '', 'width:3rem;height:3rem;border-radius:9999px;color:' + fg + ';background:' + btnBg + ';')}
-                <button id="glimpse-compose-send" onclick="submitGlimpseCompose()" class="w-12 h-12 flex items-center justify-center flex-shrink-0" style="background:rgba(30,144,255,.72);corner-shape:round;border-radius:9999px;">${Icon('send','w-5 h-5 text-white')}</button>
-              </div>
-            </div>`;
-        }
 
-        function handleGlimpseComposeInput(){
-          const el = document.getElementById('glimpse-compose-input');
-          if (!el) return;
-          glimpseComposeText = el.value;
-          el.style.height = 'auto';
-          el.style.height = el.scrollHeight + 'px';
-          const isLight = glimpseComposeBg() === '#ffffff';
-          const btnBg = isLight ? 'rgba(10,37,64,0.10)' : 'rgba(255,255,255,0.18)';
-          const btn = document.getElementById('glimpse-compose-send');
-          if (btn) btn.style.background = 'rgba(30,144,255,.72)';
-        }
 
-        function cycleGlimpseComposeFont(){
-          glimpseComposeFontIndex = (glimpseComposeFontIndex + 1) % GLIMPSE_COMPOSE_FONTS.length;
-          const el = document.getElementById('glimpse-compose-input');
-          if (el) el.style.fontFamily = GLIMPSE_COMPOSE_FONTS[glimpseComposeFontIndex];
-        }
 
-        function submitGlimpseCompose(){
-          if (typeof closeEmojiPicker === 'function') closeEmojiPicker();
-          const text = glimpseComposeText.trim();
-          if (!text) return;
-          addMyGlimpse({ caption:text, icon:'book', bgStyle:'background:' + glimpseComposeBg() });
-          closeGlimpseCompose();
-        }
 
-        function closeGlimpseCompose(){
-          if (typeof closeEmojiPicker === 'function') closeEmojiPicker();
-          glimpseComposeText = '';
-          glimpseComposeFontIndex = 0;
-          openMyGlimpses();
-        }
 
         // ---- Glimpse composer (photo/video + caption) ----
         function composeGlimpseMedia(){
@@ -3337,21 +3226,6 @@
           if (el) el.focus();
         }
 
-        function refreshGlimpseMediaCaptionScreen(){
-          const ov = document.getElementById('overlay');
-          if (!ov || ov.classList.contains('hidden')) return;
-          const input = document.getElementById('glimpse-media-caption-input');
-          const hadFocus = document.activeElement === input;
-          const caret = input ? input.selectionStart : null;
-          ov.innerHTML = glimpseMediaCaptionHTML();
-          if (hadFocus) {
-            const newInput = document.getElementById('glimpse-media-caption-input');
-            if (newInput) {
-              newInput.focus();
-              if (caret != null) newInput.setSelectionRange(caret, caret);
-            }
-          }
-        }
 
         function glimpseMediaCaptionHTML(){
           const hasCaption = glimpseMediaCaptionText.trim().length > 0;
@@ -4716,12 +4590,6 @@
           } catch (e) { return null; }
         }
 
-        function clearFeedCacheSnapshot(userId){
-          try {
-            const key = feedCacheKeyForUser(userId);
-            if (key && typeof localStorage !== 'undefined') localStorage.removeItem(key);
-          } catch (e) {}
-        }
 
         // Belt-and-suspenders sweep for sign-out on a shared/public device: even if a user id
         // somehow isn't available at the exact moment of sign-out, this guarantees no account's
@@ -5021,8 +4889,14 @@
             // Catch up on tags made while this device was offline/closed: the realtime handler below
             // only fires for someone who was already connected at the exact moment they were tagged
             if (me && typeof addNotif === 'function') {
+              // Only posts newer than the last one this device has looked at, so an old tag never comes back
+              const tagKey = 'stittch_tags_seen_' + me.id;
+              let tagSince = 0; try { tagSince = Number(localStorage.getItem(tagKey)) || 0; } catch (e) {}
+              if (!tagSince) tagSince = Date.now() - 2 * 86400000;
+              const rowMs = (r) => r.created_at ? new Date(r.created_at).getTime() : 0;
+              try { localStorage.setItem(tagKey, String(data.reduce((m, r) => Math.max(m, rowMs(r)), tagSince))); } catch (e) {}
               newRows.forEach(row => {
-                if (row.created_by === me.id) return;
+                if (row.created_by === me.id || rowMs(row) <= tagSince) return;
                 const taggedUsers = Array.isArray(row.data && row.data.taggedUsers) ? row.data.taggedUsers : [];
                 if (!taggedUsers.some(t => t && String(t.id) === String(me.id))) return;
                 const name = row.data.name || 'Someone in your network';
@@ -5062,19 +4936,6 @@
         }
 
         // ---- Feed ranking algorithm ----
-        function buildAuthorAffinity(){
-          const affinity = {};
-          feedPosts.forEach(post => {
-            if (!post.authorId || post.mine) return;
-            let score = 0;
-            if (post.liked) score += 3;
-            if (post.saved) score += 2;
-            if (post.reposted) score += 2;
-            if (post.commentsList && post.commentsList.some(c => c.name === 'You')) score += 4;
-            if (score > 0) affinity[post.authorId] = (affinity[post.authorId] || 0) + score;
-          });
-          return affinity;
-        }
 
         // The feed has NO ranking: order is purely random
         const feedRandomKeys = new Map();
@@ -6434,45 +6295,13 @@
           toggleSavePost(id);
         }
 
-        // Own copy of the link flow, the share-sheet one also closes the overlay under us
-        // The row itself says "Copied", then the menu closes
-        function copyPostLinkFromMenu(id, btn){
-          const link = postShareLink(id);
-          const label = btn ? btn.lastElementChild : null;
-          const finish = () => closePostMenuNow(id);
-          const fail = () => { finish(); openAppAlertModal('Link: ' + link); };
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => { if (label) { stitchCopied(label, finish); if (window.stitchIconTick) stitchIconTick(btn); } else { finish(); openAppAlertModal('Link copied to clipboard'); } }).catch(fail);
-          } else {
-            fail();
-          }
-        }
 
         function sharePostFromMenu(id){
           closePostMenuNow(id);
           openShare(id);
         }
 
-        function copyPostTextFromMenu(id, btn){
-          const post = findPost(id);
-          if (!post || !post.body) { closePostMenuNow(id); return; }
-          const text = String(post.body);
-          const label = btn ? btn.lastElementChild : null;
-          const finish = () => closePostMenuNow(id);
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text)
-              .then(() => { if (label) { stitchCopied(label, finish); if (window.stitchIconTick) stitchIconTick(btn); } else { finish(); openAppAlertModal('Post text copied'); } })
-              .catch(() => { finish(); openAppAlertModal('Couldn\'t copy the text. Please try again.'); });
-          } else {
-            finish();
-            openAppAlertModal('Couldn\'t copy the text on this device.');
-          }
-        }
 
-        function viewPosterProfileFromMenu(id){
-          closePostMenuNow(id);
-          openPersonProfileForPost(id);
-        }
 
         function connectFromMenu(id){
           closePostMenuNow(id);
@@ -6490,11 +6319,6 @@
           }, 'block');
         }
 
-        function closePostMenuOnScroll(id){
-          if (openPostMenuId !== id) return;
-          openPostMenuId = null;
-          removePostMenuDom(id);
-        }
 
         function deletePost(id){
           openPostMenuId = null;
@@ -6755,36 +6579,11 @@
           return tags;
         }
 
-        function computeTrendingHashtags(limit){
-          limit = limit || 12;
-          const counts = new Map();
-          feedPosts.forEach(p => {
-            postHashtags(p).forEach(tag => counts.set(tag, (counts.get(tag) || 0) + 1));
-          });
-          return Array.from(counts.entries())
-            .map(([tag, count]) => ({ tag, count }))
-            .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
-            .slice(0, limit);
-        }
 
         function openHashtagFeed(tag){
           openPostFeedFrom('hashtag:' + String(tag).toLowerCase());
         }
 
-        function trendingHashtagsRowHTML(){
-          const trending = computeTrendingHashtags(12);
-          if (!trending.length) return '';
-          return `
-            <div class="-mx-5 mb-4 pb-1 border-b border-gray-100">
-              <div class="flex gap-2 overflow-x-auto no-scrollbar px-5 pb-3" style="scroll-snap-type:x proximity;scroll-padding-left:1.25rem;scroll-padding-right:1.25rem;">
-                ${trending.map(t => `
-                  <button onclick="openHashtagFeed('${escapeForJsAttr(t.tag)}')" class="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold" style="background:rgba(10,37,64,0.06);color:${NAVY};scroll-snap-align:start;">
-                    <span>#${escapeHtml(t.tag)}</span>
-                    <span class="text-gray-400 font-medium">${formatCount(t.count)}</span>
-                  </button>`).join('')}
-              </div>
-            </div>`;
-        }
 
         // Like button icon: a thumbs-up outline. Grey when not liked, Dodger Blue once liked.
         function postLineIcon(kind, cls){
@@ -6825,10 +6624,6 @@
           document.head.appendChild(st);
         })();
 
-        function gradientHeartIcon(cls){
-          const gid = 'heartGrad' + Math.random().toString(36).slice(2, 9);
-          return `<svg viewBox="0 0 24 24" class="${cls}"><defs><linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${NAVY}"/><stop offset="100%" stop-color="${ROYAL}"/></linearGradient></defs><path fill="url(#${gid})" d="M11.645 20.91l-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012a.752.752 0 01-.704 0z"/></svg>`;
-        }
 
         function isVideoMediaHtml(mediaHtml){
           return !!mediaHtml && /feed-video-wrap/.test(mediaHtml) && !/post-media-grid/.test(mediaHtml);
@@ -7182,13 +6977,6 @@
           return `data-fn-post="1" data-kind="${newsKind(post)}" data-type="${escapeHtml(post.postType || '')}" data-sub="${escapeHtml(post.postSub || '')}" data-tags="${escapeHtml(tags)}" data-flags="${flags}" data-topic="${escapeHtml(topic)}" data-q="${q}" ${lead ? 'data-lead="1"' : ''}`;
         }
         // ---- Desktop news layout helpers (time column, snippet, day headings). Hidden on phones by CSS. ----
-        function newsClock(post){
-          const t = Number(post && post.id);
-          if (!(t > 0)) return '';
-          const d = new Date(t);
-          if (isNaN(d.getTime())) return '';
-          return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
-        }
         function newsDayKey(post){
           const t = Number(post && post.id);
           if (!(t > 0)) return 'older';
@@ -7412,21 +7200,6 @@
         }
         function newsFeedSetFilter(f){ if ((f || 'all') !== feedNewsFilter) feedNewsSub = ''; feedNewsFilter = f || 'all'; newsFeedApplyFilters(); }
         function newsFeedSetSub(sub){ feedNewsSub = sub || ''; newsFeedApplyFilters(); }
-        function newsFeedSearch(v){ feedNewsQuery = v || ''; newsFeedApplyFilters(); newsPeopleResultsRender(); }
-        // The one search bar in the top strip: on Home it filters the feed AND lists matching
-        // people (with Connect); on any other tab it opens Discover as before
-        function topSearchFocus(el){
-          if (typeof currentTab !== 'undefined' && currentTab !== 0) {
-            if (el && el.blur) el.blur();
-            openOverlay('discover');
-          } else if (typeof discoverPeopleLoaded !== 'undefined' && !discoverPeopleLoaded && typeof loadDiscoverPeople === 'function') {
-            loadDiscoverPeople();
-          }
-        }
-        function topSearchInput(v){
-          if (typeof currentTab !== 'undefined' && currentTab !== 0) return;
-          newsFeedSearch(v);
-        }
         function newsPeopleResultsRender(){
           const box = document.getElementById('feed-people-results');
           if (!box) return;
@@ -7604,152 +7377,9 @@
         // ---- Full-screen story viewer (Instagram reels style): tap the picture/video on the story page ----
         let storyFullPostId = null;
         let storyFullDirect = false;
-        function storyFullCaptionHtml(post){
-          const raw = String(post.body || '').trim();
-          if (!raw) return '';
-          return `<div class="sf-cap" id="sf-cap-${post.id}" onclick="event.stopPropagation(); this.classList.toggle('open')"><span class="sf-cap-t">${renderPostBodyHtml(post)}</span></div>`;
-        }
-        function storyFullHTML(post, startIndex, noAutoplay){
-          const items = newsMediaItems(post);
-          const saveIcon = Icon(post.saved ? 'bookmark' : 'bookmarkOutline', 'w-7 h-7');
-          const slides = items.map((it, i) => `<div class="sf-slide">${it.isVideo
-            ? `<video class="sf-media" src="${it.url}" playsinline webkit-playsinline loop disablePictureInPicture preload="${(i === startIndex && !noAutoplay) ? 'auto' : 'metadata'}" onclick="storyFullToggleVideo(this)" ${(i === startIndex && !noAutoplay) ? 'onloadedmetadata="storyFullPlay(this)"' : ''}></video><span class="sf-pause">${NEWS_PLAY_SVG}</span>`
-            : `<img alt="Post image" class="sf-media" src="${it.url}" decoding="async">`}</div>`).join('');
-          const act = (inner, onclick, extra) => `<button type="button" class="sf-act ${extra || ''}" onclick="event.stopPropagation(); ${onclick}">${inner}</button>`;
-          return `
-            <div class="sf-root" id="story-full-${post.id}">
-              <div class="sf-strip no-scrollbar" onscroll="storyFullScroll(this)">${slides}</div>
-              <button type="button" class="cp-float-back feed-viewer-back" style="z-index:20;" onclick="event.stopPropagation(); storyFullClose(${post.id})" aria-label="Back">${IconBold('back','w-5 h-5')}</button>
-              ${items.length > 1 ? `<span class="sf-count" id="sf-count">${(startIndex || 0) + 1}</span>` : ''}
-              <div class="sf-side">
-                ${act(`<span id="like-icon-${post.id}">${likeIconHtml(post.liked, 'fn-ic')}</span><span id="like-inline-count-${post.id}">${formatCount(post.likes)}</span>`, `toggleLike(${post.id})`, `like-tap ${post.liked ? 'post-liked' : ''}`).replace('<button type="button"', `<button id="like-btn-${post.id}" type="button"`)}
-                ${act(`<span class="cm-ic-fill">${postLineIcon('comment', 'fn-ic')}</span><span class="cm-ic-outline">${postLineIcon('comment', 'fn-ic')}</span><span id="comment-inline-count-${post.id}">${formatCount(post.comments)}</span>`, `openComments(${post.id})`)}
-                ${act(`<span id="repost-icon-${post.id}">${postLineIcon('repost', 'fn-ic')}</span><span id="repost-inline-count-${post.id}">${formatCount(post.reposts || 0)}</span>`, `toggleRepost(${post.id})`, `like-tap ${post.reposted ? 'sf-on-green' : ''}`).replace('<button type="button"', `<button id="repost-btn-${post.id}" type="button"`)}
-                ${act(postLineIcon('share', 'fn-ic'), `openShare(${post.id})`)}
-                ${act(saveIcon, `storyToggleSave(${post.id})`, 'like-tap save-tap' + (post.saved ? ' on' : '')).replace('<button type="button"', `<button id="story-save-${post.id}" type="button"`)}
-                ${act(NEWS_DOTS_SVG.replace('<svg', '<svg class="fn-ic"'), `togglePostMenu(${post.id})`)}
-              </div>
-              <div class="sf-bottom">
-                <div class="sf-by" onclick="event.stopPropagation(); openPersonProfileForPost(${post.id})">${newsAvatarHtml(post, 34)}<span class="sf-name">${newsAuthorName(post)}</span>${postIsVerified(post) ? verifiedBadge() : ''}</div>
-                ${storyFullCaptionHtml(post)}
-              </div>
-              <button type="button" class="sf-cbar" onclick="event.stopPropagation(); openComments(${post.id})">Add comment…</button>
-            </div>`;
-        }
-        function storyFullPlay(v){
-          if (!v) return;
-          try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); } catch (e) {}
-        }
-        function storyFullToggleVideo(v){
-          if (!v) return;
-          const slide = v.closest('.sf-slide');
-          if (v.paused) { storyFullPlay(v); if (slide) slide.classList.remove('paused'); }
-          else { v.pause(); if (slide) slide.classList.add('paused'); }
-        }
-        function storyFullScroll(el){
-          if (!el.clientWidth) return;
-          const i = Math.round(el.scrollLeft / el.clientWidth);
-          const badge = document.getElementById('sf-count');
-          if (badge) badge.textContent = String(i + 1);
-          Array.prototype.forEach.call(el.children, (slide, n) => {
-            const v = slide.querySelector('video');
-            if (!v) return;
-            if (n === i) { if (!slide.classList.contains('paused')) storyFullPlay(v); }
-            else { try { v.pause(); } catch (e) {} }
-          });
-        }
 
         // ---- Video reel: tapping a video post opens a vertical pager, scroll up/down to switch videos ----
-        function storyReelQueue(id){
-          const ids = [];
-          document.querySelectorAll('#feed-list [data-fn-post]:not(.fn-hide)').forEach(el => {
-            if (el.getAttribute('data-kind') !== 'video') return;
-            const pid = String(el.id || '').replace(/^post-/, '');
-            if (pid && findPost(pid) && ids.indexOf(pid) === -1) ids.push(pid);
-          });
-          if (ids.indexOf(String(id)) === -1) return [String(id)];
-          return ids;
-        }
-        function storyReelHydrate(pager, i){
-          const page = pager.children[i];
-          if (!page || page.dataset.ready === '1') return;
-          const post = findPost(page.dataset.pid);
-          if (!post) return;
-          page.innerHTML = storyFullHTML(post, 0, true);
-          page.dataset.ready = '1';
-        }
-        function storyReelSettle(pager){
-          if (!pager.clientHeight) return;
-          const i = Math.max(0, Math.min(pager.children.length - 1, Math.round(pager.scrollTop / pager.clientHeight)));
-          [i - 1, i, i + 1].forEach(n => storyReelHydrate(pager, n));
-          Array.prototype.forEach.call(pager.children, (page, n) => {
-            const vids = page.querySelectorAll('video');
-            if (n !== i) { vids.forEach(v => { try { v.pause(); } catch (e) {} }); return; }
-            const strip = page.querySelector('.sf-strip');
-            const slideIdx = strip && strip.clientWidth ? Math.round(strip.scrollLeft / strip.clientWidth) : 0;
-            const slide = strip && strip.children[slideIdx];
-            const v = slide && slide.querySelector('video');
-            if (v && !slide.classList.contains('paused')) storyFullPlay(v);
-          });
-          const pid = pager.children[i].dataset.pid;
-          if (pid && String(storyFullPostId) !== String(pid)) {
-            storyFullPostId = pid;
-            const post = findPost(pid);
-            if (post && !post.mine && !viewedThisSession.has(String(pid))) post.views = (post.views || 0) + 1;
-            postViewRemote(pid);
-          }
-        }
         let storyReelTimer = null;
-        function storyReelScroll(pager){
-          clearTimeout(storyReelTimer);
-          storyReelTimer = setTimeout(() => storyReelSettle(pager), 120);
-        }
-        function openStoryReel(id){
-          const ids = storyReelQueue(id);
-          const ov = document.getElementById('overlay');
-          if (!ov) return;
-          const start = Math.max(0, ids.indexOf(String(id)));
-          ov.style.background = '#000';
-          ov.innerHTML = `<div class="sr-pager no-scrollbar" onscroll="storyReelScroll(this)">${ids.map(pid => `<section class="sr-page" data-pid="${escapeHtml(pid)}"></section>`).join('')}</div>`;
-          const pager = ov.querySelector('.sr-pager');
-          storyFullPostId = String(id);
-          [start - 1, start + 1].forEach(n => storyReelHydrate(pager, n));
-          // The tapped video starts playing on its own; its neighbours wait until you scroll to them
-          const cur = pager.children[start];
-          if (cur) {
-            cur.innerHTML = storyFullHTML(findPost(cur.dataset.pid), 0, false);
-            cur.dataset.ready = '1';
-          }
-          pager.scrollTop = start * pager.clientHeight;
-          if (typeof pushModalBackHandler === 'function') pushModalBackHandler(fromPopState => storyFullClose(storyFullPostId || id, fromPopState));
-        }
-        function openStoryFull(id, index){
-          const post = findPost(id);
-          if (!post || post.uploading) return;
-          const items = newsMediaItems(post);
-          if (!items.length) return;
-          const ov = document.getElementById('overlay');
-          if (!ov) return;
-          const idx = Math.max(0, Math.min(items.length - 1, index || 0));
-          ov.style.background = '#000';
-          ov.innerHTML = storyFullHTML(post, idx);
-          storyFullPostId = id;
-          const strip = ov.querySelector('.sf-strip');
-          if (strip && idx > 0) strip.scrollLeft = idx * strip.clientWidth;
-          if (idx > 0 && strip) storyFullScroll(strip);
-          if (typeof pushModalBackHandler === 'function') pushModalBackHandler(fromPopState => storyFullClose(id, fromPopState));
-        }
-        function storyFullClose(id, fromPopState){
-          const ov = document.getElementById('overlay');
-          if (ov) ov.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} });
-          storyFullPostId = null;
-          if (typeof popModalBackHandler === 'function') popModalBackHandler(fromPopState);
-          const post = findPost(id);
-          if (!ov) return;
-          ov.style.background = '';
-          if (storyFullDirect) { storyFullDirect = false; closeOverlay(fromPopState); return; }
-          if (post) ov.innerHTML = storyArticleHTML(post); else closeOverlay(fromPopState);
-        }
         function openStoryArticle(id){
           const post = findPost(id);
           if (!post || post.uploading) return;
@@ -7918,25 +7548,6 @@
 
         let vpdSwipeStartX = null;
         let vpdSwipeStartY = null;
-        function vpdTouchStart(e){
-          const t = e.touches && e.touches[0];
-          if (!t) return;
-          vpdSwipeStartX = t.clientX;
-          vpdSwipeStartY = t.clientY;
-        }
-        function vpdTouchEnd(e, postId){
-          if (vpdSwipeStartY == null) return;
-          const startX = vpdSwipeStartX, startY = vpdSwipeStartY;
-          vpdSwipeStartX = null; vpdSwipeStartY = null;
-          const t = e.changedTouches && e.changedTouches[0];
-          if (!t) return;
-          const dy = t.clientY - startY;
-          const dx = t.clientX - startX;
-          const SWIPE_THRESHOLD = 60;
-          // Swipe left/right between posts (not up/down)
-          if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dy) > Math.abs(dx)) return;
-          navigateReelPost(postId, dx < 0 ? 1 : -1);
-        }
 
         function framedMediaLayerHtml(media, extraImgAttrs, anchorTop){
           if (!media) return '';
@@ -8083,24 +7694,6 @@
 
         let galSwipeStartX = null;
         let galSwipeStartY = null;
-        function galleryTouchStart(e){
-          const t = e.touches && e.touches[0];
-          if (!t) return;
-          galSwipeStartX = t.clientX;
-          galSwipeStartY = t.clientY;
-        }
-        function galleryTouchEnd(e, postId, index){
-          if (galSwipeStartX == null) return;
-          const startX = galSwipeStartX, startY = galSwipeStartY;
-          galSwipeStartX = null; galSwipeStartY = null;
-          const t = e.changedTouches && e.changedTouches[0];
-          if (!t) return;
-          const dx = t.clientX - startX;
-          const dy = t.clientY - startY;
-          const SWIPE_THRESHOLD = 60;
-          if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dy) > Math.abs(dx)) return; 
-          navigateGalleryItem(postId, index, dx < 0 ? 1 : -1); 
-        }
 
         function navigateGalleryItem(postId, index, direction){
           const post = findPost(postId);
@@ -8392,9 +7985,6 @@
           `;
           document.head.appendChild(st);
         })();
-        function setRepostSpinning(id, on){
-          forEachById('repost-btn-'+id, btn => btn.classList.toggle('repost-spinning', !!on));
-        }
 
         function toggleRepost(id){
           if (blockedWhileShowingCachedFeed()) return;
@@ -8440,20 +8030,6 @@
         let commentSheetUnderlay = false; // true while the comments sheet sits over a page that was already open
 
         let commentSheetResume = { url: null, time: 0, muted: false };
-        // Starts the video shown behind the comments sheet so people can keep watching while they
-        // comment
-        function commentSheetStartVideo(video){
-          try {
-            if (commentSheetResume.url && commentSheetResume.time > 0 && isFinite(video.duration) && commentSheetResume.time < video.duration) {
-              video.currentTime = commentSheetResume.time;
-            }
-            video.muted = !!commentSheetResume.muted;
-          } catch (e) {}
-          const p = video.play();
-          if (p && typeof p.catch === 'function') {
-            p.catch(() => { video.muted = true; video.play().catch(() => {}); });
-          }
-        }
 
         let commentSheetBlockUntil = 0; // a tap that dismissed the sheet must not fall through and re-open it
         function openComments(id){
@@ -8491,16 +8067,6 @@
         // Keeps the post's picture/video centred in the space left above the comments panel,
         // however far the panel is dragged up or down
         let commentSheetResizeObs = null;
-        function commentSheetWatchPanel(postId){
-          if (commentSheetResizeObs) { commentSheetResizeObs.disconnect(); commentSheetResizeObs = null; }
-          const panel = document.getElementById('comment-sheet-panel-' + postId);
-          const media = document.getElementById('comment-sheet-media-' + postId);
-          if (!panel || !media || typeof ResizeObserver === 'undefined') return;
-          commentSheetResizeObs = new ResizeObserver(() => {
-            media.style.bottom = (panel.getBoundingClientRect().height + (parseFloat(panel.style.bottom) || 0)) + 'px';
-          });
-          commentSheetResizeObs.observe(panel);
-        }
 
         function closeCommentSheet(fromPopState){
           commentSheetBlockUntil = Date.now() + 600;
@@ -9066,11 +8632,6 @@
           return `<button type="button" class="shx-btn shx-primary" onclick="sendPostToSelectedContacts(${postId})">${label}</button>`;
         }
 
-        // The add-group icon next to the search box does the same as the group button once 2+ people are picked
-        function shareStartGroupFromSheet(postId){
-          if (shareSelected.size < 2) { openAppAlertModal('Pick 2 or more people to start a group chat.'); return; }
-          sendPostToNewGroup(postId);
-        }
 
         function shareExternalOption(icon,label,onclick,bg,fg){
           bg = bg || '#eef0f4';
@@ -9118,21 +8679,12 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           return shareBrandSvgOption('Messages', onclick, MESSAGES_ICON_SVG);
         }
 
-        function shareGoogleDriveOption(onclick){
-          return shareBrandOption('Drive', onclick, GOOGLE_DRIVE_LOGO_URI);
-        }
 
         function shareOutlookOption(onclick){
           return shareBrandOption('Outlook', onclick, OUTLOOK_LOGO_URI);
         }
 
-        function shareGmailOption(onclick){
-          return shareBrandOption('Gmail', onclick, GMAIL_LOGO_URI);
-        }
 
-        function shareBluetoothOption(onclick){
-          return shareBrandOption('Bluetooth', onclick, BLUETOOTH_LOGO_URI);
-        }
 
         function filterShareContacts(postId){
           const input = document.getElementById(`shx-q-${postId}`);
@@ -9236,57 +8788,6 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           } finally { shareSendBusy = false; }
         }
 
-        // "Send to new group chat (N)": makes a private group with the picked people (the app's
-        // collaborations are its group chats) and drops the post, plus any typed message, into it
-        async function sendPostToNewGroup(postId){
-          if (shareSendBusy) return;
-          const picked = shareSelectedContacts();
-          if (picked.length < 2) { openAppAlertModal('Pick 2 or more people to start a group chat.'); return; }
-          const post = findPost(postId);
-          if (!post) { closeShareSheet(); return; }
-          if (picked.length + 1 > PRIVATE_COLLAB_MAX_MEMBERS) { openAppAlertModal(`Private groups can have up to ${PRIVATE_COLLAB_MAX_MEMBERS} members.`); return; }
-          shareSendBusy = true;
-          try {
-            const note = shareTypedNote(postId);
-            const caption = (post.body || '').trim();
-            const previewText = note || (caption ? `Shared a post: "${caption.slice(0,60)}"` : 'Shared a post');
-            const attachment = buildPostShareAttachment(post);
-            try { attachment.thumbnail = await postShareThumbSnapshot(attachment.thumbnail); } catch (e) {}
-            const firstNames = picked.map(c => String(c.name || '').trim().split(/\s+/)[0]).filter(Boolean);
-            const groupName = firstNames.length > 3 ? `${firstNames.slice(0, 3).join(', ')} +${firstNames.length - 3}` : firstNames.join(', ');
-            const id = 'c' + Date.now() + '-' + (function(){
-              try { return Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join(''); }
-              catch (e) { return Math.random().toString(16).slice(2, 14) + Math.random().toString(16).slice(2, 14); }
-            })();
-            const myMember = {
-              otherUserId: null, name: (typeof profileData !== 'undefined' && profileData.name) || 'You',
-              avatarBg: 'bg-blue-100', icon: 'user', photo: (typeof profileData !== 'undefined' && profileData.photo) || null, mine: true,
-            };
-            const members = [myMember, ...picked.map(c => ({ otherUserId: c.otherUserId || null, name: c.name, avatarBg: c.avatarBg, icon: c.icon, photo: c.photo || null, mine: false }))];
-            collabConvos.unshift({ id, icon: 'users', avatarBg: 'bg-emerald-100', name: groupName, photo: null, preview: previewText, time: formatRequestTime(Date.now()), unread: false });
-            convoMeta[id] = { icon: 'users', avatarBg: 'bg-emerald-100', name: groupName, description: '', photo: null, preview: previewText, members, createdBy: 'me', membersCanAdd: false, visibility: 'private' };
-            conversationMessages[id] = [{ from: 'them', text: `You created "${groupName}" with ${picked.map(c => c.name).join(', ')}.`, time: Date.now() }];
-            queueSaveUserState();
-            closeShareSheet();
-            openAppAlertModal('Sent to new group');
-            const createdRemotely = await collabCreateRemote(id, groupName, null, picked, '', 'private');
-            if (createdRemotely && convoMeta[id]) {
-              const myRealId = _cachedAuthUser && _cachedAuthUser.id;
-              convoMeta[id].createdBy = myRealId;
-              const mineEntry = (convoMeta[id].members || []).find(m => m.mine);
-              if (mineEntry && myRealId) mineEntry.otherUserId = myRealId;
-              queueSaveUserState();
-              picked.forEach(c => {
-                if (!c.otherUserId || typeof sendPushTo !== 'function') return;
-                sendPushTo(c.otherUserId, { title: 'Added to a group', body: `${myMember.name} added you to "${groupName}"`, tag: 'collab-add-' + id, data: { kind: 'collab_add', convoId: id } });
-              });
-            } else if (!createdRemotely && typeof pushInAppNotification === 'function') {
-              pushInAppNotification('Group not synced', `"${groupName}" was created on this device only. The others won't see it until this syncs.`);
-            }
-            deliverSharedMessage(id, note, { attachments: [attachment], previewText });
-            PostsAPI.share(postId).then(() => bumpShareCountDisplay(postId));
-          } finally { shareSendBusy = false; }
-        }
 
         function deliverSharedMessage(convoId, text, opts){
           opts = opts || {};
@@ -9339,11 +8840,6 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           return null;
         }
 
-        function shareAction(id, msg){
-          PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
-          closeOverlay();
-          openAppAlertModal(msg);
-        }
 
         // ---- Real link-sharing for posts ----
         function postShareLink(id){
@@ -9405,45 +8901,9 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           closeShareSheet();
         }
 
-        function shareViaGmail(id){
-          const post = findPost(id);
-          const link = postShareLink(id);
-          const authorName = (post && post.name) ? post.name : 'this post';
-          const body = `Check out ${authorName}'s post on Stittch: ${link}`;
-          PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
-          window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent('Check this out on Stittch')}&body=${encodeURIComponent(body)}`, '_blank');
-          closeShareSheet();
-        }
 
-        function shareViaOutlook(id){
-          const post = findPost(id);
-          const link = postShareLink(id);
-          const authorName = (post && post.name) ? post.name : 'this post';
-          const body = `Check out ${authorName}'s post on Stittch: ${link}`;
-          PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
-          window.open(`https://outlook.office.com/mail/deeplink/compose?subject=${encodeURIComponent('Check this out on Stittch')}&body=${encodeURIComponent(body)}`, '_blank');
-          closeShareSheet();
-        }
 
-        // Google Drive has no web share-target for a plain link the way WhatsApp/SMS/Gmail do, so
-        // the closest useful action is copying the link and pointing the person at Drive to paste
-        function shareViaDrive(id){
-          const link = postShareLink(id);
-          PostsAPI.share(id).then(() => bumpShareCountDisplay(id));
-          const afterCopy = () => { window.open('https://drive.google.com/drive/my-drive', '_blank'); closeShareSheet(); };
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => { openAppAlertModal('Link copied -- paste it in Drive'); afterCopy(); });
-          } else {
-            openAppAlertModal('Link: ' + link);
-            afterCopy();
-          }
-        }
 
-        // Browsers can't push text/files over Bluetooth directly (no web API for that), so
-        // Bluetooth routes through the OS share sheet, same as the "Share" icon
-        function shareViaBluetooth(id){
-          sharePostExternally(id);
-        }
 
         // ---- Add a post to your glimpse (repost as story) ----
         function extractPostMedia(post){
@@ -9593,10 +9053,6 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           openAppAlertModal(ids.length === 1 ? 'Sent' : `Sent to ${ids.length} people`);
         }
 
-        function shareGlimpseAction(id, msg){
-          openMyGlimpses();
-          openAppAlertModal(msg);
-        }
 
         function glimpseShareLink(id){
           return window.location.origin + window.location.pathname + '?glimpse=' + encodeURIComponent(id);
@@ -9641,31 +9097,6 @@ const GOOGLE_DRIVE_LOGO_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIA
           closeOverlay();
         }
 
-        function shareGlimpseViaGmail(id){
-          const link = glimpseShareLink(id);
-          const body = `Check out this Glimpse on Stittch: ${link}`;
-          window.open(`https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent('Check this out on Stittch')}&body=${encodeURIComponent(body)}`, '_blank');
-          closeOverlay();
-        }
 
-        function shareGlimpseViaOutlook(id){
-          const link = glimpseShareLink(id);
-          const body = `Check out this Glimpse on Stittch: ${link}`;
-          window.open(`https://outlook.office.com/mail/deeplink/compose?subject=${encodeURIComponent('Check this out on Stittch')}&body=${encodeURIComponent(body)}`, '_blank');
-          closeOverlay();
-        }
 
-        function shareGlimpseViaDrive(id){
-          const link = glimpseShareLink(id);
-          const afterCopy = () => { window.open('https://drive.google.com/drive/my-drive', '_blank'); closeOverlay(); };
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => { openAppAlertModal('Link copied -- paste it in Drive'); afterCopy(); });
-          } else {
-            openAppAlertModal('Link: ' + link);
-            afterCopy();
-          }
-        }
 
-        function shareGlimpseViaBluetooth(id){
-          shareGlimpseExternally(id);
-        }

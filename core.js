@@ -42,8 +42,6 @@
         let _sbClient = null;
         const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
         // ---- Form/input validation helpers ----
-        // (No built-in test account: every account signs in with an emailed code.)
-        function isStitchTestEmail(){ return false; }
         function isStitchTestAccount(){ return false; }
         function isValidEmail(str){
           return EMAIL_RE.test(String(str || '').trim());
@@ -62,13 +60,6 @@
           'inboxbear.com','emailfake.com','tempr.email','crazymailing.com',
           'harakirimail.com','mailtemp.info','onlinesbi.com','tempmailaddress.com',
         ]);
-        function isDisposableEmail(str){
-          const v = String(str || '').trim().toLowerCase();
-          const at = v.lastIndexOf('@');
-          if (at === -1) return false;
-          const domain = v.slice(at + 1);
-          return DISPOSABLE_EMAIL_DOMAINS.has(domain);
-        }
         const PHONE_RE = /^\+?[0-9]([0-9\s\-().]{5,17})[0-9]$/;
         function isValidPhone(str){
           const v = String(str || '').trim();
@@ -143,18 +134,6 @@
           ['#0a2540', '#061729'], 
         ];
         // ---- Card visual helpers (colors/motifs for list cards) ----
-        function blueCardIndex(item, fallbackIndex){
-          if (typeof item.colorIndex === 'number') return item.colorIndex;
-          return fallbackIndex || 0;
-        }
-        function blueCardMotifIndex(item, fallbackIndex){
-          if (typeof item.motifIndex === 'number') return item.motifIndex;
-          return fallbackIndex || 0;
-        }
-        function blueCardBackgroundStyle(item, fallbackIndex){
-          const [from, to] = blueCardPalette[blueCardIndex(item, fallbackIndex) % blueCardPalette.length];
-          return `background:linear-gradient(135deg,${from},${to});`;
-        }
 
         // ---- Platform detection + Supabase/auth setup ----
         function isNativeApp(){
@@ -1146,6 +1125,9 @@
           return value;
         }
 
+        // The feed is read from the posts table on every open. The account only keeps my own post that is still on its way up.
+        function feedPostUnfinished(p){ return !!p && !!(p.uploading || p._pending || (p.mine && Date.now() - Number(p.id || 0) < 600000)); }
+
         function collectUserState(){
           return {
             profileData: (typeof profileData !== 'undefined')
@@ -1180,7 +1162,7 @@
             // GlimpsesAPI.create in feed.js) while the real file is still uploading in the background
             myGlimpses: myGlimpses.map(g => (g.mediaUrl && g.mediaUrl.indexOf('blob:') === 0) ? { ...g, mediaUrl: undefined } : g),
             blockedAccounts, quizFriends,
-            feedPosts: scrubInlinePhotos((typeof feedPosts !== 'undefined') ? feedPosts : []),
+            feedPosts: scrubInlinePhotos((typeof feedPosts !== 'undefined') ? feedPosts.filter(feedPostUnfinished) : []),
             reportedPosts: (typeof reportedPosts !== 'undefined') ? Array.from(reportedPosts) : [],
             deletedPostIds: (typeof deletedPostIds !== 'undefined') ? Array.from(deletedPostIds) : [],
             notifications: (typeof notifData !== 'undefined') ? notifData : [],
@@ -1306,7 +1288,10 @@
           blockedAccounts = Array.isArray(d.blockedAccounts) ? d.blockedAccounts : [];
           quizFriends = Array.isArray(d.quizFriends) ? d.quizFriends : [];
           if (typeof feedPosts !== 'undefined') {
-            feedPosts = Array.isArray(d.feedPosts) ? d.feedPosts : [];
+            const waiting = (Array.isArray(d.feedPosts) ? d.feedPosts : []).filter(feedPostUnfinished);
+            const keepFeed = (typeof remotePostsLoaded !== 'undefined' && remotePostsLoaded) || (typeof feedShowingCachedOnly !== 'undefined' && feedShowingCachedOnly);
+            if (keepFeed) { const have = new Set(feedPosts.map(p => String(p.id))); feedPosts = waiting.filter(p => !have.has(String(p.id))).concat(feedPosts); }
+            else feedPosts = waiting;
             // The saved copy carries the like, comment and view numbers of the last visit: put the live ones back, then ask again
             if (typeof keepLivePostCounts === 'function') keepLivePostCounts();
           }
@@ -1749,22 +1734,6 @@
 
         // ---- Poster application verification uploads ----
         const POSTER_PHOTO_STORAGE_BUCKET = 'poster-photos';
-        async function uploadPosterPhotoToStorage(blob){
-          const sb = getSupabaseClient();
-          if (!sb) return null;
-          try {
-            const user = await getCachedAuthUser();
-            if (!user) return null;
-            const path = `${user.id}.jpg`;
-            const { error } = await sb.storage.from(POSTER_PHOTO_STORAGE_BUCKET).upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
-            if (error) { console.warn('Passport photo upload failed:', error.message); return null; }
-            const { data } = sb.storage.from(POSTER_PHOTO_STORAGE_BUCKET).getPublicUrl(path);
-            return (data && data.publicUrl) ? `${data.publicUrl}?t=${Date.now()}` : null;
-          } catch (err) {
-            console.warn('Passport photo upload failed:', err);
-            return null;
-          }
-        }
 
         const POSTER_ID_STORAGE_BUCKET = 'poster-id-documents';
         // `side` ('front' or 'back') keeps the two sides of an ID in separate storage paths.
@@ -2133,10 +2102,6 @@
           const ini = dnavInitials();
           return `<span class="dnav-av">${photo ? `<img src="${photo}" alt="" onerror="this.remove()">` : ''}<span class="dnav-av-ini">${escapeHtml(ini)}</span>${photo ? '' : navInitials()}</span>`;
         }
-        // Top-strip search: opens the Discover panel and filters it as you type
-        function dtopSearchFocus(){
-          if (typeof rightPanelMode !== 'undefined' && rightPanelMode !== 'discover' && typeof openRightPanel === 'function') openRightPanel('discover', false);
-        }
         // Press / anywhere (outside a text field) to jump to the Discover panel search
         document.addEventListener('keydown', function(e){
           if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -2148,12 +2113,6 @@
           if (typeof rightPanelMode !== 'undefined' && rightPanelMode !== 'discover' && typeof openRightPanel === 'function') { openRightPanel('discover', false); setTimeout(focusIt, 120); }
           else focusIt();
         });
-        function dtopSearchInput(v){
-          if (typeof rightPanelMode === 'undefined' || rightPanelMode !== 'discover') dtopSearchFocus();
-          if (typeof onDiscoverSearchInput === 'function') onDiscoverSearchInput(v);
-          const side = document.getElementById('discover-search-input');
-          if (side && side.value !== v) side.value = v;
-        }
         function dtopGreeting(){
           const h = new Date().getHours();
           return h < 12 ? 'Good morning' : (h < 16 ? 'Good afternoon' : 'Good evening');
@@ -2241,9 +2200,6 @@
         }
 
         // ---- Loading skeletons shown before the app boots ----
-        // The Home feed placeholders (stories, posts) are built once in index.html (window.stitchSkel) so the
-        // first-paint skeleton and the one shown while the feed loads are the same screen as the real feed.
-        function skeletonStoryRowHTML(count){ return window.stitchSkel.story(count); }
 
         // Turns a real screen into its own loading skeleton: same layout, every word, picture and button in grey.
         // Because it starts from the real HTML, a skeleton can never drift away from the screen it stands for.
@@ -2286,11 +2242,6 @@
           document.documentElement.classList.toggle('dnav-collapsed', !!collapsed);
           const t = document.getElementById('dnav-toggle');
           if (t) { t.title = collapsed ? 'Expand menu' : 'Collapse menu'; t.setAttribute('aria-label', t.title); }
-        }
-        function toggleDesktopNav(){
-          const next = !document.documentElement.classList.contains('dnav-collapsed');
-          applyDesktopNavState(next);
-          try { localStorage.setItem('stitchDnavCollapsed', next ? '1' : '0'); } catch (e) {}
         }
         try { applyDesktopNavState(false); } catch (e) {}
 
@@ -2978,24 +2929,7 @@
           });
         }
 
-        function retractBottomNav(){
-          bottomNavLastScroll = 0;
-          clearTimeout(bottomNavSettleTimer);
-          const bottomNav = document.getElementById('bottom-nav');
-          if (bottomNav) {
-            const navHeight = bottomNav.offsetHeight || 64;
-            bottomNavOffset = navHeight;
-            applyBottomNavVisual(bottomNav, 1);
-          }
-          const classroomNav = document.getElementById('classroom-nav');
-          if (classroomNav) applyBottomNavVisual(classroomNav, 0);
-        }
 
-        function stickBarBelow(titleBarId, barId){
-          const titleBar = document.getElementById(titleBarId);
-          const bar = document.getElementById(barId);
-          if (titleBar && bar) bar.style.top = titleBar.offsetHeight + 'px';
-        }
 
         function stickBarsStack(ids){
           const run = () => {
@@ -3023,34 +2957,6 @@
           } catch (e) {}
         }
 
-        // Opportunities tab: the title bar slides away when scrolling down and returns on scroll up;
-        // the search and filter bars slide up to take its place.
-        function setupCareerTitlebarHide(){
-          const sc = document.getElementById('screen');
-          if (!sc || sc._tbHideBound) return;
-          sc._tbHideBound = true;
-          let last = 0;
-          sc.addEventListener('scroll', () => {
-            if (window.innerWidth >= 1100) return;
-            const bar = document.getElementById('career-titlebar');
-            if (!bar) return;
-            const y = Math.max(0, sc.scrollTop), dy = y - last;
-            let hide = null;
-            if (y <= 8) hide = false; else if (dy > 6) hide = true; else if (dy < -6) hide = false;
-            if (hide === null) return;
-            last = y;
-            if ((bar.dataset.tbHide === '1') === hide) return;
-            const pad = parseFloat(getComputedStyle(bar).paddingTop) || 0;
-            bar.dataset.tbHide = hide ? '1' : '0';
-            bar.style.transition = 'transform .22s ease-out';
-            bar.style.transform = hide ? 'translateY(-' + Math.max(0, bar.offsetHeight - pad) + 'px)' : 'translateY(0)';
-            ['career-searchbar', 'career-filterbar'].forEach(id => {
-              const el = document.getElementById(id);
-              if (el) el.style.transition = 'top .22s ease-out';
-            });
-            if (window.__stackRun) window.__stackRun();
-          }, { passive: true });
-        }
 
         // Animated Back / Continue bar for step flows. flowBarHTML() draws the bar in the PREVIOUS step's state,
         // then a frame later the observer below switches it to the current step, so CSS springs play:
@@ -3255,12 +3161,6 @@
           const uid = (typeof _cachedAuthUser !== 'undefined' && _cachedAuthUser) ? _cachedAuthUser.id : null;
           return uid ? `career-start-pill-dismissed-v3:${uid}` : null;
         }
-        function isCareerStartPillDismissed(){
-          try {
-            const key = careerStartPillDismissedKey();
-            return !!key && localStorage.getItem(key) === '1';
-          } catch (e) { return false; }
-        }
         function markCareerStartPillDismissed(){
           try {
             const key = careerStartPillDismissedKey();
@@ -3270,23 +3170,6 @@
           if (pill) pill.classList.remove('visible');
         }
 
-        function isCareerStartPillCollapsed(){
-          try { return localStorage.getItem('career-start-pill-collapsed') === '1'; } catch (e) { return false; }
-        }
-        function setCareerStartPillCollapsed(collapsed){
-          const pill = document.getElementById('career-start-pill');
-          if (pill) pill.classList.toggle('collapsed', collapsed);
-          try { localStorage.setItem('career-start-pill-collapsed', collapsed ? '1' : '0'); } catch (e) {  }
-        }
-        function toggleCareerStartPillCollapsed(){
-          const pill = document.getElementById('career-start-pill');
-          setCareerStartPillCollapsed(!(pill && pill.classList.contains('collapsed')));
-        }
-        function handleCareerStartPillClick(){
-          const pill = document.getElementById('career-start-pill');
-          if (pill && pill.classList.contains('collapsed')) { setCareerStartPillCollapsed(false); return; }
-          openCareerStartForm();
-        }
 
         const classroomNoBackKinds = ['classAnnouncements', 'aiClass'];
 
@@ -3698,7 +3581,7 @@ async function realOfflineCheck(){
   if (reachable && offlineWasDown && typeof feedMediaSweepFailed === 'function') feedMediaSweepFailed();
   offlineWasDown = !reachable;
 }
-function updateOfflineOverlay(){ realOfflineCheck(); }
+
 setInterval(function(){ if (!document.hidden) realOfflineCheck(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) realOfflineCheck(); });
 window.addEventListener('online', () => { realOfflineCheck(); });
@@ -4200,6 +4083,26 @@ window.addEventListener('online', () => { realOfflineCheck(); });
     scan(document.body);
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
+
+// ===== Two switches on <html> for the styles: is the bottom bar showing, is a bottom sheet open =====
+// (The style file used to work these out itself with :has() and [style], which made every movement in the app slow.)
+(function(){
+  var root = document.documentElement, queued = false;
+  function set(k, on){ if (on) { if (root.getAttribute(k) !== 'on') root.setAttribute(k, 'on'); } else if (root.hasAttribute(k)) root.removeAttribute(k); }
+  var bar = null, mo = null;
+  function nav(){ set('data-nav', !!bar && bar.isConnected && (bar.getAttribute('style') || '').indexOf('none') < 0); }
+  function look(){
+    queued = false;
+    var n = document.getElementById('bottom-nav');
+    if (n !== bar) { if (mo) mo.disconnect(); bar = n; if (n) { mo = new MutationObserver(nav); mo.observe(n, { attributes:true, attributeFilter:['style'] }); } nav(); }
+    set('data-sheet', !!document.querySelector('div[style*="z-index:11001"]'));
+  }
+  function start(){
+    new MutationObserver(function(){ if (!queued) { queued = true; (window.queueMicrotask || setTimeout)(look); } }).observe(document.body, { childList:true, subtree:true });
+    look();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
 // ===== Emoji picker for the message boxes (chats, Stittch Bot, call chat, class messages) =====

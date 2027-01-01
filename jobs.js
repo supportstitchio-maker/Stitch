@@ -133,9 +133,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           while (wrap.firstElementChild) document.body.appendChild(wrap.firstElementChild);
         }
 
-        // Kept as a no-op: the old dropdown was sized to its widest item; the sheet is full width.
-        function fitCareerMenuDropdownWidth(){}
-        function positionCareerMenuDropdown(){}
 
         function closeCareerMenuDropdownDom(){
           careerMenuOpen = false;
@@ -171,23 +168,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             </button>`;
         }
 
-        // Post item: admins/approved posters get "Post"; pending shows a status;
-        // everyone else gets "Apply to post" (see openPosterApplicationForm).
-        function careerMenuPostItemHTML(){
-          if (isCurrentUserAdmin() || currentUserPosterStatus === 'approved') {
-            return careerMenuRowHTML("closeCareerMenuThen(() => openPostOpportunity())", 'plus', 'Post an Opportunity');
-          }
-          if (currentUserPosterStatus === 'frozen') {
-            return careerMenuRowHTML("closeCareerMenuThen(() => openAppAlertModal('Your poster access is frozen for now. Check your notifications or contact support for details.'))", 'lock', 'Poster access frozen', 'text-gray-400');
-          }
-          if (currentUserPosterStatus === 'blocked') {
-            return careerMenuRowHTML("closeCareerMenuThen(() => openAppAlertModal('This account is not eligible to post opportunities.'))", 'block', 'Posting unavailable', 'text-gray-400');
-          }
-          if (currentUserPosterStatus === 'pending') {
-            return careerMenuRowHTML("closeCareerMenuThen(() => openAppAlertModal('An admin is reviewing your application to post -- you\\'ll get a notification once it\\'s decided.'))", 'clock', 'Application pending', 'text-gray-400');
-          }
-          return careerMenuRowHTML("closeCareerMenuThen(() => openPosterApplicationForm())", 'plus', 'Apply to post');
-        }
 
         // "Add course & paid classes" lives here (it used to be in the Classroom "+" menus)
         function careerMenuPaidItemHTML(){
@@ -491,11 +471,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           if (err) err.style.display = 'none';
           const authErr = document.getElementById('auth-poster-app-error');
           if (authErr) authErr.classList.remove('show');
-        }
-        function setPosterAppIntent(intent){
-          posterAppDraft.intent = intent;
-          const el = document.getElementById('poster-app-form');
-          if (el) el.outerHTML = posterApplicationFormHTML();
         }
         function setPosterAppRole(role){
           posterAppDraft.role = role;
@@ -2175,9 +2150,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             if (Array.isArray(rows) && rows.length) jobsData = splitOpportunityRows(rows);
           } catch (e) {}
         })();
-        function clearOpportunitiesCache(){
-          try { localStorage.removeItem(OPP_CACHE_KEY); } catch (e) {}
-        }
         function repaintJobsIfVisible(){
           if (typeof currentTab === 'undefined' || currentTab !== 1) return;
           const content = document.getElementById('jobs-content');
@@ -2373,13 +2345,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         }
 
         // ---- Consistent admin-picked date system ----
-        function todayISODate(){
-          const now = new Date();
-          const y = now.getFullYear();
-          const m = String(now.getMonth() + 1).padStart(2, '0');
-          const d = String(now.getDate()).padStart(2, '0');
-          return `${y}-${m}-${d}`;
-        }
 
         function formatISODateForDisplay(isoStr){
           if (!isoStr) return '';
@@ -2482,7 +2447,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           let lastFullRefresh = Date.now();
           const guarded = async () => { lastFullRefresh = Date.now(); await refresh(); };
           opportunitiesPollInterval = setInterval(() => { if (!document.hidden) guarded(); }, 300000);
-          setInterval(() => { if (!document.hidden) syncOpportunityIds(); }, 20000);
+          setInterval(() => { if (!document.hidden) syncOpportunityIds(); }, 60000);
           document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncOpportunityIds(); if (Date.now() - lastFullRefresh > 60000) guarded(); } });
           window.addEventListener('focus', () => { syncOpportunityIds(); });
           window.addEventListener('online', guarded);
@@ -2643,38 +2608,7 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           offer: 'An offer is on the table',
         };
 
-        function jobStatusChipHTML(meta){
-          return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold flex-shrink-0 jb-pill" style="background:#f3f4f6;color:#4b5563;">${Icon('clock','w-3.5 h-3.5')}${escapeHtml(meta.label)}</span>`;
-        }
 
-        // One row of the timeline: a dot on a connecting line, the step name (with a short sub-
-        // line on the current step) and its date on the right
-        // Straight, even check / cross marks drawn as shapes (the text symbols looked curved and uneven)
-        function jobMarkSVG(kind, px){
-          const d = kind === 'x' ? 'M7 7l10 10M17 7L7 17' : 'M5 12.5l4.5 4.5L19 7.5';
-          return `<svg width="${px}" height="${px}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-        }
-        function jobTrackerStepRowHTML(label, state, dateText, isFirst, isLast, color, sub){
-          const done = state === 'done', cur = state === 'current';
-          const upperLine = !isFirst ? `<div style="position:absolute;left:19px;width:2px;top:0;bottom:50%;background:${state === 'upcoming' ? '#e5e7eb' : JOB_TRACKER_TEAL};"></div>` : '';
-          const lowerLine = !isLast ? `<div style="position:absolute;left:19px;width:2px;top:50%;bottom:0;background:${done ? JOB_TRACKER_TEAL : '#e5e7eb'};"></div>` : '';
-          const dot = done
-            ? `<div style="position:absolute;left:11px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:9999px;background:${JOB_TRACKER_TEAL};color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;">${jobMarkSVG('check', 12)}</div>`
-            : cur
-              ? `<div style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:9999px;background:${color};box-shadow:0 0 0 4px ${color}33;"></div>`
-              : `<div style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;border-radius:9999px;background:#fff;border:2px solid #d1d5db;"></div>`;
-          return `
-            <div style="position:relative;padding:11px 12px 11px 42px;border-radius:14px;${cur ? `background:${color}14;` : ''}">
-              ${upperLine}${lowerLine}${dot}
-              <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="text-sm ${cur ? 'font-bold' : 'font-medium'} ${state === 'upcoming' ? 'text-gray-400' : 'text-gray-800'}" ${cur ? `style="color:${color};"` : ''}>${escapeHtml(label)}</div>
-                  ${cur && sub ? `<div class="text-xs text-gray-500 mt-0.5">${escapeHtml(sub)}</div>` : ''}
-                </div>
-                ${dateText ? `<div class="text-[11px] text-gray-400 flex-shrink-0 pt-0.5">${escapeHtml(dateText)}</div>` : ''}
-              </div>
-            </div>`;
-        }
 
         // "Sent to the poster"
         function jobTrackerSubmissionHTML(mine){
@@ -3280,11 +3214,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           dashboardLoadTab();
         }
 
-        function setPosterDashboardRange(n){
-          posterDashboardRange = n;
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = posterDashboardHTML();
-        }
 
         function openPosterListing(id){
           jobDashboardFromPoster = true;
@@ -3302,26 +3231,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           if (fromPopState) closeOverlay(true); else overlayGoBack();
         }
 
-        function posterDashboardChartHTML(days, apps, updates){
-          const W = 320, H = 150, padL = 26, padR = 6, padT = 10, padB = 24;
-          const maxV = Math.max(1, ...apps, ...updates);
-          const top = Math.max(2, Math.ceil(maxV / 2) * 2);
-          const cw = W - padL - padR, ch = H - padT - padB;
-          const n = days.length, slot = cw / n, bw = Math.max(2, Math.min(9, slot * 0.34));
-          const y = v => padT + ch - (v / top) * ch;
-          let g = '';
-          [0, top / 2, top].forEach(t => {
-            g += `<line x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}" stroke="#e5e7eb" stroke-width="1"/><text x="${padL - 5}" y="${y(t) + 3}" font-size="9" fill="#9ca3af" text-anchor="end">${Math.round(t)}</text>`;
-          });
-          const step = n > 14 ? 5 : (n > 7 ? 2 : 1);
-          days.forEach((d, i) => {
-            const cx = padL + slot * i + slot / 2;
-            if (apps[i]) g += `<rect x="${cx - bw - 0.5}" y="${y(apps[i])}" width="${bw}" height="${Math.max(1, padT + ch - y(apps[i]))}" rx="2" fill="${NAVY}"/>`;
-            if (updates[i]) g += `<rect x="${cx + 0.5}" y="${y(updates[i])}" width="${bw}" height="${Math.max(1, padT + ch - y(updates[i]))}" rx="2" fill="${JOB_TRACKER_TEAL}"/>`;
-            if (i % step === 0 || i === n - 1) g += `<text x="${cx}" y="${H - 8}" font-size="9" fill="#9ca3af" text-anchor="middle">${d.getDate()}</text>`;
-          });
-          return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Applications and status updates per day" style="display:block;">${g}</svg>`;
-        }
 
         let posterListTab = 'open';
         function setPosterListTab(k){ posterListTab = k; const ov = document.getElementById('overlay'); if (ov) ov.innerHTML = posterDashboardHTML(); }
@@ -3525,11 +3434,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         // Which applicant's status-picker is expanded, if any.
         let jobDashboardApplicantMenuOpenId = null;
 
-        function toggleJobDashboardApplicantMenu(applicantId){
-          jobDashboardApplicantMenuOpenId = (jobDashboardApplicantMenuOpenId === applicantId) ? null : applicantId;
-          const ov = document.getElementById('overlay');
-          if (ov) ov.innerHTML = jobDashboardHTML();
-        }
 
         // Re-renders the Overview/applicant screen without jumping back to the top.
         function rerenderJobDashboard(resetTop){
@@ -3872,10 +3776,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           rerenderJobDashboard();
         }
 
-        function closeJobDashboardList(){
-          jobDashboardListFilter = null;
-          rerenderJobDashboard();
-        }
 
         function openJobDashboardApplicant(applicantId){
           jobDashboardApplicantViewId = applicantId;
@@ -3990,27 +3890,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             <button class="op-link" onclick="openApplicantDocument('${job.id}','${a.id}','${key}')">Open</button><button class="op-link" onclick="downloadApplicantDocument('${job.id}','${a.id}','${key}')">Save</button></div>`;
         }
 
-        // Vertical timeline for an application that ended, so the applicant and poster can see
-        // where it was rejected or withdrawn, or that an offer was accepted.
-        function jobTerminalTimelineHTML(a){
-          const status = a.status || 'applied';
-          const tm = JOB_TERMINAL_META[status];
-          if (!tm) return '';
-          const order = JOB_PIPELINE_ORDER.filter(k => k !== 'saved');
-          const stage = status === 'offer_accepted' ? 'offer' : a.statusStage;
-          const stageIdx = order.indexOf(stage);
-          if (stageIdx === -1) return '';
-          const rows = order.map((k, i) => {
-            const state = i < stageIdx ? 'done' : (i === stageIdx ? 'current' : 'upcoming');
-            let dateText = '';
-            if (k === 'applied' && a.appliedAt) dateText = fmtJobDate(a.appliedAt);
-            else if (state === 'current' && a.statusUpdatedAt) dateText = fmtJobDate(a.statusUpdatedAt);
-            const sub = status === 'rejected' ? 'Rejected at this stage' : (status === 'withdrawn' ? 'Withdrawn at this stage' : 'Offer accepted');
-            const color = state === 'current' ? tm.color : JOB_PIPELINE_META[k].color;
-            return jobTrackerStepRowHTML(JOB_PIPELINE_META[k].label, state, dateText, i === 0, i === order.length - 1, color, sub);
-          }).join('');
-          return `<div class="rounded-2xl" style="border:1.5px solid #e5e7eb;padding:6px;">${rows}</div>`;
-        }
 
         // "Manage status": four stages separated by faint lines (no boxes)
         function jobApplicantStatusControlsHTML(job, a){
@@ -4079,29 +3958,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             </div>`;
         }
 
-        // The applicant's progress as they see it in their own tracker, so the poster can see
-        // exactly what the status they set looks like on the other end
-        function jobApplicantProgressHTML(a){
-          const status = a.status || 'applied';
-          const terminalMeta = JOB_TERMINAL_META[status];
-          if (terminalMeta) {
-            const c = terminalMeta.color;
-            return `<div class="rounded-2xl p-4 mb-3" style="background:${c}14;border:1.5px solid ${c}40;">
-              <div class="text-sm font-bold" style="color:${c};">${escapeHtml(terminalMeta.label)}</div>
-              <div class="text-xs text-gray-500 mt-0.5">${escapeHtml(terminalMeta.message)}</div>
-            </div>${jobTerminalTimelineHTML(a)}`;
-          }
-          const order = JOB_PIPELINE_ORDER.filter(k => k !== 'saved');
-          const idx = Math.max(0, order.indexOf(status));
-          const rows = order.map((k, i) => {
-            const state = i < idx ? 'done' : (i === idx ? 'current' : 'upcoming');
-            let dateText = '';
-            if (k === 'applied' && a.appliedAt) dateText = fmtJobDate(a.appliedAt);
-            else if (state === 'current' && a.statusUpdatedAt) dateText = fmtJobDate(a.statusUpdatedAt);
-            return jobTrackerStepRowHTML(JOB_PIPELINE_META[k].label, state, dateText, i === 0, i === order.length - 1, JOB_PIPELINE_META[k].color, JOB_TRACKER_SUBTEXT[k]);
-          }).join('');
-          return `<div class="rounded-2xl" style="border:1.5px solid #e5e7eb;padding:6px;">${rows}</div>`;
-        }
 
         // Splits what the applicant typed into question / answer blocks (new forms save them as
         // "Question\nAnswer" blocks, older ones are one free note)
@@ -4433,10 +4289,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
         }
 
         // ---- Listing page helpers ----
-        function oppMoneyIcon(cls){
-          return `<svg class="${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.2v.01M18 14.8v.01"/></svg>`;
-        }
-        function oppIcon(name, cls){ return (name === 'coin' || name === 'money') ? oppMoneyIcon(cls) : Icon(name, cls); }
         // "ABOUT THE ROLE" style lines become section headings; everything else is paragraph text
         function oppDescSections(text){
           const lines = String(text || '').replace(/\r/g, '').split('\n');
@@ -4462,35 +4314,6 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
           if (days <= 0) return 'Closes today';
           if (days === 1) return 'Closes tomorrow';
           return days + ' days left';
-        }
-        // The key facts shown as cards at the top of a listing
-        function oppFactCards(job){
-          const isCourse = job.type === 'Course';
-          const det = Array.isArray(job.details) ? job.details.filter(x => x && x.key && x.value) : [];
-          const byKey = {}; det.forEach(x => { byKey[x.key] = x; });
-          const cards = [];
-          const dl = (job.deadline || '').replace(/^Deadline\s+/i, '');
-          if (dl) cards.push({ icon: 'calendar', label: isCourse ? 'Start' : 'Deadline', value: dl, sub: isCourse ? '' : oppDaysLeftLabel(job) });
-          const whereDet = byKey.where || byKey.studyWhere;
-          cards.push({ icon: 'pin', label: 'Location', value: job.mode || 'On-site', sub: (whereDet && whereDet.value && whereDet.value !== job.mode) ? (job.mode === 'Online' ? 'Based in ' : '') + whereDet.value : '' });
-          const payBits = [byKey.payType && byKey.payType.value, byKey.stipend && byKey.stipend.value, byKey.pay && byKey.pay.value].filter(Boolean);
-          const used = { where: 1, studyWhere: 1, payType: 1, stipend: 1, pay: 1, length: 1, employment: 1, hours: 1 };
-          det.forEach(x => { if (!used[x.key]) cards.push({ icon: x.icon || 'check', label: x.label, value: x.value, sub: '' }); });
-          if (payBits.length) cards.push({ icon: 'money', label: 'Pay', value: payBits[0], sub: payBits.slice(1).join(', ') });
-          if (isCourse) cards.push({ icon: 'money', label: 'Price', value: job.priceType === 'paid' ? (job.price || 'Paid') : 'Free', sub: '' });
-          return cards;
-        }
-        function oppFactCardHTML(c){
-          return `<div class="opp-fact-card opp-fcard" style="padding:14px;min-width:0;">
-            <div style="display:flex;align-items:center;gap:8px;color:#64748b;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;"><span style="color:#2563eb;display:inline-flex;">${oppIcon(c.icon, 'w-4 h-4')}</span><span style="min-width:0;">${escapeHtml(c.label)}</span></div>
-            <div class="opp-fact-v" style="margin-top:8px;font-size:15px;font-weight:700;color:#0f172a;line-height:1.25;overflow-wrap:anywhere;">${escapeHtml(c.value)}</div>
-            ${c.sub ? `<div style="margin-top:2px;font-size:12px;color:#94a3b8;">${escapeHtml(c.sub)}</div>` : ''}</div>`;
-        }
-        function oppChipHTML(icon, text){
-          return `<span class="jb-pill" style="display:inline-flex;align-items:center;gap:6px;background:rgba(10,37,64,0.08);color:#0A2540;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;"><span style="display:inline-flex;">${oppIcon(icon, 'w-4 h-4')}</span>${escapeHtml(text)}</span>`;
-        }
-        function oppSectionHTML(h, inner){
-          return `<div style="margin-bottom:18px;">${h ? `<div style="font-size:11.5px;font-weight:800;letter-spacing:.06em;color:#2563eb;text-transform:uppercase;margin-bottom:6px;">${escapeHtml(h)}</div>` : ''}${inner}</div>`;
         }
         function jobDetailBodyHTML(job){
           const isCourse = job.type === 'Course';
@@ -4978,14 +4801,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         ];
         const careerStartOptionalSteps = ['interests', 'keyword', 'experience', 'education', 'workStyle'];
         // ---- Career-start intake quiz (the floating pill's form) ----
-        function careerStartStepIsEmpty(stepId, d){
-          if (stepId === 'interests') return !d.interests.length;
-          if (stepId === 'keyword') return !d.jobTitle.trim();
-          if (stepId === 'experience') return !d.experienceLevel;
-          if (stepId === 'education') return !d.education;
-          if (stepId === 'workStyle') return !d.workStyle;
-          return false;
-        }
         let careerStartStepIndex = 0;
         let careerStartDraft = { interests: [], jobTitle: '', experienceLevel: '', education: '', workStyle: '', age: '', gender: '', fullName: '', email: '', phone: '', city: '', country: '', contactMethod: 'email', resumeFileName: '', resumeFile: null, resumeText: '', resumeDataUrl: '' };
         let careerStartErrors = { interests: '', jobTitle: '', experienceLevel: '', education: '', workStyle: '', age: '', gender: '', fullName: '', email: '', phone: '', resume: '' };
@@ -5067,26 +4882,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           careerStartResumeUploadTimers.forEach(t => clearTimeout(t));
           careerStartResumeUploadTimers = [];
         }
-        function startCareerStartResumeUploadAnimation(){
-          clearCareerStartResumeUploadTimers();
-          careerStartResumeUploading = true;
-          careerStartResumeUploadStart = Date.now();
-          careerStartResumeUploadPhaseIndex = 0;
-          rerenderCareerStart();
-          const stepMs = 1000; 
-          careerStartResumeUploadPhases.forEach((_, i) => {
-            if (i === 0) return; 
-            careerStartResumeUploadTimers.push(setTimeout(() => {
-              careerStartResumeUploadPhaseIndex = i;
-              rerenderCareerStart();
-            }, i * stepMs));
-          });
-          careerStartResumeUploadTimers.push(setTimeout(() => {
-            careerStartResumeUploading = false;
-            careerStartResumeUploadTimers = [];
-            rerenderCareerStart();
-          }, careerStartResumeUploadPhases.length * stepMs));
-        }
         function resetCareerStartDraft(){
           careerStartStepIndex = 0;
           careerStartSkipIntro = false;
@@ -5102,15 +4897,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         // Unsubscribed users start at the intro pages, then the form questions (pre-filled
         // from their profile if they have one), then the plan page.
         let careerStartIntroThenPlan = false;
-        function openCareerStartIntro(){
-          const hasProfile = !!(careerStartProfile && careerStartProfile.email);
-          if (hasProfile) openCareerStartPlan(); else resetCareerStartDraft();
-          careerStartIntroThenPlan = false;
-          careerStartSkipIntro = false;
-          careerStartStepIndex = 0;
-          if (currentOverlayKind === 'careerStart') rerenderCareerStart();
-          else openOverlay('careerStart');
-        }
         // Jumps straight to the plan page (profile already saved, no active subscription).
         function openCareerStartPlan(fromMatches){
           resetCareerStartDraft();
@@ -5138,42 +4924,9 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (currentOverlayKind === 'careerStart') rerenderCareerStart();
           else openOverlay('careerStart');
         }
-        function startCareerStartQuiz(returnKind){
-          resetCareerStartDraft();
-          const p = careerStartProfile;
-          if (p) {
-            careerStartDraft.interests = [...(p.interests || [])];
-            careerStartDraft.jobTitle = p.jobTitle || '';
-            careerStartDraft.experienceLevel = p.experienceLevel || '';
-            careerStartDraft.education = p.education || '';
-            careerStartDraft.workStyle = p.workStyle || '';
-            careerStartDraft.age = p.age || '';
-            careerStartDraft.gender = p.gender || '';
-            careerStartDraft.fullName = p.fullName || '';
-            careerStartDraft.email = p.email || '';
-            careerStartDraft.phone = p.phone || '';
-            careerStartDraft.contactMethod = p.contactMethod || 'email';
-            careerStartDraft.resumeFileName = p.resumeFileName || '';
-            careerStartDraft.resumeText = p.resumeText || '';
-            careerStartDraft.resumeDataUrl = p.resumeDataUrl || '';
-            careerStartSkipIntro = true;
-            careerStartStepIndex = careerStartStepIds.indexOf('interests');
-          }
-          if (returnKind) openOverlayFrom(returnKind, 'careerStart');
-          else openOverlay('careerStart');
-        }
         function rerenderCareerStart(){
           const ov = document.getElementById('overlay');
           if (ov) ov.innerHTML = careerStartFormHTML();
-        }
-        // Mirrors posterAppBack() in "Apply to post": the back arrow and hardware back go one question
-        // at a time and only exit from the first one.
-        // Header arrow on the intro + question pages: leaves the whole "Match with CV/Resume" flow
-        // from any page. (The floating "Back" pill is what steps back one page: careerStartBack.)
-        function careerStartExit(fromPopState){
-          careerPlanBusy = false;
-          if (overlayReturnTo) { overlayGoBack(); return; }
-          closeOverlay(fromPopState);
         }
         function updateCareerStartField(field, value){ careerStartDraft[field] = value; careerStartSyncNext(); }
         // "Next" only shows once the step has an answer (selected / started typing)
@@ -5196,107 +4949,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           const wrap = document.getElementById('career-start-next-wrap');
           if (wrap) { const ready = careerStartStepReady(); wrap.style.visibility = ready ? '' : 'hidden'; wrap.style.pointerEvents = ready ? '' : 'none'; }
         }
-        function toggleCareerStartInterest(id){
-          const idx = careerStartDraft.interests.indexOf(id);
-          if (idx === -1) careerStartDraft.interests.push(id); else careerStartDraft.interests.splice(idx, 1);
-          rerenderCareerStart();
-        }
-        function setCareerStartExperience(id){ careerStartDraft.experienceLevel = id; rerenderCareerStart(); }
-        function setCareerStartEducation(id){ careerStartDraft.education = id; rerenderCareerStart(); }
-        function setCareerStartGender(id){ careerStartDraft.gender = id; rerenderCareerStart(); }
-        function setCareerStartWorkStyle(id){ careerStartDraft.workStyle = id; rerenderCareerStart(); }
-        function handleCareerStartResumeSelect(event){
-          const file = event.target.files && event.target.files[0];
-          if (!file) { event.target.value = ''; return; }
-          if (!validateOrRejectFile(event.target, file, 'resume')) return;
-          event.target.value = '';
-          careerStartDraft.resumeFileName = file.name;
-          careerStartDraft.resumeFile = file;
-          careerStartDraft.resumeText = '';
-          careerStartDraft.resumeDataUrl = '';
-          startCareerStartResumeUploadAnimation();
-          extractCareerStartResumeText(file).then(text => { careerStartDraft.resumeText = text; });
-          fileToDataUrl(file).then(url => { careerStartDraft.resumeDataUrl = url; }).catch(() => {});
-          if (typeof uploadResumeFileToStorage === 'function') {
-            uploadResumeFileToStorage(file).then(url => {
-              if (!url) return;
-              if (careerStartDraft.resumeFile === file) {
-                careerStartDraft.resumeDataUrl = url;
-              } else if (careerStartProfile && careerStartProfile.resumeFileName === file.name) {
-                careerStartProfile.resumeDataUrl = url;
-                saveCareerStartProfile();
-              }
-            });
-          }
-        }
-        function clearCareerStartResume(){
-          clearCareerStartResumeUploadTimers();
-          careerStartResumeUploading = false;
-          careerStartDraft.resumeFileName = '';
-          careerStartDraft.resumeFile = null;
-          careerStartDraft.resumeText = '';
-          careerStartDraft.resumeDataUrl = '';
-          rerenderCareerStart();
-        }
-        // Slim in-place progress bar for the CV upload: slow at first, fast at the end.
-        function careerStartResumeBarHTML(){
-          const total = careerStartResumeUploadPhases.length * 1000;
-          const el = Math.max(0, Date.now() - careerStartResumeUploadStart);
-          return `<div style="height:4px;border-radius:99px;background:rgba(30,144,255,.18);overflow:hidden;margin-top:8px;"><div style="height:100%;width:100%;border-radius:99px;background:linear-gradient(#1e90ff,#1e90ff);transform-origin:left;transform:scaleX(0);animation:cvBarFill ${total}ms cubic-bezier(.7,0,.9,.6) forwards;animation-delay:-${el}ms;"></div></div>`;
-        }
-        function careerStartResumePickerHTML(){
-          const fileName = careerStartDraft.resumeFileName;
-          const err = careerStartErrors.resume;
-          if (careerStartResumeUploading) {
-            const phase = careerStartResumeUploadPhases[careerStartResumeUploadPhaseIndex];
-            return `
-              <div class="mb-4">
-                <div class="w-full flex items-center gap-3 px-4 py-3 text-left" style="background:#fff;border:1.5px dashed #b9d4f7;border-radius:22px;">
-                  <div class="w-9 h-9 rounded-full flex-shrink-0" style="position:relative;">
-                    <div style="position:absolute;inset:0;border-radius:9999px;background:conic-gradient(from 90deg, ${NAVY}, ${ROYAL} 45%, rgba(10,37,64,0.12) 45%, rgba(10,37,64,0.12) 100%);-webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));animation:classroom-spin 0.9s linear infinite;"></div>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <div class="text-sm font-medium truncate text-gray-800">${escapeHtml(fileName)}</div>
-                    <div class="text-xs font-medium mt-0.5 cv-upload-phase" style="color:${NAVY};">${phase}</div>
-                  </div>
-                </div>
-                ${careerStartResumeBarHTML()}
-              </div>`;
-          }
-          return `
-            <div class="mb-4">
-              <input type="file" id="career-start-resume-input" accept=".pdf,.doc,.docx" class="hidden" onchange="handleCareerStartResumeSelect(event)">
-              <button onclick="document.getElementById('career-start-resume-input').click()" class="w-full flex items-center gap-3 text-left${err ? ' field-invalid' : ''}" style="background:#fff;border:1.5px dashed ${err ? '#f87171' : '#b9d4f7'};border-radius:22px;padding:22px 16px;min-height:92px;">
-                <div class="flex items-center justify-center flex-shrink-0" style="color:${NAVY};">${Icon('paperclip','w-6 h-6')}</div>
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-medium truncate ${fileName ? 'text-gray-800' : 'text-gray-400'}">${fileName || 'Attach your CV (PDF or Word) *'}</div>
-                </div>
-                ${fileName ? `<span onclick="event.stopPropagation(); clearCareerStartResume()" class="flex-shrink-0 text-gray-400">${IconBold('close','w-4 h-4')}</span>` : ''}
-              </button>
-              ${err ? `<div class="field-error">${escapeHtml(err)}</div>` : ''}
-            </div>`;
-        }
-        function setCareerStartContactMethod(method){
-          careerStartDraft.contactMethod = method;
-          rerenderCareerStart();
-        }
-        function careerContactMethodToggleHTML(value){
-          const options = [
-            { id: 'email', label: 'Email', icon: 'mail' },
-            { id: 'inApp', label: 'In-app notification', icon: 'bell' },
-          ];
-          return `
-            <div class="mb-4">
-              <label class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-1 block">Notify me by</label>
-              <div class="flex gap-2 bg-gray-100 rounded-2xl p-1">
-                ${options.map(o => `
-                  <button onclick="setCareerStartContactMethod('${o.id}')" class="flex-1 flex items-center justify-center gap-1.5 text-sm font-semibold py-2.5 rounded-xl transition-colors" style="${value === o.id ? `background:#fff;color:${NAVY};box-shadow:0 1px 3px rgba(0,0,0,0.12);` : 'background:transparent;color:#9ca3af;'}">
-                    ${Icon(o.icon, 'w-4 h-4')}${o.label}
-                  </button>
-                `).join('')}
-              </div>
-            </div>`;
-        }
         function careerStartFieldHTML(label, field, type, placeholder){
           const err = careerStartErrors[field];
           return `
@@ -5315,88 +4967,8 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (nextField) { nextField.focus(); return; }
           careerStartNext();
         }
-        function careerStartOptionListHTML(options, selectedId, setterName, errorKey, withDesc){
-          const err = careerStartErrors[errorKey];
-          return `
-            <div class="flex flex-col gap-3 mb-1">
-              ${options.map(o => `
-                <button onclick="${setterName}('${o.id}')" class="w-full px-4 py-4 rounded-2xl text-left text-sm font-medium outline-pill ${selectedId === o.id ? 'is-selected' : ''}">
-                  ${o.label}
-                  ${withDesc && o.desc ? `<div class="text-xs font-normal mt-0.5" style="color:var(--pill-text);opacity:${selectedId === o.id ? '0.85' : '0.6'};">${o.desc}</div>` : ''}
-                </button>
-              `).join('')}
-            </div>
-            ${err ? `<div class="field-error">${escapeHtml(err)}</div>` : ''}`;
-        }
         // ---- "Match with CV/Resume": one question per page ----
-        function careerStartStepTitle(stepId){
-          if (stepId === 'interests') return 'What are you looking for?';
-          if (stepId === 'experience') return 'Tell us your background';
-          if (stepId === 'age') return 'A little about you';
-          if (stepId === 'resume') return 'Add your CV';
-          return 'Match with CV/Resume';
-        }
-        function careerStartStepSub(stepId){
-          if (stepId === 'interests') return 'Pick as many as apply, then add a role or keyword.';
-          if (stepId === 'experience') return 'Stittch Bot uses this to rank the best fits first.';
-          if (stepId === 'age') return 'Some opportunities have an age range or are open to one gender only.';
-          if (stepId === 'resume') return "We'll match your experience and skills to the best-fit opportunities.";
-          return '';
-        }
-        // Smaller helper line under the question, same role as posterAppStageHint above.
-        function careerStartStepHint(stepId){
-          if (stepId === 'age') return "We only use this to match you with opportunities you're eligible for.";
-          if (stepId === 'resume') return 'Your resume/CV is required so Stittch Bot can match you to the right opportunities.';
-          return '';
-        }
-        // Single-choice / multi-choice chips, same look as the sign-up and Apply to post chips
-        function careerStartChipsHTML(options, isOn, onclickFn, errorKey){
-          const err = errorKey ? careerStartErrors[errorKey] : '';
-          return `<div class="auth-intent-row">${options.map(o => `
-            <button type="button" aria-pressed="${isOn(o.id)}" onclick="${onclickFn}('${o.id}')" class="auth-intent-chip ${isOn(o.id) ? 'on' : ''}"><span>${o.label}</span></button>`).join('')}</div>
-            ${err ? `<div class="field-error">${escapeHtml(err)}</div>` : ''}`;
-        }
-        // Experience levels have a short description each: plain rows, selected = blue with a tick
-        function careerStartExperienceRowsHTML(){
-          const err = careerStartErrors.experienceLevel; const sel = careerStartDraft.experienceLevel;
-          return `<div>${careerExperienceLevels.map((o, i) => `
-            <button type="button" onclick="setCareerStartExperience('${o.id}')" class="w-full flex items-center gap-3 text-left" style="padding:12px 2px;${i ? 'border-top:1px solid rgba(15,23,42,.07);' : ''}">
-              <span class="flex-1 min-w-0"><span class="block" style="font-size:14px;font-weight:700;color:${sel === o.id ? '#1e90ff' : '#0f172a'};">${o.label}</span>${o.desc ? `<span class="block" style="font-size:12px;color:#64748b;margin-top:1px;">${o.desc}</span>` : ''}</span>
-              ${sel === o.id ? `<svg viewBox="0 0 24 24" style="width:20px;height:20px;flex-shrink:0;color:#1e90ff;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;"><path d="M5 12l5 5 9-10"/></svg>` : ''}
-            </button>`).join('')}</div>
-            ${err ? `<div class="field-error">${escapeHtml(err)}</div>` : ''}`;
-        }
-        function careerStartPartBodyHTML(stepId){
-          const d = careerStartDraft;
-          if (stepId === 'interests') {
-            return careerStartChipsHTML(careerInterestOptions, id => d.interests.includes(id), 'toggleCareerStartInterest', 'interests');
-          }
-          if (stepId === 'keyword') {
-            return careerStartFieldHTML('Role, subject or keyword', 'jobTitle', 'text', 'e.g. Project Manager, Nursing, Climate advocacy');
-          }
-          if (stepId === 'experience') return careerStartExperienceRowsHTML();
-          if (stepId === 'education') return careerStartChipsHTML(careerEducationLevels, id => d.education === id, 'setCareerStartEducation', 'education');
-          if (stepId === 'workStyle') return careerStartChipsHTML(careerWorkStyles, id => d.workStyle === id, 'setCareerStartWorkStyle', 'workStyle');
-          if (stepId === 'age') return careerStartFieldHTML('Age', 'age', 'number', 'e.g. 21');
-          if (stepId === 'gender') return careerStartChipsHTML(careerGenders, id => d.gender === id, 'setCareerStartGender', 'gender');
-          if (stepId === 'resume') {
-            return careerStartResumePickerHTML() +
-              careerStartFieldHTML('Phone number (with country code)', 'phone', 'tel', 'e.g. +233 24 123 4567') +
-              careerStartFieldHTML('City', 'city', 'text', 'e.g. Accra') +
-              careerStartFieldHTML('Country', 'country', 'text', 'e.g. Ghana');
-          }
-          return '';
-        }
         const CAREER_PART_LABELS = { interests: 'Type', experience: 'Experience level', education: 'Education', workStyle: 'How you like to work', gender: 'Gender' };
-        function careerStartStepBodyHTML(){
-          const pageId = careerStartStepIds[careerStartStepIndex];
-          const parts = careerStartParts(pageId);
-          return parts.map(part => {
-            const lab = parts.length > 1 ? CAREER_PART_LABELS[part] : '';
-            const hint = parts.length > 1 || part === 'age' ? careerStartStepHint(part) : '';
-            return `<div class="pa-field">${lab ? `<div class="pa-lab">${lab}</div>` : ''}${careerStartPartBodyHTML(part)}${hint ? `<div class="pa-hint">${hint}</div>` : ''}</div>`;
-          }).join('');
-        }
 
         // ---- Phone numbers: must carry a country code and look like a real number ----
         const CALLING_CODES = new Set(('1 7 20 27 30 31 32 33 34 36 39 40 41 43 44 45 46 47 48 49 51 52 53 54 55 56 57 58 60 61 62 63 64 65 66 81 82 84 86 90 91 92 93 94 95 98 ' +
@@ -5465,11 +5037,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (stepId.is('resume')) { submitCareerStartForm(); return; }
 
           careerStartStepIndex = Math.min(careerStartStepIndex + 1, careerStartStepIds.length - 1);
-          rerenderCareerStart();
-        }
-        function careerStartStep(delta){
-          careerStartStepIndex = Math.max(0, Math.min(careerStartStepIndex + delta, careerStartStepIds.length - 1));
-          careerStartErrors = { interests: '', jobTitle: '', experienceLevel: '', education: '', workStyle: '', age: '', gender: '', fullName: '', email: '', phone: '', resume: '' };
           rerenderCareerStart();
         }
         async function submitCareerStartForm(){
@@ -5616,257 +5183,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         function careerPlanDateLabel(ms){
           try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; }
         }
-        function setCareerPlan(id){
-          if (!CAREER_PLANS[id]) return;
-          if (careerPlanBusy) return;
-          careerPlanPillAnim = false;
-          careerPlanChoice = id;
-          rerenderCareerStart();
-          // the pay pill floats up once a plan is picked; tapping it opens the confirm sheet
-        }
-        function careerIntroBulletsHTML(items){
-          return `<div class="flex flex-col gap-3" style="margin-top:22px;">${items.map(t => `
-            <div class="flex items-start gap-3">
-              <span class="flex-shrink-0 flex items-center justify-center" style="width:24px;height:24px;border-radius:9999px;background:rgba(10,37,64,0.08);color:${NAVY};">${IconBold('check','w-3.5 h-3.5')}</span>
-              <div class="text-sm text-gray-700" style="padding-top:2px;">${t}</div>
-            </div>`).join('')}</div>`;
-        }
-        // Hero art for the two intro pages. Everything is drawn from the app's own icon set and
-        // brand blues (no emojis, no image files), and animates once when the page opens.
-        function careerIntroStylesHTML(){
-          return `<style>
-            @keyframes ciScan{0%{top:14%;opacity:0}12%{opacity:1}88%{opacity:1}100%{top:84%;opacity:0}}
-            @keyframes ciRise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
-            @keyframes ciRing{from{stroke-dashoffset:100}to{stroke-dashoffset:var(--ci-off,0)}}
-            @keyframes ciFill{to{width:var(--ci-fill)}}
-            @keyframes ciPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
-            @keyframes ciPulse{0%{box-shadow:none}100%{box-shadow:none}}
-            .ci-hero{position:relative;height:236px;border-radius:28px;overflow:hidden;background:linear-gradient(rgba(30,144,255,.12),rgba(30,144,255,.12));box-shadow:inset 0 0 0 1px rgba(65,105,225,.14);}
-            .ci-card{position:absolute;background:var(--pill-fill,#fff);color:var(--pill-text,#1f2937);border-radius:18px;box-shadow:0 8px 22px rgba(30,80,200,.16);animation:ciRise .5s ease-out both;}
-            .ci-line{height:6px;border-radius:9999px;background:rgba(128,128,128,.28);}
-            .ci-chip{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:7px 12px 7px 8px;border-radius:9999px;background:var(--pill-fill,#fff);color:var(--pill-text,#1f2937);font-size:12.5px;font-weight:600;box-shadow:0 2px 10px rgba(30,80,200,.14);}
-            .ci-tick{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:9999px;background:${NAVY};color:#fff;}
-            .ci-bluehero{position:relative;overflow:visible;padding:18px 14px 28px;background:transparent;}
-            .ci-bluehero svg{position:relative;z-index:1;}
-            .ci-panel{position:relative;z-index:2;flex:1 1 auto;margin-top:42px;border-radius:32px 32px 0 0;background:#ffffff;padding:30px 26px 190px;text-align:center;box-shadow:0 -6px 24px rgba(30,80,200,.10);}
-            body.dark-mode .ci-panel{background:var(--c-onyx,#1e1e1e);box-shadow:none;}
-            .ci-title{font-family:'Montserrat',system-ui,sans-serif;font-size:1.65rem;line-height:1.2;font-weight:700;color:#0f1f3d;margin-bottom:12px;}
-            body.dark-mode .ci-title{color:#ffffff;}
-            .ci-title .ci-hl{font-family:'Montserrat',system-ui,sans-serif;font-weight:700;color:#1e90ff;}
-            .ci-sub{font-size:.95rem;line-height:1.55;color:#6b7280;max-width:340px;margin:0 auto;}
-            @keyframes ciaPop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.14);opacity:1}100%{transform:scale(1);opacity:1}}
-            @keyframes ciaDraw{to{stroke-dashoffset:0}}
-            @keyframes ciaGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-            @keyframes ciaFade{from{opacity:0}to{opacity:1}}
-            @keyframes ciaPing{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
-            @keyframes ciaLabel{to{fill:#0f1f3d}}
-            .cia-o{transform-box:fill-box;transform-origin:center;opacity:0;}
-            .cia-bar{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);}
-            .cia-check{stroke-dasharray:100;stroke-dashoffset:100;}
-            @media (prefers-reduced-motion:reduce){.ci-hero *,.ci-bluehero *{animation-duration:.01s !important;animation-delay:0s !important;}}
-          </style>`;
-        }
-        function careerIntroTickHTML(){ return `<span class="ci-tick">${IconBold('check','w-3 h-3')}</span>`; }
-        function careerIntroChipsHTML(items){
-          return `<div class="flex flex-col items-start" style="gap:9px;margin-top:20px;">${items.map(t => `<span class="ci-chip">${careerIntroTickHTML()}${t}</span>`).join('')}</div>`;
-        }
-        function careerIntroMatchCardHTML(pct, title, meta, top, right, width, delay, color){
-          return `
-            <div class="ci-card flex items-center" style="top:${top}px;right:${right}px;width:${width}px;padding:9px 12px;gap:10px;animation-delay:${delay}s;">
-              <div class="relative flex-shrink-0 flex items-center justify-center" style="width:40px;height:40px;">
-                <svg viewBox="0 0 40 40" width="40" height="40" style="position:absolute;inset:0;transform:rotate(-90deg);" aria-hidden="true">
-                  <circle cx="20" cy="20" r="16" fill="none" stroke="rgba(128,128,128,.25)" stroke-width="4"/>
-                  <circle cx="20" cy="20" r="16" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" pathLength="100" style="stroke-dasharray:100;stroke-dashoffset:${100 - pct};--ci-off:${100 - pct};animation:ciRing 1.1s ease-out ${delay + 0.2}s both;"/>
-                </svg>
-                <span style="font-size:11px;font-weight:800;color:${color};">${pct}%</span>
-              </div>
-              <div class="min-w-0">
-                <div class="font-bold truncate" style="font-size:12px;">${title}</div>
-                <div class="truncate" style="font-size:11px;opacity:.6;">${meta}</div>
-              </div>
-            </div>`;
-        }
-        function careerIntroHeroMatchHTML(){
-          const card = (y, pct, title, meta, delay) => `
-            <g>
-              <rect x="655" y="${y}" width="657" height="181" rx="90.5" fill="#ffffff" filter="url(#ciSh)"/>
-              <circle cx="760" cy="${y + 90}" r="57" fill="none" stroke="#cfe3fb" stroke-width="15"/>
-              <circle cx="760" cy="${y + 90}" r="57" fill="none" stroke="#1a7cff" stroke-width="15" stroke-linecap="round" pathLength="100" transform="rotate(-90 760 ${y + 90})" style="stroke-dasharray:100;stroke-dashoffset:${100 - pct};--ci-off:${100 - pct};animation:ciRing 1.1s ease-out ${delay}s both;"/>
-              <text x="760" y="${y + 106}" text-anchor="middle" font-size="41" font-weight="800" fill="#1a7cff">${pct}%</text>
-              <text x="870" y="${y + 75}" font-size="42" font-weight="800" fill="#0f1f3d">${title}</text>
-              <text x="870" y="${y + 133}" font-size="35" fill="#6b7a99">${meta}</text>
-            </g>`;
-          return `
-            <svg viewBox="212 200 1120 640" width="100%" style="display:block;" role="img" aria-label="CV scanned and matched to opportunities">
-              <defs>
-                <linearGradient id="ciPanel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3eefd"/><stop offset="1" stop-color="#bfd8fb"/></linearGradient>
-                <filter id="ciSh" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#2f6fd6" flood-opacity=".16"/></filter>
-              </defs>
-              <g transform="rotate(-8 430 460)">
-                <rect x="232" y="250" width="372" height="430" rx="44" fill="#ffffff" filter="url(#ciSh)"/>
-                <circle cx="334" cy="330" r="54" fill="#cfe3fb"/>
-                <circle cx="334" cy="313" r="19" fill="#1a7cff"/>
-                <path d="M303 355c4-18 18-26 31-26s27 8 31 26c-9 7-20 10-31 10s-22-3-31-10z" fill="#1a7cff"/>
-                <rect x="292" y="390" width="224" height="22" rx="11" fill="#c9d1de"/>
-                <rect x="296" y="425" width="268" height="22" rx="11" fill="#c9d1de"/>
-                <rect x="302" y="462" width="172" height="22" rx="11" fill="#c9d1de"/>
-                <rect x="310" y="511" width="266" height="26" rx="13" fill="#cfe3fb"/>
-                <rect x="310" y="511" width="238" height="26" rx="13" fill="#2f86ff">
-                  <animate attributeName="width" values="60;238" dur="1.4s" fill="freeze"/>
-                </rect>
-                <rect x="318" y="565" width="182" height="22" rx="11" fill="#c9d1de"/>
-                <rect x="322" y="603" width="136" height="22" rx="11" fill="#c9d1de"/>
-              </g>
-              <g filter="url(#ciSh)">
-                <rect x="230" y="712" width="380" height="112" rx="56" fill="#ffffff"/>
-              </g>
-              <circle cx="295" cy="768" r="32" fill="#1a7cff"/>
-              <path d="M280 768l11 11 20-22" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-              <text x="354" y="781" font-size="40" font-weight="800" fill="#0f1f3d">CV scanned</text>
-              ${card(222, 92, 'UI Designer', 'Accra, Full-time', 0.3)}
-              ${card(432, 86, 'UX Researcher', 'Remote', 0.5)}
-              ${card(642, 74, 'Brand Intern', 'Kumasi', 0.7)}
-            </svg>`;
-        }
-        function careerIntroHeroApplyHTML(){
-          const steps = [[393, 'Matched', true], [684, 'Applied', true], [973, 'Review', false], [1270, 'Interview', false]];
-          return `
-            <svg viewBox="196 132 1278 688" width="100%" style="display:block;" role="img" aria-label="Product Designer application progress">
-              <defs>
-                <filter id="ciSh2" x="-10%" y="-20%" width="120%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#2f6fd6" flood-opacity=".16"/></filter>
-              </defs>
-              <rect x="213" y="148" width="1242" height="652" rx="110" fill="#eaf2fe" filter="url(#ciSh2)"/>
-              <rect x="270" y="222" width="1123" height="235" rx="90" fill="#ffffff" filter="url(#ciSh2)"/>
-              <rect x="318" y="263" width="157" height="153" rx="42" fill="#dbe9fd"/>
-              <path d="M372 322v-8a8 8 0 0 1 8-8h34a8 8 0 0 1 8 8v8" fill="none" stroke="#1a7cff" stroke-width="9"/>
-              <rect x="350" y="322" width="94" height="62" rx="12" fill="#1a7cff"/>
-              <rect x="350" y="344" width="94" height="5" fill="#dbe9fd" opacity=".55"/>
-              <rect x="388" y="338" width="18" height="20" rx="5" fill="#ffffff"/>
-              <text x="513" y="325" font-size="52" font-weight="800" fill="#0f1f3d">Product Designer</text>
-              <text x="513" y="396" font-size="46" fill="#6b7a99">92% match</text>
-              <g class="cia-o" style="animation:ciaPop .45s ease-out 2.0s both;">
-                <rect x="1050" y="288" width="301" height="105" rx="52.5" fill="#d9f3e1"/>
-                <circle cx="1108" cy="340" r="22" fill="#16a34a"/>
-                <path d="M1098 340l7 7 13-14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-                <text x="1153" y="357" font-size="46" font-weight="800" fill="#16a34a">Applied</text>
-              </g>
-              <!-- connectors: grey (untouched) underneath, progress colour grows over them -->
-              <rect x="445" y="571" width="190" height="9" fill="#c9d1de"/>
-              <rect x="735" y="571" width="190" height="9" fill="#c9d1de"/>
-              <rect x="1025" y="571" width="195" height="9" fill="#c9d1de"/>
-              <rect class="cia-bar" x="445" y="571" width="190" height="9" fill="#1a7cff" style="animation:ciaGrow .5s ease-out 1.05s both;"/>
-              <rect class="cia-bar" x="735" y="571" width="190" height="9" fill="#bcd3f5" style="animation:ciaGrow .5s ease-out 2.45s both;"/>
-              ${steps.map((s, i) => {
-                const delay = [0.45, 1.6, 2.95, 0][i];
-                const lblDelay = [0.6, 1.75, 3.0, 0][i];
-                return `
-                <circle cx="${s[0]}" cy="575" r="54" fill="#ffffff" stroke="#c4c9d4" stroke-width="9"/>
-                ${s[2] ? `
-                <circle class="cia-o" cx="${s[0]}" cy="575" r="57" fill="#1a7cff" style="animation:ciaPop .45s ease-out ${delay}s both;"/>
-                <path class="cia-check" pathLength="100" d="M${s[0] - 25} 575l17 17 33-35" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" style="animation:ciaDraw .35s ease-out ${delay + 0.2}s both;"/>` : ''}
-                ${i === 2 ? `
-                <circle class="cia-o" cx="${s[0]}" cy="575" r="54" fill="none" stroke="#1a7cff" stroke-width="9" style="animation:ciaFade .4s ease-out ${delay}s both;"/>
-                <circle class="cia-o" cx="${s[0]}" cy="575" r="54" fill="none" stroke="#1a7cff" stroke-width="6" style="animation:ciaPing 1.3s ease-out ${delay + 0.1}s 2 forwards;"/>` : ''}
-                <text x="${s[0]}" y="692" text-anchor="middle" font-size="40" font-weight="800" fill="#7b8497" ${i < 3 ? `style="animation:ciaLabel .3s ease-out ${lblDelay}s forwards;"` : ''}>${s[1]}</text>`;
-              }).join('')}
-            </svg>`;
-        }
-        function careerStartIntroSkip(){
-          careerStartStepIndex = careerStartStepIds.indexOf('interests');
-          careerStartErrors = { interests: '', jobTitle: '', experienceLevel: '', education: '', workStyle: '', age: '', gender: '', fullName: '', email: '', phone: '', resume: '' };
-          rerenderCareerStart();
-        }
-        function careerStartIntroHTML(stepId){
-          const isFirst = stepId === 'intro1';
-          const title = isFirst ? 'Stittch Bot finds your matches' : 'Stittch Bot can apply for you';
-          const sub = isFirst
-            ? "Share your CV and what you're looking for. Stittch Bot reads them and matches you to the opportunities that fit you best."
-            : "Once you're matched, Stittch Bot can send your applications for you. It only works on opportunities inside the Stittch ecosystem and will not wander off to other websites.";
-          const dots = ['intro1','intro2'].map(id => `<span class="ci2-dot${id === stepId ? ' on' : ''}"></span>`).join('');
-          return `
-            <style>
-              .ci2-wrap{position:absolute;inset:0;display:flex;flex-direction:column;background:#e9ebef;overflow:hidden;}
-              .ci2-top{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 20px) 20px 0;color:#0f1f3d;}
-              body.dark-mode .ci2-top{color:#fff;}
-              .ci2-top button{background:transparent;border:0;color:inherit;cursor:pointer;}
-              .ci2-back{width:40px;height:40px;display:flex;align-items:center;justify-content:center;margin-left:-8px;}
-              .ci2-skip{font-size:15px;font-weight:600;padding:8px 4px;opacity:.95;}
-              .ci2-panel{margin:auto 14px calc(env(safe-area-inset-bottom,0px) + 14px);border-radius:34px;background:#ffffff;padding:34px 26px 26px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.08);max-width:520px;align-self:center;width:calc(100% - 28px);position:relative;z-index:1;}
-              body.dark-mode .ci2-wrap{background:#2b2d31;}
-              body.dark-mode .ci2-btn{background:var(--c-tapshoe,#3a3d44);box-shadow:none;border:1px solid rgba(255,255,255,.08);}
-              body.dark-mode .ci2-dot.on{background:#ffffff !important;}
-              body.dark-mode .ci2-panel{background:var(--c-onyx,#1e1e1e);}
-              .ci2-title{font-family:'Montserrat',system-ui,sans-serif;font-size:clamp(14px,4.7vw,20px);line-height:1.25;font-weight:800;letter-spacing:0;white-space:nowrap;color:#0f1f3d;margin:0 0 12px;}
-              body.dark-mode .ci2-title{color:#fff;}
-              .ci2-sub{font-size:.92rem;line-height:1.55;color:#6b7280;max-width:320px;margin:0 auto;}
-              .ci2-dots{display:flex;justify-content:center;gap:8px;margin:24px 0 22px;}
-              .ci2-dot{height:6px;width:6px;border-radius:9999px;background:rgba(128,128,128,0.35);}
-              .ci2-dot.on{width:22px;background:#1e90ff !important;}
-              .ci2-btn{width:100%;height:56px;border:0;border-radius:9999px;background:linear-gradient(#1e90ff,#1e90ff);color:#fff;font-family:'Montserrat',system-ui,sans-serif;font-weight:700;font-size:17px;cursor:pointer;box-shadow:none;}
-            </style>
-            <div class="ci2-wrap">
-              <div class="ci2-top">
-                <button type="button" class="ci2-back" onclick="careerStartBack()" aria-label="Back">${IconBold('back','w-5 h-5')}</button>
-                <button type="button" class="ci2-skip" onclick="careerStartIntroSkip()">Skip</button>
-              </div>
-              <div class="ci2-panel">
-                <h2 class="ci2-title">${title}</h2>
-                <div class="ci2-sub">${sub}</div>
-                <div class="ci2-dots">${dots}</div>
-                <div id="career-start-next-wrap"><button id="career-start-submit-btn" type="button" class="ci2-btn" onclick="careerStartNext()">${isFirst ? 'Continue' : 'Get started'}</button></div>
-              </div>
-            </div>`;
-        }
-        function careerPlanCardHTML(plan){
-          const selected = careerPlanChoice === plan.id;
-          const best = plan.id === 'monthly';
-          return `
-            <button type="button" onclick="setCareerPlan('${plan.id}')" aria-pressed="${selected}" class="w-full text-left flex items-center gap-3" style="padding:16px 2px;border-top:1px solid rgba(15,23,42,.07);">
-              <span class="flex-shrink-0 flex items-center justify-center" style="width:22px;height:22px;border-radius:9999px;${selected ? 'background:#1e90ff;border:2px solid #1e90ff;' : 'border:2px solid #c5cedd;'}">${selected ? '<span style="width:8px;height:8px;border-radius:9999px;background:#fff;"></span>' : ''}</span>
-              <span class="flex-1 min-w-0">
-                <span style="font-size:16px;font-weight:700;color:#0f172a;">${plan.label}</span>
-                <span class="block" style="font-size:11.5px;color:#64748b;margin-top:1px;">Billed every ${plan.unit}${best ? `, <b style="white-space:nowrap;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#1e90ff;font-size:10px;">Best value</b>` : ''}</span>
-              </span>
-              <span class="text-right flex-shrink-0"><span style="font-family:'Gendy','Montserrat',sans-serif;font-size:24px;color:${selected ? '#1e90ff' : '#0f172a'};">GHS ${plan.price}</span><span style="font-size:12px;color:#64748b;"> /${plan.unit}</span></span>
-            </button>`;
-        }
-        function careerStartPlanHTML(){
-          const chosen = CAREER_PLANS[careerPlanChoice];
-          const perks = [
-            ['Matches you to opportunities', 'From your CV and preferences.'],
-            ['Applies for you', 'Inside Stittch, only to posts that fit.'],
-            ['Sends fresh matches', 'As soon as new ones are posted.'],
-          ];
-          return `
-            <div id="career-start-stage-scroll" class="flex-1 overflow-y-auto pa-flow">
-            <div class="pa-sticky">
-            ${overlayHeader('Match with CV/Resume', '20px', 'careerStartBack()', null, {center:true, titleSize:'text-xl', titleClass:'career-flow-title', pb:'0px', deskCrumb: [['Jobs', "closeOverlay()"], ['Match with CV']] })}
-            <div class="px-5" style="padding-top:20px;padding-bottom:12px;"><div class="max-w-2xl mx-auto">
-              <div class="pa-kick">Last step</div>
-              <h2 class="pa-h2">Choose your plan</h2>
-              <div class="pa-sub">Your CV is in. Pick a plan and Stittch Bot starts matching you right away.</div>
-            </div></div>
-            </div>
-            <div class="px-5" style="padding-top:2px;padding-bottom:140px;">
-              <div class="max-w-2xl mx-auto">
-                <div style="margin-top:14px;">
-                  ${careerPlanCardHTML(CAREER_PLANS.daily)}
-                  ${careerPlanCardHTML(CAREER_PLANS.weekly)}
-                  ${careerPlanCardHTML(CAREER_PLANS.monthly)}
-                </div>
-                <div class="aa-h3" style="margin-top:22px;margin-bottom:4px;">What you get</div>
-                ${perks.map(p => `
-                  <div class="flex items-start gap-3" style="padding:7px 0;">
-                    <svg viewBox="0 0 24 24" style="width:20px;height:20px;margin-top:1px;flex-shrink:0;color:${NAVY};fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;"><path d="M5 12l5 5 9-10"/></svg>
-                    <div><div style="font-size:13.5px;font-weight:700;color:#0f172a;">${p[0]}</div><div style="font-size:12px;color:#64748b;">${p[1]}</div></div>
-                  </div>`).join('')}
-                <div class="pa-hint" style="margin-top:10px;">Cancel any time from your Career Profile and keep access until the end of the period you paid for.</div>
-              </div>
-            </div>
-            </div>
-            ${chosen ? `<div class="flow-float"><div class="max-w-2xl mx-auto"><button type="button" class="flow-pill flow-pill-go" style="width:100%;" onclick="openCareerSubscribeSheet()">Continue with ${chosen.label} for GHS ${chosen.price}</button></div></div>` : ''}
-            `;
-        }
         // Slide-up sheet shown when "Subscribe" is tapped: spells out the plan, price, end date and
         // what Stittch Bot does, like the cancel-subscription sheet does, before payment starts.
         function careerPlanEndDate(plan){
@@ -5999,27 +5315,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (!sub || !sub.expiresAt || !careerSubscriptionActive()) return false;
           return (sub.expiresAt - Date.now()) <= careerSubscriptionRemindWindowMs(sub);
         }
-        // The pill pinned to the very bottom of the matches page
-        function careerSubscribePillHTML(){
-          if (!CAREER_MATCH_ENABLED) return '';
-          const sub = careerStartProfile && careerStartProfile.subscription;
-          if (!sub) return '';
-          const active = careerSubscriptionActive();
-          const showSubscribe = !!sub.cancelled || !active;
-          const showRenew = !showSubscribe && careerSubscriptionExpiringSoon();
-          if (!showSubscribe && !showRenew) return '';
-          const label = showSubscribe ? 'Subscribe' : 'Renew subscription';
-          const note = showSubscribe
-            ? (active ? `Cancelled, access until ${careerPlanDateLabel(sub.expiresAt)}` : 'Your Stittch Bot subscription has ended')
-            : `Ends ${careerPlanDateLabel(sub.expiresAt)}`;
-          return `
-            <div id="career-subscribe-pill-wrap" class="flex-shrink-0 w-full px-5" style="padding-top:10px;padding-bottom:max(18px, env(safe-area-inset-bottom));background:linear-gradient(to top, rgba(255,255,255,0.96) 70%, rgba(255,255,255,0));">
-              <div class="max-w-2xl mx-auto">
-                <div class="text-xs text-gray-400 text-center" style="margin-bottom:6px;">${escapeHtml(note)}</div>
-                <button id="career-subscribe-pill" onclick="careerSubscribeAgain()" class="pill-cta font-display w-full inline-flex items-center justify-center text-white font-semibold text-center rounded-full text-sm" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);box-shadow:none;padding:0.85rem 1.1rem;">${label}</button>
-              </div>
-            </div>`;
-        }
         function careerSubscribeAgain(){
           if (!careerStartProfile) return;
           openCareerStartPlan(true);
@@ -6095,28 +5390,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
 
         // ---- Match with CV: top-right menu (Auto apply / Manage subscription / Saved) ----
-        function careerMatchesHeaderHTML(){
-          return `
-            <div class="relative flex-shrink-0 w-full">
-              ${overlayHeader('Match with CV', '20px', 'closeOverlay()', null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Match with CV']] })}
-              <button onclick="openCareerCvMenu()" aria-label="Menu" class="hdr-circ" style="position:absolute;right:20px;top:20px;z-index:41;">${gradIcon(Icon('menuList','w-6 h-6'))}</button>
-            </div>`;
-        }
-        function careerCvMenuInnerHTML(){
-          return `
-            <div style="width:40px;height:4px;border-radius:3px;background:#d1d5db;margin:2px auto 10px;"></div>
-            ${careerMenuRowHTML("closeCareerMenuThen(() => openCareerAutoApply())", 'bot', 'Auto apply')}
-            ${careerMenuRowHTML("closeCareerMenuThen(() => openCareerSubscriptionPage())", 'coin', 'Manage subscription')}
-            ${careerMenuRowHTML("closeCareerMenuThen(() => openCareerSavedPage())", 'bookmarkOutline', 'Saved')}`;
-        }
-        function openCareerCvMenu(){
-          openCareerMenuDropdownDom();
-          const dd = document.getElementById('career-menu-dropdown');
-          if (dd) dd.innerHTML = careerCvMenuInnerHTML();
-        }
-        function openCareerAutoApply(){ careerBotCheckUpdates(); openOverlayFrom('careerMatches', 'careerAutoApply'); }
-        function openCareerSubscriptionPage(){ openOverlayFrom('careerMatches', 'careerSubscription'); }
-        function openCareerSavedPage(){ openOverlayFrom('careerMatches', 'careerSaved'); }
 
         // =====================================================================================
         // Auto apply: dashboard, Documents, Notifications, Preferences, cancel-reason pages
@@ -6394,9 +5667,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           careerViewFile({ kind: 'resume', dock: key });
         }
         window.addEventListener('resize', () => { if (/^career(Start|Matches)$/.test(currentOverlayKind || '')) cvDock(); });
-        function careerDownloadResume(){ careerDownloadFile({ kind: 'resume' }); }
         function careerViewDoc(docId, idx){ careerViewFile({ kind: 'doc', docId, idx }); }
-        function careerDownloadDoc(docId, idx){ careerDownloadFile({ kind: 'doc', docId, idx }); }
 
         // ---- Edit a document: rename, replace the file, or edit the text of a plain-text letter ----
         function closeCareerDocSheet(){ const w = document.getElementById('career-doc-sheet-wrap'); if (w) w.remove(); }
@@ -7262,24 +6533,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (ids.size) list.forEach(j => { if (ids.has(j.id)) j.saved = true; });
           return list;
         }
-        function careerSubscriptionCardHTML(){
-          const sub = careerStartProfile && careerStartProfile.subscription;
-          if (!sub) return '';
-          const plan = CAREER_PLANS[sub.plan] || CAREER_PLANS.monthly;
-          const active = careerSubscriptionActive();
-          const status = !active ? `Ended ${careerPlanDateLabel(sub.expiresAt)}` : (sub.cancelled ? `Cancelled, access until ${careerPlanDateLabel(sub.expiresAt)}` : `${plan.label} plan, paid through ${careerPlanDateLabel(sub.expiresAt)}`);
-          return `
-            <div class="px-1 mb-5">
-              <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style="background:rgba(10,37,64,0.08);color:${NAVY};">${Icon('bot','w-5 h-5')}</div>
-                <div class="flex-1 min-w-0">
-                  <div class="text-sm font-semibold text-gray-800">Match with CV subscription</div>
-                  <div class="text-xs text-gray-400">${escapeHtml(status)}</div>
-                </div>
-                ${active && !sub.cancelled ? `<button onclick="cancelCareerSubscription()" class="text-xs font-semibold flex-shrink-0" style="color:#ef4444;">Cancel</button>` : ''}
-              </div>
-            </div>`;
-        }
 
         function notifyCareerContact(profile, { name, message, jobId, icon } = {}){
           if (!profile) return;
@@ -7321,19 +6574,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           careerStartProfile.resumeDataUrl = '';
           cvKeep(file).then(cvSend);
         }
-        function deleteCareerProfileResume(){
-          if (!careerStartProfile || !careerStartProfile.resumeFileName) return;
-          openAppConfirmModal('Delete this resume?', "This removes it from your Career Profile. A resume is required for Stittch Bot to match and apply for you, so remember to attach a new one.", 'Delete', function(){
-            cvForget();
-            careerStartProfile.resumeFileName = '';
-            careerStartProfile.resumeText = '';
-            careerStartProfile.resumeDataUrl = '';
-            saveCareerStartProfile();
-            if (typeof deleteResumeFileFromStorage === 'function') deleteResumeFileFromStorage();
-            rerenderCareerMatches();
-            refreshCareerMatches();
-          });
-        }
 
         function careerProfileFiltersSummary(p){
           const interestLabels = careerInterestOptions.filter(o => (p.interests || []).includes(o.id)).map(o => o.label);
@@ -7351,25 +6591,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (g !== 'male' && g !== 'female') return true;
           return g === need;
         }
-        function planHasCvRecommendations(){
-          return true;
-        }
-        function planHasCvAI(){
-          return true;
-        }
 
-        async function computeResumeAIFeedback(profile){
-          if (!profile || !profile.resumeText || !profile.resumeText.trim()) return '';
-          const { interestLabels } = careerProfileFiltersSummary(profile);
-          try {
-            const raw = await callCareerAI('feedback', { interestLabels, resumeText: (profile.resumeText || '').slice(0, 8000) });
-            return String(raw || '').trim();
-          } catch (e) {
-            if (e && e.code === 'subscription_required') throw e;
-            console.warn('Resume AI feedback failed:', e);
-            return '';
-          }
-        }
         // ---- What Stittch Bot's AI gets to work with: the CV, every uploaded document (as text) and
         // the person's location and preferences. The ID document is never sent to the AI. ----
         const CAREER_AI_DOC_LABELS = { openLetter: 'Open application letter', transcript: 'Academic transcript', portfolio: 'Portfolio', degree: 'Degree or diploma', writingSample: 'Writing sample', certificate: 'Certificates', reference: 'Reference letter', license: 'Licence or registration', otherDocument: 'Other documents' };
@@ -7504,48 +6726,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           else if (/online|remote/.test(where)) score += 4;
           return Math.max(0, Math.min(100, score));
         }
-        function computeCareerMatchesLocal(profile, jobs){
-          const ctx = careerBotAIContext(profile);
-          let scored = jobs.map(job => ({ job, score: careerScoreJob(profile, job, ctx) })).filter(m => m.score > 0);
 
-          if (!scored.length) {
-            scored = jobs.slice(0, 5).map(job => ({ job, score: 0 }));
-            return { matches: scored.map(m => ({ job: m.job, score: m.score, reason: 'Recently posted on Career Space.' })), priority: null };
-          }
-          const matches = scored
-            .sort((a, b) => b.score - a.score)
-            .slice(0, 12)
-            .map(m => ({ job: m.job, score: m.score, reason: careerLocalMatchReason(profile) }));
-          const priority = matches.length ? { job: matches[0].job, reason: `Your highest-scoring match (${Math.round(matches[0].score)}% fit) -- start here.` } : null;
-          return { matches, priority };
-        }
-        function careerLocalMatchReason(profile){
-          if (profile.resumeText && profile.resumeText.trim()) return 'Matches skills and keywords from your resume.';
-          if (profile.jobTitle && profile.jobTitle.trim()) return `Matches your search for "${escapeHtml(profile.jobTitle.trim())}".`;
-          return 'Matches the filters from your Career Space quiz.';
-        }
-
-        function careerMatchFilterChip(label){
-          return `<span class="career-filter-chip" title="${escapeHtml(label)}">${escapeHtml(label)}</span>`;
-        }
-        function careerMatchReasonHTML(m, isPriority){
-          return `
-            <div class="-mt-2.5 mb-4 px-1">
-              <div class="text-xs font-bold" style="color:${NAVY};">${Math.round(m.score)}% match</div>
-              <div class="text-xs text-gray-500 mt-0.5">${escapeHtml(m.reason || '')}</div>
-            </div>`;
-        }
-        function careerPriorityCalloutHTML(p){
-          if (!p || !p.job) return '';
-          return `
-            <div onclick="${p.job.isCatalogCourse ? `openCourseDetail('${p.job.id}')` : `openJobOrClassroom('${p.job.id}')`}" class="rounded-3xl p-4 mb-5 cursor-pointer" style="background:linear-gradient(135deg, rgba(10,37,64,0.06), rgba(30,144,255,0.10));border:1.5px solid rgba(10,37,64,0.14);">
-              <div class="mb-1.5">
-                <div class="text-xs font-bold uppercase tracking-wide" style="color:${NAVY};">AI recommends prioritizing this</div>
-              </div>
-              <div class="text-sm font-semibold text-gray-800 mb-1">${escapeHtml(p.job.title)}</div>
-              <div class="text-xs text-gray-600">${escapeHtml(p.reason || '')}</div>
-            </div>`;
-        }
         // ---- Stittch Bot: documents vault, applying, updates and progress graph ----
         const CAREER_BOT_DOC_SLOTS = [
           { id: 'openLetter', label: 'Open application letter', hint: 'A general letter Stittch Bot sends as your application / cover letter.' },
@@ -7605,7 +6786,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           else if (accepted.length > room) openAppAlertModal(`Each section holds up to ${CAREER_BOT_MAX_FILES} files. Added ${toStore.length}.`, 'Limit reached');
           if (toStore.length) await careerBotStoreDocs(docId, toStore, '');
         }
-        async function careerBotStoreDoc(docId, file, text){ return careerBotStoreDocs(docId, [file], text); }
         // Never let a stalled step (PDF worker, slow storage) leave an upload hanging on "Saving…"
         function careerWithTimeout(promise, ms, fallback){
           return new Promise(resolve => {
@@ -7690,13 +6870,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           if (list.length) p.botDocs[docId] = list; else delete p.botDocs[docId];
           saveCareerStartProfile(); rerenderCareerMatches(true);
         }
-        async function careerBotOpenDoc(docId, idx){
-          const d = careerBotDocList(docId)[idx || 0]; if (!d) return;
-          let href = d.dataUrl || d.url; if (!href) return;
-          const w = window.open('', '_blank');
-          try { if (d.url && typeof getApplicationDocumentSignedUrl === 'function') { const s = await getApplicationDocumentSignedUrl(d.url); if (s) href = s; } } catch (e) {}
-          if (w) w.location.href = href; else window.location.href = href;
-        }
         function updateCareerBotContact(field, value){
           const p = careerBotEnsure(); if (!p) return;
           if (field === 'phone') return setCareerBotPhone(value);
@@ -7710,30 +6883,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           p.botContact.phone = r.display; p.phone = r.display;
           saveCareerStartProfile();
           rerenderCareerMatches();
-        }
-        async function draftCareerOpenLetter(){
-          const p = careerBotEnsure(); if (!p) return;
-          if (!p.resumeText || !p.resumeText.trim()) { openAppAlertModal('Attach your CV first so Stittch Bot can write the letter from it.'); return; }
-          careerBotDocBusy = 'openLetter'; rerenderCareerMatches();
-          try {
-            const { interestLabels } = careerProfileFiltersSummary(p);
-            const ctx = careerBotAIContext(p);
-            const letter = String(await callCareerAI('letter', {
-              instructions: CAREER_AI_WRITING_RULES + ' This is a general open application letter, not tied to one post.',
-              fullName: p.fullName, interestLabels, jobTitle: p.jobTitle || '', location: ctx.location,
-              tone: careerBotPrefs().tone, candidateNotes: ctx.candidateNotes,
-              documents: ctx.documents.filter(d => d.type !== 'Open application letter'),
-              resumeText: p.resumeText.slice(0, 8000),
-            }) || '').trim();
-            if (!letter) throw new Error('empty');
-            const file = new File([letter], 'Open-application-letter.txt', { type: 'text/plain' });
-            await careerBotStoreDoc('openLetter', file, letter);
-          } catch (e) {
-            careerBotDocBusy = ''; rerenderCareerMatches();
-            openAppAlertModal(e && e.code === 'subscription_required'
-              ? 'Your Stittch Bot subscription has ended. Renew to draft letters with Stittch Bot, or upload your own.'
-              : "We couldn't draft the letter right now. Try again, or upload your own.");
-          }
         }
         // The vault entry that satisfies a post's required document id (or null).
         function careerBotDocFor(docId){
@@ -7855,25 +7004,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           saveCareerStartProfile();
           return '';
         }
-        async function careerBotApplyClick(jobId){
-          if (careerBotBusy) return;
-          careerBotBusy = true; rerenderCareerMatches();
-          const why = await careerBotApplyOne(jobId, 'manual');
-          careerBotBusy = false; rerenderCareerMatches(true);
-          if (why) openAppAlertModal(why, 'Stittch Bot could not apply');
-        }
-        function careerBotApplyAll(){
-          const p = careerBotEnsure(); if (!p || careerBotBusy) return;
-          const ids = (p.matches || []).map(m => m.id).filter(id => { const j = findJob(id); return j && careerBotCanApply(j) && !careerBotMissingFor(j).length; });
-          if (!ids.length) { openAppAlertModal('No matches are ready yet. Add the documents they ask for under Auto apply.'); return; }
-          openAppConfirmModal('Apply to ' + ids.length + ' match' + (ids.length === 1 ? '' : 'es') + '?', 'Stittch Bot will send your CV, open application letter and the documents each post asks for.', 'Apply', async function(){
-            careerBotBusy = true; rerenderCareerMatches();
-            let done = 0, skipped = 0;
-            for (const id of ids) { const why = await careerBotApplyOne(id); if (why) skipped++; else done++; if (why === 'Your Stittch Bot subscription has ended.') { skipped += ids.length - done - skipped; break; } }
-            careerBotBusy = false; rerenderCareerMatches();
-            if (skipped) openAppAlertModal(`Applied to ${done}. ${skipped} couldn't be sent (missing details).`, 'Stittch Bot');
-          });
-        }
         // Compares each application's current status with what the user was last told, and tells
         // them about changes, interview sessions and closing deadlines
         function careerBotCheckUpdates(){
@@ -7937,18 +7067,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           saveCareerStartProfile();
           rerenderCareerMatches(true);
         }
-        function careerBotMatchActionHTML(job){
-          if (!job || job.type === 'Course') return '';
-          const app = jobApplication(job);
-          if (app) {
-            const meta = JOB_STATUS_META[app.status || 'applied'] || JOB_PIPELINE_META.applied;
-            return `<div class="px-1 mb-4 -mt-2 text-xs font-semibold" style="color:${meta.color};">${Icon('check','w-3 h-3')} ${escapeHtml(meta.label)}</div>`;
-          }
-          if (job.applyMethod === 'website' && job.website) return '';
-          const missing = careerBotMissingFor(job);
-          if (missing.length) return `<div class="px-1 mb-4 -mt-2 text-xs text-gray-400">Stittch Bot needs: ${escapeHtml(missing.join(', '))}</div>`;
-          return `<div class="px-1 mb-4 -mt-2"><button ${careerBotBusy ? 'disabled' : ''} onclick="careerBotApplyClick('${job.id}')" class="text-xs font-semibold px-3 py-1.5 rounded-full text-white" style="background:linear-gradient(135deg, ${NAVY} 0%, ${ROYAL} 100%);${careerBotBusy ? 'opacity:.6;' : ''}">Apply with Stittch Bot</button></div>`;
-        }
         function careerBotDocsCardHTML(){
           const p = careerBotEnsure(); if (!p) return '';
           const rows = CAREER_BOT_DOC_SLOTS.map(s => {
@@ -7988,44 +7106,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             <div class="px-1 mb-5">
               <div class="text-xs font-bold uppercase tracking-wide text-gray-400 mb-2">Stittch Bot updates</div>
               ${p.botLog.slice(0, 6).map(l => `<div class="flex items-start gap-2 py-1.5"><span style="color:${NAVY};margin-top:2px;">${Icon('bot','w-3.5 h-3.5')}</span><div class="flex-1 min-w-0"><div class="text-sm text-gray-700">${escapeHtml(l.text)}</div><div class="text-xs text-gray-400">${careerPlanDateLabel(l.ts)}</div></div></div>`).join('')}
-            </div>`;
-        }
-        // "How far you are" graph: setup progress, subscription time used, an applications funnel
-        // and applications per week
-        function careerProgressGraphHTML(){
-          const p = careerBotEnsure(); if (!p) return '';
-          const applied = allJobs().filter(j => isJobApplied(j) && j.type !== 'Course');
-          const stOf = j => (jobApplication(j) || {}).status || 'applied';
-          const matched = (p.matches || []).length;
-          const reviewed = applied.filter(j => ['under_review','shortlisted','interview','offer','offer_accepted'].includes(stOf(j))).length;
-          const short = applied.filter(j => ['shortlisted','interview','offer','offer_accepted'].includes(stOf(j))).length;
-          const offers = applied.filter(j => ['offer','offer_accepted'].includes(stOf(j))).length;
-          const steps = [!!p.resumeFileName, careerBotDocList('openLetter').length > 0, !!(p.botContact.phone || '').trim(), careerSubscriptionActive(), applied.length > 0];
-          const pct = Math.round(steps.filter(Boolean).length / steps.length * 100);
-          const sub = p.subscription;
-          let subPct = 0, subText = '';
-          if (sub && sub.startedAt && sub.expiresAt) {
-            subPct = Math.max(0, Math.min(100, Math.round((Date.now() - sub.startedAt) / (sub.expiresAt - sub.startedAt) * 100)));
-            const left = Math.max(0, Math.ceil((sub.expiresAt - Date.now()) / 86400000));
-            subText = `${left} day${left === 1 ? '' : 's'} left`;
-          }
-          const bar = (label, n, max, color) => `
-            <div style="margin-bottom:10px;">
-              <div class="flex items-center justify-between text-xs" style="margin-bottom:4px;"><span class="text-gray-600">${label}</span><span class="font-bold text-gray-800">${n}</span></div>
-              <div style="height:8px;border-radius:9999px;background:rgba(128,128,128,0.18);overflow:hidden;"><div style="height:100%;width:${max ? Math.round(n / max * 100) : 0}%;min-width:${n ? 6 : 0}px;border-radius:9999px;background:${color};transition:width .4s ease;"></div></div>
-            </div>`;
-          const top = Math.max(1, matched, applied.length);
-          const cnt = (n, l) => `<div style="flex:1;text-align:center;"><div class="font-bold text-lg font-display">${n}</div><div class="text-[10px] uppercase tracking-wide text-gray-400">${l}</div></div>`;
-          return `
-            <div class="bg-white rounded-3xl p-4 mb-4 shadow-sm">
-              <div class="flex items-center justify-between">
-                <div style="font-family:'Montserrat',system-ui,sans-serif;font-weight:600;font-size:15px;color:#1f2937;">Your progress</div>
-                <div class="text-xs font-bold" style="color:#1e90ff;">${pct}% set up</div>
-              </div>
-              <div style="height:6px;border-radius:9px;background:#e5e7eb;overflow:hidden;margin:12px 0 ${sub ? '12px' : '16px'};"><div style="height:100%;width:${pct}%;background:#1e90ff;border-radius:9px;"></div></div>
-              ${sub ? `<div class="flex justify-between text-xs text-gray-500" style="margin:-2px 0 14px;"><span>Plan time used</span><span class="font-bold text-gray-800">${subText}</span></div>` : ''}
-              <div class="flex">${cnt(matched, 'Matched')}${cnt(applied.length, 'Applied')}${cnt(reviewed, 'Review')}${cnt(short, 'Short-list')}${cnt(offers, 'Offers')}</div>
-              ${applied.length ? `<div style="margin-top:14px;">${careerAnalyticsGraphHTML(applied)}</div>` : ''}
             </div>`;
         }
 
@@ -9700,10 +8780,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
             </div>`;
         }
 
-        function toggleAdminReviewedRow(userId){
-          adminExpandedReviewedId = adminExpandedReviewedId === userId ? null : userId;
-          refreshAdminDashboardDom();
-        }
 
         async function setPosterDecision(userId, decision){
           const sb = getSupabaseClient();
@@ -9786,40 +8862,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           } catch (e) { console.warn('Reviewing report threw an error:', e); }
         }
 
-        function adminDashboardTabs(){
-          const approvedCount = adminReviewedApplications.filter(x => x.poster_status === 'approved').length;
-          const declinedCount = adminReviewedApplications.filter(x => x.poster_status === 'denied').length;
-          const frozenCount = adminReviewedApplications.filter(x => x.poster_status === 'frozen').length;
-          const blockedCount = adminReviewedApplications.filter(x => x.poster_status === 'blocked').length;
-          const tabs = [['applications', `Pending${adminPosterApplications.length ? ` (${adminPosterApplications.length})` : ''}`], ['approved', `Approved${adminHistoryLoaded ? ` (${approvedCount})` : ''}`], ['declined', `Declined${adminHistoryLoaded ? ` (${declinedCount})` : ''}`], ['frozen', `Frozen${adminHistoryLoaded ? ` (${frozenCount})` : ''}`], ['blocked', `Blocked${adminHistoryLoaded ? ` (${blockedCount})` : ''}`], ['reports', `Reports${adminOpenReports.length + adminContentReports.length ? ` (${adminOpenReports.length + adminContentReports.length})` : ''}`], ['log', 'Report log'], ['verified', 'Verified users']].concat(typeof creatorAdminTabs === 'function' ? creatorAdminTabs() : []);
-          tabs.unshift(['mydashboard', 'My Dashboard']);
-          tabs.unshift(['overview', 'Overview']);
-          return tabs;
-        }
 
-        // Guesses whether a poster-application attachment URL is an image (shown as an actual
-        // thumbnail) or a document like a PDF (opened in the same in-app doc viewer messaging uses
-        async function careerOpenResume(){
-          const p = (typeof careerStartProfile !== 'undefined') ? careerStartProfile : null;
-          const u = p && p.resumeDataUrl;
-          if (!u) return;
-          const name = (p.resumeFileName || 'resume');
-          if (String(u).indexOf('data:') === 0) {
-            const a = document.createElement('a'); a.href = u; a.download = name; a.target = '_blank';
-            document.body.appendChild(a); a.click(); a.remove(); return;
-          }
-          const w = window.open('', '_blank');
-          let href = u;
-          try {
-            const sb = getSupabaseClient();
-            const m = String(u).match(/\/storage\/v1\/object\/(?:public|authenticated|sign)\/resume-files\/([^?#]+)/);
-            if (sb && m) {
-              const { data, error } = await sb.storage.from('resume-files').createSignedUrl(decodeURIComponent(m[1]), 600);
-              if (!error && data && data.signedUrl) href = data.signedUrl;
-            }
-          } catch (e) {}
-          if (w) w.location.href = href; else window.location.href = href;
-        }
 
         function adminAttachmentKind(url){
           const clean = (url || '').split('?')[0].toLowerCase();
@@ -9896,49 +8939,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${m.bg} ${m.text} flex-shrink-0 jb-pill">${m.label}</span>`;
         }
 
-        function adminApplicationCardHTML(app){
-          const p = app.person || {};
-          const roleLabel = (POSTER_ROLE_OPTIONS.find(([k]) => k === app.poster_role) || [null, app.poster_role || 'Not specified'])[1];
-          const categoryLabel = (POSTER_CATEGORY_OPTIONS.find(([k]) => k === app.poster_business_category) || [null, ''])[1];
-          const established = app.poster_business_established ? fmtJobDate(new Date(app.poster_business_established).getTime()) : '';
-          return `
-            <div class="py-4 mb-1 border-b border-gray-200">
-              <div onclick="openAdminPosterDetail('${app.user_id}')" class="flex items-center gap-3 mb-2 cursor-pointer">
-                <div class="ph-av w-10 h-10 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">${p.photo ? `<img alt="Profile photo" src="${escapeHtml(stitchSafeUrl(p.photo))}" class="w-full h-full object-cover">` : avFace(p.name || p.username, 'user', 'w-5 h-5')}</div>
-                <div class="flex-1 min-w-0">
-                  <div class="font-semibold text-sm truncate">${escapeHtml(p.name || p.username || 'Unnamed user')}</div>
-                  <div class="text-xs text-gray-400 truncate">${p.username ? '@' + escapeHtml(p.username) : ''}</div>
-                </div>
-                <span class="text-[10px] font-bold uppercase flex-shrink-0 text-gray-400">${escapeHtml(roleLabel)}</span>
-                <button type="button" onclick="event.stopPropagation(); openAdminPosterMenu('${app.user_id}')" aria-label="More options" class="w-8 h-8 flex items-center justify-center text-gray-400 flex-shrink-0">${IconBold('dots','w-5 h-5')}</button>
-              </div>
-              ${app.poster_business_name ? `<div class="text-xs font-semibold text-gray-700 mb-1">${escapeHtml(app.poster_business_name)}</div>` : ''}
-              <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-400 mb-2">
-                ${categoryLabel ? `<span>${escapeHtml(categoryLabel)}</span>` : ''}
-                ${established ? `<span>Est. ${established}</span>` : ''}
-                ${app.poster_business_website ? `<a href="${escapeHtml(app.poster_business_website)}" target="_blank" rel="noopener" style="color:${NAVY};">Website</a>` : ''}
-              </div>
-              ${app.poster_business_info ? `<div class="text-xs text-gray-600 mb-3" style="white-space:pre-wrap;">${escapeHtml(app.poster_business_info)}</div>` : `<div class="text-xs text-gray-400 mb-3">No additional details provided.</div>`}
-              <div class="flex items-center gap-2 mb-2">
-                ${posterIdVerificationBadgeHTML(app.poster_id_verification_status)}
-                ${app.poster_id_type ? `<span class="text-[11px] text-gray-400">${escapeHtml(app.poster_id_type)}${app.poster_id_country ? ` (${escapeHtml(app.poster_id_country)})` : ''}</span>` : ''}
-              </div>
-              <div class="flex gap-2 mb-3">
-                ${adminAttachmentPreviewHTML(app.poster_id_document_url, 'ID front')}
-                ${app.poster_id_document_back_url ? adminAttachmentPreviewHTML(app.poster_id_document_back_url, 'ID back') : ''}
-              </div>
-              <div class="flex items-center gap-2 mb-2">
-                ${posterSelfieVerificationBadgeHTML(app.poster_selfie_verification_status)}
-              </div>
-              ${app.poster_selfie_url ? `<div class="flex gap-2 mb-3">${adminAttachmentPreviewHTML(app.poster_selfie_url, 'Selfie')}</div>` : ''}
-              ${app.poster_proof_of_residence_url ? `<div class="flex gap-2 mb-3">${adminAttachmentPreviewHTML(app.poster_proof_of_residence_url, 'Proof of residence')}</div>` : ''}
-              ${app.poster_business_document_url ? `<div class="flex gap-2 mb-3">${adminAttachmentPreviewHTML(app.poster_business_document_url, 'Business doc')}</div>` : ''}
-              <div class="flex gap-2">
-                <button onclick="reviewPosterApplication('${app.user_id}','denied')" class="flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold bg-gray-100 text-gray-600">Deny</button>
-                <button onclick="reviewPosterApplication('${app.user_id}','approved')" class="flex-1 px-3 py-2.5 rounded-xl text-xs font-semibold text-white" style="background:${NAVY};">Approve</button>
-              </div>
-            </div>`;
-        }
 
         // A reported person, post, glimpse or chat
         function adminContentReportHTML(r){
@@ -10229,10 +9229,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         ];
         const ADMIN_PANEL_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.6"/><path d="M8.4 8.6v6.8"/></svg>';
 
-        function adminDrawerLabelParts(label){
-          const m = String(label).match(/^(.*?)\s*\((\d+)\)$/);
-          return m ? { text: m[1], count: m[2] } : { text: String(label), count: '' };
-        }
         function adminNavRow(){ return ADMIN_NAV.find(r => r.tabs && r.tabs.includes(adminDashboardTab)) || ADMIN_NAV[0]; }
         function adminCurrentSectionLabel(){
           return adminDashboardTab === 'mydashboard' ? 'My Dashboard' : adminNavRow().label;
@@ -10373,36 +9369,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
 
         let careerAnalyticsTab = 'saved';
-        function careerAnalyticsGroups(){
-          const jobs = allJobs();
-          const appliedJobs = jobs.filter(j => isJobApplied(j));
-          return [
-            { key: 'saved', label: 'Saved', items: allExploreCards().filter(j => j.saved), empty: 'No saved opportunities yet. Tap the bookmark on a listing to save it.' },
-            { key: 'internships', label: 'Internships', items: appliedJobs.filter(j => j.type === 'Internship'), empty: "You haven't applied to any internships yet." },
-            { key: 'courses', label: 'Courses', items: appliedJobs.filter(j => j.type === 'Course'), empty: "You haven't enrolled in any courses yet." },
-            { key: 'posted', label: 'Posted', items: jobs.filter(j => j.mine), empty: "You haven't posted any opportunities yet." },
-          ];
-        }
-        function careerAnalyticsTabStyle(on){
-          return `padding:12px 2px;font-size:14px;font-weight:${on ? 700 : 600};white-space:nowrap;background:none;border:0;border-bottom:2px solid ${on ? ROYAL : 'transparent'};margin-bottom:-1px;color:${on ? ROYAL : '#6b7280'};`;
-        }
-        function careerAnalyticsListHTML(){
-          const groups = careerAnalyticsGroups();
-          const active = groups.find(g => g.key === careerAnalyticsTab) || groups[0];
-          return active.items.length
-            ? active.items.map(it => jobCard(it).replace('onclick="', 'onclick="overlayReturnTo=\'careerAnalytics\';')).join('')
-            : `<div class="text-sm text-gray-400 text-center" style="padding:28px 0;">${active.empty}</div>`;
-        }
-        // Updates the tab styles and the list in place (no full re-render), so the tab row and the
-        // page keep their scroll position and tapping the last tab doesn't jump back to the first
-        function setCareerAnalyticsTab(key){
-          careerAnalyticsTab = key;
-          document.querySelectorAll('#career-analytics-tabs [data-tab]').forEach(btn => {
-            btn.setAttribute('style', careerAnalyticsTabStyle(btn.getAttribute('data-tab') === key));
-          });
-          const list = document.getElementById('career-analytics-list');
-          if (list) list.innerHTML = careerAnalyticsListHTML();
-        }
 
         function openJobFromAnalytics(id){
           const job = findJob(id);
@@ -10973,11 +9939,6 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
         }
 
         // ---- Download progress: an arc around the round download button and inside the
-        // "Downloading..." pill ----
-        function dlRingSVG(size){
-          const sw = 3, r = (size - sw) / 2, c = 2 * Math.PI * r, h = size / 2;
-          return `<svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="dl-ring-track" cx="${h}" cy="${h}" r="${r}"/><circle class="dl-ring-bar" cx="${h}" cy="${h}" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c}" data-c="${c}"/></svg>`;
-        }
         // A download in progress can be cancelled by tapping its button again (the icon turns into
         // an X)
         let dlActive = null;
