@@ -3288,9 +3288,11 @@ const jobsTabs = [['all','All'],['opportunities','Jobs'],['internships','Interns
             <div class="op-pills" style="margin:0 0 6px;">
               ${tabs.map(([k, label]) => `<button onclick="setDashboardTab('${k}')" class="op-pill op-tab${dashboardTab === k ? ' on' : ''}">${label}</button>`).join('')}
             </div>` : '';
+          // Phones: quick actions beside the title. Sharing needs a listing of your own, so it shows only once there is one
+          const headIcons = window.innerWidth < 1100 ? hdrIconsHTML((myPostedJobs().length ? [['share', 'Share a listing', 'sharePosterListings()']] : []).concat([['plus', canCurrentUserPost() ? 'New listing' : 'Post an opportunity', 'openPostOpportunity()']])) : '';
           return `
             <div class="flex-1 overflow-y-auto px-5 flex flex-col bg-white dash-page" style="padding-bottom:60px;">
-              <div class="flex-shrink-0 -mx-5" style="margin:0 -1.25rem 10px;">${overlayHeader('Dashboard', '20px', null, null, { center: true, deskCrumb: [['Jobs', "closeOverlay()"], ['Dashboard']] })}</div>
+              <div class="flex-shrink-0 -mx-5" style="margin:0 -1.25rem 10px;">${overlayHeader('Dashboard', '20px', null, null, { center: true, actions: headIcons, deskCrumb: [['Jobs', "closeOverlay()"], ['Dashboard']] })}</div>
               <div class="max-w-2xl mx-auto w-full flex flex-col flex-1">
                 ${pills}
                 ${body}
@@ -9024,7 +9026,7 @@ const careerStartStepIds = ['intro1', 'intro2', 'interests', 'experience', 'age'
           return `
             <div class="max-w-2xl mx-auto w-full admin-vf-wrap" style="padding-top:6px;">
               <div class="text-xs text-gray-400 mb-3" style="text-align:center;">Verified users get a badge beside their name across Stittch and show under the Verified filter in the feed.</div>
-              <input id="admin-verify-search" type="text" value="${escapeHtml(adminVerifyQuery)}" oninput="adminVerifySearchInput(this.value)" placeholder="Search by name or username" autocomplete="off" class="w-full bg-gray-100 border border-gray-300 rounded-2xl px-4 py-3 text-sm mb-3">
+              <div class="sbar">${Icon('search','w-4 h-4')}<input id="admin-verify-search" type="text" value="${escapeHtml(adminVerifyQuery)}" oninput="adminVerifySearchInput(this.value)" placeholder="Search by name or username" autocomplete="off" class="flex-1 min-w-0 bg-transparent outline-none"></div>
               <div id="admin-verify-results" style="border:0;outline:0;box-shadow:none;background:transparent;">${adminVerifyResultsHTML()}</div>
             </div>`;
         }

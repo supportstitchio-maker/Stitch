@@ -754,6 +754,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
           help: '<circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.4-2.7 4M12 17.2h.01"/>',
           paste: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v3H9zM9 11h6M9 15h4"/>',
+          plus: '<path d="M12 4.500v15M4.500 12h15"/>',
           share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
           wallet: '<path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4H5a2 2 0 0 0 0 4h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20H5a2 2 0 0 1-2-2V6"/><path d="M20.5 12H17a2 2 0 0 0 0 4h3.5"/>'
         };
@@ -1667,7 +1668,7 @@ const overlayBackKinds = ['discover', 'create', 'createMenu', 'meetingKind', 'ne
           return `
             ${overlayHeader('Tag people', '20px', 'closeTagPeoplePicker()', null, { deskCrumb: [['Feed', 'closeOverlay()'], ['New post', 'closeTagPeoplePicker()'], ['Tag people']] })}
             <div class="px-5 flex-shrink-0" style="padding-top:10px;">
-              <input id="tag-picker-search-input" value="${escapeHtml(tagPickerSearchQuery)}" oninput="onTagPickerSearchInput(this.value)" placeholder="Search people to tag" class="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm mb-2" autocomplete="off">
+              <div class="sbar">${Icon('search','w-4 h-4')}<input id="tag-picker-search-input" value="${escapeHtml(tagPickerSearchQuery)}" oninput="onTagPickerSearchInput(this.value)" placeholder="Search people to tag" class="flex-1 min-w-0 bg-transparent outline-none" autocomplete="off"></div>
               <div id="tag-picker-chips" class="flex-shrink-0 no-scrollbar ${composeTaggedUsers.length ? '' : 'hidden'}" style="display:${composeTaggedUsers.length ? 'flex' : 'none'};flex-wrap:nowrap;gap:8px;margin-bottom:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:2px;">${composeTaggedChipsHTML()}</div>
             </div>
             <div id="tag-picker-list" class="px-5 pb-5 flex-1 overflow-y-auto no-scrollbar">${tagPickerListHTML()}</div>

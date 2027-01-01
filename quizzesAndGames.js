@@ -319,7 +319,7 @@ const challengeTimeOptions = ['No limit','15 sec','30 sec','45 sec','60 sec'];
             ${challengeSheetHeader('Send challenge', `challengeSendClose('${code}','${from}')`)}
             <div class="text-sm text-gray-500 mb-3">Pick people from your chats. They get a card they can tap to join.</div>
             ${contacts.length ? `
-              <input id="ch-send-search" oninput="filterChallengeSendContacts()" placeholder="Search" class="w-full bg-gray-100 rounded-full text-sm mb-2" style="outline:none;padding:0.6rem 1rem;">
+              <div class="sbar">${Icon('search','w-4 h-4')}<input id="ch-send-search" oninput="filterChallengeSendContacts()" placeholder="Search" class="flex-1 min-w-0 bg-transparent outline-none" autocomplete="off"></div>
               <div id="ch-send-list" style="max-height:38vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:12px;">${rows}</div>
               <div id="ch-send-empty" class="hidden text-center text-sm text-gray-400 py-4">No matches</div>` : `<div class="text-center text-sm text-gray-400 py-6">No chats yet.</div>`}
             <button id="ch-send-go" onclick="sendChallengeToSelected('${code}','${from}')" class="sheet-pill sheet-pill-go w-full rounded-2xl text-center mb-3" style="padding-top:11px;padding-bottom:11px;opacity:.55;pointer-events:none;">Send</button>

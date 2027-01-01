@@ -829,7 +829,7 @@
             </div>`).join('');
         }
         function adminPaymentsTabHTML(){
-          return `<input type="search" value="${escapeHtml(adminPaymentSearch)}" oninput="setAdminPaymentSearch(this.value)" placeholder="Search by name, space or reference" class="w-full mb-3 px-4 py-2.5 rounded-2xl bg-gray-100 text-sm outline-none">
+          return `<div class="sbar">${Icon('search','w-4 h-4')}<input type="search" value="${escapeHtml(adminPaymentSearch)}" oninput="setAdminPaymentSearch(this.value)" placeholder="Search payments" class="flex-1 min-w-0 bg-transparent outline-none" autocomplete="off"></div>
             <div id="admin-payments-list">${adminPaymentsListHTML()}</div>`;
         }
 

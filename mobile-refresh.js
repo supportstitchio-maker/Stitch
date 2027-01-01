@@ -1083,3 +1083,60 @@
   function findOptions(n){ if (n.nodeType !== 1) return; if (n.matches(OPT)) dropIt(n); n.querySelectorAll(OPT).forEach(dropIt); }
   new MutationObserver(function(ms){ if (M()) ms.forEach(function(m){ m.addedNodes.forEach(findOptions); }); }).observe(document.body, { childList: true, subtree: true });
 })();
+
+
+/* ---- Phones: swipe rows of pills run to the edges of the screen ----
+   The first pill still lines up with the page margin, but when you swipe the pills slide out past it instead of being
+   cut off there. Each row is measured, so it works for any page margin. Inside a card or a sheet, the row runs to the edge
+   of that card or sheet. */
+(function(){
+  var MAX = 40, PROPS = ['margin-left', 'margin-right', 'padding-left', 'padding-right', 'scroll-padding-left', 'scroll-padding-right', 'width', 'max-width'];
+  var ROWS = '.pill-bleed,.fn-chips,.nfilter,.mg-pills,.mr-chips,.mr-tabsrow,.cm-tabs,.ds-chips,.ar-tabs,.ar-chips-row,.ws-chips,.ws-tabs,.cx-pills,.op-pills,.lvs-ch,#job-dash-tabs,#career-tabs-scroller,.overflow-x-auto';
+  function phone(){ return window.innerWidth < 1100; }
+  function isPillRow(r){ return r.querySelectorAll(':scope > button, :scope > a, :scope > [role=tab]').length > 1; }
+  function clear(r){ if (!r.__bleed) return; PROPS.forEach(function(p){ r.style.removeProperty(p); }); r.__bleed = 0; }
+  // What the row may run up to: the scrolling page, or the card or sheet it sits in
+  function edge(r){
+    for (var p = r.parentElement; p && p !== document.body; p = p.parentElement) {
+      var c = getComputedStyle(p);
+      if (c.overflowX !== 'visible') break;
+      if (parseFloat(c.borderTopLeftRadius) > 0 && (parseFloat(c.borderLeftWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(c.backgroundColor))) break;
+    }
+    if (!p || p === document.body) return { left: 0, right: window.innerWidth };
+    var b = p.getBoundingClientRect(), l = b.left + p.clientLeft;
+    return { left: l, right: l + p.clientWidth };
+  }
+  function bleed(r){
+    if (!phone()) { clear(r); return true; }
+    if (r.__bleed || !isPillRow(r)) return true;
+    var c = getComputedStyle(r);
+    if (!r.clientWidth) return false;
+    if (!/auto|scroll/.test(c.overflowX)) return true;
+    var b = r.getBoundingClientRect(), e = edge(r), L = b.left - e.left, R = e.right - b.right;
+    if (L < .5 || L > MAX) L = 0;
+    if (R < .5 || R > MAX) R = 0;
+    if (!L && !R) return true;
+    var pl = (parseFloat(c.paddingLeft) || 0) + L, pr = (parseFloat(c.paddingRight) || 0) + R, w = b.width + L + R;
+    var set = function(k, v){ r.style.setProperty(k, v + 'px', 'important'); }, at = r.scrollLeft;
+    set('margin-left', (parseFloat(c.marginLeft) || 0) - L); set('margin-right', (parseFloat(c.marginRight) || 0) - R);
+    set('padding-left', pl); set('padding-right', pr); set('scroll-padding-left', pl); set('scroll-padding-right', pr);
+    r.style.setProperty('max-width', 'none', 'important');
+    if (Math.abs(r.getBoundingClientRect().width - w) > 1) r.style.setProperty('width', 'calc(100% + ' + (L + R) + 'px)', 'important');
+    r.scrollLeft = at; r.__bleed = 1;
+    return true;
+  }
+  function tryRow(r, n){ if (r.isConnected && !bleed(r) && n < 4) setTimeout(function(){ tryRow(r, n + 1); }, 150 * (n + 1)); }
+  function scan(n){ if (n.nodeType !== 1) return; if (n.matches(ROWS)) tryRow(n, 0); n.querySelectorAll(ROWS).forEach(function(r){ tryRow(r, 0); }); }
+  function again(){ document.querySelectorAll(ROWS).forEach(function(r){ clear(r); tryRow(r, 0); }); }
+  var w0 = window.innerWidth;
+  window.addEventListener('resize', function(){ if (window.innerWidth !== w0) { w0 = window.innerWidth; again(); } });
+  window.addEventListener('stitch-css', again);
+  new MutationObserver(function(ms){
+    ms.forEach(function(m){
+      // pills filled into a row that was empty when it was added
+      if (m.target.nodeType === 1 && m.target.matches(ROWS)) tryRow(m.target, 0);
+      m.addedNodes.forEach(scan);
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+  scan(document.body);
+})();
